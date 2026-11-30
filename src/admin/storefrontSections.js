@@ -3,6 +3,7 @@ import { LIFESTYLE_SECTION, STORE_CAROUSEL_SECTION } from '../components/Fashion
 import { NEW_ARRIVALS_SECTION } from '../components/NewArrivals.jsx';
 import { LUXURY_BEDS_SECTION, BEDSHEETS_SECTION } from '../components/HomeCategoryRails.jsx';
 import { BIOSASH_SECTION } from '../lib/biosashRange.js';
+import { LUXIYOMART_SECTION } from '../lib/luxiyomart.js';
 import { DELIVERY_STRIP } from '../fashion/FashionLayout.jsx';
 import { BENEFITS_STRIP } from '../fashion/FashionHome.jsx';
 import { DEPARTMENT_SECTIONS } from '../fashion/departmentContent.js';
@@ -26,6 +27,7 @@ export const SECTION_PAGES = Object.freeze({
       { path: 'hero', defaults: HERO_SECTION },
       { path: 'trust', defaults: TRUST_SECTION },
       { path: 'stores', defaults: STORES_SECTION },
+      { path: 'luxiyomart', defaults: LUXIYOMART_SECTION },
       { path: 'promo', defaults: FESTIVE_SECTION },
       { path: 'newArrivals', defaults: NEW_ARRIVALS_SECTION },
       { path: 'biosash', defaults: BIOSASH_SECTION },

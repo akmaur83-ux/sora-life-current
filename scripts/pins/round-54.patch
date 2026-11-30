@@ -1,0 +1,190 @@
+diff --git a/src/admin/storefrontSections.js b/src/admin/storefrontSections.js
+index d2616e9..9ac986e 100644
+--- a/src/admin/storefrontSections.js
++++ b/src/admin/storefrontSections.js
+@@ -3,6 +3,7 @@ import { LIFESTYLE_SECTION, STORE_CAROUSEL_SECTION } from '../components/Fashion
+ import { NEW_ARRIVALS_SECTION } from '../components/NewArrivals.jsx';
+ import { LUXURY_BEDS_SECTION, BEDSHEETS_SECTION } from '../components/HomeCategoryRails.jsx';
+ import { BIOSASH_SECTION } from '../lib/biosashRange.js';
++import { LUXIYOMART_SECTION } from '../lib/luxiyomart.js';
+ import { DELIVERY_STRIP } from '../fashion/FashionLayout.jsx';
+ import { BENEFITS_STRIP } from '../fashion/FashionHome.jsx';
+ import { DEPARTMENT_SECTIONS } from '../fashion/departmentContent.js';
+@@ -26,6 +27,7 @@ export const SECTION_PAGES = Object.freeze({
+       { path: 'hero', defaults: HERO_SECTION },
+       { path: 'trust', defaults: TRUST_SECTION },
+       { path: 'stores', defaults: STORES_SECTION },
++      { path: 'luxiyomart', defaults: LUXIYOMART_SECTION },
+       { path: 'promo', defaults: FESTIVE_SECTION },
+       { path: 'newArrivals', defaults: NEW_ARRIVALS_SECTION },
+       { path: 'biosash', defaults: BIOSASH_SECTION },
+diff --git a/src/components/Luxiyomart.jsx b/src/components/Luxiyomart.jsx
+new file mode 100644
+index 0000000..b71be8d
+--- /dev/null
++++ b/src/components/Luxiyomart.jsx
+@@ -0,0 +1,39 @@
++import { Link } from 'react-router-dom';
++import Icon from './Icon.jsx';
++import { useStorefrontSection } from '../lib/storefrontSections.js';
++import { LUXIYOMART, LUXIYOMART_SECTION, LUXIYOMART_TILES } from '../lib/luxiyomart.js';
++
++// ============================================================
++// Luxiyomart banner (homepage, high up: under the store circles) — luxiyomart.js has what is
++// shown and why. A deep herbal-green band: the words and the button on the left, four product
++// photographs on the right (desktop); on a phone the words, the four two by two, the button.
++// ============================================================
++export { LUXIYOMART_SECTION };
++
++export default function Luxiyomart({ tiles = LUXIYOMART_TILES } = {}) {
++  const s = useStorefrontSection('wellness', 'luxiyomart', LUXIYOMART_SECTION);
++  if (s.hidden || !tiles.length) return null;
++  const to = s.link || LUXIYOMART.href;
++  return (
++    <section className="hx hx-lx" aria-labelledby="hx-lx-h">
++      <div className="hx-wrap hx-lx__wrap">
++        <div className="hx-lx__copy">
++          {s.eyebrow && <p className="hx-lx__eyebrow">{s.eyebrow}</p>}
++          <h2 className="hx-lx__h" id="hx-lx-h">{s.title}</h2>
++          {s.text && <p className="hx-lx__text">{s.text}</p>}
++          {s.cta && <Link to={to} className="hx-lx__cta">{s.cta} <Icon name="arrowRight" size={16} /></Link>}
++        </div>
++        <ul className="hx-lx__grid">
++          {tiles.map((t) => (
++            <li key={t.id}>
++              <Link to={t.href} className="hx-lx__tile">
++                <span className="hx-lx__ph"><img src={t.image} alt={t.alt} width="600" height="750" loading="lazy" decoding="async" /></span>
++                <span className="hx-lx__name"><em>{t.kind}</em>{t.label}</span>
++              </Link>
++            </li>
++          ))}
++        </ul>
++      </div>
++    </section>
++  );
++}
+diff --git a/src/lib/luxiyomart.js b/src/lib/luxiyomart.js
+new file mode 100644
+index 0000000..2a3d64d
+--- /dev/null
++++ b/src/lib/luxiyomart.js
+@@ -0,0 +1,31 @@
++// ============================================================
++// Luxiyomart Health Care — the homepage banner for the Ayurvedic partner (owner, 2026-11-30:
++// "luxiyomart.in isko bhi lgao", then "iski homepage pe thoda uper bnner lga do or new
++// arrivals mein bhi").
++//
++// Ten products are on sale in the wellness store (products.content_source = 'luxiyomart'),
++// at Luxiyomart's own prices, sent to the shopper by Luxiyomart. The banner shows four of
++// them — the multivitamin, the joint tablet and oil, and the digestive churna — and opens the
++// rest through search. It names products and nothing else: no disease, no promise of what a
++// product does, no MRP or offer (the product pages carry the prices).
++// The photographs are Luxiyomart's own pack shots, copied here and cropped only; no text added.
++// Editable in Storefronts → Wellness → "Luxiyomart banner".
++// ============================================================
++export const LUXIYOMART = Object.freeze({ name: 'Luxiyomart Health Care', href: '/shop?q=luxiyomart' });
++
++export const LUXIYOMART_SECTION = Object.freeze({
++  hidden: false,
++  eyebrow: 'New on SORA · Ayurveda',
++  title: 'Luxiyomart Health Care',
++  text: 'Ayurvedic tablets, capsules, churna and oils from Luxiyomart, at Luxiyomart’s own prices and sent to you by them.',
++  cta: 'Shop Luxiyomart',
++  link: '',
++});
++
++const L = '/img/partners/luxiyomart';
++export const LUXIYOMART_TILES = Object.freeze([
++  Object.freeze({ id: 'vitronex', label: 'Vitronex Tablet', kind: 'Multivitamin', href: '/product/luxiyomart-vitronex', image: `${L}/vitronex.webp`, alt: 'A jar of Luxiyomart Vitronex tablets on a wooden table with tablets, grapes and an orange' }),
++  Object.freeze({ id: 'flexonex', label: 'Flexonex Tablet', kind: 'Tablets', href: '/product/luxiyomart-flexonex', image: `${L}/flexonex.webp`, alt: 'A jar of Luxiyomart Flexonex tablets on a wooden slice with turmeric and herbs' }),
++  Object.freeze({ id: 'amlovaan', label: 'Amlovaan Churna', kind: 'Herbal powder', href: '/product/luxiyomart-amlovaan-churna', image: `${L}/amlovaan.webp`, alt: 'A jar of Luxiyomart Amlovaan churna beside a bowl of the powder, ginger and mint' }),
++  Object.freeze({ id: 'ortho-relief-tel', label: 'Ortho Relief Tel', kind: 'Oil · in the combo', href: '/product/luxiyomart-joint-care-combo', image: `${L}/ortho-relief-tel.webp`, alt: 'A 30 ml bottle of Luxiyomart Ortho Relief Tel on a round stand beside herbs' }),
++]);
+diff --git a/src/lib/storefrontContent.js b/src/lib/storefrontContent.js
+index 53982f3..b1054de 100644
+--- a/src/lib/storefrontContent.js
++++ b/src/lib/storefrontContent.js
+@@ -189,6 +189,11 @@ const WELLNESS = {
+     hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
+     cta: text(40, 'Button label'), link: link('Button link (empty: the Jewellery store)'),
+   }, 'New in Jewellery (five photographs: Kiara Jewels and Joiya Jewellery)'),
++  // Luxiyomart Health Care (2026-11-30): high up, under the store circles.
++  luxiyomart: group({
++    hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
++    cta: text(40, 'Button label'), link: link('Button link (empty: every Luxiyomart product)'),
++  }, 'Luxiyomart banner (four product photographs)'),
+   // Under the Biosash range (and Weavers Villa since 2026-11-08) since 2026-11-07.
+   bedsheets: group({
+     hidden: hidden(), title: text(60, 'Heading'), more: text(30, 'View-all label'),
+diff --git a/src/pages/Home.jsx b/src/pages/Home.jsx
+index cbb11ce..d92dfc8 100644
+--- a/src/pages/Home.jsx
++++ b/src/pages/Home.jsx
+@@ -11,6 +11,7 @@ import { BiosashRange } from '../components/BiosashRange.jsx';
+ import { TajLeatherPosters } from '../components/TajLeather.jsx';
+ import { AnsariPosters } from '../components/AnsariFashion.jsx';
+ import NewJewellery from '../components/NewJewellery.jsx';
++import Luxiyomart from '../components/Luxiyomart.jsx';
+ import HomeGroup from '../components/HomeGroup.jsx';
+ import { NewArrivals } from '../components/NewArrivals.jsx';
+ import PopularThisWeek from '../components/PopularThisWeek.jsx';
+@@ -91,6 +92,8 @@ export default function Home() {
+       {/* The three store tiles gave way (2026-11-27): the collage hero opens the stores now. */}
+       {/* The round quick-nav row stays straight under the hero, above the offers (test-home-discovery D18). */}
+       <ExploreStores />
++      {/* Luxiyomart Health Care (owner, 2026-11-30: "homepage pe thoda uper bnner"): under the store circles (Luxiyomart.jsx). */}
++      <Luxiyomart />
+ 
+       <HomeGroup eyebrow="Offers" title="Deals worth grabbing" />
+       {/* The running offer with a live countdown (OfferBanner.jsx); nothing once it ends. */}
+diff --git a/src/styles/v2-home.css b/src/styles/v2-home.css
+index fc7fef6..4fb0e36 100644
+--- a/src/styles/v2-home.css
++++ b/src/styles/v2-home.css
+@@ -389,6 +389,46 @@
+   .hx .hx-btn:hover svg, .hx-tile:hover .hx-tile__go, .hx-tile:hover .hx-tile__image, .hx-store:hover .hx-store__image, .hx-jewel__link:hover .hx-jewel__image, .hx-jewel__link:hover .hx-jewel__cta svg { transform: none; }
+ }
+ 
++/* ---- Luxiyomart Health Care (2026-11-30): a deep herbal-green band high on the page — the words and
++   the button left, four product photographs right; on a phone the words, the four two by two, the
++   button. Square edges, as the page. Only transform moves, and not under reduced motion. ---- */
++.hx.hx-lx { position: relative; overflow: hidden; padding: 52px 0; color: #F3EBDA; background: radial-gradient(120% 140% at 0% 0%, #2B5A41 0%, #173D2C 46%, #0F2C20 100%); }
++.hx.hx-lx::before { content: ''; position: absolute; left: 50%; top: 0; width: min(1184px, calc(100% - 56px)); height: 1px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, #C9A46A, transparent); }
++.hx-lx__wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px; align-items: center; }
++.hx-lx__eyebrow { margin: 0 0 10px; font: 700 12px/1.2 Arial, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #D9B97A; }
++.hx.hx-lx .hx-lx__h { margin: 0; font-family: var(--slv2-serif, Georgia, serif); font-size: clamp(30px, 3.4vw, 44px); font-weight: 500; line-height: 1.06; color: #FFF8EA; }
++.hx-lx__text { margin: 12px 0 22px; max-width: 440px; font: 15px/1.6 Arial, sans-serif; color: #D8E2D6; }
++.hx.hx-lx .hx-lx__cta { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 12px 22px; font: 700 14px/1.2 Arial, sans-serif; color: #173D2C; background: #E9CF94; transition: background-color .2s ease; }
++.hx.hx-lx .hx-lx__cta:hover { background: #F4DFAE; }
++.hx-lx__cta svg { flex: none; transition: transform .3s ease; }
++.hx-lx__cta:hover svg { transform: translateX(3px); }
++.hx-lx__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
++.hx.hx-lx .hx-lx__tile { display: flex; flex-direction: column; height: 100%; color: inherit; background: rgba(255, 248, 234, .06); box-shadow: inset 0 0 0 1px rgba(217, 185, 122, .28); transition: transform .45s cubic-bezier(.2, .8, .2, 1), background-color .3s ease; }
++.hx-lx__ph { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: #EDE3CF; }
++.hx-lx__ph img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
++.hx.hx-lx .hx-lx__name { display: grid; gap: 3px; padding: 10px 12px 12px; font-family: var(--slv2-serif, Georgia, serif); font-size: 16px; line-height: 1.2; color: #FFF8EA; }
++.hx-lx__name em { font: 700 10px/1.2 Arial, sans-serif; font-style: normal; letter-spacing: .1em; text-transform: uppercase; color: #D9B97A; }
++@media (hover: hover) {
++  .hx.hx-lx .hx-lx__tile:hover { transform: translateY(-4px); background: rgba(255, 248, 234, .1); }
++  .hx-lx__tile:hover .hx-lx__ph img { transform: scale(1.05); }
++}
++.hx-lx__tile:focus-visible, .hx-lx__cta:focus-visible { outline: 3px solid #E9CF94; outline-offset: 3px; }
++@media (max-width: 899px) {
++  .hx.hx-lx { padding: 36px 0 40px; }
++  .hx-lx__wrap { grid-template-columns: minmax(0, 1fr); gap: 20px; }
++  .hx-lx__copy { display: contents; }
++  .hx-lx__eyebrow, .hx.hx-lx .hx-lx__h, .hx-lx__text { text-align: center; margin-left: auto; margin-right: auto; }
++  .hx-lx__eyebrow { margin-bottom: -12px; }
++  .hx-lx__text { margin-top: -8px; margin-bottom: 0; font-size: 14px; }
++  .hx-lx__grid { order: 5; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
++  .hx.hx-lx .hx-lx__cta { order: 6; justify-content: center; }
++  .hx.hx-lx .hx-lx__name { font-size: 15px; padding: 9px 10px 11px; }
++}
++@media (prefers-reduced-motion: reduce) {
++  .hx.hx-lx .hx-lx__tile, .hx-lx__ph img, .hx-lx__cta svg { transition: none; }
++  .hx.hx-lx .hx-lx__tile:hover, .hx-lx__tile:hover .hx-lx__ph img { transform: none; }
++}
++
+ /* ---- New Arrivals (NewArrivals.jsx) ----------------------------------------------------
+    The products flagged new, mid-page: the "Explore the stores" heading (.hx-stores__head,
+    .hx-stores__h, .hx-more) with arrows beside "View All", then the fashion category strip's

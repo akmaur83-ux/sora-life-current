@@ -11,6 +11,7 @@ import { BiosashRange } from '../components/BiosashRange.jsx';
 import { TajLeatherPosters } from '../components/TajLeather.jsx';
 import { AnsariPosters } from '../components/AnsariFashion.jsx';
 import NewJewellery from '../components/NewJewellery.jsx';
+import Luxiyomart from '../components/Luxiyomart.jsx';
 import HomeGroup from '../components/HomeGroup.jsx';
 import { NewArrivals } from '../components/NewArrivals.jsx';
 import PopularThisWeek from '../components/PopularThisWeek.jsx';
@@ -91,6 +92,8 @@ export default function Home() {
       {/* The three store tiles gave way (2026-11-27): the collage hero opens the stores now. */}
       {/* The round quick-nav row stays straight under the hero, above the offers (test-home-discovery D18). */}
       <ExploreStores />
+      {/* Luxiyomart Health Care (owner, 2026-11-30: "homepage pe thoda uper bnner"): under the store circles (Luxiyomart.jsx). */}
+      <Luxiyomart />
 
       <HomeGroup eyebrow="Offers" title="Deals worth grabbing" />
       {/* The running offer with a live countdown (OfferBanner.jsx); nothing once it ends. */}

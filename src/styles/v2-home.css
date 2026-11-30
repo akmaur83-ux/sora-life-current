@@ -389,6 +389,46 @@
   .hx .hx-btn:hover svg, .hx-tile:hover .hx-tile__go, .hx-tile:hover .hx-tile__image, .hx-store:hover .hx-store__image, .hx-jewel__link:hover .hx-jewel__image, .hx-jewel__link:hover .hx-jewel__cta svg { transform: none; }
 }
 
+/* ---- Luxiyomart Health Care (2026-11-30): a deep herbal-green band high on the page — the words and
+   the button left, four product photographs right; on a phone the words, the four two by two, the
+   button. Square edges, as the page. Only transform moves, and not under reduced motion. ---- */
+.hx.hx-lx { position: relative; overflow: hidden; padding: 52px 0; color: #F3EBDA; background: radial-gradient(120% 140% at 0% 0%, #2B5A41 0%, #173D2C 46%, #0F2C20 100%); }
+.hx.hx-lx::before { content: ''; position: absolute; left: 50%; top: 0; width: min(1184px, calc(100% - 56px)); height: 1px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, #C9A46A, transparent); }
+.hx-lx__wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px; align-items: center; }
+.hx-lx__eyebrow { margin: 0 0 10px; font: 700 12px/1.2 Arial, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #D9B97A; }
+.hx.hx-lx .hx-lx__h { margin: 0; font-family: var(--slv2-serif, Georgia, serif); font-size: clamp(30px, 3.4vw, 44px); font-weight: 500; line-height: 1.06; color: #FFF8EA; }
+.hx-lx__text { margin: 12px 0 22px; max-width: 440px; font: 15px/1.6 Arial, sans-serif; color: #D8E2D6; }
+.hx.hx-lx .hx-lx__cta { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 12px 22px; font: 700 14px/1.2 Arial, sans-serif; color: #173D2C; background: #E9CF94; transition: background-color .2s ease; }
+.hx.hx-lx .hx-lx__cta:hover { background: #F4DFAE; }
+.hx-lx__cta svg { flex: none; transition: transform .3s ease; }
+.hx-lx__cta:hover svg { transform: translateX(3px); }
+.hx-lx__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.hx.hx-lx .hx-lx__tile { display: flex; flex-direction: column; height: 100%; color: inherit; background: rgba(255, 248, 234, .06); box-shadow: inset 0 0 0 1px rgba(217, 185, 122, .28); transition: transform .45s cubic-bezier(.2, .8, .2, 1), background-color .3s ease; }
+.hx-lx__ph { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: #EDE3CF; }
+.hx-lx__ph img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
+.hx.hx-lx .hx-lx__name { display: grid; gap: 3px; padding: 10px 12px 12px; font-family: var(--slv2-serif, Georgia, serif); font-size: 16px; line-height: 1.2; color: #FFF8EA; }
+.hx-lx__name em { font: 700 10px/1.2 Arial, sans-serif; font-style: normal; letter-spacing: .1em; text-transform: uppercase; color: #D9B97A; }
+@media (hover: hover) {
+  .hx.hx-lx .hx-lx__tile:hover { transform: translateY(-4px); background: rgba(255, 248, 234, .1); }
+  .hx-lx__tile:hover .hx-lx__ph img { transform: scale(1.05); }
+}
+.hx-lx__tile:focus-visible, .hx-lx__cta:focus-visible { outline: 3px solid #E9CF94; outline-offset: 3px; }
+@media (max-width: 899px) {
+  .hx.hx-lx { padding: 36px 0 40px; }
+  .hx-lx__wrap { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .hx-lx__copy { display: contents; }
+  .hx-lx__eyebrow, .hx.hx-lx .hx-lx__h, .hx-lx__text { text-align: center; margin-left: auto; margin-right: auto; }
+  .hx-lx__eyebrow { margin-bottom: -12px; }
+  .hx-lx__text { margin-top: -8px; margin-bottom: 0; font-size: 14px; }
+  .hx-lx__grid { order: 5; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .hx.hx-lx .hx-lx__cta { order: 6; justify-content: center; }
+  .hx.hx-lx .hx-lx__name { font-size: 15px; padding: 9px 10px 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hx.hx-lx .hx-lx__tile, .hx-lx__ph img, .hx-lx__cta svg { transition: none; }
+  .hx.hx-lx .hx-lx__tile:hover, .hx-lx__tile:hover .hx-lx__ph img { transform: none; }
+}
+
 /* ---- New Arrivals (NewArrivals.jsx) ----------------------------------------------------
    The products flagged new, mid-page: the "Explore the stores" heading (.hx-stores__head,
    .hx-stores__h, .hx-more) with arrows beside "View All", then the fashion category strip's

@@ -189,6 +189,11 @@ const WELLNESS = {
     hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
     cta: text(40, 'Button label'), link: link('Button link (empty: the Jewellery store)'),
   }, 'New in Jewellery (five photographs: Kiara Jewels and Joiya Jewellery)'),
+  // Luxiyomart Health Care (2026-11-30): high up, under the store circles.
+  luxiyomart: group({
+    hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
+    cta: text(40, 'Button label'), link: link('Button link (empty: every Luxiyomart product)'),
+  }, 'Luxiyomart banner (four product photographs)'),
   // Under the Biosash range (and Weavers Villa since 2026-11-08) since 2026-11-07.
   bedsheets: group({
     hidden: hidden(), title: text(60, 'Heading'), more: text(30, 'View-all label'),
