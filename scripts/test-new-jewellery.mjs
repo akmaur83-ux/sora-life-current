@@ -34,6 +34,7 @@ test('the words repeat none of the brands’ offer language, MRPs or material cl
   assert.equal(n.KIARA.href, '/fashion/search?q=kiara%20jewels');
   assert.equal(n.JOIYA.href, '/fashion/search?q=joiya');
   assert.equal(n.TEOT.href, '/fashion/search?q=teot');
+  assert.equal(n.NEW_JEWELLERY_TILES[0].pos, '50% 100%', 'TEOT\'s crop keeps the jewellery in view');
   assert.match(read('src/components/NewJewellery.jsx'), /<Link to=\{TEOT\.href\} className="hx-nj__brand">\{TEOT\.name\}<\/Link>/, 'a TEOT brand button');
   assert.equal(n.NEW_JEWELLERY_SECTION.link, '/fashion/jewellery');
 });

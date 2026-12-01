@@ -32,9 +32,10 @@ export const NEW_JEWELLERY_SECTION = Object.freeze({
 const K = '/img/partners/kiara-jewels';
 const J = '/img/partners/joiya-jewellery';
 const T = '/img/partners/teot';
-// The first tile is the large one.
+// The first tile is the large one. `pos` anchors a crop (CSS object-position) where a tile's
+// shape cuts its photograph: TEOT's keeps the pendant, ring and bracelet, not just the face.
 export const NEW_JEWELLERY_TILES = Object.freeze([
-  Object.freeze({ id: 'teot', label: 'Bracelets & sets', brand: TEOT.name, href: TEOT.href, image: `${T}/sets.webp`, alt: 'A woman wearing a gold-toned solitaire pendant, stud earrings, a ring and a stone-set tennis bracelet' }),
+  Object.freeze({ id: 'teot', label: 'Bracelets & sets', brand: TEOT.name, href: TEOT.href, image: `${T}/sets.webp`, pos: '50% 100%', alt: 'A woman wearing a gold-toned solitaire pendant, stud earrings, a ring and a stone-set tennis bracelet' }),
   Object.freeze({ id: 'bangles', label: 'Bangles', brand: KIARA.name, href: '/fashion/c/bangles', image: `${K}/bangles.webp`, alt: 'A stack of gold-toned bangles set with small coloured stones, worn on a wrist' }),
   Object.freeze({ id: 'mangalsutra', label: 'Mangalsutra', brand: KIARA.name, href: '/fashion/c/mangalsutra', image: `${K}/mangalsutra.webp`, alt: 'A black-bead hand mangalsutra worn with a pink and gold silk saree, beside a lit diya' }),
   Object.freeze({ id: 'pendants', label: 'Pendants', brand: JOIYA.name, href: '/fashion/c/pendants', image: `${J}/pendants.webp`, alt: 'A fine gold-tone chain with an open-heart pendant, worn' }),

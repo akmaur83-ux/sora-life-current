@@ -33,7 +33,7 @@ export default function NewJewellery({ tiles = NEW_JEWELLERY_TILES } = {}) {
           {tiles.map((t, i) => (
             <li key={t.id} className={i === 0 ? 'hx-nj__cell hx-nj__cell--lead' : 'hx-nj__cell'}>
               <Link to={t.href} className="hx-nj__tile">
-                <img src={t.image} alt={t.alt} width="900" height="1200" loading="lazy" decoding="async" />
+                <img src={t.image} alt={t.alt} width="900" height="1200" loading="lazy" decoding="async" style={t.pos ? { objectPosition: t.pos } : undefined} />
                 <span className="hx-nj__label">
                   <span className="hx-nj__chip">{t.brand}</span>
                   <span className="hx-nj__name">{t.label} <Icon name="arrowRight" size={i === 0 ? 18 : 15} /></span>
