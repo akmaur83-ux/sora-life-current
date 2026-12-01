@@ -11,27 +11,32 @@
 // The photographs are the brands' own (copies served from this site under /img/partners/,
 // cropped and resized only; no text added). Both brands sell at their own prices on SORA
 // and ship their own orders. Nothing here repeats their offers or MRPs.
+// TEOT joined (owner, 2026-12-01: "teot.com another one", then "homepage"): its photograph of
+// a pendant, studs, a ring and a tennis bracelet worn together is the large tile, opening every
+// TEOT piece; Joiya's second tile ("Chains & more") gave way so the bento stays one large and four.
 // Editable in Storefronts → Wellness → "New in Jewellery".
 // ============================================================
 export const KIARA = Object.freeze({ name: 'Kiara Jewels', href: '/fashion/search?q=kiara%20jewels' });
 export const JOIYA = Object.freeze({ name: 'Joiya Jewellery', href: '/fashion/search?q=joiya' });
+export const TEOT = Object.freeze({ name: 'TEOT', href: '/fashion/search?q=teot' });
 
 export const NEW_JEWELLERY_SECTION = Object.freeze({
   hidden: false,
   eyebrow: 'New on SORA Lifestyle',
   title: 'New in Jewellery',
-  text: 'Bangles, mangalsutras, necklaces and pendants from Kiara Jewels and Joiya Jewellery, at their own prices.',
+  text: 'Bracelets, bangles, mangalsutras, necklaces and pendants from TEOT, Kiara Jewels and Joiya Jewellery, at their own prices.',
   cta: 'Shop all jewellery',
   link: '/fashion/jewellery',
 });
 
 const K = '/img/partners/kiara-jewels';
 const J = '/img/partners/joiya-jewellery';
+const T = '/img/partners/teot';
 // The first tile is the large one.
 export const NEW_JEWELLERY_TILES = Object.freeze([
+  Object.freeze({ id: 'teot', label: 'Bracelets & sets', brand: TEOT.name, href: TEOT.href, image: `${T}/sets.webp`, alt: 'A woman wearing a gold-toned solitaire pendant, stud earrings, a ring and a stone-set tennis bracelet' }),
   Object.freeze({ id: 'bangles', label: 'Bangles', brand: KIARA.name, href: '/fashion/c/bangles', image: `${K}/bangles.webp`, alt: 'A stack of gold-toned bangles set with small coloured stones, worn on a wrist' }),
   Object.freeze({ id: 'mangalsutra', label: 'Mangalsutra', brand: KIARA.name, href: '/fashion/c/mangalsutra', image: `${K}/mangalsutra.webp`, alt: 'A black-bead hand mangalsutra worn with a pink and gold silk saree, beside a lit diya' }),
   Object.freeze({ id: 'pendants', label: 'Pendants', brand: JOIYA.name, href: '/fashion/c/pendants', image: `${J}/pendants.webp`, alt: 'A fine gold-tone chain with an open-heart pendant, worn' }),
   Object.freeze({ id: 'necklaces', label: 'Necklaces', brand: KIARA.name, href: '/fashion/c/necklaces', image: `${K}/necklaces.webp`, alt: 'A gold-toned necklace with clear stones and matching blue-stone drop earrings, worn' }),
-  Object.freeze({ id: 'joiya', label: 'Chains & more', brand: JOIYA.name, href: JOIYA.href, image: `${J}/necklaces.webp`, alt: 'A long gold-tone necklace with small coloured stones, worn with an ivory saree' }),
 ]);

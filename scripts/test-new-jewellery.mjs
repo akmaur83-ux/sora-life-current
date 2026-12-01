@@ -10,16 +10,16 @@ const test = (name, fn) => { try { fn(); console.log(`  PASS  ${name}`); } catch
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const n = loadModule('src/lib/newJewellery.js', {});
 
-test('five photographs, the first large; every tile names its category and its brand and opens a listing', () => {
+test('five photographs, the first large (TEOT, 2026-12-01); every tile names its category and its brand and opens a listing', () => {
   assert.deepEqual(n.NEW_JEWELLERY_TILES.map((t) => [t.label, t.brand, t.href]), [
+    ['Bracelets & sets', 'TEOT', '/fashion/search?q=teot'],
     ['Bangles', 'Kiara Jewels', '/fashion/c/bangles'],
     ['Mangalsutra', 'Kiara Jewels', '/fashion/c/mangalsutra'],
     ['Pendants', 'Joiya Jewellery', '/fashion/c/pendants'],
     ['Necklaces', 'Kiara Jewels', '/fashion/c/necklaces'],
-    ['Chains & more', 'Joiya Jewellery', '/fashion/search?q=joiya'],
   ]);
   for (const t of n.NEW_JEWELLERY_TILES) {
-    assert.match(t.image, /^\/img\/partners\/(kiara-jewels|joiya-jewellery)\/[a-z]+\.webp$/);
+    assert.match(t.image, /^\/img\/partners\/(kiara-jewels|joiya-jewellery|teot)\/[a-z]+\.webp$/);
     const size = statSync(new URL(`..${t.image}`, import.meta.url)).size;
     assert.ok(size < 150_000, `${t.image} is ${size} bytes`);
     assert.ok(t.alt.length > 20, 'a real description');
@@ -33,6 +33,8 @@ test('the words repeat none of the brands’ offer language, MRPs or material cl
   assert.doesNotMatch(words, /free|warrant|combo|offer|mrp|premium|luxury|royal|buy 1|get 2|gold plated|real gold|% off|₹/i);
   assert.equal(n.KIARA.href, '/fashion/search?q=kiara%20jewels');
   assert.equal(n.JOIYA.href, '/fashion/search?q=joiya');
+  assert.equal(n.TEOT.href, '/fashion/search?q=teot');
+  assert.match(read('src/components/NewJewellery.jsx'), /<Link to=\{TEOT\.href\} className="hx-nj__brand">\{TEOT\.name\}<\/Link>/, 'a TEOT brand button');
   assert.equal(n.NEW_JEWELLERY_SECTION.link, '/fashion/jewellery');
 });
 test('on the wellness homepage under the Ansari Fashion posters, the two poster rows retired, editable in Storefronts → Wellness', () => {
