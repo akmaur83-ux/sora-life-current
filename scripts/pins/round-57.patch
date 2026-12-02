@@ -1,0 +1,189 @@
+diff --git a/src/admin/storefrontSections.js b/src/admin/storefrontSections.js
+index 9ac986e..67867ec 100644
+--- a/src/admin/storefrontSections.js
++++ b/src/admin/storefrontSections.js
+@@ -4,6 +4,7 @@ import { NEW_ARRIVALS_SECTION } from '../components/NewArrivals.jsx';
+ import { LUXURY_BEDS_SECTION, BEDSHEETS_SECTION } from '../components/HomeCategoryRails.jsx';
+ import { BIOSASH_SECTION } from '../lib/biosashRange.js';
+ import { LUXIYOMART_SECTION } from '../lib/luxiyomart.js';
++import { MOMS_TRUST_SECTION } from '../lib/momsTrust.js';
+ import { DELIVERY_STRIP } from '../fashion/FashionLayout.jsx';
+ import { BENEFITS_STRIP } from '../fashion/FashionHome.jsx';
+ import { DEPARTMENT_SECTIONS } from '../fashion/departmentContent.js';
+@@ -27,6 +28,7 @@ export const SECTION_PAGES = Object.freeze({
+       { path: 'hero', defaults: HERO_SECTION },
+       { path: 'trust', defaults: TRUST_SECTION },
+       { path: 'stores', defaults: STORES_SECTION },
++      { path: 'momsTrust', defaults: MOMS_TRUST_SECTION },
+       { path: 'luxiyomart', defaults: LUXIYOMART_SECTION },
+       { path: 'promo', defaults: FESTIVE_SECTION },
+       { path: 'newArrivals', defaults: NEW_ARRIVALS_SECTION },
+diff --git a/src/components/MomsTrust.jsx b/src/components/MomsTrust.jsx
+new file mode 100644
+index 0000000..0359c1d
+--- /dev/null
++++ b/src/components/MomsTrust.jsx
+@@ -0,0 +1,39 @@
++import { Link } from 'react-router-dom';
++import Icon from './Icon.jsx';
++import { useStorefrontSection } from '../lib/storefrontSections.js';
++import { MOMS_TRUST, MOMS_TRUST_SECTION, MOMS_TRUST_TILES } from '../lib/momsTrust.js';
++
++// ============================================================
++// Mom's Trust banner (homepage, under the store circles) — momsTrust.js has what is shown and why.
++// A warm sand band: the name centred, five product photographs in a row (desktop); on a phone
++// the first large and the other four two by two; the button under them.
++// ============================================================
++export { MOMS_TRUST_SECTION };
++
++export default function MomsTrust({ tiles = MOMS_TRUST_TILES } = {}) {
++  const s = useStorefrontSection('wellness', 'momsTrust', MOMS_TRUST_SECTION);
++  if (s.hidden || !tiles.length) return null;
++  const to = s.link || MOMS_TRUST.href;
++  return (
++    <section className="hx hx-mt" aria-labelledby="hx-mt-h">
++      <div className="hx-wrap">
++        <div className="hx-mt__head">
++          {s.eyebrow && <p className="hx-mt__eyebrow">{s.eyebrow}</p>}
++          <h2 className="hx-mt__h" id="hx-mt-h">{s.title}</h2>
++          {s.text && <p className="hx-mt__text">{s.text}</p>}
++        </div>
++        <ul className="hx-mt__grid">
++          {tiles.map((t, i) => (
++            <li key={t.id} className={i === 0 ? 'hx-mt__cell hx-mt__cell--lead' : 'hx-mt__cell'}>
++              <Link to={t.href} className="hx-mt__tile">
++                <span className="hx-mt__ph"><img src={t.image} alt={t.alt} width="640" height="640" loading="lazy" decoding="async" /></span>
++                <span className="hx-mt__name">{t.label}<em>{t.size}</em></span>
++              </Link>
++            </li>
++          ))}
++        </ul>
++        {s.cta && <div className="hx-mt__foot"><Link to={to} className="hx-mt__cta">{s.cta} <Icon name="arrowRight" size={16} /></Link></div>}
++      </div>
++    </section>
++  );
++}
+diff --git a/src/lib/momsTrust.js b/src/lib/momsTrust.js
+new file mode 100644
+index 0000000..447ca2c
+--- /dev/null
++++ b/src/lib/momsTrust.js
+@@ -0,0 +1,29 @@
++// ============================================================
++// Mom's Trust — its own banner high on the wellness homepage (owner, 2026-12-02: "mom trust ka
++// banner home page pe chahiye alag se uper side"), straight under the store circles, above
++// Luxiyomart's. The brand spotlight further down the page (HomeMarketplace.jsx) stays as it was.
++//
++// Five products, one photograph each — the brand's own pack shots, resized only; no text added.
++// The words name the products and nothing else: no promise of what a product does, no price
++// or offer (the product pages carry the prices). Editable in Storefronts → Wellness.
++// ============================================================
++export const MOMS_TRUST = Object.freeze({ name: 'Mom’s Trust', href: '/category/mom-trust' });
++
++export const MOMS_TRUST_SECTION = Object.freeze({
++  hidden: false,
++  eyebrow: 'Ayurvedic personal care',
++  title: 'Mom’s Trust',
++  text: 'Face wash, shampoo, hair oil, hair mask and body lotion.',
++  cta: 'Shop Mom’s Trust',
++  link: '',
++});
++
++const M = '/img/partners/moms-trust';
++// The first is the large one on a phone.
++export const MOMS_TRUST_TILES = Object.freeze([
++  Object.freeze({ id: 'face-wash', label: 'Vitamin C Face Wash', size: '100 ml', href: '/product/moms-trust-rejuvenating-vitamin-c-face-wash', image: `${M}/face-wash.webp`, alt: 'A tube of Mom’s Trust Rejuvenating Vitamin C Face Wash on a stone slab with oranges and lemons' }),
++  Object.freeze({ id: 'shampoo', label: 'Herbal Shampoo', size: '200 ml', href: '/product/moms-trust-herbal-shampoo', image: `${M}/shampoo.webp`, alt: 'A bottle of Mom’s Trust Herbal Shampoo with aloe vera, onion, amla and a red hibiscus flower' }),
++  Object.freeze({ id: 'hair-oil', label: 'Ayurvedic Hair Oil', size: '100 ml', href: '/product/moms-trust-ayurvedic-hair-oil', image: `${M}/hair-oil.webp`, alt: 'A bottle of Mom’s Trust Ayurvedic Hair Oil on a stone with amla, hibiscus and herbs' }),
++  Object.freeze({ id: 'hair-mask', label: 'Herbal Hair Mask', size: '200 ml', href: '/product/moms-trust-herbal-hair-mask', image: `${M}/hair-mask.webp`, alt: 'A tub of Mom’s Trust Herbal Hair Mask on a stone with methi seeds and reetha' }),
++  Object.freeze({ id: 'body-lotion', label: 'Body Lotion', size: '200 ml', href: '/product/moms-trust-body-lotion', image: `${M}/body-lotion.webp`, alt: 'A pump bottle of Mom’s Trust Body Lotion with coconut, aloe vera and pomegranate' }),
++]);
+diff --git a/src/lib/storefrontContent.js b/src/lib/storefrontContent.js
+index b1054de..15f74c1 100644
+--- a/src/lib/storefrontContent.js
++++ b/src/lib/storefrontContent.js
+@@ -189,6 +189,11 @@ const WELLNESS = {
+     hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
+     cta: text(40, 'Button label'), link: link('Button link (empty: the Jewellery store)'),
+   }, 'New in Jewellery (five photographs: Kiara Jewels and Joiya Jewellery)'),
++  // Mom's Trust (2026-12-02): its own banner high up, above Luxiyomart's.
++  momsTrust: group({
++    hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
++    cta: text(40, 'Button label'), link: link('Button link (empty: the Mom’s Trust category)'),
++  }, 'Mom’s Trust banner (five product photographs)'),
+   // Luxiyomart Health Care (2026-11-30): high up, under the store circles.
+   luxiyomart: group({
+     hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
+diff --git a/src/pages/Home.jsx b/src/pages/Home.jsx
+index d92dfc8..82ea090 100644
+--- a/src/pages/Home.jsx
++++ b/src/pages/Home.jsx
+@@ -12,6 +12,7 @@ import { TajLeatherPosters } from '../components/TajLeather.jsx';
+ import { AnsariPosters } from '../components/AnsariFashion.jsx';
+ import NewJewellery from '../components/NewJewellery.jsx';
+ import Luxiyomart from '../components/Luxiyomart.jsx';
++import MomsTrust from '../components/MomsTrust.jsx';
+ import HomeGroup from '../components/HomeGroup.jsx';
+ import { NewArrivals } from '../components/NewArrivals.jsx';
+ import PopularThisWeek from '../components/PopularThisWeek.jsx';
+@@ -92,6 +93,8 @@ export default function Home() {
+       {/* The three store tiles gave way (2026-11-27): the collage hero opens the stores now. */}
+       {/* The round quick-nav row stays straight under the hero, above the offers (test-home-discovery D18). */}
+       <ExploreStores />
++      {/* Mom's Trust (owner, 2026-12-02: "banner home page pe chahiye alag se uper side"): its own band, above Luxiyomart's (MomsTrust.jsx). */}
++      <MomsTrust />
+       {/* Luxiyomart Health Care (owner, 2026-11-30: "homepage pe thoda uper bnner"): under the store circles (Luxiyomart.jsx). */}
+       <Luxiyomart />
+ 
+diff --git a/src/styles/v2-home.css b/src/styles/v2-home.css
+index 4fb0e36..06a82df 100644
+--- a/src/styles/v2-home.css
++++ b/src/styles/v2-home.css
+@@ -389,6 +389,47 @@
+   .hx .hx-btn:hover svg, .hx-tile:hover .hx-tile__go, .hx-tile:hover .hx-tile__image, .hx-store:hover .hx-store__image, .hx-jewel__link:hover .hx-jewel__image, .hx-jewel__link:hover .hx-jewel__cta svg { transform: none; }
+ }
+ 
++/* ---- Mom's Trust (2026-12-02): a warm sand band above Luxiyomart's dark green one — the name centred,
++   five product photographs in a row; on a phone the first large and four two by two, the button under
++   them. Square edges, as the page. Only transform moves, and not under reduced motion. ---- */
++.hx.hx-mt { position: relative; padding: 48px 0 52px; background: linear-gradient(180deg, #FBF5EC 0%, #F1E3CF 100%); }
++.hx.hx-mt::before { content: ''; position: absolute; left: 50%; top: 0; width: min(1184px, calc(100% - 56px)); height: 1px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, #B98B4E, transparent); }
++.hx-mt__head { max-width: 620px; margin: 0 auto 26px; text-align: center; }
++.hx-mt__eyebrow { margin: 0 0 8px; font: 700 12px/1.2 Arial, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #2F6B3A; }
++.hx.hx-mt .hx-mt__h { margin: 0; font-family: var(--slv2-serif, Georgia, serif); font-size: clamp(32px, 3.6vw, 46px); font-weight: 500; line-height: 1.05; color: #1F3B26; }
++.hx-mt__text { margin: 10px 0 0; font: 15px/1.6 Arial, sans-serif; color: #5B4A36; }
++.hx-mt__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
++.hx.hx-mt .hx-mt__tile { display: flex; flex-direction: column; height: 100%; color: inherit; background: #FFFDF9; box-shadow: 0 18px 34px -28px rgba(70, 45, 15, .55), inset 0 0 0 1px rgba(185, 139, 78, .22); transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
++.hx-mt__ph { display: block; aspect-ratio: 1; overflow: hidden; background: #EFE2CE; }
++.hx-mt__ph img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
++.hx.hx-mt .hx-mt__name { display: grid; gap: 3px; padding: 11px 12px 13px; font-family: var(--slv2-serif, Georgia, serif); font-size: 16px; line-height: 1.2; color: #1F3B26; }
++.hx-mt__name em { font: 700 10.5px/1.2 Arial, sans-serif; font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: #8A6A3E; }
++.hx-mt__foot { margin-top: 26px; text-align: center; }
++.hx.hx-mt .hx-mt__cta { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 12px 24px; font: 700 14px/1.2 Arial, sans-serif; color: #FFF8EA; background: #1F3B26; transition: background-color .2s ease; }
++.hx.hx-mt .hx-mt__cta:hover { background: #2F5A38; }
++.hx-mt__cta svg { flex: none; transition: transform .3s ease; }
++.hx-mt__cta:hover svg { transform: translateX(3px); }
++@media (hover: hover) {
++  .hx.hx-mt .hx-mt__tile:hover { transform: translateY(-4px); }
++  .hx-mt__tile:hover .hx-mt__ph img { transform: scale(1.05); }
++}
++.hx-mt__tile:focus-visible, .hx-mt__cta:focus-visible { outline: 3px solid #2F6B3A; outline-offset: 3px; }
++@media (max-width: 899px) {
++  .hx.hx-mt { padding: 34px 0 38px; }
++  .hx-mt__head { margin-bottom: 18px; }
++  .hx-mt__text { font-size: 14px; }
++  .hx-mt__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
++  .hx-mt__cell--lead { grid-column: 1 / -1; }
++  .hx-mt__cell--lead .hx-mt__ph { aspect-ratio: 4 / 3; }
++  .hx.hx-mt .hx-mt__name { font-size: 15px; padding: 9px 10px 11px; }
++  .hx-mt__foot { margin-top: 18px; }
++  .hx.hx-mt .hx-mt__cta { display: flex; justify-content: center; }
++}
++@media (prefers-reduced-motion: reduce) {
++  .hx.hx-mt .hx-mt__tile, .hx-mt__ph img, .hx-mt__cta svg { transition: none; }
++  .hx.hx-mt .hx-mt__tile:hover, .hx-mt__tile:hover .hx-mt__ph img { transform: none; }
++}
++
+ /* ---- Luxiyomart Health Care (2026-11-30): a deep herbal-green band high on the page — the words and
+    the button left, four product photographs right; on a phone the words, the four two by two, the
+    button. Square edges, as the page. Only transform moves, and not under reduced motion. ---- */

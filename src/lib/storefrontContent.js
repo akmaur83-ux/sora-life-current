@@ -189,6 +189,11 @@ const WELLNESS = {
     hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
     cta: text(40, 'Button label'), link: link('Button link (empty: the Jewellery store)'),
   }, 'New in Jewellery (five photographs: Kiara Jewels and Joiya Jewellery)'),
+  // Mom's Trust (2026-12-02): its own banner high up, above Luxiyomart's.
+  momsTrust: group({
+    hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
+    cta: text(40, 'Button label'), link: link('Button link (empty: the Mom’s Trust category)'),
+  }, 'Mom’s Trust banner (five product photographs)'),
   // Luxiyomart Health Care (2026-11-30): high up, under the store circles.
   luxiyomart: group({
     hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),

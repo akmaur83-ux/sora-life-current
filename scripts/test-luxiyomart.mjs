@@ -32,9 +32,9 @@ test('the words name products only: no disease, no promise of what a product doe
   assert.doesNotMatch(words, /diabet|sugar|blood pressure|\bbp\b|piles|bavaseer|pain|relief from|cure|\bheal(s|ing)?\b|treat|immun|boost|free|mrp|% off|₹|premium|luxury/i);
 });
 
-test('high on the wellness homepage, straight under the store circles; editable in Storefronts → Wellness', () => {
+test('high on the wellness homepage, under the store circles (Mom’s Trust between them since 2026-12-02); editable in Storefronts → Wellness', () => {
   const home = read('src/pages/Home.jsx');
-  assert.match(home, /<ExploreStores \/>\n\s*\{\/\*[^\n]*\*\/\}\n\s*<Luxiyomart \/>\n/);
+  assert.match(home, /<ExploreStores \/>\n(\s*\{\/\*[^\n]*\*\/\}\n\s*<MomsTrust \/>\n)?\s*\{\/\*[^\n]*\*\/\}\n\s*<Luxiyomart \/>\n/);
   assert.ok(home.indexOf('<Luxiyomart />') < home.indexOf('<NewArrivals />'), 'above New Arrivals');
   assert.deepEqual(Object.keys(sectionSpec('wellness', 'luxiyomart').fields), ['hidden', 'eyebrow', 'title', 'text', 'cta', 'link']);
   assert.match(read('src/admin/storefrontSections.js'), /\{ path: 'luxiyomart', defaults: LUXIYOMART_SECTION \}/);

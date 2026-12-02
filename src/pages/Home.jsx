@@ -12,6 +12,7 @@ import { TajLeatherPosters } from '../components/TajLeather.jsx';
 import { AnsariPosters } from '../components/AnsariFashion.jsx';
 import NewJewellery from '../components/NewJewellery.jsx';
 import Luxiyomart from '../components/Luxiyomart.jsx';
+import MomsTrust from '../components/MomsTrust.jsx';
 import HomeGroup from '../components/HomeGroup.jsx';
 import { NewArrivals } from '../components/NewArrivals.jsx';
 import PopularThisWeek from '../components/PopularThisWeek.jsx';
@@ -92,6 +93,8 @@ export default function Home() {
       {/* The three store tiles gave way (2026-11-27): the collage hero opens the stores now. */}
       {/* The round quick-nav row stays straight under the hero, above the offers (test-home-discovery D18). */}
       <ExploreStores />
+      {/* Mom's Trust (owner, 2026-12-02: "banner home page pe chahiye alag se uper side"): its own band, above Luxiyomart's (MomsTrust.jsx). */}
+      <MomsTrust />
       {/* Luxiyomart Health Care (owner, 2026-11-30: "homepage pe thoda uper bnner"): under the store circles (Luxiyomart.jsx). */}
       <Luxiyomart />
 
