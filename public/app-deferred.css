@@ -147,6 +147,17 @@
 .adm-kv dt { color: var(--color-text-muted); }
 .adm-kv dd { text-align: right; font-weight: 500; word-break: break-word; }
 .adm-items { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+/* Order item photographs (2026-12-04): a thumbnail in the orders list, a larger one in an order's items. */
+.adm-pic { flex: none; display: block; object-fit: cover; border-radius: 8px; background: #F3EEE6; border: 1px solid var(--line-soft); }
+.adm-pic--none { display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: var(--color-text-muted); }
+.adm-order-id { display: flex; align-items: center; gap: 10px; min-width: 240px; }
+.adm-order-id__pics { position: relative; display: flex; align-items: flex-end; gap: 4px; flex: none; }
+.adm-order-id__more { font-size: 11px; font-weight: 700; color: var(--color-text-muted); }
+.adm-order-id__item { display: block; max-width: 260px; margin-top: 2px; font-size: 12.5px; line-height: 1.35; color: var(--color-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-item-line { display: flex; align-items: center; gap: 12px; }
+.adm-item-line a { flex: none; }
+.adm-slip__item { display: flex; align-items: center; gap: 10px; }
+.adm-slip__item img { flex: none; width: 48px; height: 48px; object-fit: cover; border: 1px solid #ddd; }
 .adm-items td { padding: 7px 0; border-bottom: 1px solid var(--line-soft); }
 .adm-items__qty { text-align: center; color: var(--color-text-muted); width: 70px; white-space: nowrap; }
 .adm-items__amt { text-align: right; font-weight: 500; white-space: nowrap; width: 110px; }
