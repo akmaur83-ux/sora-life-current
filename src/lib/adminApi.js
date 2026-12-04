@@ -520,6 +520,41 @@ export async function adminListOrders(limit = 100) {
   return data || [];
 }
 
+// Order item photographs (owner, 2026-12-04: "orders ki pic nhi dikhti, pta ni chlta konsa order hai").
+// An order's items carry a name, SKU and product id but no picture, so the Orders page looks the
+// products up — read-only, by id: wellness rows (numeric ids) in `products`, fashion and
+// home-living rows (uuids) in `catalogue_products`. Nothing about the order changes. A product
+// since deleted simply has no photograph. Returns { [product_id]: { image, href } }.
+export function orderItemKey(item) {
+  return item && item.product_id != null ? String(item.product_id) : '';
+}
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export async function adminOrderItemPictures(orders) {
+  const ids = new Set();
+  for (const o of orders || []) for (const it of (Array.isArray(o?.items) ? o.items : [])) { const k = orderItemKey(it); if (k) ids.add(k); }
+  const uuids = [...ids].filter((k) => UUID.test(k));
+  const nums = [...ids].filter((k) => /^\d+$/.test(k)).map(Number);
+  const out = {};
+  const [w, c] = await Promise.all([
+    nums.length ? supabase.from('products').select('id, slug, image_url').in('id', nums) : { data: [] },
+    uuids.length ? supabase.from('catalogue_products').select('id, slug, store, images').in('id', uuids) : { data: [] },
+  ]);
+  for (const r of w.data || []) out[String(r.id)] = { image: r.image_url || '', href: r.slug ? `/product/${r.slug}` : '' };
+  for (const r of c.data || []) {
+    const href = !r.slug ? '' : r.store === 'fashion' ? `/fashion/p/${r.slug}` : r.store === 'homeliving' ? `/homeliving/p/${r.slug}` : '';
+    out[String(r.id)] = { image: (Array.isArray(r.images) && r.images[0]) || '', href };
+  }
+  return out;
+}
+
+/** A small copy of a product photograph for a thumbnail, where the image host can make one. */
+export function orderThumb(url, width = 160) {
+  const u = String(url || '');
+  if (/^https:\/\/cdn\.shopify\.com\//.test(u)) return /[?&]width=\d+/.test(u) ? u.replace(/([?&])width=\d+/, `$1width=${width}`) : `${u}${u.includes('?') ? '&' : '?'}width=${width}`;
+  if (/^https:\/\/image\.atomy\.com\//.test(u)) return u.replace(/\?.*$/, '') + `?w=${width}&h=${width}`;
+  return u;
+}
+
 export async function adminUpdateOrderFulfillment(orderId, input, actions = {}) {
   if (!orderId) throw new Error('Order ID is required.');
   const { data, error } = await supabase.rpc('admin_update_order_fulfillment', {

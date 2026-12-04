@@ -33,7 +33,7 @@ test('packing slip: hidden on screen, alone on paper; a button opens print', () 
   assert.match(css, /body\.adm-printing-slip \* \{ visibility: hidden !important; \}/);
   const src = read('src/admin/pages/Orders.jsx');
   assert.match(src, /onClick=\{\(\) => printSlip\(o\)\}>\s*Print packing slip/);
-  assert.match(src, /\{slipOrder && <PackingSlip order=\{slipOrder\} \/>\}/);
+  assert.match(src, /\{slipOrder && <PackingSlip order=\{slipOrder\}( pics=\{pics\})? \/>\}/);
 });
 test('shipped message: courier, tracking number and link; falls back to the orders page; Indian mobile only', () => {
   const o = orders();

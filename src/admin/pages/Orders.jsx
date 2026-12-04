@@ -1,7 +1,7 @@
 import { useEffect, useState, Fragment } from 'react';
 import { toCsv, downloadCsv } from '../lib/csv.js';
 import { Link } from 'react-router-dom';
-import { adminListOrders, adminUpdateOrderFulfillment, adminMarkCodCollected, adminListOrderEvents } from '../../lib/adminApi.js';
+import { adminListOrders, adminUpdateOrderFulfillment, adminMarkCodCollected, adminListOrderEvents, adminOrderItemPictures, orderItemKey, orderThumb } from '../../lib/adminApi.js';
 import { money } from '../../lib/format.js';
 import { FULFILLMENT_STATUSES, fulfillmentStatusLabel, validateFulfillmentInput } from '../../lib/orderFulfillment.js';
 
@@ -115,8 +115,9 @@ export function packingSlip(o) {
   };
 }
 
-function PackingSlip({ order }) {
+function PackingSlip({ order, pics = {} }) {
   const s = packingSlip(order);
+  const lines = Array.isArray(order?.items) ? order.items : [];
   return (
     <div className="adm-slip" aria-hidden="true">
       <div className="adm-slip__head">
@@ -130,7 +131,7 @@ function PackingSlip({ order }) {
         <thead><tr><th>Item</th><th>Size / variant</th><th>Qty</th></tr></thead>
         <tbody>
           {s.items.map((l, i) => (
-            <tr key={i}><td>{l.name}{l.sku && <small> · {l.sku}</small>}</td><td>{l.variant || '—'}</td><td>{l.qty}</td></tr>
+            <tr key={i}><td><span className="adm-slip__item">{pics[orderItemKey(lines[i])]?.image && <img src={orderThumb(pics[orderItemKey(lines[i])].image, 160)} alt="" width="48" height="48" />}<span>{l.name}{l.sku && <small> · {l.sku}</small>}</span></span></td><td>{l.variant || '—'}</td><td>{l.qty}</td></tr>
           ))}
         </tbody>
       </table>
@@ -182,6 +183,15 @@ function Money({ label, value, tone, strong }) {
   );
 }
 
+// The product's photograph beside an order line (2026-12-04), so an order is known at a glance.
+// No photograph found (a product since deleted): a plain box with the item's first letter.
+function ItemPic({ pic, name, size = 44 }) {
+  const src = orderThumb(pic?.image, size * 3);
+  return src
+    ? <img className="adm-pic" src={src} alt="" width={size} height={size} loading="lazy" decoding="async" />
+    : <span className="adm-pic adm-pic--none" style={{ width: size, height: size }} aria-hidden="true">{String(name || '?').trim().charAt(0).toUpperCase()}</span>;
+}
+
 export default function Orders() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -213,6 +223,15 @@ export default function Orders() {
     setExpandedId(opening ? order.id : null);
     if (opening) loadEvents(order.id);
   }
+
+  // Each item's product photograph, looked up once the orders are in (adminOrderItemPictures).
+  const [pics, setPics] = useState({});
+  useEffect(() => {
+    if (!orders.length) return;
+    let live = true;
+    adminOrderItemPictures(orders).then((p) => { if (live) setPics((cur) => ({ ...cur, ...p })); }).catch(() => { /* the orders still show without them */ });
+    return () => { live = false; };
+  }, [orders.length]);
 
   useEffect(() => {
     adminListOrders()
@@ -299,8 +318,21 @@ export default function Orders() {
                   <Fragment key={o.id}>
                     <tr className={open ? 'adm-order-row--open' : ''}>
                       <td>
-                        <strong>{o.order_number}</strong>
-                        {o.razorpay_payment_id && <span className="hint" style={{ display: 'block' }}>{o.razorpay_payment_id}</span>}
+                        <div className="adm-order-id">
+                          {Array.isArray(o.items) && o.items.length > 0 && (
+                            <span className="adm-order-id__pics" title={o.items.map((it) => it.name).filter(Boolean).join(', ')}>
+                              {o.items.slice(0, 2).map((it, i) => <ItemPic key={i} pic={pics[orderItemKey(it)]} name={it.name} size={i ? 30 : 48} />)}
+                              {o.items.length > 2 && <span className="adm-order-id__more">+{o.items.length - 2}</span>}
+                            </span>
+                          )}
+                          <span>
+                            <strong>{o.order_number}</strong>
+                            {Array.isArray(o.items) && o.items[0]?.name && (
+                              <span className="adm-order-id__item">{o.items[0].name}{o.items[0].variant ? ` · ${o.items[0].variant}` : ''}{o.items.length > 1 ? ` + ${o.items.length - 1} more` : ''}</span>
+                            )}
+                            {o.razorpay_payment_id && <span className="hint" style={{ display: 'block' }}>{o.razorpay_payment_id}</span>}
+                          </span>
+                        </div>
                       </td>
                       <td>{new Date(o.created_at).toLocaleString('en-IN')}</td>
                       <td>
@@ -447,8 +479,15 @@ export default function Orders() {
                                       return (
                                         <tr key={i}>
                                           <td>
-                                            {it.name || it.product_id}
-                                            {it.sku && <span className="hint" style={{ display: 'block' }}>{it.sku}</span>}
+                                            <div className="adm-item-line">
+                                              {pics[orderItemKey(it)]?.href
+                                                ? <a href={pics[orderItemKey(it)].href} target="_blank" rel="noopener noreferrer" title="Open the product page"><ItemPic pic={pics[orderItemKey(it)]} name={it.name} size={72} /></a>
+                                                : <ItemPic pic={pics[orderItemKey(it)]} name={it.name} size={72} />}
+                                              <span>
+                                                {it.name || it.product_id}
+                                                {it.sku && <span className="hint" style={{ display: 'block' }}>{it.sku}</span>}
+                                              </span>
+                                            </div>
                                           </td>
                                           <td>{it.variant || '—'}</td>
                                           <td className="adm-items__amt">{mrp > unit ? <s>{money(mrp)}</s> : '—'}</td>
@@ -524,7 +563,7 @@ export default function Orders() {
           </table>
         </div>
       )}
-      {slipOrder && <PackingSlip order={slipOrder} />}
+      {slipOrder && <PackingSlip order={slipOrder} pics={pics} />}
     </div>
   );
 }
