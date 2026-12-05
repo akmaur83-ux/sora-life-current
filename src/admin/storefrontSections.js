@@ -5,6 +5,7 @@ import { LUXURY_BEDS_SECTION, BEDSHEETS_SECTION } from '../components/HomeCatego
 import { BIOSASH_SECTION } from '../lib/biosashRange.js';
 import { LUXIYOMART_SECTION } from '../lib/luxiyomart.js';
 import { MOMS_TRUST_SECTION } from '../lib/momsTrust.js';
+import { SKININSPIRED_SECTION, HOLY_KITCHEN_SECTION } from '../lib/newBrands.js';
 import { DELIVERY_STRIP } from '../fashion/FashionLayout.jsx';
 import { BENEFITS_STRIP } from '../fashion/FashionHome.jsx';
 import { DEPARTMENT_SECTIONS } from '../fashion/departmentContent.js';
@@ -30,6 +31,8 @@ export const SECTION_PAGES = Object.freeze({
       { path: 'stores', defaults: STORES_SECTION },
       { path: 'momsTrust', defaults: MOMS_TRUST_SECTION },
       { path: 'luxiyomart', defaults: LUXIYOMART_SECTION },
+      { path: 'skinInspired', defaults: SKININSPIRED_SECTION },
+      { path: 'holyKitchen', defaults: HOLY_KITCHEN_SECTION },
       { path: 'promo', defaults: FESTIVE_SECTION },
       { path: 'newArrivals', defaults: NEW_ARRIVALS_SECTION },
       { path: 'biosash', defaults: BIOSASH_SECTION },

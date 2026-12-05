@@ -199,6 +199,15 @@ const WELLNESS = {
     hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
     cta: text(40, 'Button label'), link: link('Button link (empty: every Luxiyomart product)'),
   }, 'Luxiyomart banner (four product photographs)'),
+  // SkinInspired and Holy Kitchen (2026-12-05): one band under Luxiyomart's, a panel each.
+  skinInspired: group({
+    hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
+    cta: text(40, 'Button label'), link: link('Button link (empty: every SkinInspired product)'),
+  }, 'SkinInspired panel (new brands band, three product photographs)'),
+  holyKitchen: group({
+    hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
+    cta: text(40, 'Button label'), link: link('Button link (empty: every Holy Kitchen product)'),
+  }, 'Holy Kitchen panel (new brands band, three product photographs)'),
   // Under the Biosash range (and Weavers Villa since 2026-11-08) since 2026-11-07.
   bedsheets: group({
     hidden: hidden(), title: text(60, 'Heading'), more: text(30, 'View-all label'),

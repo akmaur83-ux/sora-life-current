@@ -470,6 +470,63 @@
   .hx.hx-lx .hx-lx__tile:hover, .hx-lx__tile:hover .hx-lx__ph img { transform: none; }
 }
 
+/* ---- New brands (2026-12-05): SkinInspired and Holy Kitchen in one band under Luxiyomart's — two
+   panels side by side, SkinInspired light and cool, Holy Kitchen dark and warm; each its words, three
+   photographs in a row and its button; on a phone one above the other. Square edges, as the page.
+   Only transform and background-color move, and nothing under reduced motion. ---- */
+.hx.hx-nb { position: relative; padding: 44px 0 48px; background: #FAF7F1; }
+.hx.hx-nb::before { content: ''; position: absolute; left: 50%; top: 0; width: min(1184px, calc(100% - 56px)); height: 1px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, #C9A46A, transparent); }
+.hx-nb__wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.hx-nb__wrap--one { grid-template-columns: minmax(0, 1fr); }
+.hx-nb__panel { display: grid; grid-template-rows: auto 1fr auto; gap: 20px; padding: 30px 28px 28px; }
+.hx-nb__panel--skin { color: #1C2B26; background: linear-gradient(160deg, #F4F7F5 0%, #E2EBE7 100%); box-shadow: inset 0 0 0 1px rgba(60, 110, 95, .16); }
+.hx-nb__panel--kitchen { color: #F6EBD8; background: radial-gradient(130% 140% at 100% 0%, #6E3B1B 0%, #45240F 52%, #2C1709 100%); }
+.hx-nb__eyebrow { margin: 0 0 8px; font: 700 12px/1.2 Arial, sans-serif; letter-spacing: .16em; text-transform: uppercase; }
+.hx-nb__panel--skin .hx-nb__eyebrow { color: #3C7A66; }
+.hx-nb__panel--kitchen .hx-nb__eyebrow { color: #E8B04B; }
+.hx.hx-nb .hx-nb__h { margin: 0; font-family: var(--slv2-serif, Georgia, serif); font-size: clamp(28px, 2.8vw, 38px); font-weight: 500; line-height: 1.06; color: inherit; }
+.hx-nb__text { margin: 10px 0 0; max-width: 460px; font: 14.5px/1.6 Arial, sans-serif; }
+.hx-nb__panel--skin .hx-nb__text { color: #4A5A55; }
+.hx-nb__panel--kitchen .hx-nb__text { color: #E3D2B8; }
+.hx-nb__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-self: end; }
+.hx.hx-nb .hx-nb__tile { display: flex; flex-direction: column; height: 100%; color: inherit; transition: transform .45s cubic-bezier(.2, .8, .2, 1), background-color .3s ease; }
+.hx-nb__panel--skin .hx-nb__tile { background: #FFFFFF; box-shadow: 0 16px 30px -26px rgba(28, 43, 38, .5); }
+.hx-nb__panel--kitchen .hx-nb__tile { background: rgba(255, 244, 224, .06); box-shadow: inset 0 0 0 1px rgba(232, 176, 75, .3); }
+.hx-nb__ph { display: block; aspect-ratio: 4 / 5; overflow: hidden; }
+.hx-nb__panel--skin .hx-nb__ph { background: #EEF0EF; }
+.hx-nb__panel--kitchen .hx-nb__ph { background: #F3E6D0; }
+.hx-nb__ph img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
+.hx.hx-nb .hx-nb__name { display: grid; gap: 3px; padding: 10px 11px 12px; font-family: var(--slv2-serif, Georgia, serif); font-size: 15.5px; line-height: 1.2; color: inherit; }
+.hx-nb__name em { font: 700 10px/1.2 Arial, sans-serif; font-style: normal; letter-spacing: .1em; text-transform: uppercase; }
+.hx-nb__panel--skin .hx-nb__name em { color: #3C7A66; }
+.hx-nb__panel--kitchen .hx-nb__name em { color: #E8B04B; }
+.hx.hx-nb .hx-nb__cta { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 12px 22px; font: 700 14px/1.2 Arial, sans-serif; transition: background-color .2s ease; }
+.hx.hx-nb .hx-nb__panel--skin .hx-nb__cta { color: #F4F7F5; background: #1C2B26; }
+.hx.hx-nb .hx-nb__panel--skin .hx-nb__cta:hover { background: #2E4740; }
+.hx.hx-nb .hx-nb__panel--kitchen .hx-nb__cta { color: #2C1709; background: #E8B04B; }
+.hx.hx-nb .hx-nb__panel--kitchen .hx-nb__cta:hover { background: #F2C670; }
+.hx-nb__cta svg { flex: none; transition: transform .3s ease; }
+.hx-nb__cta:hover svg { transform: translateX(3px); }
+@media (hover: hover) {
+  .hx.hx-nb .hx-nb__tile:hover { transform: translateY(-4px); }
+  .hx-nb__tile:hover .hx-nb__ph img { transform: scale(1.05); }
+}
+.hx-nb__panel--skin .hx-nb__tile:focus-visible, .hx-nb__panel--skin .hx-nb__cta:focus-visible { outline: 3px solid #3C7A66; outline-offset: 3px; }
+.hx-nb__panel--kitchen .hx-nb__tile:focus-visible, .hx-nb__panel--kitchen .hx-nb__cta:focus-visible { outline: 3px solid #E8B04B; outline-offset: 3px; }
+@media (max-width: 899px) {
+  .hx.hx-nb { padding: 30px 0 34px; }
+  .hx-nb__wrap { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .hx-nb__panel { gap: 16px; padding: 24px 16px 18px; }
+  .hx-nb__text { font-size: 14px; }
+  .hx-nb__grid { gap: 8px; }
+  .hx.hx-nb .hx-nb__name { font-size: 14px; padding: 8px 8px 10px; }
+  .hx-nb__name em { font-size: 9px; letter-spacing: .08em; }
+  .hx.hx-nb .hx-nb__cta { justify-self: stretch; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hx.hx-nb .hx-nb__tile, .hx-nb__ph img, .hx-nb__cta svg { transition: none; }
+  .hx.hx-nb .hx-nb__tile:hover, .hx-nb__tile:hover .hx-nb__ph img, .hx-nb__cta:hover svg { transform: none; }
+}
 /* ---- New Arrivals (NewArrivals.jsx) ----------------------------------------------------
    The products flagged new, mid-page: the "Explore the stores" heading (.hx-stores__head,
    .hx-stores__h, .hx-more) with arrows beside "View All", then the fashion category strip's

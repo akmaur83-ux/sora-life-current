@@ -1,0 +1,245 @@
+diff --git a/src/admin/storefrontSections.js b/src/admin/storefrontSections.js
+index 67867ec..0f775f1 100644
+--- a/src/admin/storefrontSections.js
++++ b/src/admin/storefrontSections.js
+@@ -5,6 +5,7 @@ import { LUXURY_BEDS_SECTION, BEDSHEETS_SECTION } from '../components/HomeCatego
+ import { BIOSASH_SECTION } from '../lib/biosashRange.js';
+ import { LUXIYOMART_SECTION } from '../lib/luxiyomart.js';
+ import { MOMS_TRUST_SECTION } from '../lib/momsTrust.js';
++import { SKININSPIRED_SECTION, HOLY_KITCHEN_SECTION } from '../lib/newBrands.js';
+ import { DELIVERY_STRIP } from '../fashion/FashionLayout.jsx';
+ import { BENEFITS_STRIP } from '../fashion/FashionHome.jsx';
+ import { DEPARTMENT_SECTIONS } from '../fashion/departmentContent.js';
+@@ -30,6 +31,8 @@ export const SECTION_PAGES = Object.freeze({
+       { path: 'stores', defaults: STORES_SECTION },
+       { path: 'momsTrust', defaults: MOMS_TRUST_SECTION },
+       { path: 'luxiyomart', defaults: LUXIYOMART_SECTION },
++      { path: 'skinInspired', defaults: SKININSPIRED_SECTION },
++      { path: 'holyKitchen', defaults: HOLY_KITCHEN_SECTION },
+       { path: 'promo', defaults: FESTIVE_SECTION },
+       { path: 'newArrivals', defaults: NEW_ARRIVALS_SECTION },
+       { path: 'biosash', defaults: BIOSASH_SECTION },
+diff --git a/src/components/NewBrands.jsx b/src/components/NewBrands.jsx
+new file mode 100644
+index 0000000..eccd617
+--- /dev/null
++++ b/src/components/NewBrands.jsx
+@@ -0,0 +1,55 @@
++import { Link } from 'react-router-dom';
++import Icon from './Icon.jsx';
++import { useStorefrontSection } from '../lib/storefrontSections.js';
++import {
++  SKININSPIRED, SKININSPIRED_SECTION, SKININSPIRED_TILES,
++  HOLY_KITCHEN, HOLY_KITCHEN_SECTION, HOLY_KITCHEN_TILES,
++} from '../lib/newBrands.js';
++
++// ============================================================
++// New brands band (homepage, under Luxiyomart's) — newBrands.js has what is shown and why.
++// Two panels side by side on a desktop (SkinInspired light and cool, Holy Kitchen dark and warm),
++// each with its words, three photographs in a row and its button; on a phone one above the other.
++// A panel hidden in Storefronts leaves the other the full width; both hidden, nothing.
++// ============================================================
++export { SKININSPIRED_SECTION, HOLY_KITCHEN_SECTION };
++
++function Panel({ id, tone, s, brand, tiles }) {
++  const to = s.link || brand.href;
++  return (
++    <article className={`hx-nb__panel hx-nb__panel--${tone}`} aria-labelledby={`hx-nb-${id}`}>
++      <div className="hx-nb__copy">
++        {s.eyebrow && <p className="hx-nb__eyebrow">{s.eyebrow}</p>}
++        <h2 className="hx-nb__h" id={`hx-nb-${id}`}>{s.title}</h2>
++        {s.text && <p className="hx-nb__text">{s.text}</p>}
++      </div>
++      <ul className="hx-nb__grid">
++        {tiles.map((t) => (
++          <li key={t.id}>
++            <Link to={t.href} className="hx-nb__tile">
++              <span className="hx-nb__ph"><img src={t.image} alt={t.alt} width="600" height="750" loading="lazy" decoding="async" /></span>
++              <span className="hx-nb__name"><em>{t.kind}</em>{t.label}</span>
++            </Link>
++          </li>
++        ))}
++      </ul>
++      {s.cta && <Link to={to} className="hx-nb__cta">{s.cta} <Icon name="arrowRight" size={16} /></Link>}
++    </article>
++  );
++}
++
++export default function NewBrands({ skinTiles = SKININSPIRED_TILES, kitchenTiles = HOLY_KITCHEN_TILES } = {}) {
++  const si = useStorefrontSection('wellness', 'skinInspired', SKININSPIRED_SECTION);
++  const hk = useStorefrontSection('wellness', 'holyKitchen', HOLY_KITCHEN_SECTION);
++  const showSi = !si.hidden && skinTiles.length > 0;
++  const showHk = !hk.hidden && kitchenTiles.length > 0;
++  if (!showSi && !showHk) return null;
++  return (
++    <section className="hx hx-nb" aria-label="New brands on SORA">
++      <div className={`hx-wrap hx-nb__wrap${showSi && showHk ? '' : ' hx-nb__wrap--one'}`}>
++        {showSi && <Panel id="si" tone="skin" s={si} brand={SKININSPIRED} tiles={skinTiles} />}
++        {showHk && <Panel id="hk" tone="kitchen" s={hk} brand={HOLY_KITCHEN} tiles={kitchenTiles} />}
++      </div>
++    </section>
++  );
++}
+diff --git a/src/lib/newBrands.js b/src/lib/newBrands.js
+new file mode 100644
+index 0000000..0f56a14
+--- /dev/null
++++ b/src/lib/newBrands.js
+@@ -0,0 +1,48 @@
++// ============================================================
++// New brands on SORA — the homepage band for SkinInspired and Holy Kitchen (owner, 2026-12-05:
++// "SkinInspired… YEH add kro", "Holy Kitchen… yeh bhi", then "homepage pe lga do").
++//
++// Both brands sell in the wellness store (products.content_source 'skininspired' — 23 products —
++// and 'holykitchen' — 7), at the brands' own prices, sent to the shopper by the brand. One band,
++// two panels side by side: SkinInspired's light and cool, Holy Kitchen's dark and warm, three
++// product photographs each, the button opening the rest of the brand through search.
++// The words name products and nothing else: no promise of what a product does, no MRP or offer
++// (the product pages carry the prices). The photographs are the brands' own pack shots, cropped
++// only; their offer badges, seals and claim panels were cropped away, nothing was added.
++// Each panel is editable (and hideable) in Storefronts → Wellness.
++// ============================================================
++
++export const SKININSPIRED = Object.freeze({ name: 'SkinInspired', href: '/shop?q=skininspired' });
++export const HOLY_KITCHEN = Object.freeze({ name: 'Holy Kitchen', href: '/shop?q=holy%20kitchen' });
++
++export const SKININSPIRED_SECTION = Object.freeze({
++  hidden: false,
++  eyebrow: 'New on SORA · Skin care',
++  title: 'SkinInspired',
++  text: 'Serums, moisturisers, sunscreens and cleansers from SkinInspired, at their own prices and sent to you by them.',
++  cta: 'Shop SkinInspired',
++  link: '',
++});
++
++export const HOLY_KITCHEN_SECTION = Object.freeze({
++  hidden: false,
++  eyebrow: 'New on SORA · Hathras hing',
++  title: 'Holy Kitchen',
++  text: 'Raw hing, gold hing and hing paste, with hing peda, wati and churan, at Holy Kitchen’s own prices and sent to you by them.',
++  cta: 'Shop Holy Kitchen',
++  link: '',
++});
++
++const S = '/img/partners/skininspired';
++export const SKININSPIRED_TILES = Object.freeze([
++  Object.freeze({ id: 'vitamin-c', label: 'Dive-In C', kind: 'Vitamin C serum', href: '/product/skininspired-vitamin-c-serum', image: `${S}/vitamin-c-serum.webp`, alt: 'A white pump bottle of SkinInspired Dive-In C face serum with a yellow label' }),
++  Object.freeze({ id: 'niacinamide', label: 'All Rounder', kind: 'Niacinamide serum', href: '/product/skininspired-niacinamide-serum', image: `${S}/niacinamide-serum.webp`, alt: 'A white pump bottle of SkinInspired All Rounder niacinamide face serum with a mint label' }),
++  Object.freeze({ id: 'kidscreen', label: 'Kidscreen', kind: 'Mineral sunscreen', href: '/product/skininspired-kidscreen-sunscreen', image: `${S}/kidscreen-sunscreen.webp`, alt: 'A white tube of SkinInspired Kidscreen mineral sunscreen with a yellow cap band' }),
++]);
++
++const H = '/img/partners/holy-kitchen';
++export const HOLY_KITCHEN_TILES = Object.freeze([
++  Object.freeze({ id: 'gold-hing', label: 'Gold Hing', kind: 'Raw hing', href: '/product/holy-kitchen-gold-hing', image: `${H}/gold-hing.webp`, alt: 'A black-lidded glass jar of Holy Kitchen Gold Hing beside lumps of raw hing' }),
++  Object.freeze({ id: 'hing-peda', label: 'Hing Peda', kind: 'Mukhwas', href: '/product/holy-kitchen-hing-peda', image: `${H}/hing-peda.webp`, alt: 'A kraft pouch of Holy Kitchen Hing Peda on a stone stand, with peda and brass bowls around it' }),
++  Object.freeze({ id: 'combo', label: 'Hing combo', kind: 'Peda · churan · wati', href: '/product/holy-kitchen-digestive-combo', image: `${H}/digestive-combo.webp`, alt: 'Three Holy Kitchen pouches — hing peda, hing churan and hingwati — with their contents in front' }),
++]);
+diff --git a/src/lib/storefrontContent.js b/src/lib/storefrontContent.js
+index 15f74c1..23b6719 100644
+--- a/src/lib/storefrontContent.js
++++ b/src/lib/storefrontContent.js
+@@ -199,6 +199,15 @@ const WELLNESS = {
+     hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
+     cta: text(40, 'Button label'), link: link('Button link (empty: every Luxiyomart product)'),
+   }, 'Luxiyomart banner (four product photographs)'),
++  // SkinInspired and Holy Kitchen (2026-12-05): one band under Luxiyomart's, a panel each.
++  skinInspired: group({
++    hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
++    cta: text(40, 'Button label'), link: link('Button link (empty: every SkinInspired product)'),
++  }, 'SkinInspired panel (new brands band, three product photographs)'),
++  holyKitchen: group({
++    hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
++    cta: text(40, 'Button label'), link: link('Button link (empty: every Holy Kitchen product)'),
++  }, 'Holy Kitchen panel (new brands band, three product photographs)'),
+   // Under the Biosash range (and Weavers Villa since 2026-11-08) since 2026-11-07.
+   bedsheets: group({
+     hidden: hidden(), title: text(60, 'Heading'), more: text(30, 'View-all label'),
+diff --git a/src/pages/Home.jsx b/src/pages/Home.jsx
+index 82ea090..f0f8512 100644
+--- a/src/pages/Home.jsx
++++ b/src/pages/Home.jsx
+@@ -13,6 +13,7 @@ import { AnsariPosters } from '../components/AnsariFashion.jsx';
+ import NewJewellery from '../components/NewJewellery.jsx';
+ import Luxiyomart from '../components/Luxiyomart.jsx';
+ import MomsTrust from '../components/MomsTrust.jsx';
++import NewBrands from '../components/NewBrands.jsx';
+ import HomeGroup from '../components/HomeGroup.jsx';
+ import { NewArrivals } from '../components/NewArrivals.jsx';
+ import PopularThisWeek from '../components/PopularThisWeek.jsx';
+@@ -97,6 +98,8 @@ export default function Home() {
+       <MomsTrust />
+       {/* Luxiyomart Health Care (owner, 2026-11-30: "homepage pe thoda uper bnner"): under the store circles (Luxiyomart.jsx). */}
+       <Luxiyomart />
++      {/* SkinInspired and Holy Kitchen (owner, 2026-12-05: "homepage pe lga do"): one band, two panels, under Luxiyomart's (NewBrands.jsx). */}
++      <NewBrands />
+ 
+       <HomeGroup eyebrow="Offers" title="Deals worth grabbing" />
+       {/* The running offer with a live countdown (OfferBanner.jsx); nothing once it ends. */}
+diff --git a/src/styles/v2-home.css b/src/styles/v2-home.css
+index 06a82df..708d31b 100644
+--- a/src/styles/v2-home.css
++++ b/src/styles/v2-home.css
+@@ -470,6 +470,63 @@
+   .hx.hx-lx .hx-lx__tile:hover, .hx-lx__tile:hover .hx-lx__ph img { transform: none; }
+ }
+ 
++/* ---- New brands (2026-12-05): SkinInspired and Holy Kitchen in one band under Luxiyomart's — two
++   panels side by side, SkinInspired light and cool, Holy Kitchen dark and warm; each its words, three
++   photographs in a row and its button; on a phone one above the other. Square edges, as the page.
++   Only transform and background-color move, and nothing under reduced motion. ---- */
++.hx.hx-nb { position: relative; padding: 44px 0 48px; background: #FAF7F1; }
++.hx.hx-nb::before { content: ''; position: absolute; left: 50%; top: 0; width: min(1184px, calc(100% - 56px)); height: 1px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, #C9A46A, transparent); }
++.hx-nb__wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
++.hx-nb__wrap--one { grid-template-columns: minmax(0, 1fr); }
++.hx-nb__panel { display: grid; grid-template-rows: auto 1fr auto; gap: 20px; padding: 30px 28px 28px; }
++.hx-nb__panel--skin { color: #1C2B26; background: linear-gradient(160deg, #F4F7F5 0%, #E2EBE7 100%); box-shadow: inset 0 0 0 1px rgba(60, 110, 95, .16); }
++.hx-nb__panel--kitchen { color: #F6EBD8; background: radial-gradient(130% 140% at 100% 0%, #6E3B1B 0%, #45240F 52%, #2C1709 100%); }
++.hx-nb__eyebrow { margin: 0 0 8px; font: 700 12px/1.2 Arial, sans-serif; letter-spacing: .16em; text-transform: uppercase; }
++.hx-nb__panel--skin .hx-nb__eyebrow { color: #3C7A66; }
++.hx-nb__panel--kitchen .hx-nb__eyebrow { color: #E8B04B; }
++.hx.hx-nb .hx-nb__h { margin: 0; font-family: var(--slv2-serif, Georgia, serif); font-size: clamp(28px, 2.8vw, 38px); font-weight: 500; line-height: 1.06; color: inherit; }
++.hx-nb__text { margin: 10px 0 0; max-width: 460px; font: 14.5px/1.6 Arial, sans-serif; }
++.hx-nb__panel--skin .hx-nb__text { color: #4A5A55; }
++.hx-nb__panel--kitchen .hx-nb__text { color: #E3D2B8; }
++.hx-nb__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-self: end; }
++.hx.hx-nb .hx-nb__tile { display: flex; flex-direction: column; height: 100%; color: inherit; transition: transform .45s cubic-bezier(.2, .8, .2, 1), background-color .3s ease; }
++.hx-nb__panel--skin .hx-nb__tile { background: #FFFFFF; box-shadow: 0 16px 30px -26px rgba(28, 43, 38, .5); }
++.hx-nb__panel--kitchen .hx-nb__tile { background: rgba(255, 244, 224, .06); box-shadow: inset 0 0 0 1px rgba(232, 176, 75, .3); }
++.hx-nb__ph { display: block; aspect-ratio: 4 / 5; overflow: hidden; }
++.hx-nb__panel--skin .hx-nb__ph { background: #EEF0EF; }
++.hx-nb__panel--kitchen .hx-nb__ph { background: #F3E6D0; }
++.hx-nb__ph img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
++.hx.hx-nb .hx-nb__name { display: grid; gap: 3px; padding: 10px 11px 12px; font-family: var(--slv2-serif, Georgia, serif); font-size: 15.5px; line-height: 1.2; color: inherit; }
++.hx-nb__name em { font: 700 10px/1.2 Arial, sans-serif; font-style: normal; letter-spacing: .1em; text-transform: uppercase; }
++.hx-nb__panel--skin .hx-nb__name em { color: #3C7A66; }
++.hx-nb__panel--kitchen .hx-nb__name em { color: #E8B04B; }
++.hx.hx-nb .hx-nb__cta { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 12px 22px; font: 700 14px/1.2 Arial, sans-serif; transition: background-color .2s ease; }
++.hx.hx-nb .hx-nb__panel--skin .hx-nb__cta { color: #F4F7F5; background: #1C2B26; }
++.hx.hx-nb .hx-nb__panel--skin .hx-nb__cta:hover { background: #2E4740; }
++.hx.hx-nb .hx-nb__panel--kitchen .hx-nb__cta { color: #2C1709; background: #E8B04B; }
++.hx.hx-nb .hx-nb__panel--kitchen .hx-nb__cta:hover { background: #F2C670; }
++.hx-nb__cta svg { flex: none; transition: transform .3s ease; }
++.hx-nb__cta:hover svg { transform: translateX(3px); }
++@media (hover: hover) {
++  .hx.hx-nb .hx-nb__tile:hover { transform: translateY(-4px); }
++  .hx-nb__tile:hover .hx-nb__ph img { transform: scale(1.05); }
++}
++.hx-nb__panel--skin .hx-nb__tile:focus-visible, .hx-nb__panel--skin .hx-nb__cta:focus-visible { outline: 3px solid #3C7A66; outline-offset: 3px; }
++.hx-nb__panel--kitchen .hx-nb__tile:focus-visible, .hx-nb__panel--kitchen .hx-nb__cta:focus-visible { outline: 3px solid #E8B04B; outline-offset: 3px; }
++@media (max-width: 899px) {
++  .hx.hx-nb { padding: 30px 0 34px; }
++  .hx-nb__wrap { grid-template-columns: minmax(0, 1fr); gap: 14px; }
++  .hx-nb__panel { gap: 16px; padding: 24px 16px 18px; }
++  .hx-nb__text { font-size: 14px; }
++  .hx-nb__grid { gap: 8px; }
++  .hx.hx-nb .hx-nb__name { font-size: 14px; padding: 8px 8px 10px; }
++  .hx-nb__name em { font-size: 9px; letter-spacing: .08em; }
++  .hx.hx-nb .hx-nb__cta { justify-self: stretch; justify-content: center; }
++}
++@media (prefers-reduced-motion: reduce) {
++  .hx.hx-nb .hx-nb__tile, .hx-nb__ph img, .hx-nb__cta svg { transition: none; }
++  .hx.hx-nb .hx-nb__tile:hover, .hx-nb__tile:hover .hx-nb__ph img, .hx-nb__cta:hover svg { transform: none; }
++}
+ /* ---- New Arrivals (NewArrivals.jsx) ----------------------------------------------------
+    The products flagged new, mid-page: the "Explore the stores" heading (.hx-stores__head,
+    .hx-stores__h, .hx-more) with arrows beside "View All", then the fashion category strip's

@@ -13,6 +13,7 @@ import { AnsariPosters } from '../components/AnsariFashion.jsx';
 import NewJewellery from '../components/NewJewellery.jsx';
 import Luxiyomart from '../components/Luxiyomart.jsx';
 import MomsTrust from '../components/MomsTrust.jsx';
+import NewBrands from '../components/NewBrands.jsx';
 import HomeGroup from '../components/HomeGroup.jsx';
 import { NewArrivals } from '../components/NewArrivals.jsx';
 import PopularThisWeek from '../components/PopularThisWeek.jsx';
@@ -97,6 +98,8 @@ export default function Home() {
       <MomsTrust />
       {/* Luxiyomart Health Care (owner, 2026-11-30: "homepage pe thoda uper bnner"): under the store circles (Luxiyomart.jsx). */}
       <Luxiyomart />
+      {/* SkinInspired and Holy Kitchen (owner, 2026-12-05: "homepage pe lga do"): one band, two panels, under Luxiyomart's (NewBrands.jsx). */}
+      <NewBrands />
 
       <HomeGroup eyebrow="Offers" title="Deals worth grabbing" />
       {/* The running offer with a live countdown (OfferBanner.jsx); nothing once it ends. */}
