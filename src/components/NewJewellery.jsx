@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import { useStorefrontSection } from '../lib/storefrontSections.js';
-import { NEW_JEWELLERY_SECTION, NEW_JEWELLERY_TILES, KIARA, JOIYA, TEOT } from '../lib/newJewellery.js';
+import { NEW_JEWELLERY_SECTION, NEW_JEWELLERY_TILES, KIARA, JOIYA, TEOT, JEWELHIRA } from '../lib/newJewellery.js';
 
 // ============================================================
 // New in Jewellery (homepage) — newJewellery.js has what is shown and why.
-// A bento: the first photograph large, four beside it (desktop); on a phone, the first
-// full width and the other four two by two. Photographs load lazily at their real size.
+// A bento: the first photograph large, four beside it and a row of four under (desktop); on a
+// phone, the first full width and the rest two by two. Photographs load lazily at their real size.
 // ============================================================
 export { NEW_JEWELLERY_SECTION };
 
@@ -26,6 +26,7 @@ export default function NewJewellery({ tiles = NEW_JEWELLERY_TILES } = {}) {
             <Link to={KIARA.href} className="hx-nj__brand">{KIARA.name}</Link>
             <Link to={JOIYA.href} className="hx-nj__brand">{JOIYA.name}</Link>
             <Link to={TEOT.href} className="hx-nj__brand">{TEOT.name}</Link>
+            <Link to={JEWELHIRA.href} className="hx-nj__brand">{JEWELHIRA.name}</Link>
             {s.cta && <Link to={s.link || NEW_JEWELLERY_SECTION.link} className="hx-nj__cta">{s.cta} <Icon name="arrowRight" size={16} /></Link>}
           </div>
         </div>

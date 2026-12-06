@@ -10,16 +10,20 @@ const test = (name, fn) => { try { fn(); console.log(`  PASS  ${name}`); } catch
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const n = loadModule('src/lib/newJewellery.js', {});
 
-test('five photographs, the first large (TEOT, 2026-12-01); every tile names its category and its brand and opens a listing', () => {
+test('nine photographs, the first large (TEOT, 2026-12-01), a row of four from JewelHira under (2026-12-06); every tile names its category and its brand and opens a listing', () => {
   assert.deepEqual(n.NEW_JEWELLERY_TILES.map((t) => [t.label, t.brand, t.href]), [
     ['Bracelets & sets', 'TEOT', '/fashion/search?q=teot'],
     ['Bangles', 'Kiara Jewels', '/fashion/c/bangles'],
     ['Mangalsutra', 'Kiara Jewels', '/fashion/c/mangalsutra'],
     ['Pendants', 'Joiya Jewellery', '/fashion/c/pendants'],
     ['Necklaces', 'Kiara Jewels', '/fashion/c/necklaces'],
+    ['Rings', 'JewelHira', '/fashion/c/rings?brand=JewelHira'],
+    ['Pendant sets', 'JewelHira', '/fashion/c/pendants?brand=JewelHira'],
+    ['Bracelets', 'JewelHira', '/fashion/c/bracelets?brand=JewelHira'],
+    ['Necklaces', 'JewelHira', '/fashion/c/necklaces?brand=JewelHira'],
   ]);
   for (const t of n.NEW_JEWELLERY_TILES) {
-    assert.match(t.image, /^\/img\/partners\/(kiara-jewels|joiya-jewellery|teot)\/[a-z]+\.webp$/);
+    assert.match(t.image, /^\/img\/partners\/(kiara-jewels|joiya-jewellery|teot|jewelhira)\/[a-z-]+\.webp$/);
     const size = statSync(new URL(`..${t.image}`, import.meta.url)).size;
     assert.ok(size < 150_000, `${t.image} is ${size} bytes`);
     assert.ok(t.alt.length > 20, 'a real description');
@@ -34,6 +38,8 @@ test('the words repeat none of the brands’ offer language, MRPs or material cl
   assert.equal(n.KIARA.href, '/fashion/search?q=kiara%20jewels');
   assert.equal(n.JOIYA.href, '/fashion/search?q=joiya');
   assert.equal(n.TEOT.href, '/fashion/search?q=teot');
+  assert.equal(n.JEWELHIRA.href, '/fashion/search?q=jewelhira');
+  assert.match(read('src/components/NewJewellery.jsx'), /<Link to=\{JEWELHIRA\.href\} className="hx-nj__brand">\{JEWELHIRA\.name\}<\/Link>/, 'a JewelHira brand button');
   assert.equal(n.NEW_JEWELLERY_TILES[0].pos, '50% 100%', 'TEOT\'s crop keeps the jewellery in view');
   assert.match(read('src/components/NewJewellery.jsx'), /<Link to=\{TEOT\.href\} className="hx-nj__brand">\{TEOT\.name\}<\/Link>/, 'a TEOT brand button');
   assert.equal(n.NEW_JEWELLERY_SECTION.link, '/fashion/jewellery');

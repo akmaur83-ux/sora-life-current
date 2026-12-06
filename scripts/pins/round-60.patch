@@ -1,0 +1,86 @@
+diff --git a/src/components/NewJewellery.jsx b/src/components/NewJewellery.jsx
+index 241105b..0740b2e 100644
+--- a/src/components/NewJewellery.jsx
++++ b/src/components/NewJewellery.jsx
+@@ -1,12 +1,12 @@
+ import { Link } from 'react-router-dom';
+ import Icon from './Icon.jsx';
+ import { useStorefrontSection } from '../lib/storefrontSections.js';
+-import { NEW_JEWELLERY_SECTION, NEW_JEWELLERY_TILES, KIARA, JOIYA, TEOT } from '../lib/newJewellery.js';
++import { NEW_JEWELLERY_SECTION, NEW_JEWELLERY_TILES, KIARA, JOIYA, TEOT, JEWELHIRA } from '../lib/newJewellery.js';
+ 
+ // ============================================================
+ // New in Jewellery (homepage) — newJewellery.js has what is shown and why.
+-// A bento: the first photograph large, four beside it (desktop); on a phone, the first
+-// full width and the other four two by two. Photographs load lazily at their real size.
++// A bento: the first photograph large, four beside it and a row of four under (desktop); on a
++// phone, the first full width and the rest two by two. Photographs load lazily at their real size.
+ // ============================================================
+ export { NEW_JEWELLERY_SECTION };
+ 
+@@ -26,6 +26,7 @@ export default function NewJewellery({ tiles = NEW_JEWELLERY_TILES } = {}) {
+             <Link to={KIARA.href} className="hx-nj__brand">{KIARA.name}</Link>
+             <Link to={JOIYA.href} className="hx-nj__brand">{JOIYA.name}</Link>
+             <Link to={TEOT.href} className="hx-nj__brand">{TEOT.name}</Link>
++            <Link to={JEWELHIRA.href} className="hx-nj__brand">{JEWELHIRA.name}</Link>
+             {s.cta && <Link to={s.link || NEW_JEWELLERY_SECTION.link} className="hx-nj__cta">{s.cta} <Icon name="arrowRight" size={16} /></Link>}
+           </div>
+         </div>
+diff --git a/src/lib/newJewellery.js b/src/lib/newJewellery.js
+index 06c5499..220efde 100644
+--- a/src/lib/newJewellery.js
++++ b/src/lib/newJewellery.js
+@@ -14,17 +14,21 @@
+ // TEOT joined (owner, 2026-12-01: "teot.com another one", then "homepage"): its photograph of
+ // a pendant, studs, a ring and a tennis bracelet worn together is the large tile, opening every
+ // TEOT piece; Joiya's second tile ("Chains & more") gave way so the bento stays one large and four.
++// JewelHira joined (owner, 2026-12-06: "jewelhira.com yeh bhi", then "homepage pe kahi jgah dedo"):
++// a third row of four small tiles — rings, pendant sets, bracelets, necklaces — each opening that
++// category filtered to JewelHira (?brand=JewelHira); on a phone they continue the two-by-two.
+ // Editable in Storefronts → Wellness → "New in Jewellery".
+ // ============================================================
+ export const KIARA = Object.freeze({ name: 'Kiara Jewels', href: '/fashion/search?q=kiara%20jewels' });
+ export const JOIYA = Object.freeze({ name: 'Joiya Jewellery', href: '/fashion/search?q=joiya' });
+ export const TEOT = Object.freeze({ name: 'TEOT', href: '/fashion/search?q=teot' });
++export const JEWELHIRA = Object.freeze({ name: 'JewelHira', href: '/fashion/search?q=jewelhira' });
+ 
+ export const NEW_JEWELLERY_SECTION = Object.freeze({
+   hidden: false,
+   eyebrow: 'New on SORA Lifestyle',
+   title: 'New in Jewellery',
+-  text: 'Bracelets, bangles, mangalsutras, necklaces and pendants from TEOT, Kiara Jewels and Joiya Jewellery, at their own prices.',
++  text: 'Rings, bracelets, bangles, mangalsutras, necklaces and pendants from TEOT, Kiara Jewels, Joiya Jewellery and JewelHira, at their own prices.',
+   cta: 'Shop all jewellery',
+   link: '/fashion/jewellery',
+ });
+@@ -32,6 +36,8 @@ export const NEW_JEWELLERY_SECTION = Object.freeze({
+ const K = '/img/partners/kiara-jewels';
+ const J = '/img/partners/joiya-jewellery';
+ const T = '/img/partners/teot';
++const H = '/img/partners/jewelhira';
++const hira = (slug) => `/fashion/c/${slug}?brand=${encodeURIComponent(JEWELHIRA.name)}`;
+ // The first tile is the large one. `pos` anchors a crop (CSS object-position) where a tile's
+ // shape cuts its photograph: TEOT's keeps the pendant, ring and bracelet, not just the face.
+ export const NEW_JEWELLERY_TILES = Object.freeze([
+@@ -40,4 +46,8 @@ export const NEW_JEWELLERY_TILES = Object.freeze([
+   Object.freeze({ id: 'mangalsutra', label: 'Mangalsutra', brand: KIARA.name, href: '/fashion/c/mangalsutra', image: `${K}/mangalsutra.webp`, alt: 'A black-bead hand mangalsutra worn with a pink and gold silk saree, beside a lit diya' }),
+   Object.freeze({ id: 'pendants', label: 'Pendants', brand: JOIYA.name, href: '/fashion/c/pendants', image: `${J}/pendants.webp`, alt: 'A fine gold-tone chain with an open-heart pendant, worn' }),
+   Object.freeze({ id: 'necklaces', label: 'Necklaces', brand: KIARA.name, href: '/fashion/c/necklaces', image: `${K}/necklaces.webp`, alt: 'A gold-toned necklace with clear stones and matching blue-stone drop earrings, worn' }),
++  Object.freeze({ id: 'jh-rings', label: 'Rings', brand: JEWELHIRA.name, href: hira('rings'), image: `${H}/rings.webp`, alt: 'Six rose-gold-toned rings, each set with a heart-shaped stone in purple, green, pink, light green, clear or red' }),
++  Object.freeze({ id: 'jh-pendant-sets', label: 'Pendant sets', brand: JEWELHIRA.name, href: hira('pendants'), image: `${H}/pendant-sets.webp`, alt: 'A gold-toned flower pendant on a chain with matching flower drop earrings, on cream silk' }),
++  Object.freeze({ id: 'jh-bracelets', label: 'Bracelets', brand: JEWELHIRA.name, href: hira('bracelets'), image: `${H}/bracelets.webp`, alt: 'A wide gold-toned cuff of open hearts, some set with small clear stones, worn on a wrist' }),
++  Object.freeze({ id: 'jh-necklaces', label: 'Necklaces', brand: JEWELHIRA.name, href: hira('necklaces'), image: `${H}/necklaces.webp`, alt: 'A fine gold-toned necklace set with small green drop stones, worn with a black top' }),
+ ]);
+diff --git a/src/styles/v2-home.css b/src/styles/v2-home.css
+index 708d31b..e0a566e 100644
+--- a/src/styles/v2-home.css
++++ b/src/styles/v2-home.css
+@@ -881,7 +881,7 @@
+ }
+ @media (max-width: 599px) {
+   .hx-nj__actions { width: 100%; }
+-  .hx.hx-nj .hx-nj__brand { flex: 1 1 0; justify-content: center; padding: 10px 12px; }
++  .hx.hx-nj .hx-nj__brand { flex: 1 1 calc(50% - 5px); justify-content: center; padding: 10px 12px; }
+   .hx.hx-nj .hx-nj__cta { flex: 1 1 100%; justify-content: center; }
+ }
+ @media (prefers-reduced-motion: reduce) {
