@@ -4234,7 +4234,7 @@ h3 { font-size: var(--text-xl); }
 }
 @media (max-width: 599px) {
   .hx-nj__actions { width: 100%; }
-  .hx.hx-nj .hx-nj__brand { flex: 1 1 0; justify-content: center; padding: 10px 12px; }
+  .hx.hx-nj .hx-nj__brand { flex: 1 1 calc(50% - 5px); justify-content: center; padding: 10px 12px; }
   .hx.hx-nj .hx-nj__cta { flex: 1 1 100%; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
