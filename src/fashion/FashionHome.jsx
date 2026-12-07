@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import { useCustomerAuth } from '../lib/customerAuth.jsx';
@@ -161,6 +161,15 @@ export default function FashionHome() {
   const grid = sortViews(views, 'featured');
   // Speed (2026-11-21): the whole catalogue (~2,100 styles, 27,000 elements) was drawn here at once.
   const paging = useRememberedShowMore(grid.length, '/fashion#grid');
+  // The winter band from the very top (owner, 2026-12-07: "yeh bhi bilkul uper se kro shuru"): the store bar
+  // and the header take the band's blue, so the band reads as starting at the top of the screen (sora-ds.css).
+  // November to February in India, as the band itself (winterDeals.js isWinterSeason).
+  const winterTop = [11, 12, 1, 2].includes(Number(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata', month: 'numeric' })));
+  useEffect(() => {
+    if (!winterTop) return undefined;
+    document.documentElement.classList.add('fs-wintertop');
+    return () => document.documentElement.classList.remove('fs-wintertop');
+  }, [winterTop]);
   return (
     <div className="fs-home">
       {/* Winter deals first (owner, 2026-12-07: "winter deals sabse uper dikhni chahiye uske uper jo bhi hai

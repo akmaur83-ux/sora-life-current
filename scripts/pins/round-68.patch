@@ -1,0 +1,76 @@
+diff --git a/src/fashion/FashionHome.jsx b/src/fashion/FashionHome.jsx
+index ead22d0..19b9310 100644
+--- a/src/fashion/FashionHome.jsx
++++ b/src/fashion/FashionHome.jsx
+@@ -1,4 +1,4 @@
+-import { useSyncExternalStore } from 'react';
++import { useEffect, useSyncExternalStore } from 'react';
+ import { Link } from 'react-router-dom';
+ import Icon from '../components/Icon.jsx';
+ import { useCustomerAuth } from '../lib/customerAuth.jsx';
+@@ -161,6 +161,15 @@ export default function FashionHome() {
+   const grid = sortViews(views, 'featured');
+   // Speed (2026-11-21): the whole catalogue (~2,100 styles, 27,000 elements) was drawn here at once.
+   const paging = useRememberedShowMore(grid.length, '/fashion#grid');
++  // The winter band from the very top (owner, 2026-12-07: "yeh bhi bilkul uper se kro shuru"): the store bar
++  // and the header take the band's blue, so the band reads as starting at the top of the screen (sora-ds.css).
++  // November to February in India, as the band itself (winterDeals.js isWinterSeason).
++  const winterTop = [11, 12, 1, 2].includes(Number(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata', month: 'numeric' })));
++  useEffect(() => {
++    if (!winterTop) return undefined;
++    document.documentElement.classList.add('fs-wintertop');
++    return () => document.documentElement.classList.remove('fs-wintertop');
++  }, [winterTop]);
+   return (
+     <div className="fs-home">
+       {/* Winter deals first (owner, 2026-12-07: "winter deals sabse uper dikhni chahiye uske uper jo bhi hai
+diff --git a/src/styles/sora-ds.css b/src/styles/sora-ds.css
+index c55432b..8573a2c 100644
+--- a/src/styles/sora-ds.css
++++ b/src/styles/sora-ds.css
+@@ -1716,3 +1716,45 @@ html.fs-imm .fs-sort select option { color: #1D1D1B; }
+ html.fs-imm .fs-view button { color: rgba(255, 255, 255, .85); }
+ html.fs-imm .fs-view button.is-on { background: #fff; color: #1E3A2F; }
+ 
++
++/* ============================================================
++   Round 68 (owner, 2026-12-07).
++   1 · The fashion home in winter: the store bar and the header in the winter band's blue, the search glass,
++       so the band starts at the very top of the screen (FashionHome.jsx sets html.fs-wintertop).
++   2 · Mom's Trust and Luxiyomart on the homepage, on a phone: about one screen each — a small heading,
++       the products in one sliding row, a slim button.
++   ============================================================ */
++html.fs-wintertop .sora-storebar { background: #3B70B8; border-bottom-color: rgba(255, 255, 255, .14); }
++html.fs-wintertop .sora-storebar__store, html.fs-wintertop .sora-storebar__link { color: rgba(255, 255, 255, .92); }
++html.fs-wintertop .sora-storebar__store.is-on { background: #2F5FA3; color: #fff; border-bottom-color: #F2C14E; }
++html.fs-wintertop .sora-storebar__link svg { color: #F2D27E; }
++html.fs-wintertop .fs-hdr { background: linear-gradient(180deg, #3B70B8 0%, #3769B2 100%); border-bottom: 0; box-shadow: none; }
++html.fs-wintertop .fs-hdr .fs-hdr__menu, html.fs-wintertop .fs-hdr .fs-hdr__act, html.fs-wintertop .fs-hdr .fs-hdr__back { color: #fff; }
++html.fs-wintertop .fs-hdr .fs-logo img, html.fs-wintertop .fs-hdr .fs-logo svg { filter: brightness(0) invert(1); }
++html.fs-wintertop .fs-hdr .fs-search input { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .6); color: #fff; }
++html.fs-wintertop .fs-hdr .fs-search input::placeholder { color: rgba(255, 255, 255, .85); }
++html.fs-wintertop .fs-hdr .fs-search > svg, html.fs-wintertop .fs-hdr .fs-search .hx-voice { color: #fff; }
++html.fs-wintertop .fs-hdr .fs-search__go { background: #F2C14E; color: #0E2247; }
++html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; background: linear-gradient(180deg, #3769B2 0%, #2A579C 25%, #1B3F7C 60%, #0E2247 100%); }
++
++@media (max-width: 767px) {
++  .hx.hx-mt, .hx.hx-lx { padding: 18px 0 18px; }
++  .hx-mt__head { margin: 0 0 12px; }
++  .hx-mt__eyebrow, .hx-lx__eyebrow { font-size: 10px; letter-spacing: .14em; margin-bottom: 2px !important; }
++  .hx.hx-mt .hx-mt__h, .hx.hx-lx .hx-lx__h { font-size: 25px; line-height: 1.1; }
++  .hx-mt__text, .hx-lx__text { margin: 4px auto 0 !important; font-size: 12.5px !important; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
++  .hx-lx__wrap { gap: 12px; }
++  .hx-lx__eyebrow { margin-bottom: 0 !important; }
++  .hx-mt__grid, .hx-lx__grid {
++    display: grid !important; grid-auto-flow: column; grid-template-columns: none !important; grid-auto-columns: 40%;
++    gap: 10px !important; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -16px; padding: 0 16px 4px;
++  }
++  .hx-mt__grid::-webkit-scrollbar, .hx-lx__grid::-webkit-scrollbar { display: none; }
++  .hx-mt__grid > li, .hx-lx__grid > li { scroll-snap-align: start; }
++  .hx-mt__cell--lead { grid-column: auto !important; }
++  .hx-mt__cell--lead .hx-mt__ph, .hx-mt__ph, .hx-lx__ph { aspect-ratio: 1 !important; }
++  .hx.hx-mt .hx-mt__name, .hx.hx-lx .hx-lx__name { font-size: 13.5px; padding: 7px 8px 9px; gap: 2px; }
++  .hx-mt__name em, .hx-lx__name em { font-size: 9px; }
++  .hx-mt__foot { margin-top: 12px; }
++  .hx.hx-mt .hx-mt__cta, .hx.hx-lx .hx-lx__cta { min-height: 40px; padding: 9px 16px; font-size: 13px; }
++}
