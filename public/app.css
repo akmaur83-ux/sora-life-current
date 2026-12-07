@@ -11471,7 +11471,7 @@ html.sora-xmastop .tabbar--winter .tabbar__item.active { color: var(--tw-gold); 
 @media (max-width: 599px) { .sora-gifts__add { margin: 0 8px 8px; } }
 
 /* Fashion: one "Categories" button on a phone, a sheet with every category. */
-.fs-chip--cats { display: none; }
+.fs-chips .fs-chip--cats { display: none; }
 .fs-catsheet { position: fixed; inset: 0; z-index: 120; }
 .fs-catsheet__scrim { position: absolute; inset: 0; border: 0; padding: 0; background: rgba(15, 20, 17, .45); animation: fcs-fade .2s ease backwards; }
 .fs-catsheet__panel {
@@ -11530,6 +11530,43 @@ html.sora-xmastop .tabbar--winter .tabbar__item.active { color: var(--tw-gold); 
   .hx-ans__poster img { aspect-ratio: 3 / 4 !important; height: auto !important; object-fit: cover; }
   .hx-ans__label { padding: 34px 10px 10px; font-size: 13px; }
 }
+
+/* ============================================================
+   Round 66 (owner, 2026-12-07).
+   1 · A fashion category with a film or picture: it plays behind the whole top of the page, from the
+       header down to the sort row, everything drawn over it in white (FashionListing.jsx useImmersive).
+       Once the page scrolls the header turns solid again.
+   2 · "products ke dono side mein khali space … puri site pe yeh space nahi chahiye": product pictures in
+       cards and rails fill their frame (cover), no bands at the sides. Product pages keep the whole picture.
+   ============================================================ */
+html.fs-imm .fs { position: relative; }
+html.fs-imm .fs-main, html.fs-imm .fs-listing { position: static; }
+html.fs-imm .fs-catbanner { position: static; background: none; overflow: visible; min-height: 0 !important; margin: 6px 0 0 !important; display: block; }
+html.fs-imm .fs-catbanner__img { position: absolute; inset: 0 0 auto 0; width: 100%; height: var(--imm-h, 460px); z-index: 0; object-fit: cover; object-position: 50% 30%; }
+html.fs-imm .fs-catbanner::after {
+  position: absolute; inset: 0 0 auto 0; height: var(--imm-h, 460px); z-index: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(8, 14, 11, .72) 0%, rgba(8, 14, 11, .5) 34%, rgba(8, 14, 11, .55) 62%, rgba(8, 14, 11, .9) 100%);
+}
+html.fs-imm .fs-catbanner__copy { padding: 6px 0 0 !important; max-width: none; }
+html.fs-imm .fs-chips, html.fs-imm .fs-listing__bar, html.fs-imm .fs-subcats, html.fs-imm .fs-crumb { position: relative; z-index: 1; }
+html.fs-imm .fs-chips { background: none !important; border: 0 !important; box-shadow: none !important; }
+html.fs-imm:not(.is-scrolled) .fs-hdr { background: transparent; border-bottom-color: transparent; box-shadow: none; }
+html.fs-imm .fs-hdr { transition: background-color .25s ease; }
+html.fs-imm:not(.is-scrolled) .fs-hdr .fs-hdr__menu, html.fs-imm:not(.is-scrolled) .fs-hdr .fs-hdr__act, html.fs-imm:not(.is-scrolled) .fs-hdr .fs-hdr__back { color: #fff; }
+html.fs-imm:not(.is-scrolled) .fs-hdr .fs-logo img, html.fs-imm:not(.is-scrolled) .fs-hdr .fs-logo svg { filter: brightness(0) invert(1); }
+html.fs-imm .fs-chips .fs-chip { background: rgba(10, 18, 14, .45) !important; color: #fff !important; border-color: rgba(255, 255, 255, .7) !important; box-shadow: none !important; }
+html.fs-imm .fs-chips .fs-chip.is-on { background: #fff !important; color: #1E3A2F !important; }
+html.fs-imm .fs-subcat { background: rgba(255, 255, 255, .14); color: #fff; border-color: rgba(255, 255, 255, .55); }
+html.fs-imm .fs-crumb, html.fs-imm .fs-crumb a, html.fs-imm .fs-crumb strong, html.fs-imm .fs-crumb span { color: rgba(255, 255, 255, .88); }
+html.fs-imm .fs-listing__bar { margin: 10px 0 14px; padding-bottom: 2px; }
+html.fs-imm .fs-listing__count { color: #fff; }
+html.fs-imm .fs-sort, html.fs-imm .fs-view { background: rgba(255, 255, 255, .92); }
+@media (max-width: 767px) { html.fs-imm .fs-catbanner__tag { display: none; } }
+@media (min-width: 768px) { html.fs-imm .fs-catbanner__h { font-size: clamp(34px, 3.6vw, 48px); } }
+
+.v2-pc .v2-pimg img, .pcard__media .pimg img, .hx-deals__img img,
+.hx-suggest__img img, .hx-xs__img img, .hx-xsg__img img, .hx-today__img img { object-fit: cover !important; padding: 0 !important; object-position: 50% 30%; }
+.hx-deals__img, .v2-pc .v2-pimg { background: #F3EFE7; }
 
 /* ═══ src/styles/storefront-sections.css ═══ */
 /* ============================================================
