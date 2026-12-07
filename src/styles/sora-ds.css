@@ -1774,3 +1774,32 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
   .hx-nb__name em { font-size: 8px; letter-spacing: .06em; }
   .hx.hx-nb .hx-nb__cta { min-height: 36px; padding: 8px 14px; font-size: 12.5px; }
 }
+
+/* ============================================================
+   Round 71 (owner, 2026-12-07: "red green wali theme achi nhi lag rhi, blue wali hi theek thi … usme snow and
+   santa clause add krdo and animations and effects double krdo"): the blue winter band is back on top with
+   Santa peeking over the top-right tile and waving, two sleighs crossing the sky, a Santa hat on the deal tile,
+   and twice the snow, twinkles and ornaments. Only transform and opacity move; asleep off screen; still under
+   reduced motion.
+   ============================================================ */
+.sora-winter__gridwrap { position: relative; margin-top: 34px; }
+.sora-winter__gridwrap > .sora-winter__grid { margin-top: 0; }
+.sora-winter__santa { position: absolute; z-index: 4; right: 6px; top: -50px; width: 50px; height: auto; pointer-events: none; transform-origin: 50% 100%;
+  animation: sx-peek .9s cubic-bezier(.3, 1.4, .5, 1) .7s backwards, sx-bob 3s ease-in-out 1.6s infinite; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }
+.sora-winter__sky { position: absolute; z-index: 1; left: 0; top: 10px; width: 140px; opacity: 0; pointer-events: none; animation: sx-fly 14s linear 1s infinite backwards; }
+.sora-winter__sky--2 { top: 46%; width: 110px; animation-duration: 19s; animation-delay: 8s; }
+.sora-winter__sky .sx-sil path, .sora-winter__sky .sx-sil circle { fill: #FFF3CF; }
+.sora-winter__sky .sx-sil .sx-antler, .sora-winter__sky .sx-sil .sx-rein, .sora-winter__sky .sx-sil .sx-runner { fill: none; stroke: #FFF3CF; }
+.sora-winter .sora-xmas__hat { left: -12px; top: -16px; width: 42px; z-index: 3; }
+.sora-winter .sora-winter__hero { overflow: visible; }
+.sora-winter.is-asleep .sora-winter__santa, .sora-winter.is-asleep .sora-winter__sky, .sora-winter.is-asleep .sora-xmas__santa .sx-arm { animation-play-state: paused; }
+@media (min-width: 900px) {
+  .sora-winter__santa { width: 92px; top: -96px; right: 18px; }
+  .sora-winter__sky { width: 210px; top: 18px; }
+  .sora-winter__sky--2 { width: 160px; }
+  .sora-winter .sora-xmas__hat { width: 60px; left: -18px; top: -24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sora-winter__santa, .sora-winter__santa .sx-arm { animation: none !important; }
+  .sora-winter__sky { display: none; }
+}

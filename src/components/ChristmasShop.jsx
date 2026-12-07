@@ -84,7 +84,7 @@ export function Santa({ className = '' }) {
 }
 
 /** Santa's sleigh and two reindeer, a gold silhouette crossing the sky now and then. */
-function Sleigh() {
+export function Sleigh() {
   return (
     <svg className="sora-xmas__sleigh" viewBox="0 0 220 60" aria-hidden="true">
       <g className="sx-sil">
@@ -103,7 +103,7 @@ function Sleigh() {
 }
 
 /** A small Santa hat for the gift-pick tile's corner. */
-function Hat() {
+export function Hat() {
   return (
     <svg className="sora-xmas__hat" viewBox="0 0 64 48" aria-hidden="true">
       <path className="sx-hat" d="M6 36C10 16 30 4 52 8l4 8c-12 0-14 10-6 20z" />

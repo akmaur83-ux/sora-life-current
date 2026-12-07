@@ -53,17 +53,16 @@ test('the words promise nothing the shop cannot back: no countdowns, no "limited
   assert.doesNotMatch(words, /limited|hurry|only today|ends in|last chance|countdown|best price|lowest|guarantee|free gift/i);
 });
 
-test('December: the Christmas panel at the top, the winter tiles merged in, no tabs (round 63); otherwise the winter band alone', () => {
-  const home = read('src/pages/Home.jsx');
-  assert.match(home, /<SeasonSwitch \/>\n      <HomeHero \/>/);
+test('round 71 (owner, 2026-12-07): the blue winter band is back on top — no red-and-green panel — with Santa, two sleighs, a hat and doubled effects', () => {
   const sw = read('src/components/SeasonSwitch.jsx');
-  assert.match(sw, /const can = isChristmasSeason\(\) && !s\.hidden && shop !== null;/);
-  assert.match(sw, /if \(!can\) return <WinterDeals \/>;\n  return <ChristmasShop shop=\{shop\} s=\{s\} \/>;/);
-  assert.doesNotMatch(sw, /role="tab/, 'no Christmas/Winter buttons');
-  assert.deepEqual(x.CHRISTMAS_TILES.map((t) => t.id), ['jewellery', 'boxes', 'bags', 'shawls', 'jackets', 'coats', 'caps']);
-  assert.deepEqual(Object.keys(sectionSpec('wellness', 'christmas').fields), ['hidden', 'kicker', 'title', 'text', 'railTitle']);
-  assert.match(read('src/admin/storefrontSections.js'), /\{ path: 'christmas', defaults: CHRISTMAS_SECTION \}/);
-  assert.match(read('src/components/StickyCats.jsx'), /const SHOW = \{ wellness: \/\^\\\/category\\\/\//, 'no category strip on the homepage (nor on /shop since round 64)');
+  assert.match(sw, /return <WinterDeals \/>;/);
+  assert.doesNotMatch(sw, /<ChristmasShop/);
+  const w = read('src/components/WinterDeals.jsx');
+  assert.match(w, /<Santa className="sora-winter__santa" \/>/);
+  assert.equal((w.match(/<Sleigh \/>/g) || []).length, 2);
+  assert.match(w, /<Hat \/>/);
+  assert.match(w, /FAR_FLAKES = layer\(24,/); assert.match(w, /FLAKES = layer\(26,/); assert.match(w, /NEAR_FLAKES = layer\(10,/);
+  assert.match(read('src/styles/sora-ds.css'), /\.sora-winter__sky \{ display: none; \}/, 'no sleighs under reduced motion');
 });
 
 test('a tile says "Up to N% off" only for a real discount in it (rounded down), else its lowest price', () => {
@@ -73,13 +72,6 @@ test('a tile says "Up to N% off" only for a real discount in it (rounded down), 
   const bags = s.tiles.find((t) => t.id === 'bags');
   assert.equal(bags.upTo, 26);
   assert.match(read('src/components/ChristmasShop.jsx'), /\{t\.upTo > 0\n        \? <span className="sora-xmas__badge">Up to <b>\{t\.upTo\}%<\/b> off<\/span>\n        : <span className="sora-xmas__from">From \{rupees\(t\.from\)\}<\/span>\}/);
-});
-
-test('the header turns Christmas green with the panel, winter blue without it', () => {
-  const h = read('src/components/Header.jsx');
-  assert.match(h, /const seasonTab = useSeasonTab\(\);\n  const xmasTop = winterTop && seasonTab === 'christmas';/);
-  assert.match(h, /root\.classList\.toggle\('sora-xmastop', xmasTop\)/);
-  assert.match(read('src/components/SeasonSwitch.jsx'), /useEffect\(\(\) => \{ setSeasonTab\(can \? 'christmas' : 'winter'\); \}, \[can\]\);/);
 });
 
 test('motion: only transform and opacity; entrances fill backwards; asleep off screen; nothing under reduced motion; no words in pictures', () => {

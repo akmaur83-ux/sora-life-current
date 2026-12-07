@@ -46,7 +46,7 @@ test('links open the winter and leather edit sections that exist', () => {
 test('on the homepage straight under the header; motion stops for reduced-motion; no words in pictures', () => {
   // Since 2026-12-07 through SeasonSwitch, which shows the winter band itself outside December.
   assert.match(read('src/pages/Home.jsx'), /<SeasonSwitch \/>\n      <HomeHero \/>/);
-  assert.match(read('src/components/SeasonSwitch.jsx'), /if \(!can\) return <WinterDeals \/>;/);
+  assert.match(read('src/components/SeasonSwitch.jsx'), /return <WinterDeals \/>;/);
   const css = read('src/styles/sora-ds.css');
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n  \.sora-winter__snow \{ display: none; \}/);
   const c = read('src/components/WinterDeals.jsx');
@@ -152,7 +152,8 @@ test('speed (2026-11-21): only transform/opacity animate in the band; it sleeps 
   assert.match(c, /className=\{`sora-winter\$\{awake \? '' : ' is-asleep'\}`\}/);
   assert.match(c, /new IntersectionObserver/);
   const w = loadModule('src/components/WinterDeals.jsx', { useEffect: () => {}, useRef: () => ({}), useState: (v) => [v, () => {}], Link: () => null, useWinterDeals: () => null, HERO_EVERY_MS: 1500 });
-  assert.ok(w.FAR_FLAKES.length + w.FLAKES.length + w.NEAR_FLAKES.length <= 30, 'at most 30 flakes');
+  // Doubled from 30 to 60 at the owner's ask (2026-12-07: "animations and effects double krdo"); still transform/opacity only and asleep off screen.
+  assert.ok(w.FAR_FLAKES.length + w.FLAKES.length + w.NEAR_FLAKES.length <= 60, 'at most 60 flakes');
   const css = read('src/styles/sora-ds.css');
   assert.match(css, /\.sora-winter\.is-asleep \*, \.sora-winter\.is-asleep \*::before, \.sora-winter\.is-asleep \*::after \{ animation-play-state: paused !important; \}/);
   assert.match(css, /\.sora-winter__hero, \.sora-winter__tile \{ -webkit-backdrop-filter: none; backdrop-filter: none;/);

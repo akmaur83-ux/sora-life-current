@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useWinterDeals, HERO_EVERY_MS } from '../lib/winterDeals.js';
+import { Santa, Sleigh, Hat } from './ChristmasShop.jsx';
 
 // ============================================================
 // The winter band (owner, 2026-11-20). Night-blue; snow in three layers swaying in the
@@ -13,8 +14,9 @@ const rupees = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`
 
 // Hanging ornaments (left %, string length px, swing seconds, delay s), twinkling stars
 // (left %, top %, size px, delay s) and the pom-poms along the hem — round 25, 2026-11-20.
-export const ORNAMENTS = Object.freeze([[6, 34, 3.4, 0], [17, 18, 2.9, .6], [83, 22, 3.1, .3], [94, 38, 3.6, .9]]);
-export const TWINKLES = Object.freeze([[12, 30, 10, 0], [30, 14, 7, 1.1], [70, 12, 8, .5], [88, 46, 9, 1.6], [50, 6, 6, 2.2], [4, 62, 7, .8]]);
+// Doubled (owner, 2026-12-07: "blue wali mein snow and santa clause add krdo and animations and effects double krdo").
+export const ORNAMENTS = Object.freeze([[6, 34, 3.4, 0], [17, 18, 2.9, .6], [83, 22, 3.1, .3], [94, 38, 3.6, .9], [28, 12, 3.3, 1.2], [39, 26, 2.8, .2], [61, 16, 3.5, .7], [72, 30, 3, 1.4]]);
+export const TWINKLES = Object.freeze([[12, 30, 10, 0], [30, 14, 7, 1.1], [70, 12, 8, .5], [88, 46, 9, 1.6], [50, 6, 6, 2.2], [4, 62, 7, .8], [22, 52, 8, 1.9], [44, 34, 6, .3], [58, 48, 9, 2.6], [78, 28, 7, 1.3], [96, 18, 6, .6], [36, 70, 8, 2.9]]);
 export const POMPOMS = 24;
 
 // Snow in three layers (round 27): far (tiny, slow), mid, near (big, soft, fast). Spread by a
@@ -28,9 +30,9 @@ const layer = (n, size, secs, drift, seed) => Object.freeze(Array.from({ length:
   (k % 2 ? -1 : 1) * (drift[0] + ((k * 13) % (drift[1] - drift[0] + 1))),
 ]));
 // Counts kept low for phones (2026-11-21, speed): enough to read as snowfall, no more.
-export const FAR_FLAKES = layer(12, [2, 3], [13, 18], [10, 30], 3);
-export const FLAKES = layer(13, [4, 7], [9, 13], [20, 50], 5);
-export const NEAR_FLAKES = layer(5, [9, 13], [6, 8], [40, 80], 7);
+export const FAR_FLAKES = layer(24, [2, 3], [13, 18], [10, 30], 3);
+export const FLAKES = layer(26, [4, 7], [9, 13], [20, 50], 5);
+export const NEAR_FLAKES = layer(10, [9, 13], [6, 8], [40, 80], 7);
 // Gusts of wind: [top %, seconds, delay s, curl].
 export const GUSTS = Object.freeze([[18, 4.5, 0, 1], [46, 5.5, 1.8, -1], [70, 5, 3.2, 1], [32, 6, 4.4, -1]]);
 
@@ -135,6 +137,7 @@ function HeroDeal({ heroes }) {
   return (
     <Link to={h.href} className="sora-winter__hero" style={{ '--n': 0 }}
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+      <Hat />
       <span className="sora-winter__eyebrow">Winter deal</span>
       <span key={i} className="sora-winter__heroin">
         <s className="sora-winter__mrp" aria-label={`MRP ${rupees(h.mrp)}`}>{rupees(h.mrp)}</s>
@@ -190,6 +193,8 @@ export default function WinterDeals() {
         {ORNAMENTS.map(([x, len, d, delay], k) => (
           <span key={k} className="sora-winter__orn" style={{ '--x': `${x}%`, '--len': `${len}px`, '--d': `${d}s`, '--delay': `-${delay}s` }}><Flake /></span>
         ))}
+        <span className="sora-winter__sky"><Sleigh /></span>
+        <span className="sora-winter__sky sora-winter__sky--2"><Sleigh /></span>
         {TWINKLES.map(([x, y, s, delay], k) => (
           <span key={k} className="sora-winter__twinkle" style={{ '--x': `${x}%`, '--y': `${y}%`, '--s': `${s}px`, '--delay': `${delay}s` }} />
         ))}
@@ -199,6 +204,8 @@ export default function WinterDeals() {
           <Title />
         </div>
         <p className="sora-winter__sub">Jackets, shawls and mufflers in stock, with the discount shown on every piece</p>
+        <div className="sora-winter__gridwrap">
+        <Santa className="sora-winter__santa" />
         <div className={`sora-winter__grid${heroes.length || loading ? '' : ' sora-winter__grid--nohero'}`} aria-busy={loading || undefined}>
           {loading && [0, 1, 2, 3, 4].map((k) => <span key={k} className={`sora-winter__ghost${k === 0 ? ' sora-winter__ghost--hero' : ''}`} aria-hidden="true" />)}
           {heroes.length > 0 && <HeroDeal heroes={heroes} />}
@@ -211,6 +218,7 @@ export default function WinterDeals() {
               </span>
             </Link>
           ))}
+        </div>
         </div>
         <Link to="/fashion/winter" className="sora-winter__all">
           <span><b>The winter edit</b> — every jacket, shawl and muffler in one place</span>
