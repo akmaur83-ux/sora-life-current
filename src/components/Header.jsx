@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import Logo, { BrandMark } from './Logo.jsx';
 import { isWinterSeason } from '../lib/winterDeals.js';
+import { useSeasonTab } from '../lib/seasonTab.js';
 import ProductImage from './ProductImage.jsx';
 import AnnouncementBar from './AnnouncementBar.jsx';
 import { useStore } from '../lib/store.jsx';
@@ -78,6 +79,14 @@ export default function Header() {
     root.classList.toggle('sora-wintertop', winterTop);
     return () => root.classList.remove('sora-wintertop');
   }, [winterTop]);
+  // December (2026-12-07): with the Christmas tab open the same parts turn Christmas green.
+  const seasonTab = useSeasonTab();
+  const xmasTop = winterTop && seasonTab === 'christmas';
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('sora-xmastop', xmasTop);
+    return () => root.classList.remove('sora-xmastop');
+  }, [xmasTop]);
   const mobileInputRef = useRef(null);
 
   useEffect(() => {

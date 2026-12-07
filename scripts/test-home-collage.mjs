@@ -27,7 +27,7 @@ test('the page: the collage hero, the trust strip, the store circles — no stor
   const home = read('src/pages/Home.jsx');
   assert.doesNotMatch(home, /<HomeTiles \/>|HomeTiles,/);
   assert.match(home, /<HomeGroup eyebrow="Our brands" title="Straight from the makers" \/>\n      <BrandCarousel \/>/);
-  assert.match(home, /<WinterDeals \/>\n      <HomeHero \/>\n      <HomeTrustStrip \/>/, 'the winter band stays on top (owner, 2026-11-20)');
+  assert.match(home, /<SeasonSwitch \/>\n      <HomeHero \/>\n      <HomeTrustStrip \/>/, 'the seasonal panel (winter band; Christmas tabs in December) stays on top (owner, 2026-11-20, 2026-12-07)');
 });
 
 test('nine brands, symmetrical: one row of nine on a wide screen, three by three on a tablet and a phone; the jewellery brands have their own pages', () => {

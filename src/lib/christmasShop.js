@@ -1,0 +1,129 @@
+import { useEffect, useState } from 'react';
+import { supabase } from './supabase.js';
+import { cataloguePrice } from './newArrivals.js';
+
+// ============================================================
+// The Christmas shop (owner, 2026-12-07: Blinkit's and Zepto's Christmas pages — "same
+// animations and christmas theme chahiye apni site pe"). A December panel at the top of the
+// homepage, beside the winter one: a tall "gift pick" tile turning through real deals, four
+// gift tiles, and a rail of gifts under ₹999.
+//
+// As with the winter band, every number is read from the live catalogue: the pick's prices
+// are the product's own (only items whose price is below their MRP), "From ₹N" is the lowest
+// price in stock in that tile, and the rail shows each item's own price and MRP. A tile with
+// fewer than 2 items in stock is left out; fewer than 3 tiles and the panel does not show.
+// No countdowns, no "limited", nothing the shop cannot back.
+// ============================================================
+
+export const CHRISTMAS_TILES = Object.freeze([
+  Object.freeze({ id: 'jewellery', title: 'Jewellery gifts', href: '/fashion/jewellery', slugs: ['earrings', 'pendants', 'rings', 'bracelets', 'necklaces'] }),
+  Object.freeze({ id: 'boxes', title: 'Gift boxes', href: '/gifts', slugs: ['shawl-gift-sets', 'leather-gift-sets'] }),
+  Object.freeze({ id: 'bags', title: 'Bags & wallets', href: '/fashion/c/leather-goods', slugs: ['handbags', 'sling-bags', 'clutches', 'mens-wallets', 'card-holders'] }),
+  Object.freeze({ id: 'shawls', title: 'Shawls & stoles', href: '/fashion/winter#winter-shawls', slugs: ['womens-shawls', 'stoles', 'mens-shawls'] }),
+]);
+const ALL_SLUGS = [...new Set(CHRISTMAS_TILES.flatMap((t) => t.slugs))];
+export const XMAS_MIN_TILES = 3;
+export const PICK_UNDER = 499;
+export const PICK_MAX = 8;
+export const PICK_EVERY_MS = 2000;
+export const RAIL_UNDER = 999;
+export const RAIL_MAX = 12;
+
+/** Whether the Christmas panel is in season on this date (India time): all of December. */
+export function isChristmasSeason(now = Date.now()) {
+  return Number(new Date(now).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata', month: 'numeric' })) === 12;
+}
+
+export const CHRISTMAS_SECTION = Object.freeze({
+  hidden: false,
+  kicker: 'The season of giving',
+  title: 'Christmas',
+  text: 'Gifts for everyone on your list — jewellery, gift boxes, bags, wallets and shawls, at the price on each piece',
+  railTitle: 'Gifts under ₹999',
+});
+
+const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+const offOf = (mrp, price) => (mrp > 0 && price > 0 && price < mrp ? Math.floor((1 - price / mrp) * 100) : 0);
+export const hrefOf = (r) => (r.store === 'homeliving' ? `/homeliving/p/${r.slug}` : `/fashion/p/${r.slug}`);
+
+/** A name without its code or colour ("Wallet (LF-1)", "Gift Set — Black") — so a rail is not five of one thing. */
+const family = (name) => String(name || '').toLowerCase().replace(/\s*[(—–].*$/, '').trim();
+
+/** Round-robin across the lists; one image, or one product in another colour, never twice. */
+function mix(lists, max) {
+  const out = []; const seen = new Set(); const at = lists.map(() => 0);
+  for (let moved = true; moved && out.length < max;) {
+    moved = false;
+    lists.forEach((l, k) => {
+      while (at[k] < l.length && out.length < max) {
+        const r = l[at[k]++];
+        if (seen.has(r.image) || seen.has(family(r.name))) continue;
+        seen.add(r.image); seen.add(family(r.name)); out.push(r); moved = true; break;
+      }
+    });
+  }
+  return out;
+}
+
+/** Rows (catalogue_deal_rows, in stock) → { picks, tiles, rail }, or null when too little to show. Pure. */
+export function christmasShop(rows) {
+  const live = [];
+  for (const r of Array.isArray(rows) ? rows : []) {
+    if (!r?.slug || !r.image || !r.category_slug || r.in_stock === false) continue;
+    const price = cataloguePrice(r); if (!(price > 0)) continue;
+    const mrp = num(r.mrp);
+    live.push({ store: r.store, slug: r.slug, name: r.name, image: r.image, cat: r.category_slug, sort: num(r.sort_order), price, mrp: mrp > price ? mrp : 0, off: offOf(mrp, price) });
+  }
+  const bySort = (a, b) => a.sort - b.sort;
+  const tiles = CHRISTMAS_TILES.map((t) => {
+    const items = live.filter((r) => t.slugs.includes(r.cat));
+    if (items.length < 2) return null;
+    const pics = mix(t.slugs.map((s) => items.filter((r) => r.cat === s).sort(bySort)), 3);
+    return { id: t.id, title: t.title, href: t.href, from: Math.min(...items.map((r) => r.price)), images: pics.map((r) => r.image) };
+  }).filter(Boolean);
+  if (tiles.length < XMAS_MIN_TILES) return null;
+  // The gift pick: real deals at or under ₹499, cheapest first in each tile, taken in turn.
+  const picks = mix(CHRISTMAS_TILES.map((t) => live.filter((r) => t.slugs.includes(r.cat) && r.off >= 10 && r.price <= PICK_UNDER)
+    .sort((a, b) => a.price - b.price || b.off - a.off)), PICK_MAX)
+    .map((r) => ({ name: r.name, href: hrefOf(r), image: r.image, price: r.price, mrp: r.mrp, off: r.off }));
+  // The rail: gifts at or under ₹999, taken in turn from each tile so it is not all one thing.
+  const rail = mix(CHRISTMAS_TILES.map((t) => live.filter((r) => t.slugs.includes(r.cat) && r.price <= RAIL_UNDER).sort((a, b) => b.off - a.off || bySort(a, b))), RAIL_MAX)
+    .map((r) => ({ key: `${r.store}-${r.slug}`, name: r.name, href: hrefOf(r), image: r.image, price: r.price, mrp: r.mrp, off: r.off }));
+  return { picks, tiles, rail };
+}
+
+export async function fetchChristmasRows(client = supabase) {
+  if (!client) return [];
+  const { data, error } = await client.from('catalogue_deal_rows')
+    .select('store, slug, name, mrp, sale_price, sort_order, image, category_slug, in_stock')
+    .in('store', ['fashion', 'homeliving']).eq('in_stock', true).in('category_slug', ALL_SLUGS)
+    .order('sort_order', { ascending: true }).limit(1500);
+  return error || !Array.isArray(data) ? [] : data;
+}
+
+// Fetched once per visit, like the winter band's rows.
+let cache = null;            // { at, value }
+let pending = null;
+const TTL_MS = 5 * 60 * 1000;
+function load() {
+  if (cache && Date.now() - cache.at < TTL_MS) return Promise.resolve(cache.value);
+  if (!pending) {
+    pending = fetchChristmasRows().then((r) => { const value = christmasShop(r); cache = { at: Date.now(), value }; return value; })
+      .finally(() => { pending = null; });
+  }
+  return pending;
+}
+
+/** undefined while loading, null when the panel should not show. */
+export function useChristmasShop(now = Date.now()) {
+  const season = isChristmasSeason(now);
+  const fresh = cache && Date.now() - cache.at < TTL_MS ? cache.value : undefined;
+  const [shop, setShop] = useState(season ? fresh : null);
+  useEffect(() => {
+    if (!season) return undefined;
+    let live = true;
+    load().then((v) => { if (live) setShop(v); }, () => { if (live) setShop(null); });
+    return () => { live = false; };
+  }, [season]);
+  return shop;
+}

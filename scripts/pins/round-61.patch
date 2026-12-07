@@ -1,0 +1,723 @@
+diff --git a/src/admin/storefrontSections.js b/src/admin/storefrontSections.js
+index 0f775f1..b727360 100644
+--- a/src/admin/storefrontSections.js
++++ b/src/admin/storefrontSections.js
+@@ -6,6 +6,7 @@ import { BIOSASH_SECTION } from '../lib/biosashRange.js';
+ import { LUXIYOMART_SECTION } from '../lib/luxiyomart.js';
+ import { MOMS_TRUST_SECTION } from '../lib/momsTrust.js';
+ import { SKININSPIRED_SECTION, HOLY_KITCHEN_SECTION } from '../lib/newBrands.js';
++import { CHRISTMAS_SECTION } from '../lib/christmasShop.js';
+ import { DELIVERY_STRIP } from '../fashion/FashionLayout.jsx';
+ import { BENEFITS_STRIP } from '../fashion/FashionHome.jsx';
+ import { DEPARTMENT_SECTIONS } from '../fashion/departmentContent.js';
+@@ -31,6 +32,7 @@ export const SECTION_PAGES = Object.freeze({
+       { path: 'stores', defaults: STORES_SECTION },
+       { path: 'momsTrust', defaults: MOMS_TRUST_SECTION },
+       { path: 'luxiyomart', defaults: LUXIYOMART_SECTION },
++      { path: 'christmas', defaults: CHRISTMAS_SECTION },
+       { path: 'skinInspired', defaults: SKININSPIRED_SECTION },
+       { path: 'holyKitchen', defaults: HOLY_KITCHEN_SECTION },
+       { path: 'promo', defaults: FESTIVE_SECTION },
+diff --git a/src/components/ChristmasShop.jsx b/src/components/ChristmasShop.jsx
+new file mode 100644
+index 0000000..f267466
+--- /dev/null
++++ b/src/components/ChristmasShop.jsx
+@@ -0,0 +1,178 @@
++import { useEffect, useRef, useState } from 'react';
++import { Link } from 'react-router-dom';
++import { PICK_EVERY_MS } from '../lib/christmasShop.js';
++
++// ============================================================
++// The Christmas panel (owner, 2026-12-07, after Blinkit's and Zepto's Christmas pages).
++// Our own drawing of the idea: a deep green band, holly in the corners, baubles swinging on
++// their strings, snow, the word "Christmas" in gold; then the tiles in festive red — a tall
++// "gift pick" turning through real deals every 2 s and four gift tiles — and a rail of gifts
++// under ₹999 on the green. Every number comes from lib/christmasShop.js. Only transform and
++// opacity move; everything sleeps off screen and stands still under reduced motion.
++// ============================================================
++const rupees = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
++const short = (name) => String(name || '').split(/\s+[|–—-]\s+/)[0];
++
++// Baubles: [left %, string px, swing s, delay s, colour]; twinkles: [left %, top %, size px, delay s].
++export const BAUBLES = Object.freeze([[4, 26, 3.2, 0, 'red'], [11, 52, 3.8, .7, 'gold'], [89, 46, 3.5, .3, 'gold'], [96, 24, 3, 1.1, 'red']]);
++export const TWINKLES = Object.freeze([[22, 18, 9, 0], [78, 16, 8, .8], [31, 40, 6, 1.6], [69, 38, 7, 2.3], [50, 6, 6, 1.2]]);
++// Snow, spread by a fixed rule (not Math.random) so every render is the same: [left %, size px, fall s, delay s, drift px].
++export const SNOW = Object.freeze(Array.from({ length: 16 }, (_, k) => [
++  (k * 37 + 7) % 100, 2 + ((k * 7) % 4), 9 + ((k * 5) % 7), (k * 1.3) % 12, (k % 2 ? -1 : 1) * (12 + ((k * 11) % 26)),
++]));
++
++function Holly({ flip }) {
++  return (
++    <svg className={`sora-xmas__holly${flip ? ' sora-xmas__holly--r' : ''}`} viewBox="0 0 120 70" aria-hidden="true">
++      <path className="sora-xmas__leaf" d="M6 8c10 2 14 10 24 9-2 6 3 10 9 10-4 6-1 12 5 14-8 4-20 1-28-8C9 24 5 16 6 8z" />
++      <path className="sora-xmas__leaf sora-xmas__leaf--b" d="M38 4c8 6 18 4 24 12-6 2-6 8-2 12-7 1-10 7-8 13-9-3-15-13-16-23C35 13 35 8 38 4z" />
++      <path className="sora-xmas__vein" d="M8 10c12 6 22 16 34 30M40 6c4 10 8 22 12 34" />
++      <circle className="sora-xmas__berry" cx="47" cy="44" r="6" />
++      <circle className="sora-xmas__berry" cx="58" cy="39" r="5.5" />
++      <circle className="sora-xmas__berry" cx="53" cy="52" r="5" />
++      <circle className="sora-xmas__shine" cx="45" cy="42" r="1.6" />
++      <circle className="sora-xmas__shine" cx="56.5" cy="37.2" r="1.4" />
++    </svg>
++  );
++}
++
++function Bauble({ tone }) {
++  return (
++    <svg viewBox="0 0 40 52" width="26" height="34" aria-hidden="true" className={`sora-xmas__ball sora-xmas__ball--${tone}`}>
++      <rect x="15" y="2" width="10" height="8" rx="2" className="sora-xmas__cap" />
++      <circle cx="20" cy="30" r="18" className="sora-xmas__glass" />
++      <path d="M4 28c10 5 22 5 32 0M5 35c9 4 21 4 30 0" className="sora-xmas__band" />
++      <ellipse cx="13" cy="22" rx="4" ry="6" className="sora-xmas__gleam" transform="rotate(30 13 22)" />
++    </svg>
++  );
++}
++
++/** The divider under the tiles: a gold ribbon with holly at its middle. */
++function Ribbon() {
++  return (
++    <svg className="sora-xmas__ribbon" viewBox="0 0 400 24" preserveAspectRatio="none" aria-hidden="true">
++      <path d="M0 14 C 80 2, 150 22, 200 12 S 320 2, 400 14" />
++      <path d="M0 18 C 80 6, 150 26, 200 16 S 320 6, 400 18" className="sora-xmas__ribbon2" />
++    </svg>
++  );
++}
++
++const reducedMotion = () => {
++  try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
++};
++
++/** The tall tile, turning through the gift picks. */
++function GiftPick({ picks }) {
++  const [i, setI] = useState(0);
++  const [paused, setPaused] = useState(false);
++  const n = picks.length;
++  useEffect(() => {
++    if (n < 2 || paused || reducedMotion()) return undefined;
++    const t = window.setInterval(() => { if (!document.hidden) setI((v) => (v + 1) % n); }, PICK_EVERY_MS);
++    return () => window.clearInterval(t);
++  }, [n, paused]);
++  useEffect(() => { if (n > 1) { const img = new Image(); img.src = picks[(i + 1) % n].image; } }, [i, n, picks]);
++  const p = picks[i % n];
++  return (
++    <Link to={p.href} className="sora-xmas__pick" style={{ '--n': 0 }}
++      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
++      <span className="sora-xmas__eyebrow">Gift pick</span>
++      <span key={i} className="sora-xmas__pickin">
++        <s className="sora-xmas__mrp" aria-label={`MRP ${rupees(p.mrp)}`}>{rupees(p.mrp)}</s>
++        <strong className="sora-xmas__price">{rupees(p.price)}</strong>
++        <span className="sora-xmas__pname">{short(p.name)}</span>
++        <span className="sora-xmas__pimg">
++          <img src={p.image} alt="" width="160" height="160" decoding="async" />
++          <span className="sora-xmas__save">{p.off}% off</span>
++        </span>
++      </span>
++      {n > 1 && (
++        <span className="sora-xmas__dots" aria-hidden="true">
++          {picks.map((x, k) => <i key={x.href} className={k === i % n ? 'is-on' : ''} />)}
++        </span>
++      )}
++    </Link>
++  );
++}
++
++function useAwake() {
++  const ref = useRef(null);
++  const [awake, setAwake] = useState(true);
++  useEffect(() => {
++    const el = ref.current;
++    if (!el || typeof IntersectionObserver !== 'function') return undefined;
++    const io = new IntersectionObserver(([e]) => setAwake(e.isIntersecting), { rootMargin: '80px 0px' });
++    io.observe(el);
++    return () => io.disconnect();
++  });
++  return [ref, awake];
++}
++
++/** shop: undefined while loading (placeholders drawn), else { picks, tiles, rail }. s: the editable words. */
++export default function ChristmasShop({ shop, s }) {
++  const [ref, awake] = useAwake();
++  const loading = shop === undefined || shop === null;
++  const tiles = loading ? [] : shop.tiles;
++  const picks = loading ? [] : shop.picks;
++  const rail = loading ? [] : shop.rail;
++  return (
++    <section ref={ref} className={`sora-xmas${awake ? '' : ' is-asleep'}`} aria-label="Christmas gifts">
++      <div className="sora-xmas__snow" aria-hidden="true">
++        {SNOW.map(([x, sz, d, delay, drift], k) => (
++          <i key={k} style={{ '--x': `${x}%`, '--s': `${sz}px`, '--d': `${d}s`, '--delay': `-${delay}s`, '--drift': `${drift}px` }} />
++        ))}
++      </div>
++      <div className="sora-xmas__deco" aria-hidden="true">
++        <Holly />
++        <Holly flip />
++        {BAUBLES.map(([x, len, d, delay, tone], k) => (
++          <span key={k} className="sora-xmas__orn" style={{ '--x': `${x}%`, '--len': `${len}px`, '--d': `${d}s`, '--delay': `-${delay}s` }}><Bauble tone={tone} /></span>
++        ))}
++        {TWINKLES.map(([x, y, sz, delay], k) => (
++          <span key={k} className="sora-xmas__twinkle" style={{ '--x': `${x}%`, '--y': `${y}%`, '--s': `${sz}px`, '--delay': `${delay}s` }} />
++        ))}
++      </div>
++      <div className="sora-xmas__in">
++        <div className="sora-xmas__head">
++          {s.kicker && <p className="sora-xmas__kicker"><span aria-hidden="true">✦</span> {s.kicker} <span aria-hidden="true">✦</span></p>}
++          <h2 className="sora-xmas__title">{s.title}</h2>
++          {s.text && <p className="sora-xmas__sub">{s.text}</p>}
++        </div>
++        <div className={`sora-xmas__grid${picks.length || loading ? '' : ' sora-xmas__grid--nopick'}`} aria-busy={loading || undefined}>
++          {loading && [0, 1, 2, 3, 4].map((k) => <span key={k} className={`sora-xmas__ghost${k === 0 ? ' sora-xmas__ghost--pick' : ''}`} aria-hidden="true" />)}
++          {picks.length > 0 && <GiftPick picks={picks} />}
++          {tiles.map((t, n) => (
++            <Link key={t.id} to={t.href} className="sora-xmas__tile" style={{ '--n': n + 1 }}>
++              <span className="sora-xmas__tname">{t.title}</span>
++              <span className="sora-xmas__from">From {rupees(t.from)}</span>
++              <span className="sora-xmas__pile">
++                {t.images.map((src, k) => <img key={k} src={src} alt="" width="96" height="96" loading="lazy" decoding="async" style={{ '--k': k }} />)}
++              </span>
++            </Link>
++          ))}
++        </div>
++        <Ribbon />
++        {rail.length > 0 && (
++          <div className="sora-xmas__rail">
++            <div className="sora-xmas__railhead">
++              <h3 className="sora-xmas__railtitle">{s.railTitle}</h3>
++              <Link to="/gifts" className="sora-xmas__seeall">See all gifts <span aria-hidden="true">›</span></Link>
++            </div>
++            <ul className="sora-xmas__cards">
++              {rail.map((p, k) => (
++                <li key={p.key} style={{ '--k': k }}>
++                  <Link to={p.href} className="sora-xmas__card">
++                    <span className="sora-xmas__cimg"><img src={p.image} alt="" width="180" height="180" loading="lazy" decoding="async" /></span>
++                    <span className="sora-xmas__cname">{short(p.name)}</span>
++                    {p.off > 0 && <span className="sora-xmas__coff">{p.off}% OFF</span>}
++                    <span className="sora-xmas__cprice"><b>{rupees(p.price)}</b>{p.mrp > 0 && <s aria-label={`MRP ${rupees(p.mrp)}`}>{rupees(p.mrp)}</s>}</span>
++                  </Link>
++                </li>
++              ))}
++            </ul>
++          </div>
++        )}
++      </div>
++    </section>
++  );
++}
+diff --git a/src/components/Header.jsx b/src/components/Header.jsx
+index 25f2b20..c11d2f4 100644
+--- a/src/components/Header.jsx
++++ b/src/components/Header.jsx
+@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
+ import Icon from './Icon.jsx';
+ import Logo, { BrandMark } from './Logo.jsx';
+ import { isWinterSeason } from '../lib/winterDeals.js';
++import { useSeasonTab } from '../lib/seasonTab.js';
+ import ProductImage from './ProductImage.jsx';
+ import AnnouncementBar from './AnnouncementBar.jsx';
+ import { useStore } from '../lib/store.jsx';
+@@ -78,6 +79,14 @@ export default function Header() {
+     root.classList.toggle('sora-wintertop', winterTop);
+     return () => root.classList.remove('sora-wintertop');
+   }, [winterTop]);
++  // December (2026-12-07): with the Christmas tab open the same parts turn Christmas green.
++  const seasonTab = useSeasonTab();
++  const xmasTop = winterTop && seasonTab === 'christmas';
++  useEffect(() => {
++    const root = document.documentElement;
++    root.classList.toggle('sora-xmastop', xmasTop);
++    return () => root.classList.remove('sora-xmastop');
++  }, [xmasTop]);
+   const mobileInputRef = useRef(null);
+ 
+   useEffect(() => {
+diff --git a/src/components/SeasonSwitch.jsx b/src/components/SeasonSwitch.jsx
+new file mode 100644
+index 0000000..bd83a53
+--- /dev/null
++++ b/src/components/SeasonSwitch.jsx
+@@ -0,0 +1,74 @@
++import { useEffect, useState } from 'react';
++import WinterDeals from './WinterDeals.jsx';
++import ChristmasShop from './ChristmasShop.jsx';
++import { useStorefrontSection } from '../lib/storefrontSections.js';
++import { CHRISTMAS_SECTION, isChristmasSeason, useChristmasShop } from '../lib/christmasShop.js';
++import { setSeasonTab } from '../lib/seasonTab.js';
++
++// ============================================================
++// The top of the homepage in December (owner, 2026-12-07: Blinkit's "All · Christmas · Winter"
++// tabs). Two tabs — Christmas and Winter — over the seasonal panel; Christmas first. The header
++// takes the open tab's colours (seasonTab.js → Header.jsx), so the page reads as one piece, and
++// the choice is remembered for the visit. Out of December, with the Christmas panel hidden in
++// Storefronts, or with too little in stock for it, the winter band shows as before, no tabs.
++// ============================================================
++const KEY = 'sora:season-tab';
++const readTab = () => { try { return sessionStorage.getItem(KEY) === 'winter' ? 'winter' : 'christmas'; } catch { return 'christmas'; } };
++
++function TreeIcon() {
++  return (
++    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
++      <path d="M12 2.5l1 2 2.2.3-1.6 1.5.4 2.2L12 7.4l-2 1.1.4-2.2-1.6-1.5 2.2-.3z" />
++      <path d="M12 9l-4 4.5h2.2L6.5 18h11l-3.7-4.5H16L12 9z" />
++      <path d="M12 18v3.5" />
++    </svg>
++  );
++}
++function FlakeIcon() {
++  return (
++    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
++      <path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M12 2l-2 2.5M12 2l2 2.5M12 22l-2-2.5M12 22l2-2.5M3.3 7l3.1.4M3.3 7l1.2-2.9M20.7 17l-3.1-.4M20.7 17l-1.2 2.9M3.3 17l1.2 2.9M3.3 17l3.1-.4M20.7 7l-1.2-2.9M20.7 7l-3.1.4" />
++    </svg>
++  );
++}
++
++const TABS = Object.freeze([
++  { id: 'christmas', label: 'Christmas', Icon: TreeIcon },
++  { id: 'winter', label: 'Winter', Icon: FlakeIcon },
++]);
++
++export default function SeasonSwitch() {
++  const s = useStorefrontSection('wellness', 'christmas', CHRISTMAS_SECTION);
++  const shop = useChristmasShop();
++  const can = isChristmasSeason() && !s.hidden && shop !== null;
++  const [tab, setTab] = useState(readTab);
++  const active = can ? tab : 'winter';
++  useEffect(() => { setSeasonTab(active); }, [active]);
++  useEffect(() => () => setSeasonTab('winter'), []);
++  if (!can) return <WinterDeals />;
++  const pick = (id) => { setTab(id); try { sessionStorage.setItem(KEY, id); } catch { /* private mode */ } };
++  const at = TABS.findIndex((t) => t.id === active);
++  return (
++    <div className={`sora-season sora-season--${active}`}>
++      <div className="sora-season__tabs" role="tablist" aria-label="Seasonal shops" style={{ '--at': at }}
++        onKeyDown={(e) => {
++          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
++          const next = TABS[(at + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length].id;
++          pick(next); e.preventDefault();
++          requestAnimationFrame(() => document.getElementById(`season-tab-${next}`)?.focus());
++        }}>
++        {TABS.map(({ id, label, Icon }) => (
++          <button key={id} type="button" role="tab" id={`season-tab-${id}`} aria-controls="season-panel" aria-selected={active === id} tabIndex={active === id ? 0 : -1}
++            className={`sora-season__tab${active === id ? ' is-on' : ''}`} onClick={() => pick(id)}>
++            <Icon />
++            <span>{label}</span>
++          </button>
++        ))}
++        <span className="sora-season__bar" aria-hidden="true" />
++      </div>
++      <div id="season-panel" role="tabpanel" aria-labelledby={`season-tab-${active}`} key={active} className="sora-season__panel">
++        {active === 'christmas' ? <ChristmasShop shop={shop} s={s} /> : <WinterDeals />}
++      </div>
++    </div>
++  );
++}
+diff --git a/src/lib/christmasShop.js b/src/lib/christmasShop.js
+new file mode 100644
+index 0000000..808caa0
+--- /dev/null
++++ b/src/lib/christmasShop.js
+@@ -0,0 +1,129 @@
++import { useEffect, useState } from 'react';
++import { supabase } from './supabase.js';
++import { cataloguePrice } from './newArrivals.js';
++
++// ============================================================
++// The Christmas shop (owner, 2026-12-07: Blinkit's and Zepto's Christmas pages — "same
++// animations and christmas theme chahiye apni site pe"). A December panel at the top of the
++// homepage, beside the winter one: a tall "gift pick" tile turning through real deals, four
++// gift tiles, and a rail of gifts under ₹999.
++//
++// As with the winter band, every number is read from the live catalogue: the pick's prices
++// are the product's own (only items whose price is below their MRP), "From ₹N" is the lowest
++// price in stock in that tile, and the rail shows each item's own price and MRP. A tile with
++// fewer than 2 items in stock is left out; fewer than 3 tiles and the panel does not show.
++// No countdowns, no "limited", nothing the shop cannot back.
++// ============================================================
++
++export const CHRISTMAS_TILES = Object.freeze([
++  Object.freeze({ id: 'jewellery', title: 'Jewellery gifts', href: '/fashion/jewellery', slugs: ['earrings', 'pendants', 'rings', 'bracelets', 'necklaces'] }),
++  Object.freeze({ id: 'boxes', title: 'Gift boxes', href: '/gifts', slugs: ['shawl-gift-sets', 'leather-gift-sets'] }),
++  Object.freeze({ id: 'bags', title: 'Bags & wallets', href: '/fashion/c/leather-goods', slugs: ['handbags', 'sling-bags', 'clutches', 'mens-wallets', 'card-holders'] }),
++  Object.freeze({ id: 'shawls', title: 'Shawls & stoles', href: '/fashion/winter#winter-shawls', slugs: ['womens-shawls', 'stoles', 'mens-shawls'] }),
++]);
++const ALL_SLUGS = [...new Set(CHRISTMAS_TILES.flatMap((t) => t.slugs))];
++export const XMAS_MIN_TILES = 3;
++export const PICK_UNDER = 499;
++export const PICK_MAX = 8;
++export const PICK_EVERY_MS = 2000;
++export const RAIL_UNDER = 999;
++export const RAIL_MAX = 12;
++
++/** Whether the Christmas panel is in season on this date (India time): all of December. */
++export function isChristmasSeason(now = Date.now()) {
++  return Number(new Date(now).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata', month: 'numeric' })) === 12;
++}
++
++export const CHRISTMAS_SECTION = Object.freeze({
++  hidden: false,
++  kicker: 'The season of giving',
++  title: 'Christmas',
++  text: 'Gifts for everyone on your list — jewellery, gift boxes, bags, wallets and shawls, at the price on each piece',
++  railTitle: 'Gifts under ₹999',
++});
++
++const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
++const offOf = (mrp, price) => (mrp > 0 && price > 0 && price < mrp ? Math.floor((1 - price / mrp) * 100) : 0);
++export const hrefOf = (r) => (r.store === 'homeliving' ? `/homeliving/p/${r.slug}` : `/fashion/p/${r.slug}`);
++
++/** A name without its code or colour ("Wallet (LF-1)", "Gift Set — Black") — so a rail is not five of one thing. */
++const family = (name) => String(name || '').toLowerCase().replace(/\s*[(—–].*$/, '').trim();
++
++/** Round-robin across the lists; one image, or one product in another colour, never twice. */
++function mix(lists, max) {
++  const out = []; const seen = new Set(); const at = lists.map(() => 0);
++  for (let moved = true; moved && out.length < max;) {
++    moved = false;
++    lists.forEach((l, k) => {
++      while (at[k] < l.length && out.length < max) {
++        const r = l[at[k]++];
++        if (seen.has(r.image) || seen.has(family(r.name))) continue;
++        seen.add(r.image); seen.add(family(r.name)); out.push(r); moved = true; break;
++      }
++    });
++  }
++  return out;
++}
++
++/** Rows (catalogue_deal_rows, in stock) → { picks, tiles, rail }, or null when too little to show. Pure. */
++export function christmasShop(rows) {
++  const live = [];
++  for (const r of Array.isArray(rows) ? rows : []) {
++    if (!r?.slug || !r.image || !r.category_slug || r.in_stock === false) continue;
++    const price = cataloguePrice(r); if (!(price > 0)) continue;
++    const mrp = num(r.mrp);
++    live.push({ store: r.store, slug: r.slug, name: r.name, image: r.image, cat: r.category_slug, sort: num(r.sort_order), price, mrp: mrp > price ? mrp : 0, off: offOf(mrp, price) });
++  }
++  const bySort = (a, b) => a.sort - b.sort;
++  const tiles = CHRISTMAS_TILES.map((t) => {
++    const items = live.filter((r) => t.slugs.includes(r.cat));
++    if (items.length < 2) return null;
++    const pics = mix(t.slugs.map((s) => items.filter((r) => r.cat === s).sort(bySort)), 3);
++    return { id: t.id, title: t.title, href: t.href, from: Math.min(...items.map((r) => r.price)), images: pics.map((r) => r.image) };
++  }).filter(Boolean);
++  if (tiles.length < XMAS_MIN_TILES) return null;
++  // The gift pick: real deals at or under ₹499, cheapest first in each tile, taken in turn.
++  const picks = mix(CHRISTMAS_TILES.map((t) => live.filter((r) => t.slugs.includes(r.cat) && r.off >= 10 && r.price <= PICK_UNDER)
++    .sort((a, b) => a.price - b.price || b.off - a.off)), PICK_MAX)
++    .map((r) => ({ name: r.name, href: hrefOf(r), image: r.image, price: r.price, mrp: r.mrp, off: r.off }));
++  // The rail: gifts at or under ₹999, taken in turn from each tile so it is not all one thing.
++  const rail = mix(CHRISTMAS_TILES.map((t) => live.filter((r) => t.slugs.includes(r.cat) && r.price <= RAIL_UNDER).sort((a, b) => b.off - a.off || bySort(a, b))), RAIL_MAX)
++    .map((r) => ({ key: `${r.store}-${r.slug}`, name: r.name, href: hrefOf(r), image: r.image, price: r.price, mrp: r.mrp, off: r.off }));
++  return { picks, tiles, rail };
++}
++
++export async function fetchChristmasRows(client = supabase) {
++  if (!client) return [];
++  const { data, error } = await client.from('catalogue_deal_rows')
++    .select('store, slug, name, mrp, sale_price, sort_order, image, category_slug, in_stock')
++    .in('store', ['fashion', 'homeliving']).eq('in_stock', true).in('category_slug', ALL_SLUGS)
++    .order('sort_order', { ascending: true }).limit(1500);
++  return error || !Array.isArray(data) ? [] : data;
++}
++
++// Fetched once per visit, like the winter band's rows.
++let cache = null;            // { at, value }
++let pending = null;
++const TTL_MS = 5 * 60 * 1000;
++function load() {
++  if (cache && Date.now() - cache.at < TTL_MS) return Promise.resolve(cache.value);
++  if (!pending) {
++    pending = fetchChristmasRows().then((r) => { const value = christmasShop(r); cache = { at: Date.now(), value }; return value; })
++      .finally(() => { pending = null; });
++  }
++  return pending;
++}
++
++/** undefined while loading, null when the panel should not show. */
++export function useChristmasShop(now = Date.now()) {
++  const season = isChristmasSeason(now);
++  const fresh = cache && Date.now() - cache.at < TTL_MS ? cache.value : undefined;
++  const [shop, setShop] = useState(season ? fresh : null);
++  useEffect(() => {
++    if (!season) return undefined;
++    let live = true;
++    load().then((v) => { if (live) setShop(v); }, () => { if (live) setShop(null); });
++    return () => { live = false; };
++  }, [season]);
++  return shop;
++}
+diff --git a/src/lib/seasonTab.js b/src/lib/seasonTab.js
+new file mode 100644
+index 0000000..c244e94
+--- /dev/null
++++ b/src/lib/seasonTab.js
+@@ -0,0 +1,20 @@
++import { useSyncExternalStore } from 'react';
++
++// ============================================================
++// Which seasonal panel the top of the homepage shows (owner, 2026-12-07: Blinkit/Zepto's
++// "All · Christmas · Winter" tabs). SeasonSwitch.jsx sets it; Header.jsx reads it to dress
++// the header in the panel's colours (Christmas green, winter blue) so the two run together.
++// 'winter' unless the Christmas panel is showing.
++// ============================================================
++let tab = 'winter';
++const subs = new Set();
++
++export const getSeasonTab = () => tab;
++export function setSeasonTab(next) {
++  const v = next === 'christmas' ? 'christmas' : 'winter';
++  if (v === tab) return;
++  tab = v;
++  subs.forEach((f) => f());
++}
++const subscribe = (f) => { subs.add(f); return () => subs.delete(f); };
++export const useSeasonTab = () => useSyncExternalStore(subscribe, getSeasonTab, getSeasonTab);
+diff --git a/src/lib/storefrontContent.js b/src/lib/storefrontContent.js
+index 23b6719..0088df0 100644
+--- a/src/lib/storefrontContent.js
++++ b/src/lib/storefrontContent.js
+@@ -199,6 +199,11 @@ const WELLNESS = {
+     hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
+     cta: text(40, 'Button label'), link: link('Button link (empty: every Luxiyomart product)'),
+   }, 'Luxiyomart banner (four product photographs)'),
++  // Christmas (2026-12-07): the December panel at the top of the homepage, beside the winter one.
++  christmas: group({
++    hidden: hidden(), kicker: text(60, 'Small line above'), title: text(40, 'Headline'), text: text(200, 'Subline'),
++    railTitle: text(60, 'Gift rail heading'),
++  }, 'Christmas panel (December, top of the homepage; prices and pictures come from the catalogue)'),
+   // SkinInspired and Holy Kitchen (2026-12-05): one band under Luxiyomart's, a panel each.
+   skinInspired: group({
+     hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
+diff --git a/src/pages/Home.jsx b/src/pages/Home.jsx
+index f0f8512..d0854b1 100644
+--- a/src/pages/Home.jsx
++++ b/src/pages/Home.jsx
+@@ -20,7 +20,7 @@ import PopularThisWeek from '../components/PopularThisWeek.jsx';
+ import { EditStrips } from '../fashion/FashionEdit.jsx';
+ import ShopByOccasion from '../components/ShopByOccasion.jsx';
+ import ViewedLike from '../components/ViewedLike.jsx';
+-import WinterDeals from '../components/WinterDeals.jsx';
++import SeasonSwitch from '../components/SeasonSwitch.jsx';
+ import OrderAgain from '../components/OrderAgain.jsx';
+ import { ShopByIngredient } from '../components/ShopExtras.jsx';
+ import { LuxuryBeds, Bedsheets } from '../components/HomeCategoryRails.jsx';
+@@ -84,7 +84,9 @@ export default function Home() {
+              and the circle row replaced the category strip. */}
+       {/* Winter deals (owner, 2026-11-20): the seasonal band, Nov–Feb, real discounts only (WinterDeals.jsx) —
+           straight under the header, which turns winter-blue to meet it (Header.jsx). */}
+-      <WinterDeals />
++      {/* December (owner, 2026-12-07, Blinkit/Zepto): Christmas and Winter tabs over the seasonal panel,
++          Christmas first; the rest of the season the winter band alone (SeasonSwitch.jsx). */}
++      <SeasonSwitch />
+       <HomeHero />
+       <HomeTrustStrip />
+       {/* Something already in the bag: how many, and the way to it (HomeExtras.jsx). */}
+diff --git a/src/styles/sora-ds.css b/src/styles/sora-ds.css
+index 917aa23..f7594fe 100644
+--- a/src/styles/sora-ds.css
++++ b/src/styles/sora-ds.css
+@@ -1214,3 +1214,206 @@ html.is-scrolled .v2-hdr, html.is-scrolled .fs-hdr, html.is-scrolled .hl-hdr { b
+ .roll > .roll__d { animation: roll-in .42s cubic-bezier(.3, 1.3, .5, 1) backwards; }
+ @keyframes roll-in { from { transform: translate3d(0, 85%, 0); opacity: 0; } to { transform: none; opacity: 1; } }
+ @media (prefers-reduced-motion: reduce) { .roll > .roll__d { animation: none !important; } }
++
++/* ============================================================
++   Christmas (owner, 2026-12-07: "blinkit or zepto ka design … same animations and christmas theme").
++   December: Christmas and Winter tabs over the top panel (SeasonSwitch.jsx), the panel itself
++   (ChristmasShop.jsx), and with the Christmas tab open the store bar, header, chips and bottom bar
++   in Christmas green (html.sora-xmastop, set by Header.jsx). Only transform and opacity move; all
++   still under reduced motion; asleep off screen.
++   ============================================================ */
++.sora-season { --x-green: #0E4B35; --x-deep: #072A1E; --x-red: #A3162A; --x-wine: #6E0C1A; --x-gold: #E9C46A; --x-cream: #FFF6E4; }
++.sora-season__tabs {
++  position: relative; display: flex; justify-content: center; gap: 4px; padding: 6px 12px 0;
++  background: #3567AE; transition: background-color .35s ease;
++}
++.sora-season--christmas .sora-season__tabs { background: var(--x-green); }
++.sora-season__tab {
++  flex: 0 1 132px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 10px 10px;
++  border: 0; background: none; color: rgba(255, 255, 255, .72); font: 600 13.5px/1.1 inherit; cursor: pointer;
++  transition: color .25s ease;
++}
++.sora-season__tab svg { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
++.sora-season__tab.is-on { color: #fff; }
++.sora-season__tab.is-on svg { transform: translateY(-2px) scale(1.12); }
++.sora-season__tab:hover { color: #fff; }
++.sora-season__tab:focus-visible { outline: 2px solid var(--x-gold); outline-offset: -2px; border-radius: 8px; }
++.sora-season__bar {
++  position: absolute; bottom: 0; left: 50%; width: 92px; height: 3px; border-radius: 3px 3px 0 0; background: #fff;
++  transform: translateX(calc(-50% + (var(--at) - .5) * 136px)); transition: transform .35s cubic-bezier(.3, 1.3, .5, 1);
++}
++.sora-season__panel { animation: sx-panel .45s cubic-bezier(.2, .8, .2, 1) backwards; }
++@keyframes sx-panel { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
++.sora-season .sora-winter { margin-top: 0; }
++
++/* The header in Christmas green, on the homepage with the Christmas tab open. */
++html.sora-xmastop .sora-storebar { background: #0F5139; border-color: rgba(255, 255, 255, .1); }
++html.sora-xmastop .sora-storebar__store.is-on { background: #0B3F2C; }
++html.sora-xmastop .v2-ann { background: #0C4430; }
++html.sora-xmastop .v2-hdr { background: linear-gradient(180deg, #0F5139 0%, #0E4B35 100%); border-color: rgba(255, 255, 255, .1); }
++html.sora-xmastop .v2-hdr .v2-hdr__count, html.sora-xmastop .v2-hdr [class*="badge"] { box-shadow: 0 0 0 2px #0E4B35; }
++html.sora-xmastop .sora-stickycats { background: #0E4B35; border-color: rgba(255, 255, 255, .1); }
++html.sora-xmastop .sora-stickycats a { background: rgba(255, 255, 255, .1) !important; border-color: rgba(233, 196, 106, .45) !important; }
++html.sora-xmastop .tabbar.tabbar--winter {
++  background:
++    radial-gradient(1.6px 1.6px at 12% 30%, rgba(255, 255, 255, .5) 50%, transparent 51%),
++    radial-gradient(1.2px 1.2px at 38% 65%, rgba(255, 255, 255, .4) 50%, transparent 51%),
++    radial-gradient(1.8px 1.8px at 63% 20%, rgba(255, 255, 255, .45) 50%, transparent 51%),
++    radial-gradient(1.2px 1.2px at 86% 55%, rgba(255, 255, 255, .4) 50%, transparent 51%),
++    linear-gradient(180deg, #0F5139, #072A1E);
++  background-size: 120px 60px, 140px 60px, 110px 60px, 130px 60px, 100% 100%;
++  box-shadow: 0 -8px 24px rgba(7, 42, 30, .35);
++}
++html.sora-xmastop .tabbar--winter .tabbar__item { color: #CFE3D8; }
++/* Desktop: the menu row and the store bar's links read cream on the green. */
++html.sora-xmastop .v2-hdr__nav { border-top-color: rgba(255, 255, 255, .14); }
++html.sora-xmastop .v2-hdr__link { color: #E7F0EA; }
++html.sora-xmastop .v2-hdr__link:hover, html.sora-xmastop .v2-hdr__link.active { color: #F2D27E; border-bottom-color: #F2D27E; }
++html.sora-xmastop .sora-storebar__link { color: #D6E6DC; }
++html.sora-xmastop .sora-storebar__link:hover, html.sora-xmastop .sora-storebar__link.is-on { color: #fff; }
++html.sora-xmastop .sora-storebar__link svg { color: #F2D27E; }
++html.sora-xmastop .tabbar--winter .tabbar__item.active { color: var(--tw-gold); }
++
++/* The panel. */
++.sora-xmas {
++  --x-green: #0E4B35; --x-deep: #072A1E; --x-gold: #E9C46A; --x-cream: #FFF6E4;
++  position: relative; overflow: hidden; color: var(--x-cream);
++  background:
++    radial-gradient(90% 45% at 50% 0%, rgba(255, 255, 255, .08), rgba(255, 255, 255, 0) 70%),
++    repeating-linear-gradient(90deg, rgba(255, 255, 255, .025) 0 28px, rgba(255, 255, 255, 0) 28px 56px),
++    linear-gradient(180deg, #0E4B35 0%, #0B3E2C 45%, #072A1E 100%);
++  padding-bottom: 8px;
++}
++.sora-xmas__in { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; padding: 18px 16px 18px; }
++.sora-xmas__snow { position: absolute; inset: 0; pointer-events: none; }
++.sora-xmas__snow i {
++  position: absolute; top: -10px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: #fff; opacity: 0;
++  animation: sx-fall var(--d) linear var(--delay) infinite;
++}
++@keyframes sx-fall { 0% { transform: translate3d(0, 0, 0); opacity: 0; } 10% { opacity: .8; } 100% { transform: translate3d(var(--drift), 900px, 0); opacity: .15; } }
++.sora-xmas__deco { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
++.sora-xmas__holly { position: absolute; top: 0; left: 0; width: clamp(84px, 12vw, 150px); height: auto; }
++.sora-xmas__holly--r { left: auto; right: 0; transform: scaleX(-1); }
++.sora-xmas__leaf { fill: #2E7D4F; stroke: #1B5C38; stroke-width: 1.2; }
++.sora-xmas__leaf--b { fill: #3A9460; }
++.sora-xmas__vein { fill: none; stroke: #1B5C38; stroke-width: 1.1; stroke-linecap: round; opacity: .7; }
++.sora-xmas__berry { fill: #D7263D; stroke: #8E1022; stroke-width: 1; }
++.sora-xmas__shine { fill: #fff; opacity: .8; }
++.sora-xmas__orn { position: absolute; top: 0; left: var(--x); display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; animation: sx-swing var(--d) ease-in-out var(--delay) infinite alternate; }
++.sora-xmas__orn::before { content: ''; width: 1.5px; height: var(--len); background: linear-gradient(180deg, rgba(233, 196, 106, .2), rgba(233, 196, 106, .9)); }
++@keyframes sx-swing { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
++.sora-xmas__ball--red .sora-xmas__glass { fill: #C8233A; }
++.sora-xmas__ball--gold .sora-xmas__glass { fill: #D9A93E; }
++.sora-xmas__cap { fill: #E9C46A; }
++.sora-xmas__band { fill: none; stroke: rgba(255, 246, 228, .75); stroke-width: 1.6; stroke-dasharray: 2 3; }
++.sora-xmas__gleam { fill: #fff; opacity: .45; }
++.sora-xmas__twinkle {
++  position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); opacity: 0;
++  background: radial-gradient(circle, #FFF6E4 0 18%, transparent 20%), conic-gradient(from 45deg, transparent 0 12%, rgba(255, 233, 170, .95) 12% 13%, transparent 13% 37%, rgba(255, 233, 170, .95) 37% 38%, transparent 38% 62%, rgba(255, 233, 170, .95) 62% 63%, transparent 63% 87%, rgba(255, 233, 170, .95) 87% 88%, transparent 88%);
++  animation: sx-twinkle 3.2s ease-in-out var(--delay) infinite;
++}
++@keyframes sx-twinkle { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0); } 50% { opacity: 1; transform: scale(1.25) rotate(45deg); } }
++
++.sora-xmas__head { position: relative; text-align: center; padding: 4px 70px 0; }
++.sora-xmas__kicker { margin: 0; font: 700 11px/1.2 Arial, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #F3DCA0; white-space: nowrap; }
++.sora-xmas__kicker span { color: var(--x-gold); }
++.sora-xmas__title {
++  margin: 2px 0 0; font-family: var(--slv2-serif, 'Playfair Display', Georgia, serif); font-style: italic; font-weight: 700;
++  font-size: clamp(44px, 9vw, 76px); line-height: 1.02; letter-spacing: .01em;
++  background: linear-gradient(180deg, #FFF3CF 0%, #F2D27E 38%, #D7A645 62%, #A9772A 100%);
++  -webkit-background-clip: text; background-clip: text; color: transparent;
++  filter: drop-shadow(0 3px 0 rgba(4, 26, 18, .55)) drop-shadow(0 10px 18px rgba(0, 0, 0, .35));
++  animation: sx-title .7s cubic-bezier(.2, .8, .2, 1) .05s backwards;
++}
++@keyframes sx-title { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
++.sora-xmas__sub { max-width: 560px; margin: 6px auto 0; font: 13.5px/1.5 Arial, sans-serif; color: #D6E6DC; }
++
++.sora-xmas__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 150px; gap: 10px; margin-top: 16px; }
++.sora-xmas__grid--nopick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
++.sora-xmas__pick, .sora-xmas__tile, .sora-xmas__ghost {
++  position: relative; display: flex; flex-direction: column; align-items: center; overflow: hidden; border-radius: 16px;
++  background: linear-gradient(180deg, #B21E31 0%, #8C1224 55%, #6E0C1A 100%);
++  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 0 0 1px rgba(233, 196, 106, .28), 0 10px 22px -12px rgba(0, 0, 0, .6);
++  color: var(--x-cream); text-align: center;
++  animation: sx-rise .55s cubic-bezier(.2, .8, .2, 1) calc(var(--n, 0) * 80ms + .1s) backwards;
++  transition: transform .3s cubic-bezier(.2, .8, .2, 1);
++}
++@keyframes sx-rise { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
++.sora-xmas__pick { grid-row: span 2; padding: 12px 8px 10px; gap: 6px; }
++.sora-xmas__ghost { opacity: .55; }
++.sora-xmas__ghost--pick { grid-row: span 2; }
++.sora-xmas__pick:hover, .sora-xmas__tile:hover { transform: translateY(-3px); }
++.sora-xmas__pick:focus-visible, .sora-xmas__tile:focus-visible, .sora-xmas__card:focus-visible, .sora-xmas__seeall:focus-visible { outline: 2px solid var(--x-gold); outline-offset: 2px; }
++.sora-xmas__eyebrow { font: 700 11px/1.2 Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #F3DCA0; }
++.sora-xmas__pickin { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 5px; width: 100%; animation: sx-swap .45s ease backwards; }
++@keyframes sx-swap { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
++.sora-xmas__mrp { padding: 3px 8px; border-radius: 6px; background: #3A0A12; color: #F3DCA0; font: 700 14px/1.1 Arial, sans-serif; }
++.sora-xmas__price { padding: 5px 12px; border-radius: 9px; background: #F2C14E; color: #3A0A12; font: 800 clamp(20px, 5vw, 28px)/1 Arial, sans-serif; box-shadow: 0 6px 14px -6px rgba(0, 0, 0, .5); }
++.sora-xmas__pname { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 700 13px/1.25 Arial, sans-serif; color: #fff; padding: 0 2px; }
++.sora-xmas__pimg { position: relative; margin-top: auto; width: 100%; max-width: 160px; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 0 0 3px rgba(255, 246, 228, .9); }
++.sora-xmas__pimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
++.sora-xmas__save { position: absolute; right: 6px; bottom: 6px; padding: 3px 7px; border-radius: 999px; background: #fff; color: #8C1224; font: 800 11px/1 Arial, sans-serif; }
++.sora-xmas__dots { display: flex; gap: 4px; margin-top: 4px; }
++.sora-xmas__dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 246, 228, .35); transition: transform .3s ease, background-color .3s ease; }
++.sora-xmas__dots i.is-on { background: #F2C14E; transform: scale(1.4); }
++.sora-xmas__tile { padding: 12px 6px 0; gap: 2px; }
++.sora-xmas__tname { font: 700 15px/1.15 Arial, sans-serif; color: #fff; }
++.sora-xmas__from { font: 600 11.5px/1.2 Arial, sans-serif; color: #F3DCA0; }
++.sora-xmas__pile { position: relative; margin-top: auto; width: 100%; height: 78px; }
++.sora-xmas__pile img {
++  position: absolute; left: 50%; bottom: -8px; width: 64px; height: 64px; object-fit: cover; border-radius: 12px; background: #fff;
++  box-shadow: 0 0 0 2px #FFF6E4, 0 8px 14px -6px rgba(0, 0, 0, .55);
++  transform: translateX(calc(-50% + (var(--k) - 1) * 24px)) rotate(calc((var(--k) - 1) * 9deg));
++  transition: transform .35s cubic-bezier(.2, .8, .2, 1);
++}
++.sora-xmas__pile img:nth-child(2) { z-index: 1; bottom: -2px; }
++.sora-xmas__tile:hover .sora-xmas__pile img { transform: translateX(calc(-50% + (var(--k) - 1) * 32px)) translateY(-6px) rotate(calc((var(--k) - 1) * 13deg)); }
++
++.sora-xmas__ribbon { display: block; width: 100%; height: 18px; margin: 16px 0 4px; }
++.sora-xmas__ribbon path { fill: none; stroke: var(--x-gold); stroke-width: 1.4; opacity: .9; }
++.sora-xmas__ribbon .sora-xmas__ribbon2 { opacity: .45; }
++
++.sora-xmas__railhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 6px 0 10px; }
++.sora-xmas__railtitle { margin: 0; font-family: var(--slv2-serif, 'Playfair Display', Georgia, serif); font-weight: 600; font-size: clamp(22px, 5vw, 30px); color: #FFF3CF; }
++.sora-xmas__seeall { flex: none; font: 700 13px/1 Arial, sans-serif; color: #F3DCA0; }
++.sora-xmas__seeall:hover { color: #fff; }
++.sora-xmas__cards { list-style: none; margin: 0 -16px; padding: 2px 16px 10px; display: grid; grid-auto-flow: column; grid-auto-columns: 148px; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; }
++.sora-xmas__cards::-webkit-scrollbar { display: none; }
++.sora-xmas__cards li { scroll-snap-align: start; animation: sx-rise .5s cubic-bezier(.2, .8, .2, 1) calc(var(--k) * 60ms + .25s) backwards; }
++.sora-xmas__card { display: flex; flex-direction: column; gap: 4px; color: var(--x-cream); transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
++.sora-xmas__card:hover { transform: translateY(-3px); }
++.sora-xmas__cimg { display: block; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 10px 20px -12px rgba(0, 0, 0, .6); }
++.sora-xmas__cimg img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
++.sora-xmas__card:hover .sora-xmas__cimg img { transform: scale(1.05); }
++.sora-xmas__cname { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 4px; font: 600 13px/1.3 Arial, sans-serif; color: #F4EDDD; min-height: 34px; }
++.sora-xmas__coff { font: 800 11.5px/1 Arial, sans-serif; letter-spacing: .02em; color: #8FE3B0; }
++.sora-xmas__cprice { display: flex; align-items: baseline; gap: 6px; }
++.sora-xmas__cprice b { font: 800 16px/1 Arial, sans-serif; color: #fff; }
++.sora-xmas__cprice s { font: 12.5px/1 Arial, sans-serif; color: #A9C4B6; }
++
++@media (min-width: 900px) {
++  .sora-season__tabs { padding-top: 8px; }
++  .sora-xmas__in { padding: 26px 24px 26px; }
++  .sora-xmas__grid { grid-template-columns: 1.25fr repeat(4, minmax(0, 1fr)); grid-auto-rows: 340px; gap: 14px; margin-top: 22px; }
++  .sora-xmas__grid--nopick { grid-template-columns: repeat(4, minmax(0, 1fr)); }
++  .sora-xmas__pick, .sora-xmas__ghost--pick { grid-row: auto; padding: 16px 12px 12px; }
++  .sora-xmas__tile { padding-top: 18px; }
++  .sora-xmas__tname { font-size: 19px; }
++  .sora-xmas__from { font-size: 13px; }
++  .sora-xmas__pile { height: 250px; }
++  .sora-xmas__pile img { width: 128px; height: 128px; border-radius: 16px; bottom: 16px; transform: translateX(calc(-50% + (var(--k) - 1) * 46px)) rotate(calc((var(--k) - 1) * 9deg)); }
++  .sora-xmas__pile img:nth-child(2) { width: 146px; height: 146px; bottom: 34px; }
++  .sora-xmas__tile:hover .sora-xmas__pile img { transform: translateX(calc(-50% + (var(--k) - 1) * 58px)) translateY(-8px) rotate(calc((var(--k) - 1) * 13deg)); }
++  .sora-xmas__pimg { max-width: 190px; }
++  .sora-xmas__cards { margin: 0; padding: 2px 0 10px; grid-auto-columns: calc((100% - 5 * 14px) / 6); gap: 14px; }
++}
++@media (max-width: 380px) { .sora-xmas__grid { grid-auto-rows: 138px; } .sora-xmas__tname { font-size: 13.5px; } }
++.sora-xmas.is-asleep *, .sora-xmas.is-asleep *::before, .sora-xmas.is-asleep *::after { animation-play-state: paused !important; }
++@media (prefers-reduced-motion: reduce) {
++  .sora-season__panel, .sora-season__tab svg, .sora-season__bar,
++  .sora-xmas__snow i, .sora-xmas__orn, .sora-xmas__twinkle, .sora-xmas__title, .sora-xmas__pick, .sora-xmas__tile, .sora-xmas__ghost,
++  .sora-xmas__pickin, .sora-xmas__cards li, .sora-xmas__pile img, .sora-xmas__card, .sora-xmas__cimg img { animation: none !important; transition: none !important; }
++  .sora-xmas__snow { display: none; }
++  .sora-xmas__pick:hover, .sora-xmas__tile:hover, .sora-xmas__card:hover, .sora-xmas__card:hover .sora-xmas__cimg img { transform: none; }
++}
++@media print { .sora-season__tabs, .sora-xmas__deco, .sora-xmas__snow { display: none; } }

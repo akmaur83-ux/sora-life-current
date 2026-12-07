@@ -1,0 +1,96 @@
+// The Christmas panel (owner, 2026-12-07: Blinkit's and Zepto's Christmas pages, "same animations
+// and christmas theme"): Christmas and Winter tabs over the top of the homepage in December, the
+// header in the open tab's colours, every number from the live catalogue.
+//   node scripts/test-christmas.mjs
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { loadModule } from './catalogue-admin-harness.mjs';
+import { sectionSpec } from '../src/lib/storefrontContent.js';
+let failed = 0;
+const test = (name, fn) => { try { fn(); console.log(`  PASS  ${name}`); } catch (e) { console.log(`  FAIL  ${name}\n        ${e.message.split('\n')[0]}`); failed++; } };
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const cataloguePrice = (r) => { const m = Number(r.mrp) || 0; const s = r.sale_price == null ? null : Number(r.sale_price); return s != null && s > 0 && s < m ? s : m; };
+const x = loadModule('src/lib/christmasShop.js', { cataloguePrice, useEffect: () => {}, useState: (v) => [v, () => {}], supabase: null });
+
+const row = (o) => ({ store: 'fashion', sort_order: 1, in_stock: true, ...o });
+const ROWS = [
+  row({ slug: 'ring-a', name: 'Heart Ring – Rose Gold', mrp: 750, sale_price: 399, image: 'r1', category_slug: 'rings' }),
+  row({ slug: 'ring-b', name: 'Heart Ring – Gold', mrp: 750, sale_price: 399, image: 'r2', category_slug: 'rings' }),
+  row({ slug: 'ear-a', name: 'Stud Earrings', mrp: 500, sale_price: 450, image: 'e1', category_slug: 'earrings' }),
+  row({ slug: 'box-a', name: 'Gift Box', mrp: 299, sale_price: 150, image: 'b1', category_slug: 'shawl-gift-sets' }),
+  row({ slug: 'box-b', name: 'Leather Gift Set (LF-1)', mrp: 579, sale_price: 419, image: 'b2', category_slug: 'leather-gift-sets' }),
+  row({ slug: 'wal-a', name: 'Wallet (LF-1)', mrp: 229, sale_price: 169, image: 'w1', category_slug: 'mens-wallets' }),
+  row({ slug: 'wal-b', name: 'Wallet (LF-2)', mrp: 229, sale_price: 169, image: 'w2', category_slug: 'mens-wallets' }),
+  row({ slug: 'bag-a', name: 'Handbag', mrp: 3000, sale_price: 3000, image: 'h1', category_slug: 'handbags' }),
+  row({ slug: 'oos', name: 'Gone Stole', mrp: 900, sale_price: 100, image: 'o1', category_slug: 'stoles', in_stock: false }),
+  row({ slug: 'noimg', name: 'No Picture Ring', mrp: 900, sale_price: 100, image: null, category_slug: 'rings' }),
+];
+
+test('every number is the catalogue’s: "From ₹N" is the lowest price in stock; the gift pick shows only real deals at or under ₹499', () => {
+  const s = x.christmasShop(ROWS);
+  assert.deepEqual(s.tiles.map((t) => [t.id, t.from]), [['jewellery', 399], ['boxes', 150], ['bags', 169]]);
+  for (const p of s.picks) {
+    assert.ok(p.mrp > p.price && p.price <= 499 && p.off >= 10, JSON.stringify(p));
+    assert.equal(p.off, Math.floor((1 - p.price / p.mrp) * 100), 'rounded down, never more than the price says');
+  }
+  assert.ok(!s.picks.some((p) => /Gone|No Picture/.test(p.name)), 'nothing out of stock or without a picture');
+  assert.ok(!s.rail.some((p) => p.name === 'Handbag'), 'the rail is gifts under ₹999 only');
+  const fams = s.rail.map((p) => p.name.replace(/\s*[(—–].*$/, '').toLowerCase());
+  assert.equal(new Set(fams).size, fams.length, 'one product family once — not five of one wallet');
+  assert.equal(s.rail.find((p) => p.name === 'Gift Box').href, '/fashion/p/box-a');
+  assert.equal(x.hrefOf({ store: 'homeliving', slug: 'z' }), '/homeliving/p/z');
+});
+
+test('too little in stock (fewer than 3 tiles) and the panel does not show; it runs through December only (India time)', () => {
+  assert.equal(x.christmasShop(ROWS.filter((r) => r.category_slug === 'rings')), null);
+  assert.equal(x.isChristmasSeason(Date.parse('2026-12-07T10:00:00Z')), true);
+  assert.equal(x.isChristmasSeason(Date.parse('2026-12-31T18:31:00Z')), false, '1 January in India');
+  assert.equal(x.isChristmasSeason(Date.parse('2026-11-30T18:31:00Z')), true, '1 December in India');
+});
+
+test('the words promise nothing the shop cannot back: no countdowns, no "limited", no claims', () => {
+  const words = JSON.stringify(x.CHRISTMAS_SECTION) + JSON.stringify(x.CHRISTMAS_TILES.map((t) => t.title)) + read('src/components/ChristmasShop.jsx').replace(/\/\/.*$/gm, '');
+  assert.doesNotMatch(words, /limited|hurry|only today|ends in|last chance|countdown|best price|lowest|guarantee|free gift/i);
+});
+
+test('December: Christmas and Winter tabs over the top of the homepage, Christmas first; otherwise the winter band alone', () => {
+  const home = read('src/pages/Home.jsx');
+  assert.match(home, /<SeasonSwitch \/>\n      <HomeHero \/>/);
+  const sw = read('src/components/SeasonSwitch.jsx');
+  assert.match(sw, /const can = isChristmasSeason\(\) && !s\.hidden && shop !== null;/);
+  assert.match(sw, /if \(!can\) return <WinterDeals \/>;/);
+  assert.match(sw, /role="tablist"/);
+  assert.match(sw, /role="tab"[^>]*aria-selected=\{active === id\}/);
+  assert.match(sw, /ArrowLeft/, 'the tabs work from the keyboard');
+  assert.match(sw, /\{ id: 'christmas', label: 'Christmas'[^}]*\},\n  \{ id: 'winter', label: 'Winter'/);
+  assert.deepEqual(Object.keys(sectionSpec('wellness', 'christmas').fields), ['hidden', 'kicker', 'title', 'text', 'railTitle']);
+  assert.match(read('src/admin/storefrontSections.js'), /\{ path: 'christmas', defaults: CHRISTMAS_SECTION \}/);
+});
+
+test('the header takes the open tab’s colours: Christmas green with the Christmas tab, winter blue with the winter one', () => {
+  const h = read('src/components/Header.jsx');
+  assert.match(h, /const seasonTab = useSeasonTab\(\);\n  const xmasTop = winterTop && seasonTab === 'christmas';/);
+  assert.match(h, /root\.classList\.toggle\('sora-xmastop', xmasTop\)/);
+  assert.match(read('src/components/SeasonSwitch.jsx'), /useEffect\(\(\) => \{ setSeasonTab\(active\); \}, \[active\]\);/);
+});
+
+test('motion: only transform and opacity; entrances fill backwards; asleep off screen; nothing under reduced motion; no words in pictures', () => {
+  const css = read('src/styles/sora-ds.css');
+  const block = css.slice(css.indexOf('/* ============================================================\n   Christmas (owner, 2026-12-07'));
+  assert.ok(block.length > 3000);
+  for (const [, name, body] of block.matchAll(/@keyframes ([\w-]+) \{([\s\S]*?)\}\s*(?=\n|$)/g)) {
+    for (const [, prop] of body.matchAll(/([a-z-]+):/g)) assert.ok(['transform', 'opacity'].includes(prop), `${name} animates ${prop}`);
+  }
+  for (const [, body] of block.matchAll(/transition: ([^;]+);/g)) {
+    for (const part of body.replace(/\([^)]*\)/g, '()').split(',')) assert.match(part.trim(), /^none( !important)?$|^(transform|opacity|color|background-color) /, part);
+  }
+  for (const [, body] of block.matchAll(/animation: ([^;]+);/g)) if (!/^none/.test(body) && /\bs\b|ms/.test(body) && /sx-(rise|panel|title|swap)/.test(body)) assert.match(body, /backwards/, body);
+  assert.match(block, /\.sora-xmas\.is-asleep \*/);
+  assert.match(block, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.sora-xmas__snow i, \.sora-xmas__orn, \.sora-xmas__twinkle/);
+  const c = read('src/components/ChristmasShop.jsx');
+  assert.doesNotMatch(c.replace(/\/\/.*$/gm, ''), /Math\.random/, 'snow and sparkles spread by a fixed rule');
+  assert.match(c, /<h2 className="sora-xmas__title">\{s\.title\}<\/h2>/, 'the word "Christmas" is text, not a picture');
+});
+
+console.log(failed ? `\n${failed} failed` : '\nall passed');
+process.exit(failed ? 1 : 0);

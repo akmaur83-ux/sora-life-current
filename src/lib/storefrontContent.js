@@ -199,6 +199,11 @@ const WELLNESS = {
     hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
     cta: text(40, 'Button label'), link: link('Button link (empty: every Luxiyomart product)'),
   }, 'Luxiyomart banner (four product photographs)'),
+  // Christmas (2026-12-07): the December panel at the top of the homepage, beside the winter one.
+  christmas: group({
+    hidden: hidden(), kicker: text(60, 'Small line above'), title: text(40, 'Headline'), text: text(200, 'Subline'),
+    railTitle: text(60, 'Gift rail heading'),
+  }, 'Christmas panel (December, top of the homepage; prices and pictures come from the catalogue)'),
   // SkinInspired and Holy Kitchen (2026-12-05): one band under Luxiyomart's, a panel each.
   skinInspired: group({
     hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),

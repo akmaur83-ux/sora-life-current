@@ -20,7 +20,7 @@ import PopularThisWeek from '../components/PopularThisWeek.jsx';
 import { EditStrips } from '../fashion/FashionEdit.jsx';
 import ShopByOccasion from '../components/ShopByOccasion.jsx';
 import ViewedLike from '../components/ViewedLike.jsx';
-import WinterDeals from '../components/WinterDeals.jsx';
+import SeasonSwitch from '../components/SeasonSwitch.jsx';
 import OrderAgain from '../components/OrderAgain.jsx';
 import { ShopByIngredient } from '../components/ShopExtras.jsx';
 import { LuxuryBeds, Bedsheets } from '../components/HomeCategoryRails.jsx';
@@ -84,7 +84,9 @@ export default function Home() {
              and the circle row replaced the category strip. */}
       {/* Winter deals (owner, 2026-11-20): the seasonal band, Nov–Feb, real discounts only (WinterDeals.jsx) —
           straight under the header, which turns winter-blue to meet it (Header.jsx). */}
-      <WinterDeals />
+      {/* December (owner, 2026-12-07, Blinkit/Zepto): Christmas and Winter tabs over the seasonal panel,
+          Christmas first; the rest of the season the winter band alone (SeasonSwitch.jsx). */}
+      <SeasonSwitch />
       <HomeHero />
       <HomeTrustStrip />
       {/* Something already in the bag: how many, and the way to it (HomeExtras.jsx). */}
