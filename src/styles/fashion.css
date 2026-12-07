@@ -148,7 +148,9 @@
 .fs-heart.is-on { color: #C0392B; }
 .fs-quick { position: absolute; right: 14px; bottom: 14px; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--slv2-gold); color: var(--slv2-f900); text-decoration: none; box-shadow: 0 4px 12px rgba(22, 33, 27, .18); transition: transform .16s ease; }
 .fs-quick:hover { transform: translateY(-2px); }
-.fs-card.is-out .fs-card__img img { opacity: .6; }
+.fs-card.is-out .fs-card__img img:not(.fs-card__alt) { opacity: .6; }
+/* The hover picture stays hidden on a sold-out card too (2026-12-07: the two pictures showed blended on phones). */
+.fs-card.is-out .fs-card__img .fs-card__alt { opacity: 0; }
 .fs-card__body { display: grid; gap: 6px; padding: 12px 14px 14px; }
 .fs-price { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
 .fs-price strong { font-size: 24px; font-weight: 700; letter-spacing: -.02em; color: var(--slv2-ink); font-variant-numeric: tabular-nums; }

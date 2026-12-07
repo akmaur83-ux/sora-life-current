@@ -1,0 +1,36 @@
+diff --git a/src/lib/winterDeals.js b/src/lib/winterDeals.js
+index 1f25f33..5f01fa1 100644
+--- a/src/lib/winterDeals.js
++++ b/src/lib/winterDeals.js
+@@ -11,10 +11,12 @@ import { cataloguePrice } from './newArrivals.js';
+ // left out; fewer than 3 tiles and the band does not show. Shown 1 Nov to end of Feb.
+ // ============================================================
+ export const WINTER_TILES = Object.freeze([
+-  { id: 'jackets', title: 'Leather jackets', href: '/fashion/winter', slugs: ['mens-leather-jackets', 'womens-leather-jackets'] },
+-  { id: 'shawls', title: 'Shawls & stoles', href: '/fashion/winter#winter-shawls', slugs: ['womens-shawls', 'mens-shawls', 'stoles'] },
+-  { id: 'coats', title: 'Leather coats', href: '/fashion/leather#leather-coats', slugs: ['mens-leather-coats', 'womens-leather-coats'] },
+-  { id: 'caps', title: 'Mufflers & caps', href: '/fashion/winter#winter-caps', slugs: ['mufflers-caps'] },
++  // Each tile opens its category page straight away (owner, 2026-12-07: "click kre … sidha usi category ke page pe");
++  // jackets and coats open the men's pages (most of the range), the women's are a tap away under Categories.
++  { id: 'jackets', title: 'Leather jackets', href: '/fashion/c/mens-leather-jackets', slugs: ['mens-leather-jackets', 'womens-leather-jackets'] },
++  { id: 'shawls', title: 'Shawls & stoles', href: '/fashion/c/womens-shawls', slugs: ['womens-shawls', 'mens-shawls', 'stoles'] },
++  { id: 'coats', title: 'Leather coats', href: '/fashion/c/mens-leather-coats', slugs: ['mens-leather-coats', 'womens-leather-coats'] },
++  { id: 'caps', title: 'Mufflers & caps', href: '/fashion/c/mufflers-caps', slugs: ['mufflers-caps'] },
+ ]);
+ /** The hero deal comes from the everyday winter pieces, cheapest first. */
+ const HERO_SLUGS = ['mufflers-caps', 'stoles', 'womens-shawls', 'mens-shawls'];
+diff --git a/src/styles/fashion.css b/src/styles/fashion.css
+index a804f1c..712093c 100644
+--- a/src/styles/fashion.css
++++ b/src/styles/fashion.css
+@@ -148,7 +148,9 @@
+ .fs-heart.is-on { color: #C0392B; }
+ .fs-quick { position: absolute; right: 14px; bottom: 14px; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--slv2-gold); color: var(--slv2-f900); text-decoration: none; box-shadow: 0 4px 12px rgba(22, 33, 27, .18); transition: transform .16s ease; }
+ .fs-quick:hover { transform: translateY(-2px); }
+-.fs-card.is-out .fs-card__img img { opacity: .6; }
++.fs-card.is-out .fs-card__img img:not(.fs-card__alt) { opacity: .6; }
++/* The hover picture stays hidden on a sold-out card too (2026-12-07: the two pictures showed blended on phones). */
++.fs-card.is-out .fs-card__img .fs-card__alt { opacity: 0; }
+ .fs-card__body { display: grid; gap: 6px; padding: 12px 14px 14px; }
+ .fs-price { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+ .fs-price strong { font-size: 24px; font-weight: 700; letter-spacing: -.02em; color: var(--slv2-ink); font-variant-numeric: tabular-nums; }

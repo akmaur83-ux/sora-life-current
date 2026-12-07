@@ -11,10 +11,12 @@ import { cataloguePrice } from './newArrivals.js';
 // left out; fewer than 3 tiles and the band does not show. Shown 1 Nov to end of Feb.
 // ============================================================
 export const WINTER_TILES = Object.freeze([
-  { id: 'jackets', title: 'Leather jackets', href: '/fashion/winter', slugs: ['mens-leather-jackets', 'womens-leather-jackets'] },
-  { id: 'shawls', title: 'Shawls & stoles', href: '/fashion/winter#winter-shawls', slugs: ['womens-shawls', 'mens-shawls', 'stoles'] },
-  { id: 'coats', title: 'Leather coats', href: '/fashion/leather#leather-coats', slugs: ['mens-leather-coats', 'womens-leather-coats'] },
-  { id: 'caps', title: 'Mufflers & caps', href: '/fashion/winter#winter-caps', slugs: ['mufflers-caps'] },
+  // Each tile opens its category page straight away (owner, 2026-12-07: "click kre … sidha usi category ke page pe");
+  // jackets and coats open the men's pages (most of the range), the women's are a tap away under Categories.
+  { id: 'jackets', title: 'Leather jackets', href: '/fashion/c/mens-leather-jackets', slugs: ['mens-leather-jackets', 'womens-leather-jackets'] },
+  { id: 'shawls', title: 'Shawls & stoles', href: '/fashion/c/womens-shawls', slugs: ['womens-shawls', 'mens-shawls', 'stoles'] },
+  { id: 'coats', title: 'Leather coats', href: '/fashion/c/mens-leather-coats', slugs: ['mens-leather-coats', 'womens-leather-coats'] },
+  { id: 'caps', title: 'Mufflers & caps', href: '/fashion/c/mufflers-caps', slugs: ['mufflers-caps'] },
 ]);
 /** The hero deal comes from the everyday winter pieces, cheapest first. */
 const HERO_SLUGS = ['mufflers-caps', 'stoles', 'womens-shawls', 'mens-shawls'];

@@ -41,7 +41,7 @@ test('links open the winter and leather edit sections that exist', () => {
   const edit = read('src/fashion/FashionEdit.jsx');
   assert.match(edit, /id=\{`\$\{id\}-\$\{s\.id\}`\}/);
   const hrefs = w.WINTER_TILES.map((t) => t.href);
-  assert.deepEqual(hrefs, ['/fashion/winter', '/fashion/winter#winter-shawls', '/fashion/leather#leather-coats', '/fashion/winter#winter-caps']);
+  assert.deepEqual(hrefs, ['/fashion/c/mens-leather-jackets', '/fashion/c/womens-shawls', '/fashion/c/mens-leather-coats', '/fashion/c/mufflers-caps'], 'each tile opens its category page (2026-12-07)');
 });
 test('on the homepage straight under the header; motion stops for reduced-motion; no words in pictures', () => {
   // Since 2026-12-07 through SeasonSwitch, which shows the winter band itself outside December.
