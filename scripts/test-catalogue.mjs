@@ -312,7 +312,10 @@ await test(`the eight fashion pages render byte-identically from the working tre
     // and listings, the winter band first on the home — page furniture, not the data this compares.
     .replace(/<div class="fs-strip"[\s\S]*?<\/span><\/div>/g, '')
     .replace(/<nav class="sora-stickycats"[\s\S]*?<\/nav>/g, '')
-    .replace(/<section class="sora-winter[\s\S]*?<\/section>/g, '');
+    .replace(/<section class="sora-winter[\s\S]*?<\/section>/g, '')
+    // Round 65: the phone's "Categories" button before the chips, and the chips' extra class.
+    .replace(/<button type="button" class="fs-chip fs-chip--cats"[\s\S]*?<\/button>/g, '')
+    .replace(/class="fs-chip fs-chip--root/g, 'class="fs-chip');
   const normalise = (json) => Object.fromEntries(Object.entries(JSON.parse(json)).map(([p, html]) => [p, liftHero(sansStripCopy(sansDepartmentTiles(sansRedesign(html))).replace(/<nav class="fs-hdr__stores" aria-label="Other stores">[\s\S]*?<\/nav>/, sansRedesign(OLD_BACK)))[1].replace(SHIP_LIST, 'SHIP')]));
   const heroes = (json) => Object.fromEntries(Object.entries(JSON.parse(json)).map(([p, html]) => [p, liftHero(sansRedesign(html))[0]]));
   // The product page took the marketplace layout (owner, 2026-11-08; test-fashion-cart.mjs pins it), so

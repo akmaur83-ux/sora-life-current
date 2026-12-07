@@ -38,7 +38,11 @@ export function catalogueGifts(rows, recipient) {
     const image = Array.isArray(r?.images) ? r.images.find(Boolean) : null;
     const price = cataloguePrice(r || {});
     if (r?.store !== recipient.store || !want.has(r?.category?.slug) || !r.slug || !image || !(price > 0) || r.is_demo || !inStock(r)) continue;
-    out.push({ key: `${r.store}-${r.id}`, name: String(r.name || '').trim(), href: r.store === 'fashion' ? `/fashion/p/${r.slug}` : `/homeliving/p/${r.slug}`, image, price, mrp: Number(r.mrp) || null });
+    // What "Add to cart" needs (owner, 2026-12-07): the row's id, its stock, and its live variants. One in-stock
+    // option is added straight away; a choice of sizes opens the product page instead (giftAddPlan).
+    const variants = (Array.isArray(r.variants) ? r.variants : []).filter((v) => v && v.is_active !== false && v.id);
+    out.push({ key: `${r.store}-${r.id}`, store: r.store, name: String(r.name || '').trim(), href: r.store === 'fashion' ? `/fashion/p/${r.slug}` : `/homeliving/p/${r.slug}`, image, price, mrp: Number(r.mrp) || null,
+      item: { id: r.id, stock: Number(r.stock) || 0, net_content: r.net_content || null, variants } });
   }
   return out;
 }
@@ -47,7 +51,21 @@ export function catalogueGifts(rows, recipient) {
 export function wellnessGifts(products) {
   return (Array.isArray(products) ? products : [])
     .filter((p) => p && p.slug && p.image && Number(p.price) > 0 && Number(p.stock) > 0)
-    .map((p) => ({ key: `wellness-${p.id}`, name: p.name, href: `/product/${p.slug}`, image: p.image, price: Number(p.price), mrp: Number(p.mrp) || null }));
+    .map((p) => ({ key: `wellness-${p.id}`, store: 'wellness', name: p.name, href: `/product/${p.slug}`, image: p.image, price: Number(p.price), mrp: Number(p.mrp) || null, item: p }));
+}
+
+/**
+ * How a gift card's "Add to cart" works. Pure.
+ * wellness → added as it is; a catalogue row with no variants → added on its own stock; exactly one
+ * live option in stock → added with it; several options → 'choose' (the product page, to pick a size).
+ */
+export function giftAddPlan(card) {
+  if (!card?.item) return { mode: 'choose' };
+  if (card.store === 'wellness') return { mode: 'direct' };
+  const vs = card.item.variants || [];
+  if (vs.length === 0) return card.item.stock > 0 ? { mode: 'direct', variant: null } : { mode: 'choose' };
+  const live = vs.filter((v) => Number(v.stock) > 0);
+  return vs.length === 1 && live.length === 1 ? { mode: 'direct', variant: live[0] } : { mode: 'choose' };
 }
 
 /** Cards in the budget, cheapest first, at most `limit`. Pure. */
@@ -65,7 +83,7 @@ export const budgetCounts = (cards) => Object.fromEntries(BUDGETS.map((b) => [b.
 export async function fetchGiftRows(client = supabase) {
   const slugs = RECIPIENTS.flatMap((r) => r.slugs);
   const { data, error } = await client.from('catalogue_products')
-    .select('id, store, name, slug, mrp, sale_price, images, stock, is_demo, category:catalogue_categories!inner(slug), variants:catalogue_variants(stock, is_active)')
+    .select('id, store, name, slug, mrp, sale_price, images, stock, is_demo, net_content, category:catalogue_categories!inner(slug), variants:catalogue_variants(id, size, colour, stock, is_active)')
     .in('store', ['fashion', 'homeliving']).eq('is_active', true).in('category.slug', slugs)
     .order('sort_order', { ascending: true }).limit(2000);
   return error || !Array.isArray(data) ? [] : data;

@@ -1,11 +1,12 @@
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import { money } from '../lib/format.js';
 import { usePageMeta } from '../lib/pageMeta.js';
 import { products } from '../data/products.js';
 import SkeletonGrid from '../components/Skeleton.jsx';
 import PageShare from '../components/PageShare.jsx';
-import { RECIPIENTS, BUDGETS, inBudget, budgetCounts, useGiftCards } from '../lib/giftFinder.js';
+import { RECIPIENTS, BUDGETS, inBudget, budgetCounts, useGiftCards, giftAddPlan } from '../lib/giftFinder.js';
+import { useStore } from '../lib/store.jsx';
 
 // /gifts — the gift finder (round 13, 2026-11-20); giftFinder.js has the rules.
 export default function Gifts() {
@@ -13,6 +14,17 @@ export default function Gifts() {
   const who = RECIPIENTS.some((r) => r.id === params.get('for')) ? params.get('for') : 'her';
   const budget = BUDGETS.some((b) => b.id === params.get('budget')) ? params.get('budget') : '';
   const cards = useGiftCards(who, products);
+  const { addToCart, addFashionToCart, addHomeLivingToCart } = useStore();
+  const navigate = useNavigate();
+  // "Add to cart" on every gift (owner, 2026-12-07). The cart's own add paths keep their stock checks;
+  // a gift with a choice of sizes goes to its page to pick one.
+  const add = (c) => {
+    const plan = giftAddPlan(c);
+    if (plan.mode !== 'direct') { navigate(c.href); return; }
+    if (c.store === 'wellness') addToCart(c.item);
+    else if (c.store === 'fashion') addFashionToCart({ id: c.item.id }, plan.variant);
+    else addHomeLivingToCart({ id: c.item.id, stock: c.item.stock, net_content: c.item.net_content, variants: c.item.variants }, plan.variant);
+  };
   const counts = cards ? budgetCounts(cards) : {};
   const shown = cards ? inBudget(cards, budget) : [];
   const set = (k, v) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); if (k === 'for') p.delete('budget'); setParams(p, { replace: true }); };
@@ -46,12 +58,15 @@ export default function Gifts() {
                 <p className="sora-gifts__count" role="status">{shown.length < (budget ? counts[budget] : cards.length) ? `The ${shown.length} lowest-priced of ${budget ? counts[budget] : cards.length}` : `${shown.length} gift${shown.length === 1 ? '' : 's'}`}, lowest price first</p>
                 <ul className="hx-offers__grid">
                   {shown.map((c, i) => (
-                    <li key={c.key}>
+                    <li key={c.key} className="sora-gifts__item">
                       <Link to={c.href} className="hx-deals__card">
                         <span className="hx-deals__img"><img src={c.image} alt="" width="300" height="300" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" /></span>
                         <span className="hx-deals__name">{c.name}</span>
-                        <span className="hx-deals__price"><b>{money(c.price)}</b></span>
+                        <span className="hx-deals__price"><b>{money(c.price)}</b>{c.mrp > c.price ? <s>{money(c.mrp)}</s> : null}</span>
                       </Link>
+                      {giftAddPlan(c).mode === 'direct'
+                        ? <button type="button" className="v2-pc__cta sora-gifts__add" onClick={() => add(c)}><Icon name="bag" size={15} /> Add to cart</button>
+                        : <Link to={c.href} className="v2-pc__cta sora-gifts__add sora-gifts__add--pick">Choose size</Link>}
                     </li>
                   ))}
                 </ul>

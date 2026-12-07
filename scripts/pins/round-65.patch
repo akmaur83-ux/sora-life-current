@@ -1,0 +1,237 @@
+diff --git a/src/fashion/FashionLayout.jsx b/src/fashion/FashionLayout.jsx
+index 8ca53e8..0845ff2 100644
+--- a/src/fashion/FashionLayout.jsx
++++ b/src/fashion/FashionLayout.jsx
+@@ -174,11 +174,46 @@ export function CategoryChips({ onFilters = null, filterCount = 0 }) {
+   const m = pathname.match(/^\/fashion\/c\/([^/]+)/);
+   const current = m ? resolveCategory(tree, m[1]) : null;
+   const activeRootId = current ? tree.ancestors(current.id)[0]?.id : null;
++  // One "Categories" button on a phone (owner, 2026-12-07: "categories ka ek button rakho uper usko click
++  // krne se sari category open honi chahiye"): the chips row wrapped into big boxes there; the sheet lists
++  // every category and its sub-categories. A wider screen keeps the chips.
++  const [sheet, setSheet] = useState(false);
++  useEffect(() => { setSheet(false); }, [pathname]);
++  useEffect(() => {
++    if (!sheet) return undefined;
++    const onKey = (e) => { if (e.key === 'Escape') setSheet(false); };
++    window.addEventListener('keydown', onKey);
++    return () => window.removeEventListener('keydown', onKey);
++  }, [sheet]);
+   if (tree.roots.length === 0 && !onFilters) return null;
++  const roots = tree.roots.filter((r) => r.is_active);
+   return (
+     <div className="fs-chips" role="navigation" aria-label="Categories">
+-      {tree.roots.filter((r) => r.is_active).map((r) => (
+-        <Link key={r.id} to={categoryHref(r)} className={`fs-chip${r.id === activeRootId ? ' is-on' : ''}`} aria-current={r.id === activeRootId ? 'page' : undefined}>{r.name}</Link>
++      <button type="button" className="fs-chip fs-chip--cats" aria-haspopup="dialog" aria-expanded={sheet} onClick={() => setSheet(true)}>
++        <Icon name="grid" size={16} /> {current ? current.name : 'Categories'} <Icon name="chevronDown" size={15} />
++      </button>
++      {sheet && (
++        <div className="fs-catsheet" role="dialog" aria-modal="true" aria-label="All categories">
++          <button type="button" className="fs-catsheet__scrim" aria-label="Close categories" onClick={() => setSheet(false)} />
++          <div className="fs-catsheet__panel">
++            <div className="fs-catsheet__head"><strong>All categories</strong><button type="button" className="fs-catsheet__x" aria-label="Close categories" onClick={() => setSheet(false)}><Icon name="x" size={20} /></button></div>
++            <div className="fs-catsheet__body">
++              {roots.map((r) => (
++                <div key={r.id} className="fs-catsheet__group">
++                  <Link to={categoryHref(r)} className={`fs-catsheet__root${r.id === activeRootId ? ' is-on' : ''}`}>{r.name} <Icon name="chevronRight" size={15} /></Link>
++                  {tree.children(r.id).length > 0 && (
++                    <ul>{tree.children(r.id).filter((c) => c.is_active !== false).map((c) => (
++                      <li key={c.id}><Link to={categoryHref(c)} className={current?.id === c.id ? 'is-on' : undefined}>{c.name}</Link></li>
++                    ))}</ul>
++                  )}
++                </div>
++              ))}
++            </div>
++          </div>
++        </div>
++      )}
++      {roots.map((r) => (
++        <Link key={r.id} to={categoryHref(r)} className={`fs-chip fs-chip--root${r.id === activeRootId ? ' is-on' : ''}`} aria-current={r.id === activeRootId ? 'page' : undefined}>{r.name}</Link>
+       ))}
+       {onFilters && (
+         <button type="button" className="fs-chip fs-chip--filters" onClick={onFilters} aria-label={filterCount ? `Filters, ${filterCount} active` : 'Filters'}>
+diff --git a/src/lib/giftFinder.js b/src/lib/giftFinder.js
+index cf0930a..32db5ce 100644
+--- a/src/lib/giftFinder.js
++++ b/src/lib/giftFinder.js
+@@ -38,7 +38,11 @@ export function catalogueGifts(rows, recipient) {
+     const image = Array.isArray(r?.images) ? r.images.find(Boolean) : null;
+     const price = cataloguePrice(r || {});
+     if (r?.store !== recipient.store || !want.has(r?.category?.slug) || !r.slug || !image || !(price > 0) || r.is_demo || !inStock(r)) continue;
+-    out.push({ key: `${r.store}-${r.id}`, name: String(r.name || '').trim(), href: r.store === 'fashion' ? `/fashion/p/${r.slug}` : `/homeliving/p/${r.slug}`, image, price, mrp: Number(r.mrp) || null });
++    // What "Add to cart" needs (owner, 2026-12-07): the row's id, its stock, and its live variants. One in-stock
++    // option is added straight away; a choice of sizes opens the product page instead (giftAddPlan).
++    const variants = (Array.isArray(r.variants) ? r.variants : []).filter((v) => v && v.is_active !== false && v.id);
++    out.push({ key: `${r.store}-${r.id}`, store: r.store, name: String(r.name || '').trim(), href: r.store === 'fashion' ? `/fashion/p/${r.slug}` : `/homeliving/p/${r.slug}`, image, price, mrp: Number(r.mrp) || null,
++      item: { id: r.id, stock: Number(r.stock) || 0, net_content: r.net_content || null, variants } });
+   }
+   return out;
+ }
+@@ -47,7 +51,21 @@ export function catalogueGifts(rows, recipient) {
+ export function wellnessGifts(products) {
+   return (Array.isArray(products) ? products : [])
+     .filter((p) => p && p.slug && p.image && Number(p.price) > 0 && Number(p.stock) > 0)
+-    .map((p) => ({ key: `wellness-${p.id}`, name: p.name, href: `/product/${p.slug}`, image: p.image, price: Number(p.price), mrp: Number(p.mrp) || null }));
++    .map((p) => ({ key: `wellness-${p.id}`, store: 'wellness', name: p.name, href: `/product/${p.slug}`, image: p.image, price: Number(p.price), mrp: Number(p.mrp) || null, item: p }));
++}
++
++/**
++ * How a gift card's "Add to cart" works. Pure.
++ * wellness → added as it is; a catalogue row with no variants → added on its own stock; exactly one
++ * live option in stock → added with it; several options → 'choose' (the product page, to pick a size).
++ */
++export function giftAddPlan(card) {
++  if (!card?.item) return { mode: 'choose' };
++  if (card.store === 'wellness') return { mode: 'direct' };
++  const vs = card.item.variants || [];
++  if (vs.length === 0) return card.item.stock > 0 ? { mode: 'direct', variant: null } : { mode: 'choose' };
++  const live = vs.filter((v) => Number(v.stock) > 0);
++  return vs.length === 1 && live.length === 1 ? { mode: 'direct', variant: live[0] } : { mode: 'choose' };
+ }
+ 
+ /** Cards in the budget, cheapest first, at most `limit`. Pure. */
+@@ -65,7 +83,7 @@ export const budgetCounts = (cards) => Object.fromEntries(BUDGETS.map((b) => [b.
+ export async function fetchGiftRows(client = supabase) {
+   const slugs = RECIPIENTS.flatMap((r) => r.slugs);
+   const { data, error } = await client.from('catalogue_products')
+-    .select('id, store, name, slug, mrp, sale_price, images, stock, is_demo, category:catalogue_categories!inner(slug), variants:catalogue_variants(stock, is_active)')
++    .select('id, store, name, slug, mrp, sale_price, images, stock, is_demo, net_content, category:catalogue_categories!inner(slug), variants:catalogue_variants(id, size, colour, stock, is_active)')
+     .in('store', ['fashion', 'homeliving']).eq('is_active', true).in('category.slug', slugs)
+     .order('sort_order', { ascending: true }).limit(2000);
+   return error || !Array.isArray(data) ? [] : data;
+diff --git a/src/pages/Gifts.jsx b/src/pages/Gifts.jsx
+index 9770709..b127f77 100644
+--- a/src/pages/Gifts.jsx
++++ b/src/pages/Gifts.jsx
+@@ -1,11 +1,12 @@
+-import { Link, useSearchParams } from 'react-router-dom';
++import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+ import Icon from '../components/Icon.jsx';
+ import { money } from '../lib/format.js';
+ import { usePageMeta } from '../lib/pageMeta.js';
+ import { products } from '../data/products.js';
+ import SkeletonGrid from '../components/Skeleton.jsx';
+ import PageShare from '../components/PageShare.jsx';
+-import { RECIPIENTS, BUDGETS, inBudget, budgetCounts, useGiftCards } from '../lib/giftFinder.js';
++import { RECIPIENTS, BUDGETS, inBudget, budgetCounts, useGiftCards, giftAddPlan } from '../lib/giftFinder.js';
++import { useStore } from '../lib/store.jsx';
+ 
+ // /gifts — the gift finder (round 13, 2026-11-20); giftFinder.js has the rules.
+ export default function Gifts() {
+@@ -13,6 +14,17 @@ export default function Gifts() {
+   const who = RECIPIENTS.some((r) => r.id === params.get('for')) ? params.get('for') : 'her';
+   const budget = BUDGETS.some((b) => b.id === params.get('budget')) ? params.get('budget') : '';
+   const cards = useGiftCards(who, products);
++  const { addToCart, addFashionToCart, addHomeLivingToCart } = useStore();
++  const navigate = useNavigate();
++  // "Add to cart" on every gift (owner, 2026-12-07). The cart's own add paths keep their stock checks;
++  // a gift with a choice of sizes goes to its page to pick one.
++  const add = (c) => {
++    const plan = giftAddPlan(c);
++    if (plan.mode !== 'direct') { navigate(c.href); return; }
++    if (c.store === 'wellness') addToCart(c.item);
++    else if (c.store === 'fashion') addFashionToCart({ id: c.item.id }, plan.variant);
++    else addHomeLivingToCart({ id: c.item.id, stock: c.item.stock, net_content: c.item.net_content, variants: c.item.variants }, plan.variant);
++  };
+   const counts = cards ? budgetCounts(cards) : {};
+   const shown = cards ? inBudget(cards, budget) : [];
+   const set = (k, v) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); if (k === 'for') p.delete('budget'); setParams(p, { replace: true }); };
+@@ -46,12 +58,15 @@ export default function Gifts() {
+                 <p className="sora-gifts__count" role="status">{shown.length < (budget ? counts[budget] : cards.length) ? `The ${shown.length} lowest-priced of ${budget ? counts[budget] : cards.length}` : `${shown.length} gift${shown.length === 1 ? '' : 's'}`}, lowest price first</p>
+                 <ul className="hx-offers__grid">
+                   {shown.map((c, i) => (
+-                    <li key={c.key}>
++                    <li key={c.key} className="sora-gifts__item">
+                       <Link to={c.href} className="hx-deals__card">
+                         <span className="hx-deals__img"><img src={c.image} alt="" width="300" height="300" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" /></span>
+                         <span className="hx-deals__name">{c.name}</span>
+-                        <span className="hx-deals__price"><b>{money(c.price)}</b></span>
++                        <span className="hx-deals__price"><b>{money(c.price)}</b>{c.mrp > c.price ? <s>{money(c.mrp)}</s> : null}</span>
+                       </Link>
++                      {giftAddPlan(c).mode === 'direct'
++                        ? <button type="button" className="v2-pc__cta sora-gifts__add" onClick={() => add(c)}><Icon name="bag" size={15} /> Add to cart</button>
++                        : <Link to={c.href} className="v2-pc__cta sora-gifts__add sora-gifts__add--pick">Choose size</Link>}
+                     </li>
+                   ))}
+                 </ul>
+diff --git a/src/styles/sora-ds.css b/src/styles/sora-ds.css
+index b4e099b..5e92298 100644
+--- a/src/styles/sora-ds.css
++++ b/src/styles/sora-ds.css
+@@ -1590,3 +1590,75 @@ html.sora-xmastop .tabbar--winter .tabbar__item.active { color: var(--tw-gold);
+   .fs-home > .fs-sec, .fs-home > section { margin-top: 20px; }
+   .fs-home .fs-chips { padding-top: 8px; }
+ }
++
++/* ============================================================
++   Round 65 (owner, 2026-12-07: "add to cart wala button gift wale mein … categories wali strips bohut space
++   le rhe hain … shawls vgera bhi dekho … taj wala bohut badi space le rha hai … categories ka ek button").
++   ============================================================ */
++/* The gift finder: one framed card holding the product link and its "Add to cart". */
++.sora-gifts__item { flex-direction: column; overflow: hidden; background: #fff; border: 1px solid #E6E1D6; border-radius: var(--slv2-r-ui, 6px); box-shadow: 0 1px 2px rgba(29, 29, 27, .04); }
++.sora-gifts__item .hx-deals__card { flex: 1; border: 0; border-radius: 0; box-shadow: none; transform: none; }
++.sora-gifts__add { margin: 0 10px 10px; width: auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
++.sora-gifts__add--pick { background: #fff; color: var(--slv2-ink, #1D1D1B); border-color: var(--slv2-line, #D8D2C4); }
++@media (max-width: 599px) { .sora-gifts__add { margin: 0 8px 8px; } }
++
++/* Fashion: one "Categories" button on a phone, a sheet with every category. */
++.fs-chip--cats { display: none; }
++.fs-catsheet { position: fixed; inset: 0; z-index: 120; }
++.fs-catsheet__scrim { position: absolute; inset: 0; border: 0; padding: 0; background: rgba(15, 20, 17, .45); animation: fcs-fade .2s ease backwards; }
++.fs-catsheet__panel {
++  position: absolute; left: 0; right: 0; bottom: 0; max-height: 82vh; display: flex; flex-direction: column;
++  background: #fff; border-radius: 18px 18px 0 0; box-shadow: 0 -18px 40px rgba(0, 0, 0, .22);
++  animation: fcs-up .32s cubic-bezier(.2, .8, .2, 1) backwards;
++}
++@keyframes fcs-fade { from { opacity: 0; } to { opacity: 1; } }
++@keyframes fcs-up { from { transform: translateY(100%); } to { transform: none; } }
++.fs-catsheet__head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; border-bottom: 1px solid #EEE9DF; font: 700 16px/1.2 Arial, sans-serif; }
++.fs-catsheet__x { display: grid; place-items: center; width: 36px; height: 36px; border: 0; background: #F4F1EA; border-radius: 50%; cursor: pointer; }
++.fs-catsheet__body { overflow-y: auto; padding: 6px 16px calc(18px + env(safe-area-inset-bottom)); }
++.fs-catsheet__group { padding: 10px 0; border-bottom: 1px solid #F1EDE4; }
++.fs-catsheet__root { display: flex; align-items: center; justify-content: space-between; font: 700 15px/1.3 Arial, sans-serif; color: #1E3A2F; text-decoration: none; }
++.fs-catsheet__group ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
++.fs-catsheet__group li a { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid #E2DCCF; border-radius: 999px; font: 13px Arial, sans-serif; color: #2B2B28; text-decoration: none; background: #FBF9F4; }
++.fs-catsheet a.is-on, .fs-catsheet__root.is-on { color: #fff; background: #1E3A2F; border-color: #1E3A2F; }
++.fs-catsheet__root.is-on { padding: 6px 10px; border-radius: 8px; }
++@media (prefers-reduced-motion: reduce) { .fs-catsheet__panel, .fs-catsheet__scrim { animation: none; } }
++
++@media (max-width: 767px) {
++  .fs-chips { flex-wrap: nowrap !important; gap: 8px !important; padding: 8px 0 4px !important; }
++  .fs-chips .fs-chip--root { display: none !important; }
++  .fs-chips .fs-chip--cats { display: inline-flex; flex: 1 1 auto; justify-content: center; }
++  .fs-chips .fs-chip { min-height: 38px !important; height: 38px; padding: 0 12px !important; gap: 6px; align-items: center; font-size: 13.5px !important; border-width: 1px !important; }
++  .fs-chips .fs-chip--filters { flex: 0 0 auto; }
++  .fs-listing .fs-crumb { display: none; }
++  /* The category banner: name and count only. */
++  .fs-listing .fs-catbanner { min-height: 0 !important; margin: 6px 0 6px !important; }
++  .fs-listing .fs-catbanner .fs-catbanner__copy { padding: 14px 14px 12px; }
++  .fs-listing .fs-catbanner__tag { display: none; }
++  .fs-listing .fs-catbanner__eyebrow { font-size: 10.5px; margin-bottom: 2px; }
++  .fs .fs-listing .fs-catbanner__h { font-size: 23px; }
++  .fs-listing .fs-listing__bar { padding-top: 2px; }
++  /* The edits (leather, winter, wedding): one sliding row of jumps, small share buttons. */
++  .hx-wed__jump { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 8px -16px 0; padding: 0 16px 2px; }
++  .hx-wed__jump::-webkit-scrollbar { display: none; }
++  .hx-wed__jump li { flex: none; }
++  .hx-wed__jump a { height: 32px; padding: 0 12px; font-size: 12.5px; }
++  .hx-wed .hx-offers__share { margin: 8px 0 0; font-size: 12.5px; }
++  .hx-wed .hx-offers__btn { height: 32px; padding: 0 11px; font-size: 12.5px; }
++  .hx-wed { padding-top: 10px; }
++  .hx-wed .hx-wed__hero { margin: 0 0 6px; }
++  .hx-wed .hx-wed__hero > .hx-offers__lede:first-of-type { font-size: 12.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
++  /* Taj Leather and Ansari Fashion: a small heading and the posters side by side in a sliding row. */
++  .hx-taj, .hx-ans { padding-top: 14px !important; padding-bottom: 4px !important; }
++  .hx-taj .hx-taj__head, .hx-ans .hx-taj__head { flex-wrap: nowrap; align-items: center; gap: 10px; margin-bottom: 10px; }
++  .hx-taj__eyebrow { font-size: 10px; margin-bottom: 2px; letter-spacing: .12em; }
++  .hx-taj__h { font-size: 21px !important; line-height: 1.15; }
++  .hx-taj__text { display: none; }
++  .hx-taj .hx-taj__cta, .hx-ans .hx-ans__cta { flex: none; width: auto !important; padding: 8px 12px !important; font-size: 12.5px !important; white-space: nowrap; }
++  .hx-taj__posters, .hx-ans__posters { display: grid !important; grid-auto-flow: column; grid-template-columns: none !important; grid-auto-columns: 44%; gap: 10px !important; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -16px !important; padding: 0 16px 6px !important; }
++  .hx-taj__posters::-webkit-scrollbar, .hx-ans__posters::-webkit-scrollbar { display: none; }
++  .hx-taj__posters > li, .hx-ans__posters > li { scroll-snap-align: start; }
++  .hx-taj__poster img { aspect-ratio: 3 / 4 !important; height: auto; max-height: none !important; object-fit: cover; object-position: center top; }
++  .hx-ans__poster img { aspect-ratio: 3 / 4 !important; height: auto !important; object-fit: cover; }
++  .hx-ans__label { padding: 34px 10px 10px; font-size: 13px; }
++}

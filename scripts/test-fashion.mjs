@@ -218,7 +218,8 @@ await test('/fashion: tiles, benefits, the winter band first (round 64, no hero 
   assert.doesNotMatch(html, /class="fs-strip"/);
   assert.match(read('src/fashion/FashionLayout.jsx'), /export function DeliveryStrip/);
   assert.doesNotMatch(html, /fast\s*(&amp;|&)\s*reliable|reliable delivery/i);
-  assert.equal((html.match(/class="fs-chip"/g) || []).length, 4, 'four level-1 chips');
+  assert.equal((html.match(/class="fs-chip fs-chip--root"/g) || []).length, 4, 'four level-1 chips (a wide screen; a phone shows one "Categories" button, round 65)');
+  assert.match(html, /class="fs-chip fs-chip--cats"/);
   assert.deepEqual([...html.matchAll(/class="fs-tile__name">([^<]+)</g)].map((m) => m[1]), ['Men', 'Women', 'Kids', 'Beauty', 'Footwear', 'Bags &amp; Accessories']);
   assert.match(html, /fs-benefits__signin[\s\S]*?<strong>Sign in<\/strong> for exclusive benefits/);
   const benefits = html.slice(html.indexOf('fs-benefits__list'), html.indexOf('</ul>', html.indexOf('fs-benefits__list')));
@@ -296,7 +297,7 @@ await test('no reviews yet, no rating row: an unreviewed product shows no "0.0 â
 await test('/fashion/c/<slug> at every level: breadcrumb, chips, sub-categories, count, sort, view toggle, filter panel, grid', () => {
   const l1 = app.render('/fashion/c/clothing');
   assert.match(l1, /<nav class="fs-crumb"[\s\S]*?<a href="\/fashion">Fashion<\/a>[\s\S]*?<span aria-current="page">Clothing<\/span>/);
-  assert.match(l1, /class="fs-chip is-on" aria-current="page" href="\/fashion\/c\/clothing">Clothing</);
+  assert.match(l1, /class="fs-chip fs-chip--root is-on" aria-current="page" href="\/fashion\/c\/clothing">Clothing</);
   assert.deepEqual([...l1.matchAll(/class="fs-subcat" href="([^"]+)"/g)].map((m) => m[1]), ['/fashion/c/men', '/fashion/c/women', '/fashion/c/kids']);
   assert.match(l1, /<p class="fs-listing__count" role="status">3 products<\/p>/);
   assert.match(l1, /<select aria-label="Sort">[\s\S]*?<option value="price-asc">Price: low to high<\/option>/);
@@ -304,7 +305,7 @@ await test('/fashion/c/<slug> at every level: breadcrumb, chips, sub-categories,
   for (const legend of ['Price', 'Size', 'Colour', 'Brand', 'Discount', 'Rating']) assert.ok(l1.includes(`<legend>${legend}</legend>`), `filter ${legend}`);
   const l2 = app.render('/fashion/c/men');
   assert.match(l2, /<a href="\/fashion\/c\/clothing">Clothing<\/a>[\s\S]*?<span aria-current="page">Men<\/span>/);
-  assert.match(l2, /class="fs-chip is-on"[^>]*>Clothing</, 'the root chip stays lit two levels down');
+  assert.match(l2, /class="fs-chip fs-chip--root is-on"[^>]*>Clothing</, 'the root chip stays lit two levels down');
   assert.deepEqual([...l2.matchAll(/class="fs-subcat" href="([^"]+)"/g)].map((m) => m[1]), ['/fashion/c/mens-shirts', '/fashion/c/mens-t-shirts', '/fashion/c/mens-trousers']);
   const l3 = app.render('/fashion/c/mens-shirts');
   assert.match(l3, /<a href="\/fashion\/c\/clothing">Clothing<\/a>[\s\S]*?<a href="\/fashion\/c\/men">Men<\/a>[\s\S]*?<span aria-current="page">Shirts<\/span>/);

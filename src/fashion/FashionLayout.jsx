@@ -174,11 +174,46 @@ export function CategoryChips({ onFilters = null, filterCount = 0 }) {
   const m = pathname.match(/^\/fashion\/c\/([^/]+)/);
   const current = m ? resolveCategory(tree, m[1]) : null;
   const activeRootId = current ? tree.ancestors(current.id)[0]?.id : null;
+  // One "Categories" button on a phone (owner, 2026-12-07: "categories ka ek button rakho uper usko click
+  // krne se sari category open honi chahiye"): the chips row wrapped into big boxes there; the sheet lists
+  // every category and its sub-categories. A wider screen keeps the chips.
+  const [sheet, setSheet] = useState(false);
+  useEffect(() => { setSheet(false); }, [pathname]);
+  useEffect(() => {
+    if (!sheet) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setSheet(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sheet]);
   if (tree.roots.length === 0 && !onFilters) return null;
+  const roots = tree.roots.filter((r) => r.is_active);
   return (
     <div className="fs-chips" role="navigation" aria-label="Categories">
-      {tree.roots.filter((r) => r.is_active).map((r) => (
-        <Link key={r.id} to={categoryHref(r)} className={`fs-chip${r.id === activeRootId ? ' is-on' : ''}`} aria-current={r.id === activeRootId ? 'page' : undefined}>{r.name}</Link>
+      <button type="button" className="fs-chip fs-chip--cats" aria-haspopup="dialog" aria-expanded={sheet} onClick={() => setSheet(true)}>
+        <Icon name="grid" size={16} /> {current ? current.name : 'Categories'} <Icon name="chevronDown" size={15} />
+      </button>
+      {sheet && (
+        <div className="fs-catsheet" role="dialog" aria-modal="true" aria-label="All categories">
+          <button type="button" className="fs-catsheet__scrim" aria-label="Close categories" onClick={() => setSheet(false)} />
+          <div className="fs-catsheet__panel">
+            <div className="fs-catsheet__head"><strong>All categories</strong><button type="button" className="fs-catsheet__x" aria-label="Close categories" onClick={() => setSheet(false)}><Icon name="x" size={20} /></button></div>
+            <div className="fs-catsheet__body">
+              {roots.map((r) => (
+                <div key={r.id} className="fs-catsheet__group">
+                  <Link to={categoryHref(r)} className={`fs-catsheet__root${r.id === activeRootId ? ' is-on' : ''}`}>{r.name} <Icon name="chevronRight" size={15} /></Link>
+                  {tree.children(r.id).length > 0 && (
+                    <ul>{tree.children(r.id).filter((c) => c.is_active !== false).map((c) => (
+                      <li key={c.id}><Link to={categoryHref(c)} className={current?.id === c.id ? 'is-on' : undefined}>{c.name}</Link></li>
+                    ))}</ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+      {roots.map((r) => (
+        <Link key={r.id} to={categoryHref(r)} className={`fs-chip fs-chip--root${r.id === activeRootId ? ' is-on' : ''}`} aria-current={r.id === activeRootId ? 'page' : undefined}>{r.name}</Link>
       ))}
       {onFilters && (
         <button type="button" className="fs-chip fs-chip--filters" onClick={onFilters} aria-label={filterCount ? `Filters, ${filterCount} active` : 'Filters'}>
