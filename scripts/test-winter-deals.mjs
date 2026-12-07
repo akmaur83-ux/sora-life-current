@@ -56,7 +56,8 @@ test('on the homepage straight under the header; motion stops for reduced-motion
 test('round 25: on the Fashion home under the category chips; ornaments, twinkles, near snow and a pom-pom hem', () => {
   assert.match(read('src/fashion/FashionHome.jsx'), /<WinterDeals \/>\n      <CategoryChips \/>/);
   const c = read('src/components/WinterDeals.jsx');
-  for (const k of ['sora-winter__orn', 'sora-winter__twinkle', 'sora-winter__snow--near', 'sora-winter__hem']) assert.ok(c.includes(k), k);
+  // The pom-pom hem gave way to the snowbank in round 74 (its CSS stays, unused).
+  for (const k of ['sora-winter__orn', 'sora-winter__twinkle', 'sora-winter__snow--near', '<Ground />']) assert.ok(c.includes(k), k);
   const css = read('src/styles/sora-ds.css');
   assert.match(css, /@keyframes sw-swing/);
   assert.match(css, /\.fs \.sora-winter__snow i, \.fs \.sora-winter__hem i \{ border-radius: 50% !important; \}/);
@@ -149,7 +150,7 @@ test('round 32: the winter bottom bar — sliding glow under the lit tab, hop an
 });
 test('speed (2026-11-21): only transform/opacity animate in the band; it sleeps off screen; fewer flakes; no blur, mask or animated backgrounds', () => {
   const c = read('src/components/WinterDeals.jsx');
-  assert.match(c, /className=\{`sora-winter\$\{awake \? '' : ' is-asleep'\}`\}/);
+  assert.match(c, /className=\{`sora-winter sora-winter--snowy\$\{awake \? '' : ' is-asleep'\}`\}/); // --snowy since round 74
   assert.match(c, /new IntersectionObserver/);
   const w = loadModule('src/components/WinterDeals.jsx', { useEffect: () => {}, useRef: () => ({}), useState: (v) => [v, () => {}], Link: () => null, useWinterDeals: () => null, HERO_EVERY_MS: 1500 });
   // Doubled from 30 to 60 at the owner's ask (2026-12-07: "animations and effects double krdo"); still transform/opacity only and asleep off screen.
@@ -203,5 +204,20 @@ test('round 36: the winter top runs light to dark — sky blue header, night nav
   assert.match(css, /html\.sora-wintertop \.v2-hdr \{ background: linear-gradient\(180deg, #3B70B8 0%, #3769B2 100%\);/);
   assert.match(css, /linear-gradient\(180deg, #3567AE 0%, #2A579C 22%, #1F4787 48%, #163670 72%, #0E2247 100%\)/);
 });
+test('round 74: settled snow (eave with icicles, drifts on tiles and the edit link, a snowbank) and Christmas things', () => {
+  const c = read('src/components/WinterDeals.jsx');
+  for (const k of ['sora-winter--snowy', '<span className="sora-winter__eave" aria-hidden="true" />', '<Lights />', '<Ground />', 'function Tree(', 'function Gifts(', 'function Snowman(', 'function CandyCane(']) assert.ok(c.includes(k), k);
+  assert.ok(!c.includes('className="sora-winter__hem"'), 'the pom-pom hem is gone');
+  const w = loadModule('src/components/WinterDeals.jsx', { useEffect: () => {}, useRef: () => ({}), useState: (v) => [v, () => {}], Link: () => null, useWinterDeals: () => null, HERO_EVERY_MS: 1500 });
+  assert.equal(w.BULBS, 18);
+  assert.equal(w.GLINTS.length, 6);
+  const css = read('src/styles/sora-ds.css');
+  const block = css.slice(css.indexOf('Round 74 (owner, 2026-12-08'));
+  for (const f of block.matchAll(/@keyframes [\w-]+ \{([^@]*?)\}\s*\}/g)) for (const p of f[1].matchAll(/([a-z-]+)\s*:/g)) assert.ok(['transform', 'opacity'].includes(p[1]), `animates ${p[1]}`);
+  assert.doesNotMatch(block, /backdrop-filter|filter:\s*blur/);
+  assert.match(block, /\.sora-winter--snowy::after \{ display: none; \}/);
+  assert.match(css, /\.sora-winter\.is-asleep \*, \.sora-winter\.is-asleep \*::before, \.sora-winter\.is-asleep \*::after \{ animation-play-state: paused !important; \}/);
+});
+
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
 console.log('\nall passed');

@@ -1,0 +1,245 @@
+diff --git a/src/components/WinterDeals.jsx b/src/components/WinterDeals.jsx
+index 8dc7104..381842f 100644
+--- a/src/components/WinterDeals.jsx
++++ b/src/components/WinterDeals.jsx
+@@ -117,6 +117,131 @@ function Title() {
+   );
+ }
+ 
++// ============================================================
++// Round 74 (owner, 2026-12-08: "jo theme hai na usme snow giri hui add kro and christmas ki chije"):
++// settled snow — a snowy eave with icicles along the top, thick drifts with drips on every tile and the
++// edit link, and a snowbank at the foot — and Christmas things: a string of fairy lights under the eave,
++// a decorated tree with its star, presents, a snowman who waves, a candy cane and a second little tree.
++// All our own drawings; only transform and opacity move; asleep off screen; still under reduced motion.
++// ============================================================
++export const BULBS = 18;
++const TONES = ['r', 'y', 'g', 'b', 'p'];
++
++/** Fairy lights strung under the snowy eave, blinking in two alternating sets. */
++function Lights() {
++  return (
++    <div className="sora-winter__lights" aria-hidden="true">
++      {Array.from({ length: BULBS }, (_, k) => (
++        <span key={k} className={`sora-winter__bulb sora-winter__bulb--${TONES[k % TONES.length]}`} style={{ '--k': k }}><i /></span>
++      ))}
++    </div>
++  );
++}
++
++/** A Christmas tree: snow on its branches, baubles that glow in turn, a star that twinkles. */
++function Tree({ className = '' }) {
++  return (
++    <svg className={`sora-winter__tree ${className}`} viewBox="0 0 60 84" aria-hidden="true">
++      <rect x="26" y="68" width="8" height="12" rx="1.5" fill="#6B4425" />
++      <path d="M30 40 L54 72 H6 Z" fill="#175E3A" />
++      <path d="M6 72 q6 -5 12 0 q6 -5 12 0 q6 -5 12 0 q6 -5 12 0 v-3 q-6 -5 -12 0 q-6 -5 -12 0 q-6 -5 -12 0 q-6 -5 -12 0 z" fill="#fff" />
++      <path d="M30 24 L49 52 H11 Z" fill="#1C7246" />
++      <path d="M11 52 q5 -4 9.5 0 q5 -4 9.5 0 q5 -4 9.5 0 q5 -4 9.5 0 v-3 q-5 -4 -9.5 0 q-5 -4 -9.5 0 q-5 -4 -9.5 0 q-5 -4 -9.5 0 z" fill="#fff" />
++      <path d="M30 10 L44 34 H16 Z" fill="#23864F" />
++      <path d="M16 34 q3.5 -3.5 7 0 q3.5 -3.5 7 0 q3.5 -3.5 7 0 q3.5 -3.5 7 0 v-3 q-3.5 -3.5 -7 0 q-3.5 -3.5 -7 0 q-3.5 -3.5 -7 0 q-3.5 -3.5 -7 0 z" fill="#fff" />
++      <path d="M18 44 Q30 50 42 42 M14 62 Q30 70 46 60" fill="none" stroke="#F2C14E" strokeWidth="1.4" strokeLinecap="round" />
++      <g className="sora-winter__treeball">
++        <circle cx="22" cy="40" r="2.6" fill="#E5484D" /><circle cx="37" cy="46" r="2.6" fill="#F2C14E" />
++        <circle cx="18" cy="60" r="2.8" fill="#4EA1F2" /><circle cx="42" cy="64" r="2.8" fill="#E5484D" />
++      </g>
++      <g className="sora-winter__treeball sora-winter__treeball--b">
++        <circle cx="30" cy="30" r="2.4" fill="#E5484D" /><circle cx="27" cy="54" r="2.7" fill="#F28FC0" />
++        <circle cx="32" cy="65" r="2.8" fill="#F2C14E" /><circle cx="44" cy="52" r="2.4" fill="#4EA1F2" />
++      </g>
++      <path className="sora-winter__treestar" d="M30 1 l2.6 5.6 6 .7 -4.5 4.1 1.2 6 -5.3 -3 -5.3 3 1.2 -6 -4.5 -4.1 6 -.7 z" fill="#F7D35C" stroke="#E3A925" strokeWidth=".8" />
++    </svg>
++  );
++}
++
++/** Presents under the tree. */
++function Gifts({ className = '' }) {
++  return (
++    <svg className={`sora-winter__gifts ${className}`} viewBox="0 0 64 44" aria-hidden="true">
++      <g className="sora-winter__gift">
++        <rect x="2" y="18" width="30" height="24" rx="2" fill="#D93A42" />
++        <rect x="14" y="18" width="6" height="24" fill="#F2C14E" /><rect x="2" y="27" width="30" height="5" fill="#F2C14E" />
++        <path d="M17 18 c-8 -8 -14 -2 -8 1 z M17 18 c8 -8 14 -2 8 1 z" fill="#F7D35C" />
++        <rect x="2" y="17" width="30" height="3" rx="1.5" fill="#fff" />
++      </g>
++      <g className="sora-winter__gift sora-winter__gift--b">
++        <rect x="34" y="24" width="26" height="18" rx="2" fill="#2F6FD6" />
++        <rect x="44" y="24" width="5" height="18" fill="#fff" /><rect x="34" y="31" width="26" height="4" fill="#fff" />
++        <path d="M46.5 24 c-6 -7 -11 -1 -6 1 z M46.5 24 c6 -7 11 -1 6 1 z" fill="#fff" />
++      </g>
++      <g className="sora-winter__gift sora-winter__gift--c">
++        <rect x="24" y="4" width="16" height="13" rx="1.5" fill="#1F8A57" />
++        <rect x="30" y="4" width="4" height="13" fill="#E5484D" />
++        <path d="M32 4 c-4 -5 -8 -1 -4 1 z M32 4 c4 -5 8 -1 4 1 z" fill="#E5484D" />
++      </g>
++    </svg>
++  );
++}
++
++/** A snowman in a scarf and top hat, waving a stick arm. */
++function Snowman({ className = '' }) {
++  return (
++    <svg className={`sora-winter__snowman ${className}`} viewBox="0 0 56 74" aria-hidden="true">
++      <path d="M14 44 L3 34 M8 39 l-4 1" stroke="#6B4425" strokeWidth="2" strokeLinecap="round" fill="none" />
++      <g className="sora-winter__wave"><path d="M42 44 L53 32 M48 38 l4 1" stroke="#6B4425" strokeWidth="2" strokeLinecap="round" fill="none" /></g>
++      <circle cx="28" cy="57" r="16" fill="#fff" /><circle cx="28" cy="57" r="16" fill="none" stroke="#C9DAF2" strokeWidth="1.5" />
++      <circle cx="28" cy="34" r="11.5" fill="#fff" /><circle cx="28" cy="34" r="11.5" fill="none" stroke="#C9DAF2" strokeWidth="1.5" />
++      <circle cx="28" cy="51" r="1.7" fill="#1F2937" /><circle cx="28" cy="58" r="1.7" fill="#1F2937" /><circle cx="28" cy="65" r="1.7" fill="#1F2937" />
++      <path d="M17 41 Q28 47 39 41 L39 45 Q28 51 17 45 Z" fill="#D93A42" /><path d="M33 45 l2 10 4 -1 -2 -10 z" fill="#D93A42" />
++      <path d="M17 42.5 Q28 48.5 39 42.5" stroke="#fff" strokeWidth="1" strokeDasharray="2 2" fill="none" />
++      <circle cx="24" cy="32" r="1.5" fill="#1F2937" /><circle cx="32" cy="32" r="1.5" fill="#1F2937" />
++      <path d="M28 35 l9 2 -9 1.6 z" fill="#F08A24" />
++      <path d="M23.5 39 q4.5 2.6 9 0" stroke="#1F2937" strokeWidth="1.1" strokeLinecap="round" fill="none" />
++      <rect x="15" y="22" width="26" height="3.5" rx="1.5" fill="#1F2937" />
++      <rect x="19" y="8" width="18" height="15" rx="1.5" fill="#1F2937" /><rect x="19" y="18" width="18" height="3" fill="#D93A42" />
++    </svg>
++  );
++}
++
++function CandyCane({ className = '' }) {
++  return (
++    <svg className={`sora-winter__cane ${className}`} viewBox="0 0 24 56" aria-hidden="true">
++      <path d="M8 54 V16 a8 8 0 0 1 16 0 v3" stroke="#fff" strokeWidth="6" strokeLinecap="round" fill="none" />
++      <path d="M8 54 V16 a8 8 0 0 1 16 0 v3" stroke="#E5484D" strokeWidth="6" strokeDasharray="4 5" fill="none" />
++    </svg>
++  );
++}
++
++// Glints on the snowbank: [left %, bottom px, delay s].
++export const GLINTS = Object.freeze([[18, 10, 0], [36, 6, 1.2], [52, 12, .6], [64, 5, 1.9], [80, 9, .9], [93, 4, 2.4]]);
++
++/** The snowbank at the band's foot, with the tree, presents, snowman and candy cane standing in it. */
++function Ground() {
++  return (
++    <div className="sora-winter__ground" aria-hidden="true">
++      <svg className="sora-winter__bank sora-winter__bank--back" viewBox="0 0 400 40" preserveAspectRatio="none">
++        <path d="M0 16 C 28 4, 62 6, 92 15 S 152 26, 192 13 S 262 2, 302 13 S 372 23, 400 10 V40 H0 Z" fill="#CFE0F7" />
++      </svg>
++      <Tree className="sora-winter__tree--a" />
++      <Gifts />
++      <Tree className="sora-winter__tree--b" />
++      <CandyCane className="sora-winter__cane--a" />
++      <CandyCane className="sora-winter__cane--b" />
++      <Gifts className="sora-winter__gifts--b" />
++      <Snowman />
++      <svg className="sora-winter__bank sora-winter__bank--front" viewBox="0 0 400 40" preserveAspectRatio="none">
++        <path d="M0 26 C 34 15, 74 17, 116 24 S 198 34, 242 22 S 330 12, 400 24 V40 H0 Z" fill="#fff" />
++        <path d="M0 26 C 34 15, 74 17, 116 24 S 198 34, 242 22 S 330 12, 400 24" fill="none" stroke="#E3EDFB" strokeWidth="2" />
++      </svg>
++      {GLINTS.map(([x, b, delay], k) => <i key={k} className="sora-winter__glint" style={{ '--x': `${x}%`, '--b': `${b}px`, '--delay': `${delay}s` }} />)}
++    </div>
++  );
++}
++
+ const reducedMotion = () => {
+   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
+ };
+@@ -185,7 +310,9 @@ export default function WinterDeals() {
+   const tiles = loading ? [] : deals.tiles;
+   const heroes = loading ? [] : deals.heroes?.length ? deals.heroes : deals.hero ? [deals.hero] : [];
+   return (
+-    <section ref={ref} className={`sora-winter${awake ? '' : ' is-asleep'}`} aria-label="Winter deals">
++    <section ref={ref} className={`sora-winter sora-winter--snowy${awake ? '' : ' is-asleep'}`} aria-label="Winter deals">
++      <span className="sora-winter__eave" aria-hidden="true" />
++      <Lights />
+       <Snow flakes={FAR_FLAKES} className="sora-winter__snow--far" />
+       <Snow flakes={FLAKES} className="" />
+       <Wind />
+@@ -226,9 +353,8 @@ export default function WinterDeals() {
+         </Link>
+       </div>
+       <Snow flakes={NEAR_FLAKES} className="sora-winter__snow--near" />
+-      <div className="sora-winter__hem" aria-hidden="true">
+-        {Array.from({ length: POMPOMS }, (_, k) => <i key={k} style={{ '--k': k }} />)}
+-      </div>
++      {/* The pom-pom hem (sora-winter__hem, round 25) gave way to the snowbank in round 74. */}
++      <Ground />
+     </section>
+   );
+ }
+diff --git a/src/styles/sora-ds.css b/src/styles/sora-ds.css
+index 441c89b..3ceb7f8 100644
+--- a/src/styles/sora-ds.css
++++ b/src/styles/sora-ds.css
+@@ -1803,3 +1803,81 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
+   .sora-winter__santa, .sora-winter__santa .sx-arm { animation: none !important; }
+   .sora-winter__sky { display: none; }
+ }
++
++/* ============================================================
++   Round 74 (owner, 2026-12-08: "jo theme hai na usme snow giri hui add kro and christmas ki chije"): snow that
++   has settled — an eave of snow with icicles along the band's top, thick drifts with drips on the tiles and the
++   edit link, a snowbank at the foot — and Christmas things: fairy lights under the eave, a decorated tree with
++   a twinkling star, presents, a waving snowman, candy canes. Static drawings; only transform and opacity move;
++   asleep off screen (the band's is-asleep rule) and still under reduced motion.
++   ============================================================ */
++.sora-winter--snowy { padding-bottom: 0; }
++.sora-winter--snowy::after { display: none; }
++.sora-winter__eave { position: absolute; z-index: 3; top: 0; left: 0; right: 0; height: 26px; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 26'%3E%3Cpath d='M7 6.5 L10 21 L13 6.8 Z M27 6.4 L29.5 14 L32 6.2 Z M48 6.8 L51.5 25 L55 6.6 Z M65 6.4 L67 12 L69 6.6 Z' fill='%23DCEBFF'/%3E%3Cpath d='M9 8 L10 17 M50 8 L51.2 20' stroke='%23FFF' stroke-width='.8' stroke-linecap='round'/%3E%3Cpath d='M0 0 H80 V6 C72 9.5 62 4.5 52 7.5 C42 10 32 4.5 21 7 C12 9 6 5.5 0 6 Z' fill='%23FFF'/%3E%3C/svg%3E") 0 0 / 80px 26px repeat-x; }
++.sora-winter__lights { position: absolute; z-index: 2; top: 3px; left: -10px; right: -10px; height: 34px; display: grid; grid-template-columns: repeat(18, 1fr); pointer-events: none; }
++.sora-winter__bulb { position: relative; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath d='M0 2 Q50 20 100 2' fill='none' stroke='%23233A2B' stroke-width='1.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 24px no-repeat; }
++.sora-winter__bulb i { position: absolute; left: 50%; top: 10px; width: 8px; height: 11px; margin-left: -4px; border-radius: 45% 45% 50% 50% / 38% 38% 62% 62%;
++  background: var(--bulb); box-shadow: 0 0 7px 2px var(--glow); transform: rotate(calc((var(--k) - 9) * 1.2deg)); animation: sw-bulb 1.4s ease-in-out infinite; }
++.sora-winter__bulb i::before { content: ''; position: absolute; left: 1.5px; top: -3px; width: 5px; height: 4px; border-radius: 1px; background: #233A2B; }
++.sora-winter__bulb:nth-child(2n) i { animation-delay: -.7s; }
++.sora-winter__bulb--r { --bulb: #FF5A5F; --glow: rgba(255, 90, 95, .55); }
++.sora-winter__bulb--y { --bulb: #FFD25C; --glow: rgba(255, 210, 92, .6); }
++.sora-winter__bulb--g { --bulb: #4FD68B; --glow: rgba(79, 214, 139, .5); }
++.sora-winter__bulb--b { --bulb: #6BC2FF; --glow: rgba(107, 194, 255, .55); }
++.sora-winter__bulb--p { --bulb: #FF8FD0; --glow: rgba(255, 143, 208, .5); }
++@keyframes sw-bulb { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
++.fs .sora-winter__bulb i { border-radius: 45% 45% 50% 50% / 38% 38% 62% 62% !important; }
++/* Snow piled on every tile and on the edit link, with a few drips. */
++.sora-winter--snowy .sora-winter__hero::before, .sora-winter--snowy .sora-winter__tile::before {
++  left: 0; right: 0; top: -1px; height: 22px; filter: none; opacity: 1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 22' preserveAspectRatio='none'%3E%3Cpath d='M0 0 H200 V9 C196.0 9 200.5 12.0 196.5 8.5 C192.5 10 196.0 9 193.0 10 Q192.0 10.5 191.6 12.5 Q191.3 15.0 190.0 15.0 Q188.7 15.0 188.4 12.5 Q188.0 10.5 187.0 10 C183.0 10 187.0 9.5 183.0 10.5 C179.0 8.5 182.0 11 179.0 10 Q178.0 10.5 177.6 14.0 Q177.3 18.0 176.0 18.0 Q174.7 18.0 174.4 14.0 Q174.0 10.5 173.0 10 C169.0 8.5 105.0 11.5 101.0 9 C97.0 9.5 32.0 8.5 29.0 10 Q28.0 10.5 27.6 14.5 Q27.3 19.0 26.0 19.0 Q24.7 19.0 24.4 14.5 Q24.0 10.5 23.0 10 C19.0 11 24.0 10.5 20.0 10 C16.0 7 20.0 10.5 17.0 10 Q16.0 10.5 15.6 13.0 Q15.3 16.0 14.0 16.0 Q12.7 16.0 12.4 13.0 Q12.0 10.5 11.0 10 C7.0 12 9.5 8 5.5 9.5 C1.5 11 4 9 0 10 Z' fill='%23C9DAF2' transform='translate(0 1.4)'/%3E%3Cpath d='M0 0 H200 V9 C196.0 9 200.5 12.0 196.5 8.5 C192.5 10 196.0 9 193.0 10 Q192.0 10.5 191.6 12.5 Q191.3 15.0 190.0 15.0 Q188.7 15.0 188.4 12.5 Q188.0 10.5 187.0 10 C183.0 10 187.0 9.5 183.0 10.5 C179.0 8.5 182.0 11 179.0 10 Q178.0 10.5 177.6 14.0 Q177.3 18.0 176.0 18.0 Q174.7 18.0 174.4 14.0 Q174.0 10.5 173.0 10 C169.0 8.5 105.0 11.5 101.0 9 C97.0 9.5 32.0 8.5 29.0 10 Q28.0 10.5 27.6 14.5 Q27.3 19.0 26.0 19.0 Q24.7 19.0 24.4 14.5 Q24.0 10.5 23.0 10 C19.0 11 24.0 10.5 20.0 10 C16.0 7 20.0 10.5 17.0 10 Q16.0 10.5 15.6 13.0 Q15.3 16.0 14.0 16.0 Q12.7 16.0 12.4 13.0 Q12.0 10.5 11.0 10 C7.0 12 9.5 8 5.5 9.5 C1.5 11 4 9 0 10 Z' fill='%23FFF'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
++}
++.sora-winter--snowy .sora-winter__hero { padding-top: 22px; }
++.sora-winter--snowy .sora-winter__badge { margin-top: 17px; }
++.sora-winter--snowy .sora-winter__all { position: relative; overflow: hidden; padding-top: 18px; }
++.sora-winter--snowy .sora-winter__all::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 16px; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 22' preserveAspectRatio='none'%3E%3Cpath d='M0 0 H200 V9 C196.0 9 200.5 12.0 196.5 8.5 C192.5 10 196.0 9 193.0 10 Q192.0 10.5 191.6 13.0 Q191.3 16.0 190.0 16.0 Q188.7 16.0 188.4 13.0 Q188.0 10.5 187.0 10 C183.0 10 104.0 9.5 100.0 10.5 C96.0 8.5 16.0 11 13.0 10 Q12.0 10.5 11.6 12.5 Q11.3 15.0 10.0 15.0 Q8.7 15.0 8.4 12.5 Q8.0 10.5 7.0 10 C3.0 12 7.5 8 3.5 9.5 C-0.5 11 4 9 0 10 Z' fill='%23B9CCEA' transform='translate(0 1.2)'/%3E%3Cpath d='M0 0 H200 V9 C196.0 9 200.5 12.0 196.5 8.5 C192.5 10 196.0 9 193.0 10 Q192.0 10.5 191.6 13.0 Q191.3 16.0 190.0 16.0 Q188.7 16.0 188.4 13.0 Q188.0 10.5 187.0 10 C183.0 10 104.0 9.5 100.0 10.5 C96.0 8.5 16.0 11 13.0 10 Q12.0 10.5 11.6 12.5 Q11.3 15.0 10.0 15.0 Q8.7 15.0 8.4 12.5 Q8.0 10.5 7.0 10 C3.0 12 7.5 8 3.5 9.5 C-0.5 11 4 9 0 10 Z' fill='%23FFF'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
++/* The snowbank and what stands in it. */
++.sora-winter__ground { position: relative; z-index: 1; height: 72px; margin-top: -8px; pointer-events: none; }
++.sora-winter__bank { position: absolute; left: 0; bottom: 0; width: 100%; display: block; }
++.sora-winter__bank--back { height: 38px; }
++.sora-winter__bank--front { z-index: 2; height: 28px; bottom: -1px; }
++.sora-winter__ground > svg:not(.sora-winter__bank) { position: absolute; z-index: 1; height: auto; overflow: visible; }
++.sora-winter__tree--a { left: 8px; bottom: 10px; width: 50px; }
++.sora-winter__gifts { left: 56px; bottom: 9px; width: 48px; }
++.sora-winter__gifts--b { display: none; left: auto; }
++.sora-winter__tree--b { display: none; }
++.sora-winter__cane--a { right: 68px; bottom: 10px; width: 12px; transform: rotate(8deg); }
++.sora-winter__cane--b { display: none; }
++.sora-winter__snowman { right: 16px; bottom: 8px; width: 46px; }
++.sora-winter__glint { position: absolute; z-index: 3; left: var(--x); bottom: var(--b); width: 7px; height: 7px; background: #8DB8F0;
++  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); opacity: 0; animation: sw-twinkle 2.8s ease-in-out var(--delay) infinite; }
++.sora-winter__treestar { transform-box: fill-box; transform-origin: 50% 55%; animation: sw-star 2.4s ease-in-out infinite; }
++@keyframes sw-star { 0%, 100% { transform: scale(1) rotate(0); opacity: 1; } 50% { transform: scale(1.25) rotate(12deg); opacity: .8; } }
++.sora-winter__treeball { animation: sw-bulb 1.6s ease-in-out infinite; }
++.sora-winter__treeball--b { animation-delay: -.8s; }
++.sora-winter__gift { transform-box: fill-box; transform-origin: 50% 100%; animation: sw-hop 4.2s ease-in-out infinite; }
++.sora-winter__gift--b { animation-delay: 1.4s; }
++.sora-winter__gift--c { animation-delay: 2.8s; }
++@keyframes sw-hop { 0%, 78%, 100% { transform: translateY(0) scale(1); } 84% { transform: translateY(-4px) scale(1.04, .97); } 90% { transform: translateY(0) scale(1); } }
++.sora-winter__wave { transform-box: view-box; transform-origin: 42px 44px; animation: sw-wave 1.1s ease-in-out infinite alternate; }
++@keyframes sw-wave { from { transform: rotate(-14deg); } to { transform: rotate(12deg); } }
++@media (min-width: 760px) {
++  .sora-winter__eave { background-size: 96px 31px; height: 31px; }
++  .sora-winter__lights { height: 40px; }
++  .sora-winter__bulb i { top: 11px; width: 10px; height: 14px; margin-left: -5px; }
++  .sora-winter__bulb i::before { left: 2.5px; }
++  .sora-winter--snowy .sora-winter__hero::before, .sora-winter--snowy .sora-winter__tile::before { height: 28px; }
++  .sora-winter--snowy .sora-winter__hero { padding-top: 28px; }
++  .sora-winter--snowy .sora-winter__badge { margin-top: 24px; }
++  .sora-winter--snowy .sora-winter__in { padding-bottom: 10px; }
++  .sora-winter__ground { --edge: calc(50% - min(48vw, 640px)); height: 128px; margin-top: 0; }
++  .sora-winter__bank--back { height: 84px; }
++  .sora-winter__bank--front { height: 48px; }
++  .sora-winter__tree--a { left: var(--edge); bottom: 12px; width: 84px; }
++  .sora-winter__gifts { left: calc(var(--edge) + 78px); bottom: 12px; width: 86px; }
++  .sora-winter__cane--b { display: block; left: calc(var(--edge) + 178px); bottom: 16px; width: 16px; transform: rotate(-10deg); }
++  .sora-winter__snowman { right: var(--edge); bottom: 12px; width: 82px; }
++  .sora-winter__cane--a { right: calc(var(--edge) + 88px); bottom: 16px; width: 17px; }
++  .sora-winter__tree--b { display: block; right: calc(var(--edge) + 112px); bottom: 18px; width: 66px; }
++  .sora-winter__gifts--b { display: block; left: auto; right: calc(var(--edge) + 184px); bottom: 14px; width: 70px; }
++  .sora-winter__glint { width: 9px; height: 9px; }
++}

@@ -117,6 +117,131 @@ function Title() {
   );
 }
 
+// ============================================================
+// Round 74 (owner, 2026-12-08: "jo theme hai na usme snow giri hui add kro and christmas ki chije"):
+// settled snow — a snowy eave with icicles along the top, thick drifts with drips on every tile and the
+// edit link, and a snowbank at the foot — and Christmas things: a string of fairy lights under the eave,
+// a decorated tree with its star, presents, a snowman who waves, a candy cane and a second little tree.
+// All our own drawings; only transform and opacity move; asleep off screen; still under reduced motion.
+// ============================================================
+export const BULBS = 18;
+const TONES = ['r', 'y', 'g', 'b', 'p'];
+
+/** Fairy lights strung under the snowy eave, blinking in two alternating sets. */
+function Lights() {
+  return (
+    <div className="sora-winter__lights" aria-hidden="true">
+      {Array.from({ length: BULBS }, (_, k) => (
+        <span key={k} className={`sora-winter__bulb sora-winter__bulb--${TONES[k % TONES.length]}`} style={{ '--k': k }}><i /></span>
+      ))}
+    </div>
+  );
+}
+
+/** A Christmas tree: snow on its branches, baubles that glow in turn, a star that twinkles. */
+function Tree({ className = '' }) {
+  return (
+    <svg className={`sora-winter__tree ${className}`} viewBox="0 0 60 84" aria-hidden="true">
+      <rect x="26" y="68" width="8" height="12" rx="1.5" fill="#6B4425" />
+      <path d="M30 40 L54 72 H6 Z" fill="#175E3A" />
+      <path d="M6 72 q6 -5 12 0 q6 -5 12 0 q6 -5 12 0 q6 -5 12 0 v-3 q-6 -5 -12 0 q-6 -5 -12 0 q-6 -5 -12 0 q-6 -5 -12 0 z" fill="#fff" />
+      <path d="M30 24 L49 52 H11 Z" fill="#1C7246" />
+      <path d="M11 52 q5 -4 9.5 0 q5 -4 9.5 0 q5 -4 9.5 0 q5 -4 9.5 0 v-3 q-5 -4 -9.5 0 q-5 -4 -9.5 0 q-5 -4 -9.5 0 q-5 -4 -9.5 0 z" fill="#fff" />
+      <path d="M30 10 L44 34 H16 Z" fill="#23864F" />
+      <path d="M16 34 q3.5 -3.5 7 0 q3.5 -3.5 7 0 q3.5 -3.5 7 0 q3.5 -3.5 7 0 v-3 q-3.5 -3.5 -7 0 q-3.5 -3.5 -7 0 q-3.5 -3.5 -7 0 q-3.5 -3.5 -7 0 z" fill="#fff" />
+      <path d="M18 44 Q30 50 42 42 M14 62 Q30 70 46 60" fill="none" stroke="#F2C14E" strokeWidth="1.4" strokeLinecap="round" />
+      <g className="sora-winter__treeball">
+        <circle cx="22" cy="40" r="2.6" fill="#E5484D" /><circle cx="37" cy="46" r="2.6" fill="#F2C14E" />
+        <circle cx="18" cy="60" r="2.8" fill="#4EA1F2" /><circle cx="42" cy="64" r="2.8" fill="#E5484D" />
+      </g>
+      <g className="sora-winter__treeball sora-winter__treeball--b">
+        <circle cx="30" cy="30" r="2.4" fill="#E5484D" /><circle cx="27" cy="54" r="2.7" fill="#F28FC0" />
+        <circle cx="32" cy="65" r="2.8" fill="#F2C14E" /><circle cx="44" cy="52" r="2.4" fill="#4EA1F2" />
+      </g>
+      <path className="sora-winter__treestar" d="M30 1 l2.6 5.6 6 .7 -4.5 4.1 1.2 6 -5.3 -3 -5.3 3 1.2 -6 -4.5 -4.1 6 -.7 z" fill="#F7D35C" stroke="#E3A925" strokeWidth=".8" />
+    </svg>
+  );
+}
+
+/** Presents under the tree. */
+function Gifts({ className = '' }) {
+  return (
+    <svg className={`sora-winter__gifts ${className}`} viewBox="0 0 64 44" aria-hidden="true">
+      <g className="sora-winter__gift">
+        <rect x="2" y="18" width="30" height="24" rx="2" fill="#D93A42" />
+        <rect x="14" y="18" width="6" height="24" fill="#F2C14E" /><rect x="2" y="27" width="30" height="5" fill="#F2C14E" />
+        <path d="M17 18 c-8 -8 -14 -2 -8 1 z M17 18 c8 -8 14 -2 8 1 z" fill="#F7D35C" />
+        <rect x="2" y="17" width="30" height="3" rx="1.5" fill="#fff" />
+      </g>
+      <g className="sora-winter__gift sora-winter__gift--b">
+        <rect x="34" y="24" width="26" height="18" rx="2" fill="#2F6FD6" />
+        <rect x="44" y="24" width="5" height="18" fill="#fff" /><rect x="34" y="31" width="26" height="4" fill="#fff" />
+        <path d="M46.5 24 c-6 -7 -11 -1 -6 1 z M46.5 24 c6 -7 11 -1 6 1 z" fill="#fff" />
+      </g>
+      <g className="sora-winter__gift sora-winter__gift--c">
+        <rect x="24" y="4" width="16" height="13" rx="1.5" fill="#1F8A57" />
+        <rect x="30" y="4" width="4" height="13" fill="#E5484D" />
+        <path d="M32 4 c-4 -5 -8 -1 -4 1 z M32 4 c4 -5 8 -1 4 1 z" fill="#E5484D" />
+      </g>
+    </svg>
+  );
+}
+
+/** A snowman in a scarf and top hat, waving a stick arm. */
+function Snowman({ className = '' }) {
+  return (
+    <svg className={`sora-winter__snowman ${className}`} viewBox="0 0 56 74" aria-hidden="true">
+      <path d="M14 44 L3 34 M8 39 l-4 1" stroke="#6B4425" strokeWidth="2" strokeLinecap="round" fill="none" />
+      <g className="sora-winter__wave"><path d="M42 44 L53 32 M48 38 l4 1" stroke="#6B4425" strokeWidth="2" strokeLinecap="round" fill="none" /></g>
+      <circle cx="28" cy="57" r="16" fill="#fff" /><circle cx="28" cy="57" r="16" fill="none" stroke="#C9DAF2" strokeWidth="1.5" />
+      <circle cx="28" cy="34" r="11.5" fill="#fff" /><circle cx="28" cy="34" r="11.5" fill="none" stroke="#C9DAF2" strokeWidth="1.5" />
+      <circle cx="28" cy="51" r="1.7" fill="#1F2937" /><circle cx="28" cy="58" r="1.7" fill="#1F2937" /><circle cx="28" cy="65" r="1.7" fill="#1F2937" />
+      <path d="M17 41 Q28 47 39 41 L39 45 Q28 51 17 45 Z" fill="#D93A42" /><path d="M33 45 l2 10 4 -1 -2 -10 z" fill="#D93A42" />
+      <path d="M17 42.5 Q28 48.5 39 42.5" stroke="#fff" strokeWidth="1" strokeDasharray="2 2" fill="none" />
+      <circle cx="24" cy="32" r="1.5" fill="#1F2937" /><circle cx="32" cy="32" r="1.5" fill="#1F2937" />
+      <path d="M28 35 l9 2 -9 1.6 z" fill="#F08A24" />
+      <path d="M23.5 39 q4.5 2.6 9 0" stroke="#1F2937" strokeWidth="1.1" strokeLinecap="round" fill="none" />
+      <rect x="15" y="22" width="26" height="3.5" rx="1.5" fill="#1F2937" />
+      <rect x="19" y="8" width="18" height="15" rx="1.5" fill="#1F2937" /><rect x="19" y="18" width="18" height="3" fill="#D93A42" />
+    </svg>
+  );
+}
+
+function CandyCane({ className = '' }) {
+  return (
+    <svg className={`sora-winter__cane ${className}`} viewBox="0 0 24 56" aria-hidden="true">
+      <path d="M8 54 V16 a8 8 0 0 1 16 0 v3" stroke="#fff" strokeWidth="6" strokeLinecap="round" fill="none" />
+      <path d="M8 54 V16 a8 8 0 0 1 16 0 v3" stroke="#E5484D" strokeWidth="6" strokeDasharray="4 5" fill="none" />
+    </svg>
+  );
+}
+
+// Glints on the snowbank: [left %, bottom px, delay s].
+export const GLINTS = Object.freeze([[18, 10, 0], [36, 6, 1.2], [52, 12, .6], [64, 5, 1.9], [80, 9, .9], [93, 4, 2.4]]);
+
+/** The snowbank at the band's foot, with the tree, presents, snowman and candy cane standing in it. */
+function Ground() {
+  return (
+    <div className="sora-winter__ground" aria-hidden="true">
+      <svg className="sora-winter__bank sora-winter__bank--back" viewBox="0 0 400 40" preserveAspectRatio="none">
+        <path d="M0 16 C 28 4, 62 6, 92 15 S 152 26, 192 13 S 262 2, 302 13 S 372 23, 400 10 V40 H0 Z" fill="#CFE0F7" />
+      </svg>
+      <Tree className="sora-winter__tree--a" />
+      <Gifts />
+      <Tree className="sora-winter__tree--b" />
+      <CandyCane className="sora-winter__cane--a" />
+      <CandyCane className="sora-winter__cane--b" />
+      <Gifts className="sora-winter__gifts--b" />
+      <Snowman />
+      <svg className="sora-winter__bank sora-winter__bank--front" viewBox="0 0 400 40" preserveAspectRatio="none">
+        <path d="M0 26 C 34 15, 74 17, 116 24 S 198 34, 242 22 S 330 12, 400 24 V40 H0 Z" fill="#fff" />
+        <path d="M0 26 C 34 15, 74 17, 116 24 S 198 34, 242 22 S 330 12, 400 24" fill="none" stroke="#E3EDFB" strokeWidth="2" />
+      </svg>
+      {GLINTS.map(([x, b, delay], k) => <i key={k} className="sora-winter__glint" style={{ '--x': `${x}%`, '--b': `${b}px`, '--delay': `${delay}s` }} />)}
+    </div>
+  );
+}
+
 const reducedMotion = () => {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
 };
@@ -185,7 +310,9 @@ export default function WinterDeals() {
   const tiles = loading ? [] : deals.tiles;
   const heroes = loading ? [] : deals.heroes?.length ? deals.heroes : deals.hero ? [deals.hero] : [];
   return (
-    <section ref={ref} className={`sora-winter${awake ? '' : ' is-asleep'}`} aria-label="Winter deals">
+    <section ref={ref} className={`sora-winter sora-winter--snowy${awake ? '' : ' is-asleep'}`} aria-label="Winter deals">
+      <span className="sora-winter__eave" aria-hidden="true" />
+      <Lights />
       <Snow flakes={FAR_FLAKES} className="sora-winter__snow--far" />
       <Snow flakes={FLAKES} className="" />
       <Wind />
@@ -226,9 +353,8 @@ export default function WinterDeals() {
         </Link>
       </div>
       <Snow flakes={NEAR_FLAKES} className="sora-winter__snow--near" />
-      <div className="sora-winter__hem" aria-hidden="true">
-        {Array.from({ length: POMPOMS }, (_, k) => <i key={k} style={{ '--k': k }} />)}
-      </div>
+      {/* The pom-pom hem (sora-winter__hem, round 25) gave way to the snowbank in round 74. */}
+      <Ground />
     </section>
   );
 }
