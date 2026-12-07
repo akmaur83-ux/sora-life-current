@@ -1217,36 +1217,12 @@ html.is-scrolled .v2-hdr, html.is-scrolled .fs-hdr, html.is-scrolled .hl-hdr { b
 
 /* ============================================================
    Christmas (owner, 2026-12-07: "blinkit or zepto ka design … same animations and christmas theme").
-   December: Christmas and Winter tabs over the top panel (SeasonSwitch.jsx), the panel itself
-   (ChristmasShop.jsx), and with the Christmas tab open the store bar, header, chips and bottom bar
-   in Christmas green (html.sora-xmastop, set by Header.jsx). Only transform and opacity move; all
+   December: the Christmas panel at the top of the homepage (ChristmasShop.jsx, the winter tiles merged
+   in since round 63, no tabs), and the store bar, header and bottom bar in Christmas green
+   (html.sora-xmastop, set by Header.jsx). Only transform and opacity move; all
    still under reduced motion; asleep off screen.
    ============================================================ */
-.sora-season { --x-green: #0E4B35; --x-deep: #072A1E; --x-red: #A3162A; --x-wine: #6E0C1A; --x-gold: #E9C46A; --x-cream: #FFF6E4; }
-.sora-season__tabs {
-  /* Compact (owner, 2026-12-07: "jayada jgah le rha hai"): two pills side by side, one line. */
-  position: relative; display: flex; justify-content: center; gap: 8px; padding: 8px 12px 6px;
-  background: #3567AE; transition: background-color .35s ease;
-}
-.sora-season--christmas .sora-season__tabs { background: var(--x-green); }
-.sora-season__tab {
-  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .08);
-  color: rgba(255, 255, 255, .85); font: 700 13px/1 inherit; cursor: pointer;
-  transition: background-color .25s ease, color .25s ease, transform .3s cubic-bezier(.3, 1.6, .5, 1);
-}
-.sora-season__tab svg { width: 17px; height: 17px; flex: none; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
-.sora-season__tab.is-on { background: #fff; color: #0E4B35; border-color: #fff; }
-.sora-season--winter .sora-season__tab.is-on { color: #1B3F7C; }
-.sora-season__tab.is-on svg { transform: rotate(-8deg) scale(1.1); }
-.sora-season__tab:active { transform: scale(.96); }
-.sora-season__tab:focus-visible { outline: 2px solid var(--x-gold); outline-offset: 2px; }
-.sora-season__bar { display: none; }
-.sora-season__panel { animation: sx-panel .45s cubic-bezier(.2, .8, .2, 1) backwards; }
-@keyframes sx-panel { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.sora-season .sora-winter { margin-top: 0; }
-
-/* The header in Christmas green, on the homepage with the Christmas tab open. */
+/* The header in Christmas green, on the homepage in December. */
 html.sora-xmastop .sora-storebar { background: #0F5139; border-color: rgba(255, 255, 255, .1); }
 html.sora-xmastop .sora-storebar__store.is-on { background: #0B3F2C; }
 html.sora-xmastop .v2-ann { background: #0C4430; }
@@ -1433,7 +1409,6 @@ html.sora-xmastop .tabbar--winter .tabbar__item.active { color: var(--tw-gold); 
 .sora-xmas__cprice s { font: 12.5px/1 Arial, sans-serif; color: #A9C4B6; }
 
 @media (min-width: 900px) {
-  .sora-season__tabs { padding-top: 8px; }
   .sora-xmas__in { padding: 26px 24px 26px; }
   .sora-xmas__grid { grid-template-columns: 1.25fr repeat(4, minmax(0, 1fr)); grid-auto-rows: 340px; gap: 14px; margin-top: 22px; }
   .sora-xmas__grid--nopick { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -1451,11 +1426,79 @@ html.sora-xmastop .tabbar--winter .tabbar__item.active { color: var(--tw-gold); 
 @media (max-width: 380px) { .sora-xmas__grid { grid-auto-rows: 138px; } .sora-xmas__tname { font-size: 13.5px; } }
 .sora-xmas.is-asleep *, .sora-xmas.is-asleep *::before, .sora-xmas.is-asleep *::after { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
-  .sora-season__panel, .sora-season__tab svg, .sora-season__bar,
   .sora-xmas__snow i, .sora-xmas__orn, .sora-xmas__twinkle, .sora-xmas__title, .sora-xmas__pick, .sora-xmas__tile, .sora-xmas__ghost,
   .sora-xmas__pickin, .sora-xmas__cards li, .sora-xmas__pile img, .sora-xmas__card, .sora-xmas__cimg img,
-  .sora-xmas__pile, .sora-xmas__santa--peek, .sora-xmas__santa .sx-arm, .sora-season__tab { animation: none !important; transition: none !important; }
+  .sora-xmas__pile, .sora-xmas__santa--peek, .sora-xmas__santa .sx-arm { animation: none !important; transition: none !important; }
   .sora-xmas__snow, .sora-xmas__sky { display: none; }
   .sora-xmas__pick:hover, .sora-xmas__tile:hover, .sora-xmas__card:hover, .sora-xmas__card:hover .sora-xmas__cimg img { transform: none; }
 }
-@media print { .sora-season__tabs, .sora-xmas__deco, .sora-xmas__snow { display: none; } }
+@media print { .sora-xmas__deco, .sora-xmas__snow { display: none; } }
+
+/* Compact (owner, 2026-12-07: "spacing theek kro, products niche hain unko uper kro … pure layout ka
+   size thoda chota kro taki zyada chije ek screen pe dikhe"): less padding, a smaller heading, shorter
+   tiles with the pictures right under their names and whole (not cut at the foot), smaller cards. */
+.sora-xmas { padding-bottom: 2px; }
+.sora-xmas__in { padding: 10px 12px 10px; }
+.sora-xmas__kicker { font-size: 10px; letter-spacing: .14em; }
+.sora-xmas__title { font-size: clamp(32px, 9vw, 64px); margin-top: 0; }
+.sora-xmas__sub { font-size: 12px; margin-top: 2px; }
+.sora-xmas__holly { width: clamp(70px, 10vw, 130px); }
+.sora-xmas__gridwrap { margin-top: 18px; }
+.sora-xmas__santa--peek { width: 50px; top: -53px; }
+.sora-xmas__grid { grid-auto-rows: 124px; gap: 8px; }
+.sora-xmas__tile { padding: 9px 5px 0; gap: 1px; }
+.sora-xmas__tname { font-size: 13.5px; line-height: 1.12; }
+.sora-xmas__from { font-size: 11px; }
+.sora-xmas__badge { font: 600 11px/1.2 Arial, sans-serif; color: #F3DCA0; }
+.sora-xmas__badge b { font-weight: 800; color: #F2C14E; }
+.sora-xmas__pile { height: 64px; margin-top: auto; }
+.sora-xmas__pile img { width: 56px; height: 56px; bottom: 6px; border-radius: 10px; transform: translateX(calc(-50% + (var(--k) - 1) * 21px)) rotate(calc((var(--k) - 1) * 9deg)); }
+.sora-xmas__pile img:nth-child(2) { width: 60px; height: 60px; bottom: 9px; }
+.sora-xmas__tile:hover .sora-xmas__pile img { transform: translateX(calc(-50% + (var(--k) - 1) * 27px)) translateY(-4px) rotate(calc((var(--k) - 1) * 12deg)); }
+.sora-xmas__pick { padding: 9px 6px 8px; gap: 4px; }
+.sora-xmas__eyebrow { font-size: 10px; }
+.sora-xmas__mrp { font-size: 12px; padding: 2px 7px; }
+.sora-xmas__price { font-size: clamp(18px, 4.8vw, 24px); padding: 4px 10px; }
+.sora-xmas__pname { font-size: 12px; }
+.sora-xmas__pimg { max-width: 118px; margin-top: 4px; }
+.sora-xmas__hat { width: 40px; left: -13px; top: -17px; }
+.sora-xmas__more { display: none; }
+.sora-xmas__ribbon { height: 14px; margin: 10px 0 2px; }
+.sora-xmas__railhead { margin: 2px 0 8px; }
+.sora-xmas__railtitle { font-size: clamp(19px, 5vw, 26px); }
+.sora-xmas__cards { grid-auto-columns: 124px; gap: 10px; margin: 0 -12px; padding: 0 12px 8px; scroll-padding-inline: 12px; }
+.sora-xmas__cname { font-size: 12px; min-height: 31px; margin-top: 2px; }
+.sora-xmas__cprice b { font-size: 14.5px; }
+.sora-xmas__cimg { border-radius: 12px; }
+@media (min-width: 900px) {
+  .sora-xmas__in { padding: 16px 24px 16px; }
+  .sora-xmas__gridwrap { margin-top: 22px; }
+  .sora-xmas__santa--peek { width: 84px; top: -89px; right: 18px; }
+  .sora-xmas__grid { grid-template-columns: 1.15fr repeat(4, minmax(0, 1fr)); grid-auto-rows: 214px; gap: 12px; margin-top: 0; }
+  .sora-xmas__pick, .sora-xmas__ghost--pick { grid-row: span 2; padding: 14px 10px 10px; }
+  .sora-xmas__tile { padding-top: 14px; }
+  .sora-xmas__tname { font-size: 17px; }
+  .sora-xmas__from, .sora-xmas__badge { font-size: 12.5px; }
+  .sora-xmas__pile { height: 140px; }
+  .sora-xmas__pile img { width: 100px; height: 100px; bottom: 12px; border-radius: 14px; transform: translateX(calc(-50% + (var(--k) - 1) * 40px)) rotate(calc((var(--k) - 1) * 9deg)); }
+  .sora-xmas__pile img:nth-child(2) { width: 112px; height: 112px; bottom: 18px; }
+  .sora-xmas__tile:hover .sora-xmas__pile img { transform: translateX(calc(-50% + (var(--k) - 1) * 52px)) translateY(-6px) rotate(calc((var(--k) - 1) * 12deg)); }
+  .sora-xmas__pimg { max-width: 252px; }
+  .sora-xmas__price { font-size: 30px; }
+  .sora-xmas__pname { font-size: 14px; }
+  .sora-xmas__hat { width: 58px; left: -18px; top: -24px; }
+  .sora-xmas__more { display: flex; }
+  .sora-xmas__cards { margin: 0; padding: 2px 0 8px; grid-auto-columns: calc((100% - 6 * 12px) / 7); gap: 12px; scroll-padding-inline: 0; }
+}
+/* The eighth slot on a wide screen: the winter edit, so the two rows of four stay full. */
+.sora-xmas__more {
+  flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 14px; border-radius: 16px; text-align: center;
+  color: var(--x-cream); border: 1.5px dashed rgba(233, 196, 106, .55); background: rgba(255, 255, 255, .04);
+  animation: sx-rise .55s cubic-bezier(.2, .8, .2, 1) .75s backwards; transition: transform .3s cubic-bezier(.2, .8, .2, 1), background-color .3s ease;
+}
+.sora-xmas__more b { font-family: var(--slv2-serif, 'Playfair Display', Georgia, serif); font-size: 21px; font-weight: 600; color: #FFF3CF; }
+.sora-xmas__more span { font: 13px/1.4 Arial, sans-serif; color: #D6E6DC; }
+.sora-xmas__more i { font-style: normal; font: 700 13px/1 Arial, sans-serif; color: #F2C14E; }
+.sora-xmas__more:hover { transform: translateY(-3px); background-color: rgba(255, 255, 255, .08); }
+.sora-xmas__more:focus-visible { outline: 2px solid var(--x-gold); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .sora-xmas__more { animation: none !important; transition: none !important; } .sora-xmas__more:hover { transform: none; } }

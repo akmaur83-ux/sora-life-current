@@ -5,8 +5,8 @@ import { cataloguePrice } from './newArrivals.js';
 // ============================================================
 // The Christmas shop (owner, 2026-12-07: Blinkit's and Zepto's Christmas pages — "same
 // animations and christmas theme chahiye apni site pe"). A December panel at the top of the
-// homepage, beside the winter one: a tall "gift pick" tile turning through real deals, four
-// gift tiles, and a rail of gifts under ₹999.
+// homepage (the winter band's tiles merged into it since round 63): a tall "gift pick" tile turning
+// through real deals, gift and winter tiles, and a rail of gifts under ₹999.
 //
 // As with the winter band, every number is read from the live catalogue: the pick's prices
 // are the product's own (only items whose price is below their MRP), "From ₹N" is the lowest
@@ -20,6 +20,10 @@ export const CHRISTMAS_TILES = Object.freeze([
   Object.freeze({ id: 'boxes', title: 'Gift boxes', href: '/gifts', slugs: ['shawl-gift-sets', 'leather-gift-sets'] }),
   Object.freeze({ id: 'bags', title: 'Bags & wallets', href: '/fashion/c/leather-goods', slugs: ['handbags', 'sling-bags', 'clutches', 'mens-wallets', 'card-holders'] }),
   Object.freeze({ id: 'shawls', title: 'Shawls & stoles', href: '/fashion/winter#winter-shawls', slugs: ['womens-shawls', 'stoles', 'mens-shawls'] }),
+  // The winter band's tiles, merged in (owner, 2026-12-07: "winter wala section … christmas mein merge kro").
+  Object.freeze({ id: 'jackets', title: 'Leather jackets', href: '/fashion/winter', slugs: ['mens-leather-jackets', 'womens-leather-jackets'] }),
+  Object.freeze({ id: 'coats', title: 'Leather coats', href: '/fashion/leather#leather-coats', slugs: ['mens-leather-coats', 'womens-leather-coats'] }),
+  Object.freeze({ id: 'caps', title: 'Mufflers & caps', href: '/fashion/winter#winter-caps', slugs: ['mufflers-caps'] }),
 ]);
 const ALL_SLUGS = [...new Set(CHRISTMAS_TILES.flatMap((t) => t.slugs))];
 export const XMAS_MIN_TILES = 3;
@@ -41,7 +45,7 @@ export const CHRISTMAS_SECTION = Object.freeze({
   hidden: false,
   kicker: 'The season of giving',
   title: 'Christmas',
-  text: 'Gifts for everyone on your list, at the price on each piece',
+  text: 'Gifts and winter wear, at the price on each piece',
   railTitle: 'Gifts under ₹999',
 });
 
@@ -83,7 +87,9 @@ export function christmasShop(rows) {
     if (items.length < 2) return null;
     // Up to three sets of three pictures; the tile turns through them (owner, 2026-12-07: "har product change hote rehna chahiye").
     const pics = mix(t.slugs.map((s) => items.filter((r) => r.cat === s).sort(bySort)), TILE_PICS);
-    return { id: t.id, title: t.title, href: t.href, from: Math.min(...items.map((r) => r.price)), images: pics.map((r) => r.image) };
+    // "Up to N% off": the biggest discount on an item in stock in the tile, rounded down (as the winter band's).
+    const upTo = Math.max(0, ...items.map((r) => r.off));
+    return { id: t.id, title: t.title, href: t.href, from: Math.min(...items.map((r) => r.price)), upTo: upTo >= 10 ? upTo : 0, images: pics.map((r) => r.image) };
   }).filter(Boolean);
   if (tiles.length < XMAS_MIN_TILES) return null;
   // The gift pick: real deals at or under ₹499, cheapest first in each tile, taken in turn.
@@ -101,7 +107,7 @@ export async function fetchChristmasRows(client = supabase) {
   const { data, error } = await client.from('catalogue_deal_rows')
     .select('store, slug, name, mrp, sale_price, sort_order, image, category_slug, in_stock')
     .in('store', ['fashion', 'homeliving']).eq('in_stock', true).in('category_slug', ALL_SLUGS)
-    .order('sort_order', { ascending: true }).limit(1500);
+    .order('sort_order', { ascending: true }).limit(2500);
   return error || !Array.isArray(data) ? [] : data;
 }
 

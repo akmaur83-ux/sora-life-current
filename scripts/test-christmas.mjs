@@ -53,25 +53,33 @@ test('the words promise nothing the shop cannot back: no countdowns, no "limited
   assert.doesNotMatch(words, /limited|hurry|only today|ends in|last chance|countdown|best price|lowest|guarantee|free gift/i);
 });
 
-test('December: Christmas and Winter tabs over the top of the homepage, Christmas first; otherwise the winter band alone', () => {
+test('December: the Christmas panel at the top, the winter tiles merged in, no tabs (round 63); otherwise the winter band alone', () => {
   const home = read('src/pages/Home.jsx');
   assert.match(home, /<SeasonSwitch \/>\n      <HomeHero \/>/);
   const sw = read('src/components/SeasonSwitch.jsx');
   assert.match(sw, /const can = isChristmasSeason\(\) && !s\.hidden && shop !== null;/);
-  assert.match(sw, /if \(!can\) return <WinterDeals \/>;/);
-  assert.match(sw, /role="tablist"/);
-  assert.match(sw, /role="tab"[^>]*aria-selected=\{active === id\}/);
-  assert.match(sw, /ArrowLeft/, 'the tabs work from the keyboard');
-  assert.match(sw, /\{ id: 'christmas', label: 'Christmas'[^}]*\},\n  \{ id: 'winter', label: 'Winter'/);
+  assert.match(sw, /if \(!can\) return <WinterDeals \/>;\n  return <ChristmasShop shop=\{shop\} s=\{s\} \/>;/);
+  assert.doesNotMatch(sw, /role="tab/, 'no Christmas/Winter buttons');
+  assert.deepEqual(x.CHRISTMAS_TILES.map((t) => t.id), ['jewellery', 'boxes', 'bags', 'shawls', 'jackets', 'coats', 'caps']);
   assert.deepEqual(Object.keys(sectionSpec('wellness', 'christmas').fields), ['hidden', 'kicker', 'title', 'text', 'railTitle']);
   assert.match(read('src/admin/storefrontSections.js'), /\{ path: 'christmas', defaults: CHRISTMAS_SECTION \}/);
+  assert.match(read('src/components/StickyCats.jsx'), /const SHOW = \{ wellness: \/\^\\\/\(shop\\\/\?\$\|category\\\/\)\//, 'no category strip on the homepage');
 });
 
-test('the header takes the open tab’s colours: Christmas green with the Christmas tab, winter blue with the winter one', () => {
+test('a tile says "Up to N% off" only for a real discount in it (rounded down), else its lowest price', () => {
+  const s = x.christmasShop(ROWS);
+  const j = s.tiles.find((t) => t.id === 'jewellery');
+  assert.equal(j.upTo, 46, 'ring 399 of 750 → 46.8 → 46');
+  const bags = s.tiles.find((t) => t.id === 'bags');
+  assert.equal(bags.upTo, 26);
+  assert.match(read('src/components/ChristmasShop.jsx'), /\{t\.upTo > 0\n        \? <span className="sora-xmas__badge">Up to <b>\{t\.upTo\}%<\/b> off<\/span>\n        : <span className="sora-xmas__from">From \{rupees\(t\.from\)\}<\/span>\}/);
+});
+
+test('the header turns Christmas green with the panel, winter blue without it', () => {
   const h = read('src/components/Header.jsx');
   assert.match(h, /const seasonTab = useSeasonTab\(\);\n  const xmasTop = winterTop && seasonTab === 'christmas';/);
   assert.match(h, /root\.classList\.toggle\('sora-xmastop', xmasTop\)/);
-  assert.match(read('src/components/SeasonSwitch.jsx'), /useEffect\(\(\) => \{ setSeasonTab\(active\); \}, \[active\]\);/);
+  assert.match(read('src/components/SeasonSwitch.jsx'), /useEffect\(\(\) => \{ setSeasonTab\(can \? 'christmas' : 'winter'\); \}, \[can\]\);/);
 });
 
 test('motion: only transform and opacity; entrances fill backwards; asleep off screen; nothing under reduced motion; no words in pictures', () => {
@@ -92,7 +100,7 @@ test('motion: only transform and opacity; entrances fill backwards; asleep off s
   assert.match(c, /<h2 className="sora-xmas__title">\{s\.title\}<\/h2>/, 'the word "Christmas" is text, not a picture');
 });
 
-test('round 2 (owner, 2026-12-07): the tiles keep changing products, the gift rail moves on every 1.5 s, Santa is there, the tabs are one slim row', () => {
+test('round 2 (owner, 2026-12-07): the tiles keep changing products, the gift rail moves on every 1.5 s, Santa is there', () => {
   assert.equal(x.RAIL_EVERY_MS, 1500);
   assert.equal(x.TILE_PICS, 9, 'three sets of three pictures a tile');
   const c = read('src/components/ChristmasShop.jsx');
@@ -107,7 +115,6 @@ test('round 2 (owner, 2026-12-07): the tiles keep changing products, the gift ra
   assert.match(c, /<Sleigh \/>/);
   assert.match(c, /<Hat \/>/);
   const css = read('src/styles/sora-ds.css');
-  assert.match(css, /\.sora-season__tab \{\n  display: inline-flex; align-items: center; gap: 6px; height: 34px;/, 'icon beside the word, one slim row');
   assert.match(css, /display: inline-block; padding: 0 \.14em/, 'the gold word is not clipped at its italic end');
 });
 

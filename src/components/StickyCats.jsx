@@ -8,7 +8,9 @@ import { NavLink, useLocation } from 'react-router-dom';
 // (the header's own menus are there). The header's height is measured, so the strip
 // always sits exactly under it.
 // ============================================================
-const SHOW = { wellness: /^\/($|shop\/?$|category\/)/, fashion: /^\/fashion\/?($|c\/|search)/ };
+// Not on the homepage any more (owner, 2026-12-07: "uper jo category strip hai usko ek baar hta do"):
+// the top of the homepage is the seasonal panel; the strip stays on the shop and the category pages.
+const SHOW = { wellness: /^\/(shop\/?$|category\/)/, fashion: /^\/fashion\/?($|c\/|search)/ };
 
 export default function StickyCats({ store, items }) {
   const { pathname } = useLocation();

@@ -169,7 +169,10 @@ function GiftTile({ t, n, awake }) {
   return (
     <Link to={t.href} className="sora-xmas__tile" style={{ '--n': n + 1 }}>
       <span className="sora-xmas__tname">{t.title}</span>
-      <span className="sora-xmas__from">From {rupees(t.from)}</span>
+      {/* One line: the biggest real discount in the tile when there is one, else its starting price. */}
+      {t.upTo > 0
+        ? <span className="sora-xmas__badge">Up to <b>{t.upTo}%</b> off</span>
+        : <span className="sora-xmas__from">From {rupees(t.from)}</span>}
       <span key={i} className="sora-xmas__pile">
         {sets[i % m].map((src, k) => <img key={src} src={src} alt="" width="96" height="96" decoding="async" style={{ '--k': k }} />)}
       </span>
@@ -247,9 +250,16 @@ export default function ChristmasShop({ shop, s }) {
         <div className="sora-xmas__gridwrap">
         <Santa className="sora-xmas__santa--peek" />
         <div className={`sora-xmas__grid${picks.length || loading ? '' : ' sora-xmas__grid--nopick'}`} aria-busy={loading || undefined}>
-          {loading && [0, 1, 2, 3, 4].map((k) => <span key={k} className={`sora-xmas__ghost${k === 0 ? ' sora-xmas__ghost--pick' : ''}`} aria-hidden="true" />)}
+          {loading && [0, 1, 2, 3, 4, 5, 6, 7].map((k) => <span key={k} className={`sora-xmas__ghost${k === 0 ? ' sora-xmas__ghost--pick' : ''}`} aria-hidden="true" />)}
           {picks.length > 0 && <GiftPick picks={picks} />}
           {tiles.map((t, n) => <GiftTile key={t.id} t={t} n={n} awake={awake} />)}
+          {!loading && tiles.length === 7 && (
+            <Link to="/fashion/winter" className="sora-xmas__more">
+              <b>The winter edit</b>
+              <span>Every jacket, shawl and muffler in one place</span>
+              <i>Shop now ›</i>
+            </Link>
+          )}
         </div>
         </div>
         <Ribbon />
