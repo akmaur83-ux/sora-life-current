@@ -26,7 +26,12 @@ function useImmersive(on) {
     const measure = () => {
       const bar = document.querySelector('.fs-listing__bar');
       if (!fs || !bar) return;
-      const h = Math.round(bar.getBoundingClientRect().bottom - fs.getBoundingClientRect().top + 14);
+      // From the top of the store bar (owner, 2026-12-07: "wellness fashion wali line … yahi se start honi chahiye video").
+      const sb = document.querySelector('.sora-storebar');
+      const fsTop = fs.getBoundingClientRect().top;
+      const top = sb ? Math.max(0, Math.round(fsTop - sb.getBoundingClientRect().top)) : 0;
+      const h = Math.round(bar.getBoundingClientRect().bottom - fsTop + 14 + top);
+      fs.style.setProperty('--imm-top', `${top}px`);
       if (h > 0) fs.style.setProperty('--imm-h', `${h}px`);
     };
     measure();
@@ -34,7 +39,7 @@ function useImmersive(on) {
     if (ro) { if (fs) ro.observe(fs.querySelector('.fs-hdr') || fs); const bar = document.querySelector('.fs-listing__bar'); if (bar) ro.observe(bar); const top = document.querySelector('.fs-listing'); if (top) ro.observe(top); }
     window.addEventListener('resize', measure);
     const t = window.setTimeout(measure, 400);
-    return () => { root.classList.remove('fs-imm'); ro?.disconnect(); window.removeEventListener('resize', measure); window.clearTimeout(t); fs?.style.removeProperty('--imm-h'); };
+    return () => { root.classList.remove('fs-imm'); ro?.disconnect(); window.removeEventListener('resize', measure); window.clearTimeout(t); fs?.style.removeProperty('--imm-h'); fs?.style.removeProperty('--imm-top'); };
   }, [on]);
 }
 /** Rendered inside a banner that has a film or picture (a component, so the hook never moves). */
