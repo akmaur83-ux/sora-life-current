@@ -38,6 +38,7 @@ function CreatorPortal() {
   return <Suspense fallback={<AdminChunkLoading />}><CreatorPortalChunk /></Suspense>;
 }
 import CreatorAttribution from './components/CreatorAttribution.jsx';
+import { trackSite, kindsFor } from './lib/siteTrack.js';
 import NotFound from './pages/NotFound.jsx';
 import AdminLogin from './pages/AdminLogin.jsx';
 import FashionLayout from './fashion/FashionLayout.jsx';
@@ -174,6 +175,8 @@ export default function App() {
   // this covers the case where someone gets there first. Idempotent.
   const { pathname } = useLocation();
   useEffect(() => { if (DEFERRED_ROUTES.test(pathname)) loadDeferredStyles(); }, [pathname]);
+  // Our own visitor counts (0052; lib/siteTrack.js): one call per page shown, nothing personal.
+  useEffect(() => { kindsFor(pathname).forEach((k) => trackSite(k, pathname)); }, [pathname]);
   return (
     <>
       {/* Records ?ref= / &trk= landings for the Creator Program. Renders nothing. */}

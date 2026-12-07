@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useState, useCallback, useRef, useSyncExternalStore } from 'react';
+import { trackSite } from './siteTrack.js';
 import { productById, getCatalogVersion, isCatalogHydrated, isPurchasable } from '../data/products.js';
 import { hydrateCartLine, cartSubtotal, cartMrpTotal, cartSavings } from './cartLine.js';
 import {
@@ -191,6 +192,7 @@ export function StoreProvider({ children }) {
   }, [state.cart, state.saved, state.couponCode, state.guestWish]);
 
   const toast = useCallback((message, opts = {}) => {
+    if (message === 'Added to cart') trackSite('cart'); // the shop funnel (0052; lib/siteTrack.js)
     const id = Math.random().toString(36).slice(2);
     setToasts((t) => [...t, { id, message, ...opts }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), opts.duration || 2600);

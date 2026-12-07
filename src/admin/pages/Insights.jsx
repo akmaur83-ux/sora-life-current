@@ -147,7 +147,7 @@ export function ordersPerDay(rows, days, now = Date.now()) {
   return out;
 }
 
-function DayBars({ rows }) {
+function DayBars({ rows, unit = ['order', 'orders'] }) {
   const [hover, setHover] = useState(null);
   const max = Math.max(1, ...rows.map((r) => r.n));
   const total = rows.reduce((t, r) => t + r.n, 0);
@@ -157,9 +157,9 @@ function DayBars({ rows }) {
   return (
     <div className="adm-daybars">
       <p className="adm-daybars__read" aria-live="polite">
-        {shown ? <><b>{shown.n}</b> {shown.n === 1 ? 'order' : 'orders'} on {shown.label}</> : <><b>{total}</b> orders in the period</>}
+        {shown ? <><b>{shown.n}</b> {shown.n === 1 ? unit[0] : unit[1]} on {shown.label}</> : <><b>{total}</b> {unit[1]} in the period</>}
       </p>
-      <svg viewBox={`0 0 ${W} ${H + 18}`} role="img" aria-label={`Orders per day: ${total} in ${rows.length} days`} onMouseLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${W} ${H + 18}`} role="img" aria-label={`${unit[1]} per day: ${total} in ${rows.length} days`} onMouseLeave={() => setHover(null)}>
         <line x1="0" x2={W} y1={H} y2={H} stroke="#C9D1C6" strokeWidth="1" />
         {rows.map((d, i) => {
           const x = i * (bw + gap);
@@ -176,10 +176,107 @@ function DayBars({ rows }) {
         <text x={W} y={H + 14} fontSize="11" fill="#5F6D64" textAnchor="end">{rows[rows.length - 1]?.label}</text>
       </svg>
       <details className="adm-hint"><summary>See as a table</summary>
-        <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>Day</th><th>Orders</th></tr></thead>
+        <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>Day</th><th style={{ textTransform: 'capitalize' }}>{unit[1]}</th></tr></thead>
           <tbody>{rows.filter((d) => d.n > 0).map((d) => <tr key={d.day}><td>{d.label}</td><td>{d.n}</td></tr>)}</tbody></table>
       </details>
     </div>
+  );
+}
+
+// ============================================================
+// Visitors (owner, 2026-12-07: our own Vercel-style analytics, 0052_site_analytics.sql / lib/siteTrack.js).
+// Visitors are counted once a day; the owner's and staff browsers, and bots, are left out. The funnel follows
+// visits (tabs) from a page to a product, the cart and checkout; orders are the period's orders themselves.
+// ============================================================
+const SOURCE = { direct: 'Direct / typed', instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp', google: 'Google', youtube: 'YouTube', 'other search': 'Other search', other: 'Other' };
+const DEVICE = { mobile: 'Mobile', tablet: 'Tablet', desktop: 'Desktop' };
+const pct = (a, b) => (b > 0 ? Math.round((100 * a) / b) : 0);
+
+/** site_analytics() → visitors per day as DayBars rows. Pure. */
+export function visitorDays(byDay) {
+  return (Array.isArray(byDay) ? byDay : []).map((d) => ({ day: d.day, n: Number(d.visitors) || 0,
+    label: new Date(`${d.day}T12:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) }));
+}
+
+function Share({ rows, label, total }) {
+  return (
+    <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 7 }}>
+      {rows.map((r) => (
+        <li key={r.k} style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 4, fontSize: 13.5 }}>
+          <span>{label(r.k)}</span><b>{r.n}</b>
+          <span style={{ gridColumn: '1 / -1', height: 6, background: '#EEF1EC', borderRadius: 3, overflow: 'hidden' }}>
+            <span style={{ display: 'block', height: '100%', width: `${pct(r.n, total)}%`, background: '#2C5341', borderRadius: 3 }} />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SiteVisitors({ days }) {
+  const [a, setA] = useState(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    let live = true;
+    setA(null); setErr('');
+    supabase.rpc('site_analytics', { days }).then(({ data, error: e }) => {
+      if (!live) return;
+      if (e) { setErr(e.message); setA(false); } else setA(data);
+    }, () => { if (live) { setErr('Could not load visitors.'); setA(false); } });
+    return () => { live = false; };
+  }, [days]);
+  if (a === null) return <section style={{ ...box, gridColumn: '1 / -1' }}><h2 style={{ margin: 0, fontSize: 16 }}>Visitors</h2><p>Loading…</p></section>;
+  if (a === false) return <section style={{ ...box, gridColumn: '1 / -1' }}><h2 style={{ margin: 0, fontSize: 16 }}>Visitors</h2><p className="adm-hint">{err}</p></section>;
+  const f = a.funnel || {};
+  const steps = [['Visited the site', f.visited], ['Opened a product', f.product], ['Added to cart', f.cart], ['Reached checkout', f.checkout], ['Placed an order', f.orders]];
+  const kpi = (label, value, note) => (
+    <div style={{ border: '1px solid #E4E8E1', padding: '10px 12px', background: '#FAFBF9' }}>
+      <div style={{ fontSize: 12.5, color: '#5F6D64' }}>{label}</div>
+      <div style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.2 }}>{value}</div>
+      {note && <div className="adm-hint" style={{ fontSize: 12 }}>{note}</div>}
+    </div>
+  );
+  return (
+    <>
+      <section style={{ ...box, gridColumn: '1 / -1' }}>
+        <h2 style={{ margin: '0 0 4px', fontSize: 16 }}>Visitors</h2>
+        <p className="adm-hint" style={{ margin: '0 0 10px' }}>People on the shop, counted once a day, without cookies. Your own and your staff's browsers (any browser that has opened this admin) and bots are left out. Counting began on the day this was switched on.</p>
+        <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', marginBottom: 12 }}>
+          {kpi('Visitors', a.visitors)}
+          {kpi('Page views', a.views, a.visitors ? `${(a.views / a.visitors).toFixed(1)} a visitor` : null)}
+          {kpi('Bounce rate', `${a.bounce}%`, 'Visits that saw one page only')}
+          {kpi('Orders', f.orders ?? 0, f.visited ? `${pct(f.orders, f.visited)}% of visits` : null)}
+        </div>
+        <DayBars rows={visitorDays(a.by_day)} unit={['visitor', 'visitors']} />
+      </section>
+      <section style={box}>
+        <h2 style={{ margin: '0 0 4px', fontSize: 16 }}>From visit to order</h2>
+        <p className="adm-hint" style={{ margin: '0 0 10px' }}>Where shoppers stop. Each step counts visits that got that far.</p>
+        <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
+          {steps.map(([label, n], i) => (
+            <li key={label} style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 4, fontSize: 13.5 }}>
+              <span>{label}</span><b>{n ?? 0}{i > 0 && <span style={{ fontWeight: 400, color: '#5F6D64' }}> · {pct(n, steps[i - 1][1])}%</span>}</b>
+              <span style={{ gridColumn: '1 / -1', height: 8, background: '#EEF1EC', borderRadius: 4, overflow: 'hidden' }}>
+                <span style={{ display: 'block', height: '100%', width: `${pct(n, f.visited)}%`, background: i === 4 ? '#B9772F' : '#2C5341', borderRadius: 4 }} />
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section style={box}>
+        <h2 style={{ margin: '0 0 4px', fontSize: 16 }}>Where visitors came from</h2>
+        <p className="adm-hint" style={{ margin: '0 0 10px' }}>The site that sent them, or the utm_source on your link. "Direct" is typed, saved, or opened from an app that hides it.</p>
+        {(a.sources || []).length === 0 ? <p className="adm-hint">No visits yet.</p> : <Share rows={a.sources.map((r) => ({ k: r.source, n: r.visitors }))} total={a.visitors} label={(k) => SOURCE[k] || k} />}
+      </section>
+      <section style={box}>
+        <h2 style={{ margin: '0 0 4px', fontSize: 16 }}>Devices and countries</h2>
+        <p className="adm-hint" style={{ margin: '0 0 10px' }}>Visitors by device, then by country where the network tells us.</p>
+        {(a.devices || []).length === 0 ? <p className="adm-hint">No visits yet.</p> : <Share rows={a.devices.map((r) => ({ k: r.device, n: r.visitors }))} total={a.visitors} label={(k) => DEVICE[k] || k} />}
+        {(a.countries || []).some((c) => c.country !== '?') && <div style={{ marginTop: 12 }}><Share rows={a.countries.map((r) => ({ k: r.country, n: r.visitors }))} total={a.visitors} label={(k) => (k === '?' ? 'Not known' : k)} /></div>}
+      </section>
+      <List title="Most viewed pages" hint="Pages shown, most first." rows={a.pages || []} empty="No visits yet."
+        render={(r) => <li key={r.path}><b style={{ wordBreak: 'break-all' }}>{r.path}</b> <span style={{ color: '#5F6D64' }}>· {r.views} views · {r.visitors} visitors</span></li>} />
+    </>
   );
 }
 
@@ -283,6 +380,7 @@ export default function Insights() {
       </div>
       {error && <div className="adm-banner error">{error}</div>}
       <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
+        <SiteVisitors days={days} />
         <section style={{ ...box, gridColumn: '1 / -1' }}>
           <h2 style={{ margin: '0 0 4px', fontSize: 16 }}>Orders per day</h2>
           <p className="adm-hint" style={{ margin: '0 0 6px' }}>Paid orders and cash-on-delivery orders not cancelled, by the day they were placed (India time).</p>

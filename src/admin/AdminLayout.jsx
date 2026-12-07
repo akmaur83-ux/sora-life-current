@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { markStaffBrowser } from '../lib/siteTrack.js';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase.js';
 import { useAdminAuth } from '../lib/adminAuth.jsx';
@@ -49,6 +50,8 @@ function useNewEnquiries(pathname) {
 }
 
 export default function AdminLayout() {
+  // This browser belongs to the owner or staff: its visits to the shop are left out of the counts (siteTrack.js).
+  useEffect(() => { markStaffBrowser(); }, []);
   const { signOut, session } = useAdminAuth();
   const { pathname } = useLocation();
   const newEnquiries = useNewEnquiries(pathname);
