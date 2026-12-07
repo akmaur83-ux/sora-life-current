@@ -11371,6 +11371,94 @@ html.sora-xmastop .tabbar--winter .tabbar__item.active { color: var(--tw-gold); 
 .sora-xmas__more:focus-visible { outline: 2px solid var(--x-gold); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .sora-xmas__more { animation: none !important; transition: none !important; } .sora-xmas__more:hover { transform: none; } }
 
+/* ============================================================
+   Products first (owner, 2026-12-07: "sare pages ki spacing fix kro … page open hote hi products top pe
+   dikhne chahiye … holy kitchen wale ke products … grid mein equal vaise hi sab dikhne chahiye").
+   1 · Every product grid built from .hx-deals__card (gift finder, new arrivals, offers, the fashion
+       edits, the home rails) draws the same framed card as the shop: square picture on a soft ground,
+       the name on two lines whatever its length, the price at the foot — so every row lines up.
+   2 · On a phone the top of the listing pages is cut down: smaller headings, no breadcrumb, filters
+       in one sliding row, the category edit carousel after the products.
+   ============================================================ */
+.hx-offers__grid > li, .hx-deals__row > li { display: flex; min-width: 0; }
+.hx-deals__card {
+  display: flex; flex-direction: column; gap: 0; width: 100%; height: 100%; overflow: hidden;
+  background: #fff; border: 1px solid #E6E1D6; border-radius: var(--slv2-r-ui, 6px);
+  box-shadow: 0 1px 2px rgba(29, 29, 27, .04);
+  transition: border-color .2s ease, box-shadow .2s ease, transform .25s cubic-bezier(.2, .8, .2, 1);
+}
+@media (hover: hover) { .hx-deals__card:hover { border-color: #CFC7B6; box-shadow: 0 10px 24px -14px rgba(29, 29, 27, .35); transform: translateY(-2px); } }
+.hx-deals__img { aspect-ratio: 1; background: #F6F4EF; }
+.hx-deals__img img { object-fit: contain; padding: 6px; box-sizing: border-box; }
+.hx-deals__name { margin: 10px 10px 0; font-size: 13.5px; line-height: 1.32; font-weight: 600; min-height: calc(2 * 1.32em); color: #1D1D1B; }
+.hx-deals__price { margin: auto 10px 0; padding: 6px 0 11px; flex-wrap: wrap; row-gap: 2px; }
+.hx-deals__price b { font-size: 16px; }
+.hx-deals__card > .hx-offers__save, .hx-deals__card > .sora-last__left { margin: 0 10px 10px; }
+.hx-deals__pct { top: 8px; left: 8px; border-radius: 3px; font-size: 11.5px; padding: 3px 7px; z-index: 1; }
+.hx-new__tag { background: #1E3A2F; }
+@media (max-width: 599px) {
+  .hx-offers__grid { gap: 10px; }
+  .hx-deals__name { margin: 8px 8px 0; font-size: 12.5px; }
+  .hx-deals__price { margin: auto 8px 0; padding: 4px 0 9px; }
+  .hx-deals__price b { font-size: 15px; }
+  .hx-deals__price s { font-size: 12px; }
+  .hx-deals__card > .hx-offers__save, .hx-deals__card > .sora-last__left { margin: 0 8px 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .hx-deals__card, .hx-deals__card:hover { transition: none; transform: none; } }
+
+@media (max-width: 599px) {
+  /* The wellness shop and category pages. */
+  .v2-shop__head { padding-top: 8px !important; padding-bottom: 6px !important; }
+  .v2-shop__head .v2-crumbs { display: none; }
+  .v2-shop__title { font-size: 22px !important; line-height: 1.15 !important; margin: 0 !important; }
+  .v2-shop__lede, .v2-shop__count { margin-top: 2px !important; font-size: 12.5px !important; }
+  /* New arrivals, offers, the gift finder. */
+  .hx-offers__crumbs { display: none; }
+  .hx-offers { padding-top: 10px; }
+  .hx-offers__h { margin: 0 0 2px; font-size: 24px; line-height: 1.15; }
+  .hx-offers__lede { font-size: 12.5px; line-height: 1.45; }
+  .hx-offers__tabs { margin: 8px 0 12px; }
+  .hx-offers__tab { padding: 9px 12px; font-size: 13.5px; }
+  .sora-gifts { padding-top: 10px; }
+  .sora-gifts .hx-wed__hero { margin: 0 0 8px; }
+  .sora-gifts .hx-wed__eyebrow { font-size: 10.5px; margin-bottom: 2px; }
+  .sora-gifts .hx-offers__share { margin: 8px 0 0; }
+  .sora-gifts .hx-offers__btn { height: 32px; padding: 0 11px; font-size: 12.5px; }
+  .sora-gifts__pick { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 8px; padding: 0 16px; }
+  .sora-gifts__pick::-webkit-scrollbar { display: none; }
+  .sora-gifts__pick .hx-offers__chip { flex: none; }
+  .sora-gifts__count { margin: 4px 0 10px; font-size: 12.5px; }
+  /* Fashion listings: a slimmer category banner. */
+  .fs-listing .fs-catbanner { min-height: 96px; margin: 6px 0 8px; }
+  .fs-listing .fs-catbanner--plain { min-height: 76px; }
+  .fs-listing .fs-catbanner .fs-catbanner__copy { padding: 10px 14px; }
+  .fs .fs-listing .fs-catbanner__h { font-size: 26px; }
+  .fs-listing .fs-listing__bar { margin-top: 0; }
+}
+@media (max-width: 767px) {
+  /* The category edit carousel moves after the products; the page opens on its heading and grid. */
+  .v2-shop--spotlit { display: flex; flex-direction: column; }
+  .v2-shop--spotlit > .cspot--category-page { order: 2; margin-top: 18px; }
+  .v2-shop--spotlit > .v2-shop__related { order: 3; }
+  .v2-shop--spotlit:has(> .cspot--category-page) > .v2-shop__head--tight { display: block; }
+  .cspot--category-page .cspot__category-nav { display: none; }
+}
+
+/* ============================================================
+   The fashion store's home (owner, 2026-12-07: "fashion wale page ko ache se theek kro winter deals sabse
+   uper … proper spacing and animations"): the winter band edge to edge straight under the header,
+   then the chips, then the sections at an even rhythm.
+   ============================================================ */
+.fs-home > .sora-winter:first-child { margin: 0 -16px 6px; border-radius: 0 !important; }
+.fs-home > .fs-chips { margin-top: 4px; }
+.fs-home > .fs-sec, .fs-home > section { margin-top: 26px; }
+.fs-home > .sora-winter + .fs-chips + section, .fs-home > .sora-winter + section { margin-top: 18px; }
+@media (max-width: 767px) {
+  .fs-home > .sora-winter:first-child { margin: 0 -10px 4px; }
+  .fs-home > .fs-sec, .fs-home > section { margin-top: 20px; }
+  .fs-home .fs-chips { padding-top: 8px; }
+}
+
 /* ═══ src/styles/storefront-sections.css ═══ */
 /* ============================================================
    Storefront sections an admin edits (Storefronts in the admin; storefrontContent.js).
