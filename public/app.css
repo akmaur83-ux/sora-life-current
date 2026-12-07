@@ -11675,26 +11675,13 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
 /* ============================================================
    Round 74 (owner, 2026-12-08: "jo theme hai na usme snow giri hui add kro and christmas ki chije"): snow that
    has settled — an eave of snow with icicles along the band's top, thick drifts with drips on the tiles and the
-   edit link, a snowbank at the foot — and Christmas things: fairy lights under the eave, a decorated tree with
+   edit link, a snowbank at the foot — and Christmas things: a decorated tree with
    a twinkling star, presents, a waving snowman, candy canes. Static drawings; only transform and opacity move;
    asleep off screen (the band's is-asleep rule) and still under reduced motion.
    ============================================================ */
 .sora-winter--snowy { padding-bottom: 0; }
 .sora-winter--snowy::after { display: none; }
 .sora-winter__eave { position: absolute; z-index: 3; top: 0; left: 0; right: 0; height: 26px; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 26'%3E%3Cpath d='M7 6.5 L10 21 L13 6.8 Z M27 6.4 L29.5 14 L32 6.2 Z M48 6.8 L51.5 25 L55 6.6 Z M65 6.4 L67 12 L69 6.6 Z' fill='%23DCEBFF'/%3E%3Cpath d='M9 8 L10 17 M50 8 L51.2 20' stroke='%23FFF' stroke-width='.8' stroke-linecap='round'/%3E%3Cpath d='M0 0 H80 V6 C72 9.5 62 4.5 52 7.5 C42 10 32 4.5 21 7 C12 9 6 5.5 0 6 Z' fill='%23FFF'/%3E%3C/svg%3E") 0 0 / 80px 26px repeat-x; }
-.sora-winter__lights { position: absolute; z-index: 2; top: 3px; left: -10px; right: -10px; height: 34px; display: grid; grid-template-columns: repeat(18, 1fr); pointer-events: none; }
-.sora-winter__bulb { position: relative; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath d='M0 2 Q50 20 100 2' fill='none' stroke='%23233A2B' stroke-width='1.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 24px no-repeat; }
-.sora-winter__bulb i { position: absolute; left: 50%; top: 10px; width: 8px; height: 11px; margin-left: -4px; border-radius: 45% 45% 50% 50% / 38% 38% 62% 62%;
-  background: var(--bulb); box-shadow: 0 0 7px 2px var(--glow); transform: rotate(calc((var(--k) - 9) * 1.2deg)); animation: sw-bulb 1.4s ease-in-out infinite; }
-.sora-winter__bulb i::before { content: ''; position: absolute; left: 1.5px; top: -3px; width: 5px; height: 4px; border-radius: 1px; background: #233A2B; }
-.sora-winter__bulb:nth-child(2n) i { animation-delay: -.7s; }
-.sora-winter__bulb--r { --bulb: #FF5A5F; --glow: rgba(255, 90, 95, .55); }
-.sora-winter__bulb--y { --bulb: #FFD25C; --glow: rgba(255, 210, 92, .6); }
-.sora-winter__bulb--g { --bulb: #4FD68B; --glow: rgba(79, 214, 139, .5); }
-.sora-winter__bulb--b { --bulb: #6BC2FF; --glow: rgba(107, 194, 255, .55); }
-.sora-winter__bulb--p { --bulb: #FF8FD0; --glow: rgba(255, 143, 208, .5); }
-@keyframes sw-bulb { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-.fs .sora-winter__bulb i { border-radius: 45% 45% 50% 50% / 38% 38% 62% 62% !important; }
 /* Snow piled on every tile and on the edit link, with a few drips. */
 .sora-winter--snowy .sora-winter__hero::before, .sora-winter--snowy .sora-winter__tile::before {
   left: 0; right: 0; top: -1px; height: 22px; filter: none; opacity: 1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 22' preserveAspectRatio='none'%3E%3Cpath d='M0 0 H200 V9 C196.0 9 200.5 12.0 196.5 8.5 C192.5 10 196.0 9 193.0 10 Q192.0 10.5 191.6 12.5 Q191.3 15.0 190.0 15.0 Q188.7 15.0 188.4 12.5 Q188.0 10.5 187.0 10 C183.0 10 187.0 9.5 183.0 10.5 C179.0 8.5 182.0 11 179.0 10 Q178.0 10.5 177.6 14.0 Q177.3 18.0 176.0 18.0 Q174.7 18.0 174.4 14.0 Q174.0 10.5 173.0 10 C169.0 8.5 105.0 11.5 101.0 9 C97.0 9.5 32.0 8.5 29.0 10 Q28.0 10.5 27.6 14.5 Q27.3 19.0 26.0 19.0 Q24.7 19.0 24.4 14.5 Q24.0 10.5 23.0 10 C19.0 11 24.0 10.5 20.0 10 C16.0 7 20.0 10.5 17.0 10 Q16.0 10.5 15.6 13.0 Q15.3 16.0 14.0 16.0 Q12.7 16.0 12.4 13.0 Q12.0 10.5 11.0 10 C7.0 12 9.5 8 5.5 9.5 C1.5 11 4 9 0 10 Z' fill='%23C9DAF2' transform='translate(0 1.4)'/%3E%3Cpath d='M0 0 H200 V9 C196.0 9 200.5 12.0 196.5 8.5 C192.5 10 196.0 9 193.0 10 Q192.0 10.5 191.6 12.5 Q191.3 15.0 190.0 15.0 Q188.7 15.0 188.4 12.5 Q188.0 10.5 187.0 10 C183.0 10 187.0 9.5 183.0 10.5 C179.0 8.5 182.0 11 179.0 10 Q178.0 10.5 177.6 14.0 Q177.3 18.0 176.0 18.0 Q174.7 18.0 174.4 14.0 Q174.0 10.5 173.0 10 C169.0 8.5 105.0 11.5 101.0 9 C97.0 9.5 32.0 8.5 29.0 10 Q28.0 10.5 27.6 14.5 Q27.3 19.0 26.0 19.0 Q24.7 19.0 24.4 14.5 Q24.0 10.5 23.0 10 C19.0 11 24.0 10.5 20.0 10 C16.0 7 20.0 10.5 17.0 10 Q16.0 10.5 15.6 13.0 Q15.3 16.0 14.0 16.0 Q12.7 16.0 12.4 13.0 Q12.0 10.5 11.0 10 C7.0 12 9.5 8 5.5 9.5 C1.5 11 4 9 0 10 Z' fill='%23FFF'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
@@ -11720,6 +11707,7 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
   clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); opacity: 0; animation: sw-twinkle 2.8s ease-in-out var(--delay) infinite; }
 .sora-winter__treestar { transform-box: fill-box; transform-origin: 50% 55%; animation: sw-star 2.4s ease-in-out infinite; }
 @keyframes sw-star { 0%, 100% { transform: scale(1) rotate(0); opacity: 1; } 50% { transform: scale(1.25) rotate(12deg); opacity: .8; } }
+@keyframes sw-bulb { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .sora-winter__treeball { animation: sw-bulb 1.6s ease-in-out infinite; }
 .sora-winter__treeball--b { animation-delay: -.8s; }
 .sora-winter__gift { transform-box: fill-box; transform-origin: 50% 100%; animation: sw-hop 4.2s ease-in-out infinite; }
@@ -11730,9 +11718,6 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
 @keyframes sw-wave { from { transform: rotate(-14deg); } to { transform: rotate(12deg); } }
 @media (min-width: 760px) {
   .sora-winter__eave { background-size: 96px 31px; height: 31px; }
-  .sora-winter__lights { height: 40px; }
-  .sora-winter__bulb i { top: 11px; width: 10px; height: 14px; margin-left: -5px; }
-  .sora-winter__bulb i::before { left: 2.5px; }
   .sora-winter--snowy .sora-winter__hero::before, .sora-winter--snowy .sora-winter__tile::before { height: 28px; }
   .sora-winter--snowy .sora-winter__hero { padding-top: 28px; }
   .sora-winter--snowy .sora-winter__badge { margin-top: 24px; }
