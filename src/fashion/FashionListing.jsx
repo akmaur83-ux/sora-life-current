@@ -10,6 +10,35 @@ import { useFashionWishlist } from '../lib/fashionWishlist.js';
 import { useFashionCatalogue } from './FashionCatalogue.jsx';
 import { CategoryChips } from './FashionLayout.jsx';
 import FashionProductCard from './FashionProductCard.jsx';
+
+/**
+ * The category's film or picture behind the whole top of the page (owner, 2026-12-07: "women shawl ke bg
+ * mein jo video chl rhi hai … header se leke sort by featured tak background mein chlao and jo bhi text hai
+ * iske uper"): html.fs-imm lays the banner's media from the top of the store's header down to the sort row,
+ * with the header, chips, title, count and sort drawn over it (sora-ds.css). --imm-h is that height, measured.
+ */
+function useImmersive(on) {
+  useEffect(() => {
+    if (!on || typeof document === 'undefined') return undefined;
+    const root = document.documentElement;
+    root.classList.add('fs-imm');
+    const fs = document.querySelector('.fs');
+    const measure = () => {
+      const bar = document.querySelector('.fs-listing__bar');
+      if (!fs || !bar) return;
+      const h = Math.round(bar.getBoundingClientRect().bottom - fs.getBoundingClientRect().top + 14);
+      if (h > 0) fs.style.setProperty('--imm-h', `${h}px`);
+    };
+    measure();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    if (ro) { if (fs) ro.observe(fs.querySelector('.fs-hdr') || fs); const bar = document.querySelector('.fs-listing__bar'); if (bar) ro.observe(bar); const top = document.querySelector('.fs-listing'); if (top) ro.observe(top); }
+    window.addEventListener('resize', measure);
+    const t = window.setTimeout(measure, 400);
+    return () => { root.classList.remove('fs-imm'); ro?.disconnect(); window.removeEventListener('resize', measure); window.clearTimeout(t); fs?.style.removeProperty('--imm-h'); };
+  }, [on]);
+}
+/** Rendered inside a banner that has a film or picture (a component, so the hook never moves). */
+function Immersive() { useImmersive(true); return null; }
 import ShareList from '../components/ShareList.jsx';
 import PriceDrops from '../components/PriceDrops.jsx';
 import { DidYouMean } from '../components/SearchSuggest.jsx';
@@ -204,6 +233,7 @@ export default function FashionCategory() {
     <header className={`fs-catbanner${bannerImage ? '' : ' fs-catbanner--plain'}`}>
       {film ? <video className="fs-catbanner__img" src={film.video} poster={film.poster} autoPlay={!stillOnly} muted loop playsInline preload="metadata" aria-hidden="true" />
         : bannerImage && <img className="fs-catbanner__img" src={bannerImage} alt="" width="1200" height="500" decoding="async" />}
+      {(film || bannerImage) && <Immersive />}
       <div className="fs-catbanner__copy">
         <p className="fs-catbanner__eyebrow">{parent ? parent.name : 'Fashion'}</p>
         <h1 className="fs-listing__h serif fs-catbanner__h">{node.name}</h1>
