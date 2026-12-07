@@ -64,7 +64,6 @@ export default function SeasonSwitch() {
             <span>{label}</span>
           </button>
         ))}
-        <span className="sora-season__bar" aria-hidden="true" />
       </div>
       <div id="season-panel" role="tabpanel" aria-labelledby={`season-tab-${active}`} key={active} className="sora-season__panel">
         {active === 'christmas' ? <ChristmasShop shop={shop} s={s} /> : <WinterDeals />}

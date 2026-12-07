@@ -92,5 +92,24 @@ test('motion: only transform and opacity; entrances fill backwards; asleep off s
   assert.match(c, /<h2 className="sora-xmas__title">\{s\.title\}<\/h2>/, 'the word "Christmas" is text, not a picture');
 });
 
+test('round 2 (owner, 2026-12-07): the tiles keep changing products, the gift rail moves on every 1.5 s, Santa is there, the tabs are one slim row', () => {
+  assert.equal(x.RAIL_EVERY_MS, 1500);
+  assert.equal(x.TILE_PICS, 9, 'three sets of three pictures a tile');
+  const c = read('src/components/ChristmasShop.jsx');
+  assert.match(c, /function GiftTile\(/);
+  assert.match(c, /setI\(\(v\) => \(v \+ 1\) % m\); \}, TILE_EVERY_MS\)/);
+  assert.match(c, /\}, n \* 450\);/, 'each tile on its own beat');
+  assert.match(c, /function useAutoRail\(/);
+  assert.match(c, /\}, RAIL_EVERY_MS\);/);
+  assert.match(c, /onTouchStart: on/, 'a finger on the rail holds it');
+  assert.match(c, /if \(!el \|\| count < 2 \|\| hold \|\| !awake \|\| reducedMotion\(\)\) return undefined;/);
+  assert.match(c, /<Santa className="sora-xmas__santa--peek" \/>/);
+  assert.match(c, /<Sleigh \/>/);
+  assert.match(c, /<Hat \/>/);
+  const css = read('src/styles/sora-ds.css');
+  assert.match(css, /\.sora-season__tab \{\n  display: inline-flex; align-items: center; gap: 6px; height: 34px;/, 'icon beside the word, one slim row');
+  assert.match(css, /display: inline-block; padding: 0 \.14em/, 'the gold word is not clipped at its italic end');
+});
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

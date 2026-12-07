@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PICK_EVERY_MS } from '../lib/christmasShop.js';
+import { PICK_EVERY_MS, TILE_EVERY_MS, RAIL_EVERY_MS } from '../lib/christmasShop.js';
 
 // ============================================================
 // The Christmas panel (owner, 2026-12-07, after Blinkit's and Zepto's Christmas pages).
@@ -57,6 +57,61 @@ function Ribbon() {
   );
 }
 
+/** Santa, waving (our own drawing): hat, beard, rosy cheeks, a mitten that waves. */
+export function Santa({ className = '' }) {
+  return (
+    <svg className={`sora-xmas__santa ${className}`} viewBox="0 0 130 140" aria-hidden="true">
+      <path className="sx-coat" d="M14 140c3-24 22-36 46-36s43 12 46 36z" />
+      <path className="sx-fur" d="M52 104h16v36H52z" />
+      <g className="sx-arm">
+        <path className="sx-coat" d="M100 118c8-6 12-18 14-30l10 3c-2 16-8 28-18 34z" />
+        <rect className="sx-fur" x="108" y="80" width="18" height="9" rx="4" transform="rotate(14 117 84)" />
+        <circle className="sx-mitt" cx="120" cy="74" r="9" />
+      </g>
+      <path className="sx-beard" d="M30 72c-4 26 12 50 30 52 18-2 34-26 30-52-6 12-16 17-30 17S36 84 30 72z" />
+      <circle className="sx-skin" cx="60" cy="68" r="23" />
+      <circle className="sx-cheek" cx="46" cy="74" r="5" /><circle className="sx-cheek" cx="74" cy="74" r="5" />
+      <path className="sx-eye" d="M49 64q3-4 6 0M65 64q3-4 6 0" />
+      <circle className="sx-nose" cx="60" cy="72" r="4.5" />
+      <path className="sx-beard" d="M60 80c-6-6-18-6-22 2 8 3 16 2 22-2zM60 80c6-6 18-6 22 2-8 3-16 2-22-2z" />
+      <path className="sx-mouth" d="M55 88q5 4 10 0" />
+      <path className="sx-hat" d="M30 50C36 20 68 6 98 14l6 10c-18-2-20 14-8 26z" />
+      <circle className="sx-fur" cx="104" cy="20" r="9" />
+      <rect className="sx-fur" x="24" y="44" width="74" height="15" rx="7.5" />
+    </svg>
+  );
+}
+
+/** Santa's sleigh and two reindeer, a gold silhouette crossing the sky now and then. */
+function Sleigh() {
+  return (
+    <svg className="sora-xmas__sleigh" viewBox="0 0 220 60" aria-hidden="true">
+      <g className="sx-sil">
+        <path d="M8 30c6-6 18-6 26-2l6-8 3 2-4 8c4 2 6 6 4 10l-3-1 1 10-3 1-2-9-12 1-2 9-3-1 1-10c-6-2-10-6-12-10z" />
+        <path d="M40 20l-3-8m3 8l4-9m-4 9l-7-4" className="sx-antler" />
+        <path d="M58 30c6-6 18-6 26-2l6-8 3 2-4 8c4 2 6 6 4 10l-3-1 1 10-3 1-2-9-12 1-2 9-3-1 1-10c-6-2-10-6-12-10z" />
+        <path d="M90 20l-3-8m3 8l4-9m-4 9l-7-4" className="sx-antler" />
+        <path d="M96 34l26 2" className="sx-rein" />
+        <path d="M120 26h52c6 0 10-6 12-12l6 2c-2 10-8 18-18 20h-46c-6 0-8-4-6-10z" />
+        <circle cx="150" cy="18" r="7" />
+        <path d="M144 14l10-10 6 8z" />
+        <path d="M116 46c20 4 60 4 80-2" className="sx-runner" />
+      </g>
+    </svg>
+  );
+}
+
+/** A small Santa hat for the gift-pick tile's corner. */
+function Hat() {
+  return (
+    <svg className="sora-xmas__hat" viewBox="0 0 64 48" aria-hidden="true">
+      <path className="sx-hat" d="M6 36C10 16 30 4 52 8l4 8c-12 0-14 10-6 20z" />
+      <circle className="sx-fur" cx="56" cy="12" r="6" />
+      <rect className="sx-fur" x="2" y="32" width="52" height="11" rx="5.5" />
+    </svg>
+  );
+}
+
 const reducedMotion = () => {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
 };
@@ -76,6 +131,7 @@ function GiftPick({ picks }) {
   return (
     <Link to={p.href} className="sora-xmas__pick" style={{ '--n': 0 }}
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+      <Hat />
       <span className="sora-xmas__eyebrow">Gift pick</span>
       <span key={i} className="sora-xmas__pickin">
         <s className="sora-xmas__mrp" aria-label={`MRP ${rupees(p.mrp)}`}>{rupees(p.mrp)}</s>
@@ -95,6 +151,53 @@ function GiftPick({ picks }) {
   );
 }
 
+/** One gift tile, turning through its pictures three at a time; each tile on its own beat. */
+function GiftTile({ t, n, awake }) {
+  const sets = [];
+  for (let k = 0; k < t.images.length; k += 3) if (t.images.length - k >= 3 || k === 0) sets.push(t.images.slice(k, k + 3));
+  const [i, setI] = useState(0);
+  const m = sets.length;
+  useEffect(() => {
+    if (m < 2 || !awake || reducedMotion()) return undefined;
+    let t2 = null;
+    const t1 = window.setTimeout(() => {
+      t2 = window.setInterval(() => { if (!document.hidden) setI((v) => (v + 1) % m); }, TILE_EVERY_MS);
+    }, n * 450);
+    return () => { window.clearTimeout(t1); if (t2) window.clearInterval(t2); };
+  }, [m, n, awake]);
+  useEffect(() => { if (m > 1) sets[(i + 1) % m].forEach((src) => { const img = new Image(); img.src = src; }); }, [i, m]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Link to={t.href} className="sora-xmas__tile" style={{ '--n': n + 1 }}>
+      <span className="sora-xmas__tname">{t.title}</span>
+      <span className="sora-xmas__from">From {rupees(t.from)}</span>
+      <span key={i} className="sora-xmas__pile">
+        {sets[i % m].map((src, k) => <img key={src} src={src} alt="" width="96" height="96" decoding="async" style={{ '--k': k }} />)}
+      </span>
+    </Link>
+  );
+}
+
+/** The gift rail moves on by one card every 1.5 s (owner, 2026-12-07), back to the start at the end;
+ * it holds while a finger or the pointer is on it, while it is off screen, and under reduced motion. */
+function useAutoRail(ref, awake, count) {
+  const [hold, setHold] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || count < 2 || hold || !awake || reducedMotion()) return undefined;
+    const t = window.setInterval(() => {
+      if (document.hidden) return;
+      const card = el.querySelector('li');
+      const step = card ? card.getBoundingClientRect().width + parseFloat(getComputedStyle(el).columnGap || '12') : 160;
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
+      el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + step, behavior: 'smooth' });
+    }, RAIL_EVERY_MS);
+    return () => window.clearInterval(t);
+  }, [ref, awake, count, hold]);
+  const on = () => setHold(true);
+  const off = () => setHold(false);
+  return { onPointerEnter: on, onPointerLeave: off, onTouchStart: on, onTouchEnd: () => window.setTimeout(off, 2500), onFocus: on, onBlur: off };
+}
+
 function useAwake() {
   const ref = useRef(null);
   const [awake, setAwake] = useState(true);
@@ -111,10 +214,12 @@ function useAwake() {
 /** shop: undefined while loading (placeholders drawn), else { picks, tiles, rail }. s: the editable words. */
 export default function ChristmasShop({ shop, s }) {
   const [ref, awake] = useAwake();
+  const railRef = useRef(null);
   const loading = shop === undefined || shop === null;
   const tiles = loading ? [] : shop.tiles;
   const picks = loading ? [] : shop.picks;
   const rail = loading ? [] : shop.rail;
+  const railHold = useAutoRail(railRef, awake, rail.length);
   return (
     <section ref={ref} className={`sora-xmas${awake ? '' : ' is-asleep'}`} aria-label="Christmas gifts">
       <div className="sora-xmas__snow" aria-hidden="true">
@@ -128,6 +233,7 @@ export default function ChristmasShop({ shop, s }) {
         {BAUBLES.map(([x, len, d, delay, tone], k) => (
           <span key={k} className="sora-xmas__orn" style={{ '--x': `${x}%`, '--len': `${len}px`, '--d': `${d}s`, '--delay': `-${delay}s` }}><Bauble tone={tone} /></span>
         ))}
+        <span className="sora-xmas__sky"><Sleigh /></span>
         {TWINKLES.map(([x, y, sz, delay], k) => (
           <span key={k} className="sora-xmas__twinkle" style={{ '--x': `${x}%`, '--y': `${y}%`, '--s': `${sz}px`, '--delay': `${delay}s` }} />
         ))}
@@ -138,18 +244,13 @@ export default function ChristmasShop({ shop, s }) {
           <h2 className="sora-xmas__title">{s.title}</h2>
           {s.text && <p className="sora-xmas__sub">{s.text}</p>}
         </div>
+        <div className="sora-xmas__gridwrap">
+        <Santa className="sora-xmas__santa--peek" />
         <div className={`sora-xmas__grid${picks.length || loading ? '' : ' sora-xmas__grid--nopick'}`} aria-busy={loading || undefined}>
           {loading && [0, 1, 2, 3, 4].map((k) => <span key={k} className={`sora-xmas__ghost${k === 0 ? ' sora-xmas__ghost--pick' : ''}`} aria-hidden="true" />)}
           {picks.length > 0 && <GiftPick picks={picks} />}
-          {tiles.map((t, n) => (
-            <Link key={t.id} to={t.href} className="sora-xmas__tile" style={{ '--n': n + 1 }}>
-              <span className="sora-xmas__tname">{t.title}</span>
-              <span className="sora-xmas__from">From {rupees(t.from)}</span>
-              <span className="sora-xmas__pile">
-                {t.images.map((src, k) => <img key={k} src={src} alt="" width="96" height="96" loading="lazy" decoding="async" style={{ '--k': k }} />)}
-              </span>
-            </Link>
-          ))}
+          {tiles.map((t, n) => <GiftTile key={t.id} t={t} n={n} awake={awake} />)}
+        </div>
         </div>
         <Ribbon />
         {rail.length > 0 && (
@@ -158,7 +259,7 @@ export default function ChristmasShop({ shop, s }) {
               <h3 className="sora-xmas__railtitle">{s.railTitle}</h3>
               <Link to="/gifts" className="sora-xmas__seeall">See all gifts <span aria-hidden="true">›</span></Link>
             </div>
-            <ul className="sora-xmas__cards">
+            <ul className="sora-xmas__cards" ref={railRef} {...railHold}>
               {rail.map((p, k) => (
                 <li key={p.key} style={{ '--k': k }}>
                   <Link to={p.href} className="sora-xmas__card">

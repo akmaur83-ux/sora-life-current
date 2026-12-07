@@ -28,6 +28,9 @@ export const PICK_MAX = 8;
 export const PICK_EVERY_MS = 2000;
 export const RAIL_UNDER = 999;
 export const RAIL_MAX = 12;
+export const TILE_PICS = 9;
+export const TILE_EVERY_MS = 2400;
+export const RAIL_EVERY_MS = 1500;
 
 /** Whether the Christmas panel is in season on this date (India time): all of December. */
 export function isChristmasSeason(now = Date.now()) {
@@ -38,7 +41,7 @@ export const CHRISTMAS_SECTION = Object.freeze({
   hidden: false,
   kicker: 'The season of giving',
   title: 'Christmas',
-  text: 'Gifts for everyone on your list — jewellery, gift boxes, bags, wallets and shawls, at the price on each piece',
+  text: 'Gifts for everyone on your list, at the price on each piece',
   railTitle: 'Gifts under ₹999',
 });
 
@@ -78,7 +81,8 @@ export function christmasShop(rows) {
   const tiles = CHRISTMAS_TILES.map((t) => {
     const items = live.filter((r) => t.slugs.includes(r.cat));
     if (items.length < 2) return null;
-    const pics = mix(t.slugs.map((s) => items.filter((r) => r.cat === s).sort(bySort)), 3);
+    // Up to three sets of three pictures; the tile turns through them (owner, 2026-12-07: "har product change hote rehna chahiye").
+    const pics = mix(t.slugs.map((s) => items.filter((r) => r.cat === s).sort(bySort)), TILE_PICS);
     return { id: t.id, title: t.title, href: t.href, from: Math.min(...items.map((r) => r.price)), images: pics.map((r) => r.image) };
   }).filter(Boolean);
   if (tiles.length < XMAS_MIN_TILES) return null;
