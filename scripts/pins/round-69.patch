@@ -1,0 +1,136 @@
+diff --git a/src/components/ChristmasShop.jsx b/src/components/ChristmasShop.jsx
+index 39052f7..959fc33 100644
+--- a/src/components/ChristmasShop.jsx
++++ b/src/components/ChristmasShop.jsx
+@@ -1,6 +1,7 @@
+ import { useEffect, useRef, useState } from 'react';
+ import { Link } from 'react-router-dom';
+-import { PICK_EVERY_MS, TILE_EVERY_MS, RAIL_EVERY_MS } from '../lib/christmasShop.js';
++import { PICK_EVERY_MS, TILE_EVERY_MS, RAIL_EVERY_MS, useGiftRail } from '../lib/christmasShop.js';
++import { products as wellnessProducts } from '../data/products.js';
+ 
+ // ============================================================
+ // The Christmas panel (owner, 2026-12-07, after Blinkit's and Zepto's Christmas pages).
+@@ -182,7 +183,7 @@ function GiftTile({ t, n, awake }) {
+ 
+ /** The gift rail moves on by one card every 1.5 s (owner, 2026-12-07), back to the start at the end;
+  * it holds while a finger or the pointer is on it, while it is off screen, and under reduced motion. */
+-function useAutoRail(ref, awake, count) {
++function useAutoRail(ref, awake, count, onLap) {
+   const [hold, setHold] = useState(false);
+   useEffect(() => {
+     const el = ref.current;
+@@ -192,10 +193,12 @@ function useAutoRail(ref, awake, count) {
+       const card = el.querySelector('li');
+       const step = card ? card.getBoundingClientRect().width + parseFloat(getComputedStyle(el).columnGap || '12') : 160;
+       const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
+-      el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + step, behavior: 'smooth' });
++      // Round the end: a fresh random mix of gifts from the start (owner, 2026-12-07: "change hoti rehni chahiye").
++      if (atEnd) { el.scrollTo({ left: 0 }); if (onLap) onLap(); return; }
++      el.scrollTo({ left: el.scrollLeft + step, behavior: 'smooth' });
+     }, RAIL_EVERY_MS);
+     return () => window.clearInterval(t);
+-  }, [ref, awake, count, hold]);
++  }, [ref, awake, count, hold, onLap]);
+   const on = () => setHold(true);
+   const off = () => setHold(false);
+   return { onPointerEnter: on, onPointerLeave: off, onTouchStart: on, onTouchEnd: () => window.setTimeout(off, 2500), onFocus: on, onBlur: off };
+@@ -221,8 +224,10 @@ export default function ChristmasShop({ shop, s }) {
+   const loading = shop === undefined || shop === null;
+   const tiles = loading ? [] : shop.tiles;
+   const picks = loading ? [] : shop.picks;
+-  const rail = loading ? [] : shop.rail;
+-  const railHold = useAutoRail(railRef, awake, rail.length);
++  // The rail: every gift ≤ ₹999 on the site, mixed at random (useGiftRail); the panel's own rail until it loads.
++  const [pool, again] = useGiftRail(wellnessProducts);
++  const rail = loading ? [] : (pool && pool.length >= 4 ? pool : shop.rail);
++  const railHold = useAutoRail(railRef, awake, rail.length, pool && pool.length >= 4 ? again : null);
+   return (
+     <section ref={ref} className={`sora-xmas${awake ? '' : ' is-asleep'}`} aria-label="Christmas gifts">
+       <div className="sora-xmas__snow" aria-hidden="true">
+@@ -271,7 +276,7 @@ export default function ChristmasShop({ shop, s }) {
+             </div>
+             <ul className="sora-xmas__cards" ref={railRef} {...railHold}>
+               {rail.map((p, k) => (
+-                <li key={p.key} style={{ '--k': k }}>
++                <li key={p.key} style={{ '--k': Math.min(k, 6) }}>
+                   <Link to={p.href} className="sora-xmas__card">
+                     <span className="sora-xmas__cimg"><img src={p.image} alt="" width="180" height="180" loading="lazy" decoding="async" /></span>
+                     <span className="sora-xmas__cname">{short(p.name)}</span>
+diff --git a/src/lib/christmasShop.js b/src/lib/christmasShop.js
+index 89a698a..fb17315 100644
+--- a/src/lib/christmasShop.js
++++ b/src/lib/christmasShop.js
+@@ -1,4 +1,4 @@
+-import { useEffect, useState } from 'react';
++import { useCallback, useEffect, useState } from 'react';
+ import { supabase } from './supabase.js';
+ import { cataloguePrice } from './newArrivals.js';
+ 
+@@ -137,3 +137,66 @@ export function useChristmasShop(now = Date.now()) {
+   }, [season]);
+   return shop;
+ }
++
++// ============================================================
++// The gifts-under-₹999 rail from the whole site (owner, 2026-12-07: "999 ke under wale site pe jitni bhi
++// chije hain sab ani chahiye or change hoti rehni chahiye"): every product in stock at ₹999 or less —
++// fashion, home & living and wellness — in a random order, a new mix each time the rail comes round.
++// Prices and MRPs are each product's own.
++// ============================================================
++export const RAIL_POOL_MAX = 40;
++
++/** Fisher–Yates on a copy; `rand` is injectable so a test can fix the order. */
++export function shuffle(list, rand = Math.random) {
++  const a = list.slice();
++  for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
++  return a;
++}
++
++/** All rows (catalogue_deal_rows) + wellness products → a random rail of gifts ≤ ₹999, one of each family. Pure but for `rand`. */
++export function giftRailPool(rows, wellness = [], rand = Math.random, max = RAIL_POOL_MAX) {
++  const all = [];
++  for (const r of Array.isArray(rows) ? rows : []) {
++    if (!r?.slug || !r.image || r.in_stock === false) continue;
++    const price = cataloguePrice(r); const mrp = num(r.mrp);
++    if (!(price > 0) || price > RAIL_UNDER) continue;
++    all.push({ key: `${r.store}-${r.slug}`, name: r.name, href: hrefOf(r), image: r.image, price, mrp: mrp > price ? mrp : 0, off: offOf(mrp, price) });
++  }
++  for (const p of Array.isArray(wellness) ? wellness : []) {
++    const price = num(p?.price); const mrp = num(p?.mrp || p?.original_price);
++    if (!p?.slug || !p.image || !(price > 0) || price > RAIL_UNDER || !(num(p.stock) > 0 || p.stock === true)) continue;
++    all.push({ key: `wellness-${p.slug}`, name: p.name, href: `/product/${p.slug}`, image: p.image, price, mrp: mrp > price ? mrp : 0, off: offOf(mrp, price) });
++  }
++  const out = []; const seen = new Set();
++  for (const c of shuffle(all, rand)) {
++    const f = family(c.name);
++    if (seen.has(c.image) || seen.has(f)) continue;
++    seen.add(c.image); seen.add(f); out.push(c);
++    if (out.length >= max) break;
++  }
++  return out;
++}
++
++let railRows = null;
++let railPending = null;
++export async function fetchRailRows(client = supabase) {
++  if (!client) return [];
++  const { data, error } = await client.from('catalogue_deal_rows')
++    .select('store, slug, name, mrp, sale_price, image, in_stock')
++    .in('store', ['fashion', 'homeliving']).eq('in_stock', true).limit(4000);
++  return error || !Array.isArray(data) ? [] : data;
++}
++
++/** The rail's cards (null while loading) and `again()` for a fresh random mix. */
++export function useGiftRail(wellness) {
++  const [pool, setPool] = useState(() => (railRows ? giftRailPool(railRows, wellness) : null));
++  useEffect(() => {
++    if (railRows) return undefined;
++    let live = true;
++    if (!railPending) railPending = fetchRailRows().then((r) => { railRows = r; return r; }).finally(() => { railPending = null; });
++    railPending.then((r) => { if (live) setPool(giftRailPool(r, wellness)); }, () => { if (live) setPool([]); });
++    return () => { live = false; };
++  }, []); // eslint-disable-line react-hooks/exhaustive-deps
++  const again = useCallback(() => setPool(giftRailPool(railRows || [], wellness)), [wellness]);
++  return [pool, again];
++}

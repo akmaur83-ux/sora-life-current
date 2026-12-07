@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PICK_EVERY_MS, TILE_EVERY_MS, RAIL_EVERY_MS } from '../lib/christmasShop.js';
+import { PICK_EVERY_MS, TILE_EVERY_MS, RAIL_EVERY_MS, useGiftRail } from '../lib/christmasShop.js';
+import { products as wellnessProducts } from '../data/products.js';
 
 // ============================================================
 // The Christmas panel (owner, 2026-12-07, after Blinkit's and Zepto's Christmas pages).
@@ -182,7 +183,7 @@ function GiftTile({ t, n, awake }) {
 
 /** The gift rail moves on by one card every 1.5 s (owner, 2026-12-07), back to the start at the end;
  * it holds while a finger or the pointer is on it, while it is off screen, and under reduced motion. */
-function useAutoRail(ref, awake, count) {
+function useAutoRail(ref, awake, count, onLap) {
   const [hold, setHold] = useState(false);
   useEffect(() => {
     const el = ref.current;
@@ -192,10 +193,12 @@ function useAutoRail(ref, awake, count) {
       const card = el.querySelector('li');
       const step = card ? card.getBoundingClientRect().width + parseFloat(getComputedStyle(el).columnGap || '12') : 160;
       const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
-      el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + step, behavior: 'smooth' });
+      // Round the end: a fresh random mix of gifts from the start (owner, 2026-12-07: "change hoti rehni chahiye").
+      if (atEnd) { el.scrollTo({ left: 0 }); if (onLap) onLap(); return; }
+      el.scrollTo({ left: el.scrollLeft + step, behavior: 'smooth' });
     }, RAIL_EVERY_MS);
     return () => window.clearInterval(t);
-  }, [ref, awake, count, hold]);
+  }, [ref, awake, count, hold, onLap]);
   const on = () => setHold(true);
   const off = () => setHold(false);
   return { onPointerEnter: on, onPointerLeave: off, onTouchStart: on, onTouchEnd: () => window.setTimeout(off, 2500), onFocus: on, onBlur: off };
@@ -221,8 +224,10 @@ export default function ChristmasShop({ shop, s }) {
   const loading = shop === undefined || shop === null;
   const tiles = loading ? [] : shop.tiles;
   const picks = loading ? [] : shop.picks;
-  const rail = loading ? [] : shop.rail;
-  const railHold = useAutoRail(railRef, awake, rail.length);
+  // The rail: every gift ≤ ₹999 on the site, mixed at random (useGiftRail); the panel's own rail until it loads.
+  const [pool, again] = useGiftRail(wellnessProducts);
+  const rail = loading ? [] : (pool && pool.length >= 4 ? pool : shop.rail);
+  const railHold = useAutoRail(railRef, awake, rail.length, pool && pool.length >= 4 ? again : null);
   return (
     <section ref={ref} className={`sora-xmas${awake ? '' : ' is-asleep'}`} aria-label="Christmas gifts">
       <div className="sora-xmas__snow" aria-hidden="true">
@@ -271,7 +276,7 @@ export default function ChristmasShop({ shop, s }) {
             </div>
             <ul className="sora-xmas__cards" ref={railRef} {...railHold}>
               {rail.map((p, k) => (
-                <li key={p.key} style={{ '--k': k }}>
+                <li key={p.key} style={{ '--k': Math.min(k, 6) }}>
                   <Link to={p.href} className="sora-xmas__card">
                     <span className="sora-xmas__cimg"><img src={p.image} alt="" width="180" height="180" loading="lazy" decoding="async" /></span>
                     <span className="sora-xmas__cname">{short(p.name)}</span>

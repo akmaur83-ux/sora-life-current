@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase.js';
 import { cataloguePrice } from './newArrivals.js';
 
@@ -136,4 +136,67 @@ export function useChristmasShop(now = Date.now()) {
     return () => { live = false; };
   }, [season]);
   return shop;
+}
+
+// ============================================================
+// The gifts-under-₹999 rail from the whole site (owner, 2026-12-07: "999 ke under wale site pe jitni bhi
+// chije hain sab ani chahiye or change hoti rehni chahiye"): every product in stock at ₹999 or less —
+// fashion, home & living and wellness — in a random order, a new mix each time the rail comes round.
+// Prices and MRPs are each product's own.
+// ============================================================
+export const RAIL_POOL_MAX = 40;
+
+/** Fisher–Yates on a copy; `rand` is injectable so a test can fix the order. */
+export function shuffle(list, rand = Math.random) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+/** All rows (catalogue_deal_rows) + wellness products → a random rail of gifts ≤ ₹999, one of each family. Pure but for `rand`. */
+export function giftRailPool(rows, wellness = [], rand = Math.random, max = RAIL_POOL_MAX) {
+  const all = [];
+  for (const r of Array.isArray(rows) ? rows : []) {
+    if (!r?.slug || !r.image || r.in_stock === false) continue;
+    const price = cataloguePrice(r); const mrp = num(r.mrp);
+    if (!(price > 0) || price > RAIL_UNDER) continue;
+    all.push({ key: `${r.store}-${r.slug}`, name: r.name, href: hrefOf(r), image: r.image, price, mrp: mrp > price ? mrp : 0, off: offOf(mrp, price) });
+  }
+  for (const p of Array.isArray(wellness) ? wellness : []) {
+    const price = num(p?.price); const mrp = num(p?.mrp || p?.original_price);
+    if (!p?.slug || !p.image || !(price > 0) || price > RAIL_UNDER || !(num(p.stock) > 0 || p.stock === true)) continue;
+    all.push({ key: `wellness-${p.slug}`, name: p.name, href: `/product/${p.slug}`, image: p.image, price, mrp: mrp > price ? mrp : 0, off: offOf(mrp, price) });
+  }
+  const out = []; const seen = new Set();
+  for (const c of shuffle(all, rand)) {
+    const f = family(c.name);
+    if (seen.has(c.image) || seen.has(f)) continue;
+    seen.add(c.image); seen.add(f); out.push(c);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+let railRows = null;
+let railPending = null;
+export async function fetchRailRows(client = supabase) {
+  if (!client) return [];
+  const { data, error } = await client.from('catalogue_deal_rows')
+    .select('store, slug, name, mrp, sale_price, image, in_stock')
+    .in('store', ['fashion', 'homeliving']).eq('in_stock', true).limit(4000);
+  return error || !Array.isArray(data) ? [] : data;
+}
+
+/** The rail's cards (null while loading) and `again()` for a fresh random mix. */
+export function useGiftRail(wellness) {
+  const [pool, setPool] = useState(() => (railRows ? giftRailPool(railRows, wellness) : null));
+  useEffect(() => {
+    if (railRows) return undefined;
+    let live = true;
+    if (!railPending) railPending = fetchRailRows().then((r) => { railRows = r; return r; }).finally(() => { railPending = null; });
+    railPending.then((r) => { if (live) setPool(giftRailPool(r, wellness)); }, () => { if (live) setPool([]); });
+    return () => { live = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const again = useCallback(() => setPool(giftRailPool(railRows || [], wellness)), [wellness]);
+  return [pool, again];
 }

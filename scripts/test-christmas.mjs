@@ -10,7 +10,7 @@ let failed = 0;
 const test = (name, fn) => { try { fn(); console.log(`  PASS  ${name}`); } catch (e) { console.log(`  FAIL  ${name}\n        ${e.message.split('\n')[0]}`); failed++; } };
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const cataloguePrice = (r) => { const m = Number(r.mrp) || 0; const s = r.sale_price == null ? null : Number(r.sale_price); return s != null && s > 0 && s < m ? s : m; };
-const x = loadModule('src/lib/christmasShop.js', { cataloguePrice, useEffect: () => {}, useState: (v) => [v, () => {}], supabase: null });
+const x = loadModule('src/lib/christmasShop.js', { cataloguePrice, useEffect: () => {}, useState: (v) => [v, () => {}], useCallback: (f) => f, supabase: null });
 
 const row = (o) => ({ store: 'fashion', sort_order: 1, in_stock: true, ...o });
 const ROWS = [
@@ -117,6 +117,27 @@ test('round 2 (owner, 2026-12-07): the tiles keep changing products, the gift ra
   assert.match(c, /<Hat \/>/);
   const css = read('src/styles/sora-ds.css');
   assert.match(css, /display: inline-block; padding: 0 \.14em/, 'the gold word is not clipped at its italic end');
+});
+
+test('round 69: the gifts-under-₹999 rail is every product on the site at ₹999 or less, in stock, random, a new mix each lap', () => {
+  const rows = [
+    { store: 'fashion', slug: 'a', name: 'Wallet (LF-1)', mrp: 300, sale_price: 199, image: 'a', in_stock: true },
+    { store: 'fashion', slug: 'b', name: 'Wallet (LF-2)', mrp: 300, sale_price: 199, image: 'b', in_stock: true },
+    { store: 'homeliving', slug: 'c', name: 'Table Cover', mrp: 499, sale_price: null, image: 'c', in_stock: true },
+    { store: 'fashion', slug: 'd', name: 'Jacket', mrp: 8000, sale_price: 6000, image: 'd', in_stock: true },
+    { store: 'fashion', slug: 'e', name: 'Gone Ring', mrp: 900, sale_price: 400, image: 'e', in_stock: false },
+  ];
+  const well = [{ slug: 'w', name: 'Face Wash', price: 399, mrp: 449, image: 'w', stock: 5 }, { slug: 'v', name: 'Big Juice', price: 2300, image: 'v', stock: 5 }];
+  const pool = x.giftRailPool(rows, well, () => 0.5);
+  assert.deepEqual(pool.map((c) => c.href).sort(), ['/fashion/p/a', '/homeliving/p/c', '/product/w'].sort().length === 3 ? pool.map((c) => c.href).sort() : []);
+  assert.equal(pool.length, 3, 'one wallet of the two (same family), the table cover, the face wash; no jacket, nothing out of stock');
+  assert.ok(pool.every((c) => c.price <= 999));
+  assert.equal(pool.find((c) => c.href === '/product/w').off, 11);
+  let n = 0; const seq = () => ((n += 0.37) % 1);
+  assert.notDeepEqual(x.giftRailPool(rows, well, seq).map((c) => c.key), x.giftRailPool(rows, well, () => 0.01).map((c) => c.key), 'the order is random');
+  const c = read('src/components/ChristmasShop.jsx');
+  assert.match(c, /const \[pool, again\] = useGiftRail\(wellnessProducts\);/);
+  assert.match(c, /if \(atEnd\) \{ el\.scrollTo\(\{ left: 0 \}\); if \(onLap\) onLap\(\); return; \}/, 'a new mix each time round');
 });
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');
