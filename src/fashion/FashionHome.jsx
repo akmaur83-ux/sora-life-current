@@ -163,10 +163,10 @@ export default function FashionHome() {
   const paging = useRememberedShowMore(grid.length, '/fashion#grid');
   return (
     <div className="fs-home">
-      <Hero config={config.hero} />
-      <CategoryChips />
-      {/* Winter deals (owner, 2026-11-20: "lga do"): the homepage's seasonal band, here too (WinterDeals.jsx). */}
+      {/* Winter deals first (owner, 2026-12-07: "winter deals sabse uper dikhni chahiye uske uper jo bhi hai
+          usko hta do"): the hero banner is gone from the top, the category chips sit under the band. */}
       <WinterDeals />
+      <CategoryChips />
       {/* Taj Leather (partner, 2026-11-11): their campaign posters right under the hero (TajLeather.jsx). */}
       <TajLeatherPosters />
       {/* Ansari Fashion (partner, 2026-11-13): their category posters (AnsariFashion.jsx). */}

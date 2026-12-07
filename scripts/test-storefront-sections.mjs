@@ -288,7 +288,9 @@ await test('the wellness homepage: the hero\'s headline, a photograph\'s name, l
 });
 
 await test('fashion: the strips; the women\'s hero (copy, lines, link, both photographs, description, position), a hidden section, a tile; the men\'s fallback; the saree heading; the jewellery hero\'s photograph and its blurred copy', () => {
-  assert.match(pub['/fashion'], /Published delivery promise/); assert.doesNotMatch(pub['/fashion'], /Delivery in 6–7 business days/);
+  // The delivery line left the fashion home in round 64 (2026-12-07); the department pages still carry it.
+  assert.match(pub['/fashion/men'], /Published delivery promise/); assert.doesNotMatch(pub['/fashion/men'], /Delivery in 6–7 business days/);
+  assert.doesNotMatch(pub['/fashion'], /class="fs-strip"/);
   assert.doesNotMatch(pub['/fashion'], /Free standard<br\/>/, 'the hidden benefit');
   assert.match(pub['/fashion'], /UPI &amp; cards<br\/>at checkout/);
   const women = pub['/fashion/women'];

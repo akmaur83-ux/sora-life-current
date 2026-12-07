@@ -307,14 +307,23 @@ await test(`the eight fashion pages render byte-identically from the working tre
     .replace(/<img class="fs-card__alt"[^>]*>/g, '')
     .replace(/<p class="fs-card__brand fs-card__brand--grid">[^<]*<\/p>/g, '')
     .replace(/<header class="fs-catbanner[^"]*">[\s\S]*?<\/header>/g, '')
-    .replace(/<h1 class="fs-listing__h serif">[^<]*<\/h1>/g, '');
+    .replace(/<h1 class="fs-listing__h serif">[^<]*<\/h1>/g, '')
+    // Round 64 (2026-12-07, "products top pe"): no delivery line or category strip over the fashion home
+    // and listings, the winter band first on the home — page furniture, not the data this compares.
+    .replace(/<div class="fs-strip"[\s\S]*?<\/span><\/div>/g, '')
+    .replace(/<nav class="sora-stickycats"[\s\S]*?<\/nav>/g, '')
+    .replace(/<section class="sora-winter[\s\S]*?<\/section>/g, '');
   const normalise = (json) => Object.fromEntries(Object.entries(JSON.parse(json)).map(([p, html]) => [p, liftHero(sansStripCopy(sansDepartmentTiles(sansRedesign(html))).replace(/<nav class="fs-hdr__stores" aria-label="Other stores">[\s\S]*?<\/nav>/, sansRedesign(OLD_BACK)))[1].replace(SHIP_LIST, 'SHIP')]));
   const heroes = (json) => Object.fromEntries(Object.entries(JSON.parse(json)).map(([p, html]) => [p, liftHero(sansRedesign(html))[0]]));
   // The product page took the marketplace layout (owner, 2026-11-08; test-fashion-cart.mjs pins it), so
   // its markup is compared no longer; every listing and home page still is.
   const sansPdp = (o) => Object.fromEntries(Object.entries(o).filter(([p]) => !p.startsWith('/fashion/p/')));
   assert.deepEqual(sansPdp(normalise(now)), sansPdp(normalise(then)), 'identical markup for every page, the campaign hero aside');
-  assert.deepEqual(heroes(now), heroes(then), 'the campaign hero block itself is byte-identical — only its position changed');
+  // Round 64 (owner, 2026-12-07: "winter deals sabse uper … uske uper jo bhi hai usko hta do") took the
+  // campaign hero off /fashion; where it is still drawn it is the same block.
+  const drawn = (o) => Object.fromEntries(Object.entries(o).filter(([p]) => p !== '/fashion'));
+  assert.equal(heroes(now)['/fashion'], '', 'no campaign hero on the fashion home');
+  assert.deepEqual(drawn(heroes(now)), drawn(heroes(then)), 'the campaign hero block itself is byte-identical where it is drawn');
   assert.match(a['/fashion/p/meadow-linen-shirt-sage?size=M&colour=Sage'], /fs-pick__note is-out/, 'the per-combination stock state survives');
   // And the FASHION source that renders those pages is untouched: only the data layer moved.
   // (FashionLayout.jsx and fashion.css carry the store switcher since d6a0c20 — pinned by test-store-nav.mjs.)

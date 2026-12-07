@@ -63,7 +63,7 @@ test('December: the Christmas panel at the top, the winter tiles merged in, no t
   assert.deepEqual(x.CHRISTMAS_TILES.map((t) => t.id), ['jewellery', 'boxes', 'bags', 'shawls', 'jackets', 'coats', 'caps']);
   assert.deepEqual(Object.keys(sectionSpec('wellness', 'christmas').fields), ['hidden', 'kicker', 'title', 'text', 'railTitle']);
   assert.match(read('src/admin/storefrontSections.js'), /\{ path: 'christmas', defaults: CHRISTMAS_SECTION \}/);
-  assert.match(read('src/components/StickyCats.jsx'), /const SHOW = \{ wellness: \/\^\\\/\(shop\\\/\?\$\|category\\\/\)\//, 'no category strip on the homepage');
+  assert.match(read('src/components/StickyCats.jsx'), /const SHOW = \{ wellness: \/\^\\\/category\\\/\//, 'no category strip on the homepage (nor on /shop since round 64)');
 });
 
 test('a tile says "Up to N% off" only for a real discount in it (rounded down), else its lowest price', () => {
@@ -84,7 +84,8 @@ test('the header turns Christmas green with the panel, winter blue without it', 
 
 test('motion: only transform and opacity; entrances fill backwards; asleep off screen; nothing under reduced motion; no words in pictures', () => {
   const css = read('src/styles/sora-ds.css');
-  const block = css.slice(css.indexOf('/* ============================================================\n   Christmas (owner, 2026-12-07'));
+  const from = css.indexOf('/* ============================================================\n   Christmas (owner, 2026-12-07');
+  const block = css.slice(from, css.indexOf('/* ============================================================\n   Products first', from));
   assert.ok(block.length > 3000);
   for (const [, name, body] of block.matchAll(/@keyframes ([\w-]+) \{([\s\S]*?)\}\s*(?=\n|$)/g)) {
     for (const [, prop] of body.matchAll(/([a-z-]+):/g)) assert.ok(['transform', 'opacity'].includes(prop), `${name} animates ${prop}`);

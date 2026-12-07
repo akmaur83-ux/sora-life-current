@@ -10,7 +10,9 @@ import { NavLink, useLocation } from 'react-router-dom';
 // ============================================================
 // Not on the homepage any more (owner, 2026-12-07: "uper jo category strip hai usko ek baar hta do"):
 // the top of the homepage is the seasonal panel; the strip stays on the shop and the category pages.
-const SHOW = { wellness: /^\/(shop\/?$|category\/)/, fashion: /^\/fashion\/?($|c\/|search)/ };
+// 2026-12-07 ("products top pe dikhne chahiye"): not on /shop or any fashion page either — each has its
+// own category chips under the heading, so the strip only pushed the products down. Wellness category pages keep it.
+const SHOW = { wellness: /^\/category\//, fashion: /^$/ };
 
 export default function StickyCats({ store, items }) {
   const { pathname } = useLocation();

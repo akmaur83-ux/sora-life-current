@@ -50,8 +50,9 @@ await test('Fashion renders saved header, hero and section copy without changing
   const html = app.render('/fashion');
   // The header shows the sparrow lockup now (owner, 2026-11-16: one logo everywhere), not the tagline.
   assert.ok(html.includes('/assets/sora-lifestyle-bird-header.webp'), 'the sparrow logo');
-  for (const copy of ['Find an outfit', 'Styled in Admin', 'Browse looks', 'Admin Categories', 'Admin Brands', 'Admin Products']) assert.ok(html.includes(copy), copy);
-  assert.match(html, /href="\/fashion\/search">Browse looks/);
+  // The hero is off the fashion home since round 64 (owner, 2026-12-07: winter deals first), so its saved copy is not drawn there.
+  for (const copy of ['Find an outfit', 'Admin Categories', 'Admin Brands', 'Admin Products']) assert.ok(html.includes(copy), copy);
+  assert.doesNotMatch(html, /Browse looks/, "no hero on the fashion home (round 64)");
   assert.ok(html.includes('Meadow Linen Shirt'), 'catalogue still renders');
 });
 

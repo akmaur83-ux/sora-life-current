@@ -148,7 +148,8 @@ export function FashionHeader({ onMenu }) {
         {open && !term && <RecentSearches id="fs-recent" terms={recent} popular={(tree.roots || []).map((c) => ({ name: c.name, href: `/fashion/c/${c.slug}` }))} hrefFor={(t) => `/fashion/search?q=${encodeURIComponent(t)}`} onPick={(e) => { if (e.currentTarget.classList.contains('hx-suggest__recent')) setQ(e.currentTarget.textContent); setOpen(false); }} onClear={() => { clearRecentSearches('fashion'); setRecent([]); }} />}
       </form>
       {/* On a product page the strip sits below the product instead (owner, 2026-11-20): DeliveryStrip. */}
-      {!/^\/fashion\/p\//.test(location.pathname) && <DeliveryStrip strip={strip} />}
+      {/* 2026-12-07: not on the store's home or its listings either — the products come first there. */}
+      {!/^\/fashion\/(p\/|c\/|search|winter|leather|wedding)|^\/fashion\/?$/.test(location.pathname) && <DeliveryStrip strip={strip} />}
     </header>
   );
 }

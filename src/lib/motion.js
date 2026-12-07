@@ -16,7 +16,7 @@ export const reducedMotion = () => {
 // Sections and product cards below the fold rise in as they reach the screen; cards in one
 // row arrive one after another. Things already on screen are never hidden.
 export const REVEAL_SECTIONS = 'main section, main .fs-sec, main .hl-sec, main .gs-sec';
-export const REVEAL_CARDS = '.v2-pc, .fs-card, .hl-card, .gs-card, .sora-bc__card, .sora-addons__item, .hx-pcard';
+export const REVEAL_CARDS = '.v2-pc, .fs-card, .hx-deals__card, .hl-card, .gs-card, .sora-bc__card, .sora-addons__item, .hx-pcard';
 const NEVER = '.sora-winter, header, nav, footer, [role="dialog"], .v2-cart-dock, .tabbar';
 const STAGGER_MS = 45;
 const STAGGER_MAX = 7;

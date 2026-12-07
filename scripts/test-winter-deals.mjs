@@ -54,7 +54,7 @@ test('on the homepage straight under the header; motion stops for reduced-motion
   assert.match(c, /aria-label="Winter deals"/);
 });
 test('round 25: on the Fashion home under the category chips; ornaments, twinkles, near snow and a pom-pom hem', () => {
-  assert.match(read('src/fashion/FashionHome.jsx'), /<CategoryChips \/>\n.*\n      <WinterDeals \/>/);
+  assert.match(read('src/fashion/FashionHome.jsx'), /<WinterDeals \/>\n      <CategoryChips \/>/);
   const c = read('src/components/WinterDeals.jsx');
   for (const k of ['sora-winter__orn', 'sora-winter__twinkle', 'sora-winter__snow--near', 'sora-winter__hem']) assert.ok(c.includes(k), k);
   const css = read('src/styles/sora-ds.css');
@@ -102,11 +102,11 @@ test('round 28: big readable lettering with a dark rim; a muffler threading over
   assert.match(css, /prefers-reduced-motion: reduce\) \{ \.sora-muffler__slide, \.sora-winter__wind span \{ animation: none !important; transform: none; \}/);
 });
 test('round 27: no COD strip on the homepage; on a product page the delivery line and categories sit under the product', () => {
-  assert.match(read('src/components/Header.jsx'), /\{location\.pathname !== '\/' && <AnnouncementBar \/>\}/);
+  assert.match(read('src/components/Header.jsx'), /\{!\/\^\\\/\(\$\|shop[^}]*<AnnouncementBar \/>\}/);
   const pdp = read('src/fashion/FashionProductPage.jsx');
   assert.match(pdp, /<div className="fs-pdp fs-pdp--mk" data-product=\{view\.slug\}>\n(?:.*\n){3}      <Breadcrumb/);
   assert.match(pdp, /<div className="fs-pdp__more">\n        <DeliveryStrip \/>\n        <CategoryChips \/>/);
-  assert.match(read('src/fashion/FashionLayout.jsx'), /\{!\/\^\\\/fashion\\\/p\\\/\/\.test\(location\.pathname\) && <DeliveryStrip strip=\{strip\} \/>\}/);
+  assert.match(read('src/fashion/FashionLayout.jsx'), /\{!\/\^\\\/fashion\\\/\(p\\\/\|c\\\/[^}]*<DeliveryStrip strip=\{strip\} \/>\}/);
 });
 test('round 29: less air above the heading; "Up to" on one line', () => {
   assert.match(read('src/components/WinterDeals.jsx'), /<svg viewBox="0 26 400 106"/);

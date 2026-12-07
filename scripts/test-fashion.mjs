@@ -209,21 +209,21 @@ console.log('\n— The pages —');
 
 const app = await buildFashionApp({ cartCount: 2 }).catch((e) => ({ error: e }));
 
-await test('/fashion: tiles, benefits, hero with an image slot, four category cards, invented brands, the product grid', () => {
+await test('/fashion: tiles, benefits, the winter band first (round 64, no hero or delivery line above it), four category cards, invented brands, the product grid', () => {
   assert.ok(!app.error, app.error?.message);
   const html = app.render('/fashion');
   assert.match(html, /placeholder="Search for fashion, lifestyle and more…"/);
-  // The true delivery time, not a speed claim (it read "Fast & reliable delivery" until 2026-10-11).
-  assert.match(html, /class="fs-strip"[\s\S]*?Delivering across India[\s\S]*?Delivery in 6–7 business days<\/span>/);
+  // The true delivery time, not a speed claim (it read "Fast & reliable delivery" until 2026-10-11) — off the
+  // fashion home since round 64 (owner, 2026-12-07: winter deals straight under the header); the product page has it.
+  assert.doesNotMatch(html, /class="fs-strip"/);
+  assert.match(read('src/fashion/FashionLayout.jsx'), /export function DeliveryStrip/);
   assert.doesNotMatch(html, /fast\s*(&amp;|&)\s*reliable|reliable delivery/i);
   assert.equal((html.match(/class="fs-chip"/g) || []).length, 4, 'four level-1 chips');
   assert.deepEqual([...html.matchAll(/class="fs-tile__name">([^<]+)</g)].map((m) => m[1]), ['Men', 'Women', 'Kids', 'Beauty', 'Footwear', 'Bags &amp; Accessories']);
   assert.match(html, /fs-benefits__signin[\s\S]*?<strong>Sign in<\/strong> for exclusive benefits/);
   const benefits = html.slice(html.indexOf('fs-benefits__list'), html.indexOf('</ul>', html.indexOf('fs-benefits__list')));
   assert.equal((benefits.match(/<li>/g) || []).length, 4, 'four benefit items');
-  assert.match(html, /<section class="fs-hero has-image" aria-labelledby="fs-hero-h">[\s\S]*?Fashion for a brighter you[\s\S]*?New Season Essentials[\s\S]*?Shop now/);
-  assert.match(html, /<img src="\/img\/fashion-hero\.webp"[^>]*fetchpriority="high"/, 'the supplied banner, eager');
-  assert.doesNotMatch(html, /fs-hero__slot/, 'no typographic stand-in once the artwork exists');
+  assert.doesNotMatch(html, /<section class="fs-hero/, 'the campaign hero is off the top (round 64)');
   const tiles = html.slice(html.indexOf('class="fs-tiles"'), html.indexOf('</nav>', html.indexOf('class="fs-tiles"')));
   assert.deepEqual([...tiles.matchAll(/src="([^"]+)"/g)].map((m) => m[1]), ['/img/fashion-circle-men.webp', '/img/fashion-circle-women.webp', '/img/fashion-circle-kids.webp', '/img/fashion-circle-beauty.webp', '/img/fashion-circle-footwear.webp', '/img/fashion-circle-bags.webp'], 'every circle is a photograph — no initial-letter stand-in');
   assert.doesNotMatch(tiles, /<b aria-hidden="true">B<\/b>/, 'the Beauty circle is no longer a B');
@@ -241,8 +241,9 @@ await test('/fashion: tiles, benefits, hero with an image slot, four category ca
   assert.equal((html.match(/class="fs-card"/g) || []).length, 6);
   assert.match(html, /<a class="fs-hdr__back" href="\/">[\s\S]*?Wellness store<\/a>/, 'a way back to the wellness store');
   assert.match(html, /data-stub="footer"/, 'the shared footer');
-  const order = ['<section class="fs-hero has-image"', 'class="fs-chips"', 'class="fs-tiles"', 'class="fs-benefits"', 'Shop by Category'].map((mark) => html.indexOf(mark));
-  assert.ok(order.every((i) => i >= 0) && order.every((i, n) => n === 0 || order[n - 1] < i), 'the campaign hero leads the homepage before the compact category and benefit modules');
+  const order = ['class="fs-chips"', 'class="fs-tiles"', 'class="fs-benefits"', 'Shop by Category'].map((mark) => html.indexOf(mark));
+  assert.ok(order.every((i) => i >= 0) && order.every((i, n) => n === 0 || order[n - 1] < i), 'the chips, then the compact category and benefit modules');
+  assert.match(read('src/fashion/FashionHome.jsx'), /<div className="fs-home">\n(\s*\{\/\*[\s\S]*?\*\/\}\n)?\s*<WinterDeals \/>/, 'the winter band leads the page');
 });
 
 await test('/fashion at 390px: the hero leads, supporting modules are compact, category cards form a zoomed-out rail, and the homepage remains namespaced', () => {
