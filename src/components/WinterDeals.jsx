@@ -120,23 +120,10 @@ function Title() {
 // ============================================================
 // Round 74 (owner, 2026-12-08: "jo theme hai na usme snow giri hui add kro and christmas ki chije"):
 // settled snow — a snowy eave with icicles along the top, thick drifts with drips on every tile and the
-// edit link, and a snowbank at the foot — and Christmas things: a string of fairy lights under the eave,
-// a decorated tree with its star, presents, a snowman who waves, a candy cane and a second little tree.
+// edit link, and a snowbank at the foot — and Christmas things: a decorated tree with its star, presents, a snowman who waves, a candy cane and a second little tree.
 // All our own drawings; only transform and opacity move; asleep off screen; still under reduced motion.
 // ============================================================
-export const BULBS = 18;
-const TONES = ['r', 'y', 'g', 'b', 'p'];
-
-/** Fairy lights strung under the snowy eave, blinking in two alternating sets. */
-function Lights() {
-  return (
-    <div className="sora-winter__lights" aria-hidden="true">
-      {Array.from({ length: BULBS }, (_, k) => (
-        <span key={k} className={`sora-winter__bulb sora-winter__bulb--${TONES[k % TONES.length]}`} style={{ '--k': k }}><i /></span>
-      ))}
-    </div>
-  );
-}
+// The fairy lights under the eave were taken out the same night (owner, 2026-12-08: "colourful lights htao").
 
 /** A Christmas tree: snow on its branches, baubles that glow in turn, a star that twinkles. */
 function Tree({ className = '' }) {
@@ -312,7 +299,6 @@ export default function WinterDeals() {
   return (
     <section ref={ref} className={`sora-winter sora-winter--snowy${awake ? '' : ' is-asleep'}`} aria-label="Winter deals">
       <span className="sora-winter__eave" aria-hidden="true" />
-      <Lights />
       <Snow flakes={FAR_FLAKES} className="sora-winter__snow--far" />
       <Snow flakes={FLAKES} className="" />
       <Wind />

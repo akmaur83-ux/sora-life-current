@@ -206,10 +206,10 @@ test('round 36: the winter top runs light to dark — sky blue header, night nav
 });
 test('round 74: settled snow (eave with icicles, drifts on tiles and the edit link, a snowbank) and Christmas things', () => {
   const c = read('src/components/WinterDeals.jsx');
-  for (const k of ['sora-winter--snowy', '<span className="sora-winter__eave" aria-hidden="true" />', '<Lights />', '<Ground />', 'function Tree(', 'function Gifts(', 'function Snowman(', 'function CandyCane(']) assert.ok(c.includes(k), k);
+  for (const k of ['sora-winter--snowy', '<span className="sora-winter__eave" aria-hidden="true" />', '<Ground />', 'function Tree(', 'function Gifts(', 'function Snowman(', 'function CandyCane(']) assert.ok(c.includes(k), k);
   assert.ok(!c.includes('className="sora-winter__hem"'), 'the pom-pom hem is gone');
   const w = loadModule('src/components/WinterDeals.jsx', { useEffect: () => {}, useRef: () => ({}), useState: (v) => [v, () => {}], Link: () => null, useWinterDeals: () => null, HERO_EVERY_MS: 1500 });
-  assert.equal(w.BULBS, 18);
+  assert.ok(!c.includes('<Lights />') && w.BULBS === undefined, 'the fairy lights were taken out (owner, 2026-12-08: "colourful lights htao")');
   assert.equal(w.GLINTS.length, 6);
   const css = read('src/styles/sora-ds.css');
   const block = css.slice(css.indexOf('Round 74 (owner, 2026-12-08'));
