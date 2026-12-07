@@ -11092,24 +11092,24 @@ html.is-scrolled .v2-hdr, html.is-scrolled .fs-hdr, html.is-scrolled .hl-hdr { b
    ============================================================ */
 .sora-season { --x-green: #0E4B35; --x-deep: #072A1E; --x-red: #A3162A; --x-wine: #6E0C1A; --x-gold: #E9C46A; --x-cream: #FFF6E4; }
 .sora-season__tabs {
-  position: relative; display: flex; justify-content: center; gap: 4px; padding: 6px 12px 0;
+  /* Compact (owner, 2026-12-07: "jayada jgah le rha hai"): two pills side by side, one line. */
+  position: relative; display: flex; justify-content: center; gap: 8px; padding: 8px 12px 6px;
   background: #3567AE; transition: background-color .35s ease;
 }
 .sora-season--christmas .sora-season__tabs { background: var(--x-green); }
 .sora-season__tab {
-  flex: 0 1 132px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 10px 10px;
-  border: 0; background: none; color: rgba(255, 255, 255, .72); font: 600 13.5px/1.1 inherit; cursor: pointer;
-  transition: color .25s ease;
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .08);
+  color: rgba(255, 255, 255, .85); font: 700 13px/1 inherit; cursor: pointer;
+  transition: background-color .25s ease, color .25s ease, transform .3s cubic-bezier(.3, 1.6, .5, 1);
 }
-.sora-season__tab svg { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
-.sora-season__tab.is-on { color: #fff; }
-.sora-season__tab.is-on svg { transform: translateY(-2px) scale(1.12); }
-.sora-season__tab:hover { color: #fff; }
-.sora-season__tab:focus-visible { outline: 2px solid var(--x-gold); outline-offset: -2px; border-radius: 8px; }
-.sora-season__bar {
-  position: absolute; bottom: 0; left: 50%; width: 92px; height: 3px; border-radius: 3px 3px 0 0; background: #fff;
-  transform: translateX(calc(-50% + (var(--at) - .5) * 136px)); transition: transform .35s cubic-bezier(.3, 1.3, .5, 1);
-}
+.sora-season__tab svg { width: 17px; height: 17px; flex: none; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.sora-season__tab.is-on { background: #fff; color: #0E4B35; border-color: #fff; }
+.sora-season--winter .sora-season__tab.is-on { color: #1B3F7C; }
+.sora-season__tab.is-on svg { transform: rotate(-8deg) scale(1.1); }
+.sora-season__tab:active { transform: scale(.96); }
+.sora-season__tab:focus-visible { outline: 2px solid var(--x-gold); outline-offset: 2px; }
+.sora-season__bar { display: none; }
 .sora-season__panel { animation: sx-panel .45s cubic-bezier(.2, .8, .2, 1) backwards; }
 @keyframes sx-panel { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .sora-season .sora-winter { margin-top: 0; }
@@ -11182,19 +11182,59 @@ html.sora-xmastop .tabbar--winter .tabbar__item.active { color: var(--tw-gold); 
 }
 @keyframes sx-twinkle { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0); } 50% { opacity: 1; transform: scale(1.25) rotate(45deg); } }
 
-.sora-xmas__head { position: relative; text-align: center; padding: 4px 70px 0; }
+.sora-xmas__head { position: relative; text-align: center; padding: 2px 34px 0; }
 .sora-xmas__kicker { margin: 0; font: 700 11px/1.2 Arial, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #F3DCA0; white-space: nowrap; }
 .sora-xmas__kicker span { color: var(--x-gold); }
 .sora-xmas__title {
   margin: 2px 0 0; font-family: var(--slv2-serif, 'Playfair Display', Georgia, serif); font-style: italic; font-weight: 700;
-  font-size: clamp(44px, 9vw, 76px); line-height: 1.02; letter-spacing: .01em;
+  display: inline-block; padding: 0 .14em .04em .06em; /* room for the italic's overhang: the gold is clipped to the box */
+  font-size: clamp(38px, 10.5vw, 76px); line-height: 1.04; letter-spacing: 0; max-width: 100%;
   background: linear-gradient(180deg, #FFF3CF 0%, #F2D27E 38%, #D7A645 62%, #A9772A 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 3px 0 rgba(4, 26, 18, .55)) drop-shadow(0 10px 18px rgba(0, 0, 0, .35));
   animation: sx-title .7s cubic-bezier(.2, .8, .2, 1) .05s backwards;
 }
 @keyframes sx-title { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
-.sora-xmas__sub { max-width: 560px; margin: 6px auto 0; font: 13.5px/1.5 Arial, sans-serif; color: #D6E6DC; }
+.sora-xmas__sub { max-width: 220px; margin: 4px auto 0; font: 13px/1.45 Arial, sans-serif; color: #D6E6DC; }
+@media (min-width: 600px) { .sora-xmas__sub { max-width: 560px; font-size: 14px; } }
+
+/* Santa (our own drawing), peeking over the top-right tile, waving; the sleigh crossing the sky. */
+.sora-xmas__gridwrap { position: relative; margin-top: 26px; }
+.sora-xmas__gridwrap .sora-xmas__grid { margin-top: 0; }
+.sora-xmas__santa--peek { position: absolute; z-index: 3; right: 4px; top: -62px; width: 58px; height: auto; pointer-events: none; transform-origin: 50% 100%; animation: sx-peek .9s cubic-bezier(.3, 1.4, .5, 1) .7s backwards, sx-bob 3.2s ease-in-out 1.6s infinite; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }
+@keyframes sx-peek { from { opacity: 0; transform: translateY(30px) scale(.8); } to { opacity: 1; transform: none; } }
+@keyframes sx-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-3deg); } }
+.sora-xmas__santa .sx-arm { transform-origin: 104px 120px; animation: sx-wave 1.1s ease-in-out infinite alternate; }
+@keyframes sx-wave { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
+.sx-coat, .sx-hat { fill: #D62839; }
+.sx-fur, .sx-beard { fill: #FFFDF7; }
+.sx-mitt { fill: #1F6B45; }
+.sx-skin { fill: #F7CBA9; }
+.sx-cheek { fill: #F28B8B; opacity: .75; }
+.sx-eye, .sx-mouth { fill: none; stroke: #3A1D14; stroke-width: 2.2; stroke-linecap: round; }
+.sx-mouth { stroke: #B5384A; stroke-width: 2; }
+.sx-nose { fill: #E98C80; }
+.sora-xmas__sky { position: absolute; left: 0; top: 8px; width: 150px; animation: sx-fly 16s linear 1.5s infinite backwards; opacity: 0; }
+.sora-xmas__sleigh { display: block; width: 100%; height: auto; }
+.sx-sil path, .sx-sil circle { fill: #F3DCA0; }
+.sx-sil .sx-antler, .sx-sil .sx-rein, .sx-sil .sx-runner { fill: none; stroke: #F3DCA0; stroke-width: 2; stroke-linecap: round; }
+@keyframes sx-fly {
+  0% { transform: translate3d(-170px, 26px, 0) rotate(-4deg); opacity: 0; }
+  4% { opacity: .85; }
+  22% { transform: translate3d(35vw, 4px, 0) rotate(2deg); }
+  40% { transform: translate3d(70vw, 18px, 0) rotate(-3deg); opacity: .85; }
+  52% { transform: translate3d(calc(100vw + 20px), 0, 0) rotate(2deg); opacity: 0; }
+  100% { transform: translate3d(calc(100vw + 20px), 0, 0); opacity: 0; }
+}
+.sora-xmas__hat { position: absolute; z-index: 2; left: -15px; top: -20px; width: 46px; height: auto; transform: rotate(-24deg); filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .3)); pointer-events: none; }
+.sora-xmas .sora-xmas__pick { overflow: visible; }
+@media (min-width: 900px) {
+  .sora-xmas__gridwrap { margin-top: 30px; }
+  .sora-xmas__santa--peek { width: 104px; top: -110px; right: 18px; }
+  .sora-xmas__sky { width: 220px; top: 14px; }
+  .sora-xmas__hat { width: 62px; left: -20px; top: -26px; }
+  .sora-xmas__cards { scroll-padding-inline: 0; }
+}
 
 .sora-xmas__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 150px; gap: 10px; margin-top: 16px; }
 .sora-xmas__grid--nopick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -11235,6 +11275,7 @@ html.sora-xmastop .tabbar--winter .tabbar__item.active { color: var(--tw-gold); 
   transition: transform .35s cubic-bezier(.2, .8, .2, 1);
 }
 .sora-xmas__pile img:nth-child(2) { z-index: 1; bottom: -2px; }
+.sora-xmas__pile { animation: sx-swap .5s cubic-bezier(.2, .8, .2, 1) backwards; }
 .sora-xmas__tile:hover .sora-xmas__pile img { transform: translateX(calc(-50% + (var(--k) - 1) * 32px)) translateY(-6px) rotate(calc((var(--k) - 1) * 13deg)); }
 
 .sora-xmas__ribbon { display: block; width: 100%; height: 18px; margin: 16px 0 4px; }
@@ -11280,8 +11321,9 @@ html.sora-xmastop .tabbar--winter .tabbar__item.active { color: var(--tw-gold); 
 @media (prefers-reduced-motion: reduce) {
   .sora-season__panel, .sora-season__tab svg, .sora-season__bar,
   .sora-xmas__snow i, .sora-xmas__orn, .sora-xmas__twinkle, .sora-xmas__title, .sora-xmas__pick, .sora-xmas__tile, .sora-xmas__ghost,
-  .sora-xmas__pickin, .sora-xmas__cards li, .sora-xmas__pile img, .sora-xmas__card, .sora-xmas__cimg img { animation: none !important; transition: none !important; }
-  .sora-xmas__snow { display: none; }
+  .sora-xmas__pickin, .sora-xmas__cards li, .sora-xmas__pile img, .sora-xmas__card, .sora-xmas__cimg img,
+  .sora-xmas__pile, .sora-xmas__santa--peek, .sora-xmas__santa .sx-arm, .sora-season__tab { animation: none !important; transition: none !important; }
+  .sora-xmas__snow, .sora-xmas__sky { display: none; }
   .sora-xmas__pick:hover, .sora-xmas__tile:hover, .sora-xmas__card:hover, .sora-xmas__card:hover .sora-xmas__cimg img { transform: none; }
 }
 @media print { .sora-season__tabs, .sora-xmas__deco, .sora-xmas__snow { display: none; } }
