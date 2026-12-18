@@ -1870,3 +1870,78 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
 /* SORA Creator tab (2026-12-18): a gold crown in the bar's middle slot, where Saved was. */
 .tabbar__ic--creator svg { color: #c9a24a; }
 .tabbar--winter .tabbar__ic--creator svg { color: #f1d27a; filter: drop-shadow(0 0 6px rgba(241, 210, 122, 0.45)); }
+
+/* ============================================================
+   Explore our categories (owner, 2026-12-18; HomeCategories.jsx): arch-topped cards, four to a row on every
+   screen, botanical sprigs at the heading, cream ground. Takes the hero carousel's place under the Christmas band.
+   ============================================================ */
+.hc { position: relative; overflow: hidden; padding: 26px 12px 26px; background: radial-gradient(120% 60% at 50% 0%, #FFFDF9 0%, #F6F1EA 60%, #F1EBE2 100%); }
+.hc-leaf { position: absolute; top: 4px; width: 74px; height: auto; pointer-events: none; opacity: 0.95; filter: drop-shadow(0 6px 8px rgba(40, 60, 30, 0.12)); }
+.hc-leaf--l { left: -6px; transform: rotate(-14deg); }
+.hc-leaf--r { right: -6px; transform: scaleX(-1) rotate(-14deg); }
+.hc-head { position: relative; text-align: center; margin: 0 auto 16px; max-width: 640px; padding: 0 44px; }
+.hc-eyebrow { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 6px; font: 500 10.5px Inter, system-ui, sans-serif; letter-spacing: 0.26em; text-transform: uppercase; color: #3B3F48; }
+.hc-eyebrow span { flex: 0 1 46px; height: 1px; background: #B9B2A6; }
+.hc-title { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 27px; line-height: 1.1; color: #141B2E; }
+.hc-title em { font-style: italic; color: #2D5BA8; }
+.hc-sub { margin: 6px 0 0; font-size: 12.5px; line-height: 1.45; color: #5A5F68; }
+.hc-grid { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; max-width: 1080px; }
+.hc-card { display: flex; flex-direction: column; align-items: center; height: 100%; padding: 5px 5px 9px; border-radius: 50% 50% 16px 16px / 50px 50px 16px 16px; background: linear-gradient(180deg, #FFFFFF 0%, #FBF8F3 100%); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 8px 18px rgba(60, 45, 25, 0.09), 0 1px 3px rgba(60, 45, 25, 0.06); text-decoration: none; color: #18202F; transition: transform 0.25s ease, box-shadow 0.25s ease; }
+.hc-card:hover { transform: translateY(-3px); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 14px 26px rgba(60, 45, 25, 0.13); }
+.hc-arch { display: block; width: 100%; aspect-ratio: 1 / 1; overflow: hidden; border-radius: 50% 50% 10px 10px / 50% 50% 10px 10px; background: #EFE7DC; }
+.hc-arch img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+.hc-card:hover .hc-arch img { transform: scale(1.05); }
+.hc-name { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 34px; margin-top: 7px; padding: 0 2px; text-align: center; font-family: var(--font-display); font-weight: 600; font-size: 12.5px; line-height: 1.15; color: #18202F; }
+.hc-go { display: grid; place-items: center; width: 26px; height: 26px; margin-top: 5px; border-radius: 50%; background: #EEEAE3; color: #18202F; transition: background 0.2s ease, color 0.2s ease; }
+.hc-card:hover .hc-go { background: #18202F; color: #fff; }
+.hc-foot { display: flex; align-items: center; gap: 14px; max-width: 520px; margin: 18px auto 0; }
+.hc-foot::before, .hc-foot::after { content: ''; flex: 1; height: 1px; background: #CFC7BB; }
+.hc-all { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 999px; border: 1.5px solid #1E2C4F; color: #1E2C4F; font: 600 13.5px Inter, system-ui, sans-serif; text-decoration: none; white-space: nowrap; background: rgba(255, 255, 255, 0.6); }
+.hc-all:hover { background: #1E2C4F; color: #fff; }
+@media (min-width: 640px) {
+  .hc { padding: 40px 24px 40px; }
+  .hc-leaf { width: 120px; top: 8px; }
+  .hc-head { padding: 0 110px; margin-bottom: 26px; }
+  .hc-eyebrow { font-size: 12px; }
+  .hc-title { font-size: 40px; }
+  .hc-sub { font-size: 15px; }
+  .hc-grid { gap: 20px; }
+  .hc-card { padding: 8px 8px 14px; border-radius: 50% 50% 22px 22px / 96px 96px 22px 22px; }
+  .hc-arch { border-radius: 50% 50% 14px 14px / 50% 50% 14px 14px; }
+  .hc-name { font-size: 17px; min-height: 44px; margin-top: 10px; }
+  .hc-go { width: 34px; height: 34px; margin-top: 8px; }
+}
+@media (min-width: 1024px) { .hc-leaf { width: 160px; } .hc-title { font-size: 46px; } .hc-card { border-radius: 50% 50% 22px 22px / 128px 128px 22px 22px; } }
+
+/* Merry deals (owner, 2026-12-18): our 3D Santa, 3D trees and a soft string of warm bulbs. Transform/opacity only. */
+.sora-winter__santa--3d { width: 52px; top: -42px; right: -2px; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .35)); }
+.sora-winter__ground > img { position: absolute; z-index: 1; height: auto; }
+.sora-winter__tree3d { filter: drop-shadow(0 6px 8px rgba(5, 15, 40, .35)); }
+.sora-winter__tree3d.sora-winter__tree--a { left: 4px; bottom: 8px; width: 58px; }
+.sora-winter__string { position: absolute; z-index: 3; top: 12px; left: 0; right: 0; height: 40px; pointer-events: none; background: url("/public/img/3d/xmas-bulbs.webp") repeat-x 0 0 / 160px 40px; opacity: .95; }
+.sora-winter__string { transform-origin: 50% 0; animation: sw-sway 5s ease-in-out infinite; }
+@keyframes sw-sway { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(2px) rotate(.35deg); } }
+/* Four glows, one per bulb in the tile, lighting in turn: a slow chase. */
+.sora-winter__string i { position: absolute; inset: 0; opacity: .25; animation: sw-glow 2.4s ease-in-out infinite; animation-delay: calc(var(--k) * .6s); }
+.sora-winter__string i:nth-child(1) { background: radial-gradient(circle 16px at 12.5% 71%, rgba(255, 210, 110, .9), rgba(255, 210, 110, 0)) 0 0 / 160px 40px repeat-x; }
+.sora-winter__string i:nth-child(2) { background: radial-gradient(circle 16px at 37.5% 77%, rgba(255, 210, 110, .9), rgba(255, 210, 110, 0)) 0 0 / 160px 40px repeat-x; }
+.sora-winter__string i:nth-child(3) { background: radial-gradient(circle 16px at 62.5% 77%, rgba(255, 210, 110, .9), rgba(255, 210, 110, 0)) 0 0 / 160px 40px repeat-x; }
+.sora-winter__string i:nth-child(4) { background: radial-gradient(circle 16px at 87.5% 71%, rgba(255, 210, 110, .9), rgba(255, 210, 110, 0)) 0 0 / 160px 40px repeat-x; }
+@keyframes sw-glow { 0%, 100% { opacity: .2; } 40% { opacity: 1; } }
+.sora-winter.is-asleep .sora-winter__string, .sora-winter.is-asleep .sora-winter__string i { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .sora-winter__string, .sora-winter__string i { animation: none; } .sora-winter__string i { opacity: .6; } }
+@media (min-width: 900px) {
+  .sora-winter__santa--3d { width: 120px; top: -132px; right: 14px; }
+  .sora-winter__string { top: 14px; height: 52px; background-size: 208px 52px; }
+  .sora-winter__string i { background-size: 208px 52px !important; }
+  .sora-winter__tree3d.sora-winter__tree--a { left: var(--edge); bottom: 10px; width: 92px; }
+  .sora-winter__tree3d.sora-winter__tree--b { display: block; right: calc(var(--edge) + 112px); bottom: 16px; width: 70px; }
+}
+
+/* The homepage on phones, zoomed out (owner, 2026-12-18: "thoda zoom out kro apni site ko"): the page's content
+   at 90%, so more of it shows at once; the header and the bottom bar (outside .v2-home) keep their size. */
+@media (max-width: 599px) { .v2-home { zoom: 0.9; } }
+.sora-winter__badge--pick b { font-size: 13px; letter-spacing: .02em; padding: 0 10px; }
+/* "christmas deals" (owner, 2026-12-18): fifteen letters, so the script is set smaller and wider to stay readable. */
+.sora-winter__halo.sora-winter__t15, .sora-winter__puff.sora-winter__t15 { font-size: 56px; }
+.sora-winter__halo.sora-winter__t15 { stroke-width: 9; }

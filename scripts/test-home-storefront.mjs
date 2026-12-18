@@ -351,9 +351,10 @@ await test('the phone, as in the mockup: ONE compact hero block (copy in the lef
 // ---- the page ----------------------------------------------------------------
 await test('Home.jsx: the five sections lead the page in the mockup\'s order, then the offers; the old hero and category strip are gone from it; from LifestyleBanner down it is exactly as it was but for the jewellery banner, directly under it', () => {
   const home = sansSiteName('src/pages/Home.jsx', read('src/pages/Home.jsx')); // the site name's heading undone (test-site-name.mjs)
-  const order = [...home.matchAll(/<(HomeHero|HomeTrustStrip|HomeTiles|ExploreStores|FestivePromo|HomeOffers|LifestyleBanner|JewelleryBanner)\b/g)].map((m) => m[1]);
-  // The three store tiles gave way to the collage hero (2026-11-27), which opens the stores.
-  assert.deepEqual(order, ['HomeHero', 'HomeTrustStrip', 'ExploreStores', 'FestivePromo', 'HomeOffers', 'LifestyleBanner', 'JewelleryBanner']);
+  const order = [...home.matchAll(/<(HomeHero|HomeCategories|HomeTrustStrip|HomeTiles|ExploreStores|FestivePromo|HomeOffers|LifestyleBanner|JewelleryBanner)\b/g)].map((m) => m[1]);
+  // The three store tiles gave way to the collage hero (2026-11-27), which opens the stores; the hero gave way to the
+  // category cards (owner, 2026-12-18).
+  assert.deepEqual(order, ['HomeCategories', 'HomeTrustStrip', 'ExploreStores', 'FestivePromo', 'HomeOffers', 'LifestyleBanner', 'JewelleryBanner']);
   assert.doesNotMatch(home, /import Hero from|import HomeCategoryStrip from|<Hero \/>|<HomeCategoryStrip/);
   assert.match(home, /admin Hero Slides page no longer drives it/, 'the page says where the hero comes from now');
   // LifestyleBanner renders the banner and the fashion category strip beneath it, so the next mount is under the strip.

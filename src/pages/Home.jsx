@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { HomeHero, HomeTrustStrip, ExploreStores, FestivePromo, JewelleryBanner } from '../components/HomeStorefront.jsx';
+import HomeCategories from '../components/HomeCategories.jsx';
+import { HomeTrustStrip, ExploreStores, FestivePromo, JewelleryBanner } from '../components/HomeStorefront.jsx';
 import EditorialCard from '../components/EditorialCard.jsx';
 import StoryBlock from '../components/StoryBlock.jsx';
 import Newsletter from '../components/Newsletter.jsx';
@@ -87,7 +88,8 @@ export default function Home() {
       {/* December (owner, 2026-12-07, Blinkit/Zepto): Christmas and Winter tabs over the seasonal panel,
           Christmas first; the rest of the season the winter band alone (SeasonSwitch.jsx). */}
       <SeasonSwitch />
-      <HomeHero />
+      {/* The three-up hero carousel gave way to the category cards (owner, 2026-12-18). */}
+      <HomeCategories />
       <HomeTrustStrip />
       {/* Something already in the bag: how many, and the way to it (HomeExtras.jsx). */}
       <BagReminder phone={false} />

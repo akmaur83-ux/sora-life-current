@@ -932,7 +932,7 @@ test('D67 the round rail under the hero is not part of this system', () => {
   assert.ok(!existsSync(new URL('../src/components/CategoryRail.jsx', import.meta.url)), 'the unused category rail stays deleted');
 
   const home = src('../src/pages/Home.jsx');
-  const order = ['<HomeHero', '<ExploreStores', '<HomeOffers', '<ShopByCategory', '<ShopByConcerns'];
+  const order = ['<HomeCategories', '<ExploreStores', '<HomeOffers', '<ShopByCategory', '<ShopByConcerns'];
   let cursor = -1;
   for (const token of order) {
     const at = home.indexOf(token);

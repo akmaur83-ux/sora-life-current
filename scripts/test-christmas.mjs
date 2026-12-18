@@ -58,7 +58,7 @@ test('round 71 (owner, 2026-12-07): the blue winter band is back on top — no r
   assert.match(sw, /return <WinterDeals \/>;/);
   assert.doesNotMatch(sw, /<ChristmasShop/);
   const w = read('src/components/WinterDeals.jsx');
-  assert.match(w, /<Santa className="sora-winter__santa" \/>/);
+  assert.match(w, /<img className="sora-winter__santa sora-winter__santa--3d" src="\/public\/img\/3d\/xmas-santa\.webp" alt=""/, 'our 3D Santa (2026-12-18)');
   assert.equal((w.match(/<Sleigh \/>/g) || []).length, 2);
   assert.match(w, /<Hat \/>/);
   assert.match(w, /FAR_FLAKES = layer\(24,/); assert.match(w, /FLAKES = layer\(26,/); assert.match(w, /NEAR_FLAKES = layer\(10,/);

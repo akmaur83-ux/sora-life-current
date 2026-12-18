@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useWinterDeals, HERO_EVERY_MS } from '../lib/winterDeals.js';
-import { Santa, Sleigh, Hat } from './ChristmasShop.jsx';
+import { Sleigh, Hat } from './ChristmasShop.jsx';
 
 // ============================================================
 // The winter band (owner, 2026-11-20). Night-blue; snow in three layers swaying in the
@@ -99,7 +99,7 @@ function Band({ ends }) {
  */
 function Title() {
   return (
-    <h2 className="sora-winter__title" aria-label="Winter deals">
+    <h2 className="sora-winter__title" aria-label="Christmas deals">
       <span className="sora-muffler sora-muffler--under" aria-hidden="true"><span className="sora-muffler__slide"><Band ends /></span></span>
       <svg className="sora-winter__words" viewBox="0 26 400 106" aria-hidden="true" overflow="visible">
         <defs>
@@ -109,8 +109,8 @@ function Title() {
             <path d="M1 1 L4 5 L7 1" fill="none" stroke="#F1E4C6" strokeWidth=".9" strokeLinecap="round" />
           </pattern>
         </defs>
-        <text x="200" y="104" textAnchor="middle" textLength="352" lengthAdjust="spacingAndGlyphs" className="sora-winter__halo">winter deals</text>
-        <text x="200" y="104" textAnchor="middle" textLength="352" lengthAdjust="spacingAndGlyphs" className="sora-winter__puff" fill="url(#sw-knit)">winter deals</text>
+        <text x="200" y="92" textAnchor="middle" textLength="384" lengthAdjust="spacingAndGlyphs" className="sora-winter__halo sora-winter__t15">christmas deals</text>
+        <text x="200" y="92" textAnchor="middle" textLength="384" lengthAdjust="spacingAndGlyphs" className="sora-winter__puff sora-winter__t15" fill="url(#sw-knit)">christmas deals</text>
       </svg>
       <span className="sora-muffler sora-muffler--over" aria-hidden="true"><span className="sora-muffler__slide"><Band /></span></span>
     </h2>
@@ -125,30 +125,7 @@ function Title() {
 // ============================================================
 // The fairy lights under the eave were taken out the same night (owner, 2026-12-08: "colourful lights htao").
 
-/** A Christmas tree: snow on its branches, baubles that glow in turn, a star that twinkles. */
-function Tree({ className = '' }) {
-  return (
-    <svg className={`sora-winter__tree ${className}`} viewBox="0 0 60 84" aria-hidden="true">
-      <rect x="26" y="68" width="8" height="12" rx="1.5" fill="#6B4425" />
-      <path d="M30 40 L54 72 H6 Z" fill="#175E3A" />
-      <path d="M6 72 q6 -5 12 0 q6 -5 12 0 q6 -5 12 0 q6 -5 12 0 v-3 q-6 -5 -12 0 q-6 -5 -12 0 q-6 -5 -12 0 q-6 -5 -12 0 z" fill="#fff" />
-      <path d="M30 24 L49 52 H11 Z" fill="#1C7246" />
-      <path d="M11 52 q5 -4 9.5 0 q5 -4 9.5 0 q5 -4 9.5 0 q5 -4 9.5 0 v-3 q-5 -4 -9.5 0 q-5 -4 -9.5 0 q-5 -4 -9.5 0 q-5 -4 -9.5 0 z" fill="#fff" />
-      <path d="M30 10 L44 34 H16 Z" fill="#23864F" />
-      <path d="M16 34 q3.5 -3.5 7 0 q3.5 -3.5 7 0 q3.5 -3.5 7 0 q3.5 -3.5 7 0 v-3 q-3.5 -3.5 -7 0 q-3.5 -3.5 -7 0 q-3.5 -3.5 -7 0 q-3.5 -3.5 -7 0 z" fill="#fff" />
-      <path d="M18 44 Q30 50 42 42 M14 62 Q30 70 46 60" fill="none" stroke="#F2C14E" strokeWidth="1.4" strokeLinecap="round" />
-      <g className="sora-winter__treeball">
-        <circle cx="22" cy="40" r="2.6" fill="#E5484D" /><circle cx="37" cy="46" r="2.6" fill="#F2C14E" />
-        <circle cx="18" cy="60" r="2.8" fill="#4EA1F2" /><circle cx="42" cy="64" r="2.8" fill="#E5484D" />
-      </g>
-      <g className="sora-winter__treeball sora-winter__treeball--b">
-        <circle cx="30" cy="30" r="2.4" fill="#E5484D" /><circle cx="27" cy="54" r="2.7" fill="#F28FC0" />
-        <circle cx="32" cy="65" r="2.8" fill="#F2C14E" /><circle cx="44" cy="52" r="2.4" fill="#4EA1F2" />
-      </g>
-      <path className="sora-winter__treestar" d="M30 1 l2.6 5.6 6 .7 -4.5 4.1 1.2 6 -5.3 -3 -5.3 3 1.2 -6 -4.5 -4.1 6 -.7 z" fill="#F7D35C" stroke="#E3A925" strokeWidth=".8" />
-    </svg>
-  );
-}
+// The drawn tree gave way to our 3D render (/img/3d/xmas-tree.webp), 2026-12-18.
 
 /** Presents under the tree. */
 function Gifts({ className = '' }) {
@@ -213,9 +190,9 @@ function Ground() {
       <svg className="sora-winter__bank sora-winter__bank--back" viewBox="0 0 400 40" preserveAspectRatio="none">
         <path d="M0 16 C 28 4, 62 6, 92 15 S 152 26, 192 13 S 262 2, 302 13 S 372 23, 400 10 V40 H0 Z" fill="#CFE0F7" />
       </svg>
-      <Tree className="sora-winter__tree--a" />
+      <img className="sora-winter__tree3d sora-winter__tree--a" src="/public/img/3d/xmas-tree.webp" alt="" width="249" height="360" loading="lazy" decoding="async" />
       <Gifts />
-      <Tree className="sora-winter__tree--b" />
+      <img className="sora-winter__tree3d sora-winter__tree--b" src="/public/img/3d/xmas-tree.webp" alt="" width="249" height="360" loading="lazy" decoding="async" />
       <CandyCane className="sora-winter__cane--a" />
       <CandyCane className="sora-winter__cane--b" />
       <Gifts className="sora-winter__gifts--b" />
@@ -250,7 +227,7 @@ function HeroDeal({ heroes }) {
     <Link to={h.href} className="sora-winter__hero" style={{ '--n': 0 }}
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <Hat />
-      <span className="sora-winter__eyebrow">Winter deal</span>
+      <span className="sora-winter__eyebrow">Christmas deal</span>
       <span key={i} className="sora-winter__heroin">
         <s className="sora-winter__mrp" aria-label={`MRP ${rupees(h.mrp)}`}>{rupees(h.mrp)}</s>
         <strong className="sora-winter__price">{rupees(h.price)}</strong>
@@ -287,6 +264,7 @@ function useAwake() {
 }
 
 export default function WinterDeals() {
+  // Fashion (shawls, coats) and the wellness brands (BioSash, Mom's Trust, SkinInspired, Luxiyomart), 2026-12-18.
   const deals = useWinterDeals();
   const [ref, awake] = useAwake();
   // While the deals load (undefined) the band is drawn at once — heading, snow, tiles as
@@ -297,8 +275,11 @@ export default function WinterDeals() {
   const tiles = loading ? [] : deals.tiles;
   const heroes = loading ? [] : deals.heroes?.length ? deals.heroes : deals.hero ? [deals.hero] : [];
   return (
-    <section ref={ref} className={`sora-winter sora-winter--snowy${awake ? '' : ' is-asleep'}`} aria-label="Winter deals">
+    <section ref={ref} className={`sora-winter sora-winter--snowy${awake ? '' : ' is-asleep'}`} aria-label="Christmas deals">
       <span className="sora-winter__eave" aria-hidden="true" />
+      {/* A soft string of warm bulbs under the eave (owner, 2026-12-18: "halki fulki light bulbs"; warm white only,
+          after "colourful lights htao" on 2026-12-08). Our render, tiled; the bulbs light in turn and the string sways (transform and opacity only). */}
+      <span className="sora-winter__string" aria-hidden="true">{[0, 1, 2, 3].map((k) => <i key={k} style={{ '--k': k }} />)}</span>
       <Snow flakes={FAR_FLAKES} className="sora-winter__snow--far" />
       <Snow flakes={FLAKES} className="" />
       <Wind />
@@ -316,15 +297,18 @@ export default function WinterDeals() {
         <div className="sora-winter__head">
           <Title />
         </div>
-        <p className="sora-winter__sub">Jackets, shawls and mufflers in stock, with the discount shown on every piece</p>
+        <p className="sora-winter__sub">Christmas picks from BioSash, Mom’s Trust, shawls and coats, with the discount shown on every piece</p>
         <div className="sora-winter__gridwrap">
-        <Santa className="sora-winter__santa" />
+        {/* Our own 3D Santa (Blender render, 2026-12-18: "santa vgera ache se model lgao"). */}
+        <img className="sora-winter__santa sora-winter__santa--3d" src="/public/img/3d/xmas-santa.webp" alt="" width="267" height="320" decoding="async" />
         <div className={`sora-winter__grid${heroes.length || loading ? '' : ' sora-winter__grid--nohero'}`} aria-busy={loading || undefined}>
           {loading && [0, 1, 2, 3, 4].map((k) => <span key={k} className={`sora-winter__ghost${k === 0 ? ' sora-winter__ghost--hero' : ''}`} aria-hidden="true" />)}
           {heroes.length > 0 && <HeroDeal heroes={heroes} />}
           {tiles.map((t, n) => (
             <Link key={t.id} to={t.href} className="sora-winter__tile" style={{ '--n': n + 1 }}>
-              <span className="sora-winter__badge"><span>Up to</span><b>{t.upTo}%<small>OFF</small></b></span>
+              {t.upTo > 0
+                ? <span className="sora-winter__badge"><span>Up to</span><b>{t.upTo}%<small>OFF</small></b></span>
+                : <span className="sora-winter__badge sora-winter__badge--pick"><b>Gift pick</b></span>}
               <span className="sora-winter__tname">{t.title}</span>
               <span className="sora-winter__pile">
                 {t.images.map((src, k) => <img key={k} src={src} alt="" width="72" height="72" loading="lazy" decoding="async" style={{ '--k': k }} />)}
@@ -333,8 +317,8 @@ export default function WinterDeals() {
           ))}
         </div>
         </div>
-        <Link to="/fashion/winter" className="sora-winter__all">
-          <span><b>The winter edit</b> — every jacket, shawl and muffler in one place</span>
+        <Link to="/gifts" className="sora-winter__all">
+          <span><b>The Christmas gift shop</b> — wellness, care and winter wear in one place</span>
           <span aria-hidden="true">›</span>
         </Link>
       </div>

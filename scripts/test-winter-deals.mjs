@@ -17,7 +17,9 @@ const rows = [
 ];
 test('every number is the catalogue\'s: biggest in-stock discount per tile, rounded down', () => {
   const d = w.winterDeals(rows);
-  assert.deepEqual(d.tiles.map((t) => [t.id, t.upTo]), [['jackets', 57], ['shawls', 58], ['coats', 50]]);
+  // 2026-12-18: jackets and caps gave way to BioSash and Mom's Trust; the fashion side is shawls and coats.
+  assert.deepEqual(d.tiles.map((t) => [t.id, t.upTo]), [['shawls', 58], ['coats', 50]]);
+  assert.equal(w.offPct({ mrp: 300, sale_price: 270 }), 10, '270 of 300 is 10%, not 9% from float error');
   assert.equal(w.offPct({ mrp: 300, sale_price: 199 }), 33);
 });
 test('out of stock, demo and undiscounted items never count; a tile needs 2 discounted pieces', () => {
@@ -30,8 +32,8 @@ test('the hero: the cheapest discounted everyday piece, with its own prices and 
   assert.deepEqual([hero.href, hero.mrp, hero.price, hero.off], ['/fashion/p/m1', 599, 299, 50]);
 });
 test('too little and the band does not show; outside Nov–Feb it does not show', () => {
-  assert.equal(w.winterDeals(rows.filter((r) => !r.category.slug.includes('coats'))), null);
-  assert.equal(w.winterDeals(null), null);
+  assert.equal(w.combineDeals(w.winterDeals(rows.filter((r) => !r.category.slug.includes('coats'))), w.brandDeals([])), null);
+  assert.equal(w.combineDeals(w.winterDeals(null), w.brandDeals(null)), null);
   assert.equal(w.isWinterSeason(Date.parse('2026-11-20T12:00:00Z')), true);
   assert.equal(w.isWinterSeason(Date.parse('2027-02-28T12:00:00Z')), true);
   assert.equal(w.isWinterSeason(Date.parse('2027-02-28T19:00:00Z')), false, '1 March in India');
@@ -41,17 +43,18 @@ test('links open the winter and leather edit sections that exist', () => {
   const edit = read('src/fashion/FashionEdit.jsx');
   assert.match(edit, /id=\{`\$\{id\}-\$\{s\.id\}`\}/);
   const hrefs = w.WINTER_TILES.map((t) => t.href);
-  assert.deepEqual(hrefs, ['/fashion/c/mens-leather-jackets', '/fashion/c/womens-shawls', '/fashion/c/mens-leather-coats', '/fashion/c/mufflers-caps'], 'each tile opens its category page (2026-12-07)');
+  assert.deepEqual(hrefs, ['/fashion/c/womens-shawls', '/fashion/c/mens-leather-coats'], 'each tile opens its category page (2026-12-07)');
+  assert.deepEqual(w.BRAND_TILES.map((t) => t.href), ['/brands/biosash', '/category/mom-trust']);
 });
 test('on the homepage straight under the header; motion stops for reduced-motion; no words in pictures', () => {
   // Since 2026-12-07 through SeasonSwitch, which shows the winter band itself outside December.
-  assert.match(read('src/pages/Home.jsx'), /<SeasonSwitch \/>\n      <HomeHero \/>/);
+  assert.match(read('src/pages/Home.jsx'), /<SeasonSwitch \/>\n[^\n]*\n      <HomeCategories \/>/);
   assert.match(read('src/components/SeasonSwitch.jsx'), /return <WinterDeals \/>;/);
   const css = read('src/styles/sora-ds.css');
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n  \.sora-winter__snow \{ display: none; \}/);
   const c = read('src/components/WinterDeals.jsx');
   assert.ok(!/Math\.random/.test(c.replace(/\/\/.*$/gm, '')));
-  assert.match(c, /aria-label="Winter deals"/);
+  assert.match(c, /aria-label="Christmas deals"/);
 });
 test('round 25: on the Fashion home under the category chips; ornaments, twinkles, near snow and a pom-pom hem', () => {
   assert.match(read('src/fashion/FashionHome.jsx'), /<WinterDeals \/>\n      <CategoryChips \/>/);
@@ -190,7 +193,7 @@ test('bug audit 2026-11-21: dark-green link buttons keep light text', () => {
 test('speed: the band reads the small deal view, draws before its data, and fetches once per visit', () => {
   const r = w.dealRowToRow({ slug: 's', name: 'N', mrp: 100, sale_price: 50, sort_order: 3, image: 'https://i', category_slug: 'stoles' });
   assert.deepEqual(r, { slug: 's', name: 'N', mrp: 100, sale_price: 50, sort_order: 3, images: ['https://i'], stock: 1, is_demo: false, category: { slug: 'stoles' } });
-  assert.equal(w.winterDeals([r, { ...r, slug: 't' }, { ...r, slug: 'u', category: { slug: 'mufflers-caps' } }]), null, 'still needs three tiles');
+  assert.equal(w.combineDeals(w.winterDeals([r, { ...r, slug: 't' }, { ...r, slug: 'u', category: { slug: 'mufflers-caps' } }]), w.brandDeals([])), null, 'still needs three tiles');
   const lib = read('src/lib/winterDeals.js');
   assert.match(lib, /client\.from\('catalogue_deal_rows'\)/);
   assert.match(lib, /const DEALS_TTL_MS = 5 \* 60 \* 1000;/);
@@ -207,7 +210,7 @@ test('round 36: the winter top runs light to dark — sky blue header, night nav
 });
 test('round 74: settled snow (eave with icicles, drifts on tiles and the edit link, a snowbank) and Christmas things', () => {
   const c = read('src/components/WinterDeals.jsx');
-  for (const k of ['sora-winter--snowy', '<span className="sora-winter__eave" aria-hidden="true" />', '<Ground />', 'function Tree(', 'function Gifts(', 'function Snowman(', 'function CandyCane(']) assert.ok(c.includes(k), k);
+  for (const k of ['sora-winter--snowy', '<span className="sora-winter__eave" aria-hidden="true" />', '<Ground />', 'sora-winter__tree3d', 'function Gifts(', 'function Snowman(', 'function CandyCane(']) assert.ok(c.includes(k), k);
   assert.ok(!c.includes('className="sora-winter__hem"'), 'the pom-pom hem is gone');
   const w = loadModule('src/components/WinterDeals.jsx', { useEffect: () => {}, useRef: () => ({}), useState: (v) => [v, () => {}], Link: () => null, useWinterDeals: () => null, HERO_EVERY_MS: 1500 });
   assert.ok(!c.includes('<Lights />') && w.BULBS === undefined, 'the fairy lights were taken out (owner, 2026-12-08: "colourful lights htao")');
@@ -218,6 +221,36 @@ test('round 74: settled snow (eave with icicles, drifts on tiles and the edit li
   assert.doesNotMatch(block, /backdrop-filter|filter:\s*blur/);
   assert.match(block, /\.sora-winter--snowy::after \{ display: none; \}/);
   assert.match(css, /\.sora-winter\.is-asleep \*, \.sora-winter\.is-asleep \*::before, \.sora-winter\.is-asleep \*::after \{ animation-play-state: paused !important; \}/);
+});
+
+test('2026-12-18: Christmas deals — BioSash and Mom’s Trust tiles from the products table, honest numbers, brands in turn in the hero', () => {
+  const P = (slug, name, brand, mrp, price, extra = {}) => ({ slug, name, brand, category: 'x', image: `/i/${slug}.webp`, price, mrp, stock: 1, priceVerified: true, ...extra });
+  const list = [
+    P('b1', 'Biosash Soap', 'Biosash', 100, 80), P('b2', 'Neem Bar', 'Biosash', 100, 90), P('b3', 'Juice', 'Biosash', 300, 300),
+    P('m1', 'Mom’s Trust Shampoo', null, 210, 210), P('m2', 'MOM’S TRUST BODY LOTION', null, 300, 270), P('m3', 'Mom’s Trust Hair Oil', null, 237, 237),
+    P('s1', 'Serum', 'SkinInspired', 1000, 520), P('l1', 'Vitronex', 'Luxiyomart', 800, 699), P('x', 'Other', 'Atomy', 100, 10),
+    P('gone', 'Biosash Gone', 'Biosash', 100, 10, { stock: 0 }),
+  ];
+  const b = w.brandDeals(list);
+  assert.deepEqual(b.tiles.map((t) => [t.id, t.upTo, t.images.length]), [['biosash', 20, 3], ['momstrust', 10, 3]]);
+  assert.ok(!JSON.stringify(b).includes('gone') && !JSON.stringify(b).includes('/i/x.webp'), 'out of stock and other brands never count');
+  assert.deepEqual(b.heroes.map((h) => h.href), ['/product/b1', '/product/m2', '/product/s1', '/product/l1', '/product/b2'], 'each brand in turn, biggest discount first');
+  const none = w.brandDeals([P('m1', 'Mom’s Trust Shampoo', null, 210, 210), P('m3', 'Mom’s Trust Hair Oil', null, 237, 237)]);
+  assert.equal(none.tiles[0].upTo, 0, 'nothing discounted: a gift pick, never an invented number');
+  const d = w.combineDeals(w.winterDeals(rows), b);
+  assert.deepEqual(d.tiles.map((t) => t.id), ['shawls', 'biosash', 'coats', 'momstrust']);
+  assert.equal(d.hero.href, '/product/b1', 'brand deals lead the hero');
+  const c = read('src/components/WinterDeals.jsx');
+  assert.match(c, /\{t\.upTo > 0\n\s*\? <span className="sora-winter__badge">/);
+  assert.match(c, /sora-winter__badge--pick"><b>Gift pick<\/b>/);
+  assert.match(c, />christmas deals<\/text>/);
+  assert.match(c, /<span className="sora-winter__string" aria-hidden="true">\{\[0, 1, 2, 3\]\.map/);
+  const lib = read('src/lib/winterDeals.js');
+  assert.match(lib, /client\.from\('products'\)/);
+  assert.match(lib, /Promise\.all\(\[fetchWinterRows\(\), fetchBrandRows\(\)\]\)/);
+  const css = read('src/styles/sora-ds.css');
+  const block = css.slice(css.indexOf('Merry deals (owner, 2026-12-18)'));
+  for (const f of block.matchAll(/@keyframes [\w-]+ \{([^@]*?)\}\s*\}/g)) for (const q of f[1].matchAll(/([a-z-]+)\s*:/g)) assert.ok(['transform', 'opacity'].includes(q[1]), `animates ${q[1]}`);
 });
 
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
