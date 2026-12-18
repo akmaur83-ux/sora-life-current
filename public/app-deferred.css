@@ -10125,3 +10125,17 @@
 .sc-flash { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(80% 60% at 50% 22%, var(--halo), rgba(0, 0, 0, 0) 70%); opacity: 0; animation: sc-flash 0.9s ease-out; }
 @keyframes sc-flash { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
 .sc .sc-bg, .sc .sc-ring, .sc .sc-tabs, .sc .sc-hub { transition: background-color 0.45s ease, border-color 0.45s ease; }
+
+/* Hub chrome (2026-12-18): on /creators and /membership the COD/announcement bar goes, the store header takes the
+   page's own background with no border, and the logo turns gold (Creator, Gold), black (Silver) or burgundy
+   (Platinum): the <img> paints a gradient through a mask of its own artwork, its pixels moved out of the box. */
+html.sora-hub { --hub-bg: #0A0A0B; --hub-ico: #EDE3C8; --hub-ink: linear-gradient(120deg, #F6E3A8 0%, #D9B566 35%, #A87F35 62%, #F1DA97 85%, #C99E4E 100%); }
+html.sora-hub[data-hub="silver"] { --hub-bg: #EDEFF2; --hub-ico: #16171A; --hub-ink: linear-gradient(120deg, #000 0%, #2A2B2F 50%, #050506 100%); }
+html.sora-hub[data-hub="platinum"] { --hub-bg: #060A13; --hub-ico: #E6E9F0; --hub-ink: linear-gradient(120deg, #C24A66 0%, #8E1F3A 40%, #6E1129 62%, #B23A55 100%); }
+html.sora-hub .v2-ann { display: none; }
+html.sora-hub .v2-hdr, html.sora-hub .v2-hdr.is-scrolled { background: var(--hub-bg) !important; border-color: transparent !important; box-shadow: none !important; transition: background-color 0.45s ease; }
+html.sora-hub .v2-hdr .v2-hdr__act, html.sora-hub .v2-hdr button { color: var(--hub-ico); }
+html.sora-hub .v2-hdr__brand .logo__img, html.sora-hub .v2-hdr__brand img {
+  object-position: -9999px 0; background: var(--hub-ink);
+  -webkit-mask: var(--hub-logo) center / contain no-repeat; mask: var(--hub-logo) center / contain no-repeat;
+}
