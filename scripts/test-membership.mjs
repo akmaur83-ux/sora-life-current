@@ -164,5 +164,13 @@ test('2026-12-18: membership runs 3 months; the wallet in full; a public preview
   assert.doesNotMatch(read('src/admin/pages/Insights.jsx'), /membership_activate/);
 });
 
+test('2026-12-18: Account on a phone — every section as a tile at once (no sliding strip), a compact greeting with an initial', () => {
+  const acct = read('src/pages/Account.jsx');
+  assert.match(acct, /<span className="acct-avatar" aria-hidden="true">\{firstName\.slice\(0, 1\)\.toUpperCase\(\)\}<\/span>/);
+  const css = read('src/styles/sora-ds.css');
+  assert.match(css, /\.acct \.acct__nav \{ display: grid; grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);[^}]*overflow: visible;/);
+  assert.match(css, /\.acct-head \.crumbs \{ display: none; \}/);
+});
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

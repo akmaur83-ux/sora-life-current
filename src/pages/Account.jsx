@@ -120,10 +120,17 @@ export default function Account() {
 
   return (
     <>
-      <div className="pagehead"><div className="container">
+      {/* 2026-12-18 (owner: "isko improve kro, slide krke dekhna padta hai baki options vo annoying hai, spacing, premium"): a
+          compact greeting with your initial, and on a phone every section as a tile at once (no sideways scrolling). */}
+      <div className="pagehead acct-head"><div className="container">
         <nav className="crumbs"><Link to="/">Home</Link><Icon name="chevronRight" size={14} /><span>Account</span></nav>
-        <h1 className="serif">Hi, {firstName} 👋</h1>
-        <p className="muted">Welcome back to your Sora Lifestyle account.</p>
+        <div className="acct-hello">
+          <span className="acct-avatar" aria-hidden="true">{firstName.slice(0, 1).toUpperCase()}</span>
+          <div>
+            <h1 className="serif">Hi, {firstName} 👋</h1>
+            <p className="muted">Welcome back to your Sora Lifestyle account.</p>
+          </div>
+        </div>
       </div></div>
 
       <div className="container section-sm" style={{ paddingTop: 'var(--sp-8)' }}>

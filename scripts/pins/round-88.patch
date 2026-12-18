@@ -1,0 +1,68 @@
+diff --git a/src/pages/Account.jsx b/src/pages/Account.jsx
+index fa269a0..a810075 100644
+--- a/src/pages/Account.jsx
++++ b/src/pages/Account.jsx
+@@ -120,10 +120,17 @@ export default function Account() {
+ 
+   return (
+     <>
+-      <div className="pagehead"><div className="container">
++      {/* 2026-12-18 (owner: "isko improve kro, slide krke dekhna padta hai baki options vo annoying hai, spacing, premium"): a
++          compact greeting with your initial, and on a phone every section as a tile at once (no sideways scrolling). */}
++      <div className="pagehead acct-head"><div className="container">
+         <nav className="crumbs"><Link to="/">Home</Link><Icon name="chevronRight" size={14} /><span>Account</span></nav>
+-        <h1 className="serif">Hi, {firstName} 👋</h1>
+-        <p className="muted">Welcome back to your Sora Lifestyle account.</p>
++        <div className="acct-hello">
++          <span className="acct-avatar" aria-hidden="true">{firstName.slice(0, 1).toUpperCase()}</span>
++          <div>
++            <h1 className="serif">Hi, {firstName} 👋</h1>
++            <p className="muted">Welcome back to your Sora Lifestyle account.</p>
++          </div>
++        </div>
+       </div></div>
+ 
+       <div className="container section-sm" style={{ paddingTop: 'var(--sp-8)' }}>
+diff --git a/src/styles/sora-ds.css b/src/styles/sora-ds.css
+index eaaed43..46e9db4 100644
+--- a/src/styles/sora-ds.css
++++ b/src/styles/sora-ds.css
+@@ -2086,3 +2086,38 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
+ .mc-preview__tab { height: 40px; border: 0; border-radius: 10px; background: transparent; font: 600 14px Inter, sans-serif; color: #666; cursor: pointer; }
+ .mc-preview__tab.is-on { background: #1F2A44; color: #fff; }
+ @media (max-width: 420px) { .mc-balance__use ul { grid-template-columns: 1fr; } }
++
++/* ============================================================
++   Account, redesigned for phones (owner, 2026-12-18): a compact greeting with an initial, and every section as a tile —
++   four to a row, all in view — instead of a strip you had to slide. Desktop keeps its side menu.
++   ============================================================ */
++.acct-hello { display: flex; align-items: center; gap: 14px; }
++.acct-avatar { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
++  background: linear-gradient(135deg, #F3DC93 0%, #C99A3E 55%, #8E6A22 100%); color: #1E2A1F; font: 600 24px var(--font-display);
++  box-shadow: 0 6px 16px rgba(140, 100, 30, .28), inset 0 1px 0 rgba(255, 255, 255, .6); }
++.acct-hello h1 { margin: 0 0 2px; }
++.acct-hello p { margin: 0; }
++@media (max-width: 860px) {
++  .acct-head { padding-block: 14px 0; }
++  .acct-head .crumbs { display: none; }
++  .acct-head h1 { font-size: 26px; line-height: 1.15; }
++  .acct-head .muted { font-size: 13.5px; }
++  .acct-avatar { width: 46px; height: 46px; font-size: 21px; }
++  .acct-head + .container { padding-top: 16px !important; }
++  .acct { gap: 18px; }
++  .acct .acct__nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 0; overflow: visible; background: none; border: 0; }
++  .acct .acct__navitem { position: relative; flex-direction: column; justify-content: flex-start; gap: 7px; min-height: 84px; padding: 12px 4px 10px; white-space: normal;
++    text-align: center; font-size: 11.5px; font-weight: 600; line-height: 1.2; color: #2A332C; background: #fff; border: 1px solid #ECE6DC; border-radius: 16px;
++    box-shadow: 0 4px 12px rgba(60, 45, 25, .05); }
++  .acct .acct__navitem svg { flex: none; width: 34px; height: 34px; padding: 7px; border-radius: 50%; background: #F1F5EF; color: var(--forest-700, #1F4A35); box-sizing: border-box; }
++  .acct .acct__navitem.active { background: var(--forest-700, #1F4A35); border-color: var(--forest-700, #1F4A35); color: #FBF8F1; box-shadow: 0 8px 18px rgba(31, 74, 53, .28); }
++  .acct .acct__navitem.active svg { background: rgba(233, 196, 106, .22); color: #F0D27A; }
++  .acct .acct__badge { position: absolute; top: 6px; right: 8px; margin: 0; }
++  /* Log out fills the eighth tile; the app button, when this browser can install it, runs full width under the grid. */
++  .acct .acct__logout { margin-top: 0; border-top: 1px solid #F3D9D2; border-radius: 16px; color: var(--color-sale, #B42318); background: #FFF8F6; }
++  .acct .acct__logout svg { background: #FCE9E4; color: var(--color-sale, #B42318); }
++  .acct .acct__navitem.acct__app { grid-column: 1 / -1; flex-direction: row; justify-content: center; min-height: 46px; padding: 8px 12px; font-size: 13px; border-radius: 14px; }
++  .acct .acct__navitem.acct__app svg { width: 28px; height: 28px; padding: 5px; }
++  .acct__panel .acct__h { font-size: 24px; margin-bottom: 14px; }
++}
++@media (max-width: 340px) { .acct .acct__nav { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
