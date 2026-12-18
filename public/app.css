@@ -11845,6 +11845,63 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
    room for them above the tiles on a phone. */
 @media (max-width: 899px) { .sora-winter .sora-winter__gridwrap { margin-top: 66px; } }
 
+/* ============================================================
+   The member card (Account → Membership & Points; MemberCard.jsx, 2026-12-18). Our render under live text sized to the
+   card (container units), styled per metal. Tilt and sheen move by transform only; still under reduced motion.
+   ============================================================ */
+.mc-wrap { display: flex; flex-direction: column; gap: 16px; max-width: 560px; }
+.mc-stage { perspective: 1000px; padding: 8px 0 14px; animation: mc-float 6s ease-in-out infinite; }
+.mc-card { --rx: 0deg; --ry: 0deg; --sx: -60%; position: relative; container-type: inline-size; width: 100%; aspect-ratio: 1200 / 789; border-radius: 4.6cqw;
+  transform: rotateX(var(--rx)) rotateY(var(--ry)); transform-style: preserve-3d; transition: transform .25s ease-out;
+  filter: drop-shadow(0 22px 28px rgba(0, 0, 0, .32)); touch-action: pan-y; }
+@keyframes mc-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.mc-card__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.mc-card__sheen { position: absolute; inset: 3.7% 1.9%; border-radius: 6cqw; overflow: hidden; pointer-events: none; mix-blend-mode: soft-light; }
+.mc-card__sheen::before { content: ''; position: absolute; top: -20%; bottom: -20%; left: 0; width: 40%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .75), transparent);
+  transform: translateX(var(--sx)) skewX(-14deg); transition: transform .3s ease-out; animation: mc-sheen 7s ease-in-out infinite; }
+@keyframes mc-sheen { 0%, 70% { opacity: 0; } 80% { opacity: 1; } 100% { opacity: 0; } }
+.mc-card__face > * { position: absolute; line-height: 1; white-space: nowrap; }
+.mc-brand { left: 10%; top: 11%; font: 600 2.5cqw Inter, system-ui, sans-serif; letter-spacing: .32em; }
+.mc-tier { left: 10%; top: 18%; font: italic 600 2.6cqw 'Cormorant Garamond', 'Playfair Display', Georgia, serif; letter-spacing: .06em; text-transform: capitalize; }
+.mc-points { right: 11%; top: 41%; display: flex; flex-direction: column; align-items: flex-end; gap: 1.2cqw; }
+.mc-points small { font: 600 1.9cqw Inter, sans-serif; letter-spacing: .28em; text-transform: uppercase; }
+.mc-points b { font: 600 7cqw 'Cormorant Garamond', 'Playfair Display', Georgia, serif; letter-spacing: .02em; }
+.mc-valid { left: 10%; top: 60%; display: flex; gap: 1.6cqw; align-items: baseline; font: 600 2.6cqw Inter, sans-serif; letter-spacing: .12em; }
+.mc-valid small { font-size: 1.6cqw; letter-spacing: .2em; text-transform: uppercase; opacity: .8; }
+.mc-name { left: 10%; top: 75.5%; max-width: 58%; overflow: hidden; text-overflow: ellipsis; font: 600 4.4cqw 'Playfair Display', Georgia, serif; letter-spacing: .1em; text-transform: uppercase; }
+.mc-serial { right: 10%; top: 76.5%; display: flex; align-items: baseline; gap: 1cqw; font: 600 3.6cqw 'Cormorant Garamond', Georgia, serif; letter-spacing: .06em; }
+.mc-serial small { font: italic 600 2.4cqw 'Cormorant Garamond', Georgia, serif; }
+.mc-serial i { font-style: normal; font-size: 2.4cqw; opacity: .75; }
+/* Silver: engraved graphite. */
+.mc-card--silver .mc-card__face { color: #2C3036; text-shadow: 0 1px 0 rgba(255, 255, 255, .55), 0 -1px 0 rgba(0, 0, 0, .18); }
+/* Gold: engraved brown on the gold; gold foil on the black enamel band. */
+.mc-card--gold .mc-card__face { color: #4A3308; text-shadow: 0 1px 0 rgba(255, 240, 190, .55), 0 -1px 0 rgba(60, 35, 0, .25); }
+.mc-card--gold .mc-name, .mc-card--gold .mc-serial { text-shadow: none; background: linear-gradient(180deg, #FFF3C2 0%, #F0C75A 45%, #B9841C 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.mc-card--gold .mc-name { left: 12%; } .mc-card--gold .mc-serial { right: 12%; }
+/* Platinum: platinum light on the dark metal, burgundy labels. */
+.mc-card--platinum .mc-card__face { color: #E8ECF2; }
+.mc-card--platinum .mc-brand, .mc-card--platinum .mc-points b, .mc-card--platinum .mc-name, .mc-card--platinum .mc-serial { background: linear-gradient(180deg, #FFFFFF 0%, #D9DFE8 45%, #9AA5B4 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.mc-card--platinum .mc-tier, .mc-card--platinum .mc-points small, .mc-card--platinum .mc-valid small { color: #D88599; }
+.mc-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line, #e7e2d8); border-radius: 14px; overflow: hidden; }
+.mc-facts > div { display: flex; flex-direction: column; gap: 3px; padding: 12px; }
+.mc-facts > div + div { border-left: 1px solid var(--line, #e7e2d8); }
+.mc-facts b { font-size: 17px; }
+.mc-facts span { font-size: 12px; color: var(--ink-500, #6b6b6b); }
+.mc-note { margin: 0; font-size: 13px; line-height: 1.55; color: var(--ink-500, #6b6b6b); }
+.mc-note--warn { color: #9A3412; }
+.mc-h { margin: 6px 0 0; font-family: var(--font-display); font-size: 20px; }
+.mc-history { list-style: none; margin: 0; padding: 0; }
+.mc-history li { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line, #eee); font-size: 14px; }
+.mc-history small { display: block; margin-top: 2px; font-size: 12px; color: var(--ink-500, #777); }
+.mc-history .is-plus { color: #1F7A3A; } .mc-history .is-minus { color: #9A3412; }
+.mc-links a { font-weight: 600; }
+.mc-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.mc-empty img { width: min(100%, 420px); height: auto; filter: drop-shadow(0 18px 24px rgba(0, 0, 0, .25)) grayscale(.15); }
+.mc-empty h2 { margin: 6px 0 0; font-family: var(--font-display); }
+.mc-empty p { margin: 0; color: var(--ink-500, #6b6b6b); }
+@media (prefers-reduced-motion: reduce) { .mc-stage, .mc-card, .mc-card__sheen::before { animation: none; transition: none; } }
+.mc-card--platinum .mc-brand { top: 13%; } .mc-card--platinum .mc-tier { top: 20%; } .mc-card--platinum .mc-points { top: 46%; }
+
 /* ═══ src/styles/storefront-sections.css ═══ */
 /* ============================================================
    Storefront sections an admin edits (Storefronts in the admin; storefrontContent.js).
