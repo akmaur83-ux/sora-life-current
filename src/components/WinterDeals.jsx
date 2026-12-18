@@ -103,15 +103,25 @@ function Title() {
       <span className="sora-muffler sora-muffler--under" aria-hidden="true"><span className="sora-muffler__slide"><Band ends /></span></span>
       <svg className="sora-winter__words" viewBox="0 26 400 106" aria-hidden="true" overflow="visible">
         <defs>
-          {/* A faint knit on the letters: light enough that the words read first. */}
-          <pattern id="sw-knit" width="8" height="7" patternUnits="userSpaceOnUse">
-            {/* A little yellower (owner, 2026-12-18: "christmas deal ko na yellowish krdo thoda sa"). */}
-            <rect width="8" height="7" fill="#FFF0B8" />
-            <path d="M1 1 L4 5 L7 1" fill="none" stroke="#F3DC8E" strokeWidth=".9" strokeLinecap="round" />
-          </pattern>
+          {/* Smooth, solid gold with a metallic shine (owner, 2026-12-18: "font mein koi texture na ho, smooth plain, full
+              yellow colour, metalic shine"): bands of light and shade across the letters, and a gloss that glints. */}
+          <linearGradient id="sw-gold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#FFF6B8" />
+            <stop offset=".32" stopColor="#FFD83A" />
+            <stop offset=".5" stopColor="#F2B90E" />
+            <stop offset=".62" stopColor="#FFE36A" />
+            <stop offset=".82" stopColor="#E3A40C" />
+            <stop offset="1" stopColor="#B97F06" />
+          </linearGradient>
+          <linearGradient id="sw-gloss" x1="0" y1="0" x2="1" y2=".35">
+            <stop offset=".38" stopColor="#FFFFFF" stopOpacity="0" />
+            <stop offset=".46" stopColor="#FFFFFF" stopOpacity=".95" />
+            <stop offset=".54" stopColor="#FFFFFF" stopOpacity="0" />
+          </linearGradient>
         </defs>
         <text x="200" y="92" textAnchor="middle" textLength="384" lengthAdjust="spacingAndGlyphs" className="sora-winter__halo sora-winter__t15">christmas deals</text>
-        <text x="200" y="92" textAnchor="middle" textLength="384" lengthAdjust="spacingAndGlyphs" className="sora-winter__puff sora-winter__t15" fill="url(#sw-knit)">christmas deals</text>
+        <text x="200" y="92" textAnchor="middle" textLength="384" lengthAdjust="spacingAndGlyphs" className="sora-winter__puff sora-winter__t15 sora-winter__gold" fill="url(#sw-gold)">christmas deals</text>
+        <text x="200" y="92" textAnchor="middle" textLength="384" lengthAdjust="spacingAndGlyphs" className="sora-winter__puff sora-winter__t15 sora-winter__gloss" fill="url(#sw-gloss)">christmas deals</text>
       </svg>
       <span className="sora-muffler sora-muffler--over" aria-hidden="true"><span className="sora-muffler__slide"><Band /></span></span>
     </h2>

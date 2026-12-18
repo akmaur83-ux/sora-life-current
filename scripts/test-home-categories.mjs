@@ -9,13 +9,15 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const m = loadModule('src/components/HomeCategories.jsx', { Link: () => null });
 
 test('eight cards: wellness, one merged personal care, clothing, and the rest; each opens a real page', () => {
-  assert.deepEqual(m.HOME_CATEGORIES.map((c) => c.name), ['Wellness', 'Personal Care', 'Clothing', 'Supplements', 'Juices & Drinks', 'Men’s Care', 'Home & Living', 'Groceries']);
+  assert.deepEqual(m.HOME_CATEGORIES.map((c) => c.name), ['Wellness', 'Personal Care', 'Clothing', 'Supplements', 'Juices & Drinks', 'Leather Jackets', 'Home & Living', 'Jewellery']);
   const by = Object.fromEntries(m.HOME_CATEGORIES.map((c) => [c.slug, c.href]));
   assert.equal(by['personal-care'], '/shop?category=personal-care,skin-care,hair-care,bath-body', 'skin, hair, bath & body and personal care together');
   assert.equal(by.clothing, '/fashion');
   assert.equal(by.wellness, '/category/wellness');
+  assert.equal(by['leather-jackets'], '/fashion/c/mens-leather-jackets');
+  assert.equal(by.jewellery, '/fashion/jewellery');
   const app = read('src/App.jsx');
-  for (const r of ['/shop', '/fashion', '/homeliving', '/grocery', '/category/:slug', '/categories']) assert.ok(app.includes(`path="${r}"`) || app.includes(`path="${r.slice(1)}"`), r);
+  for (const r of ['/shop', '/fashion', '/homeliving', '/category/:slug', '/categories']) assert.ok(app.includes(`path="${r}"`) || app.includes(`path="${r.slice(1)}"`), r);
   assert.match(read('src/lib/shopFilters.js'), /categories: validValues\(params\.get\('category'\), allowedCategories\)/, 'the shop reads a comma list of categories');
 });
 test('our own pictures, no words in them, every one described; the sprigs are decoration', () => {

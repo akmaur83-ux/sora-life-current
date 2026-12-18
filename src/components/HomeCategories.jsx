@@ -11,7 +11,7 @@ import { Link } from 'react-router-dom';
 const IMG = '/public/img/home-cats';
 // 2026-12-18 (owner): "wellness mein sea buckthorn biosash juice ki pic, clothing ki category bhi rakho, hair care skin
 // care yeh sab ko merge krke ek category personal care ke name se". Personal Care opens the shop filtered to skin care,
-// hair care, bath & body and personal care together; Clothing, Home & Living and Groceries open their stores.
+// hair care, bath & body and personal care together; Clothing, Leather Jackets, Home & Living and Jewellery open their fashion and home pages.
 const PERSONAL_CARE = '/shop?category=personal-care,skin-care,hair-care,bath-body';
 export const HOME_CATEGORIES = Object.freeze([
   { slug: 'wellness', name: 'Wellness', alt: 'A tin of BioSash Sea Buckthorn Diabo Juice with sea buckthorn berries and cucumber' },
@@ -19,9 +19,10 @@ export const HOME_CATEGORIES = Object.freeze([
   { slug: 'clothing', name: 'Clothing', href: '/fashion', alt: 'A woman wrapped in a handwoven Kullu wool shawl' },
   { slug: 'supplements', name: 'Supplements', alt: 'A bottle of Luxiyomart Vitronex multivitamin tablets on a wooden table' },
   { slug: 'juices-drinks', name: 'Juices & Drinks', alt: 'A bottle of BioSash BioSip sea buckthorn drink with fresh berries' },
-  { slug: 'mens-care', name: 'Men’s Care', alt: 'BioSash Beard and Mooch Oil on a stone with a comb and a towel' },
+  // Men's Care and Groceries gave way to Leather Jackets and Jewellery (owner, 2026-12-18).
+  { slug: 'leather-jackets', name: 'Leather Jackets', href: '/fashion/c/mens-leather-jackets', alt: 'A smiling man in a black leather jacket' },
   { slug: 'home-living', name: 'Home & Living', href: '/homeliving', alt: 'Cushions in sage, cream and navy with a knitted throw' },
-  { slug: 'groceries', name: 'Groceries', href: '/grocery', alt: 'A paper grocery bag full of fresh vegetables, fruit and juice' },
+  { slug: 'jewellery', name: 'Jewellery', href: '/fashion/jewellery', alt: 'A diamond pendant and drop earrings on satin, a ring on the wearer’s hand' },
 ].map((c) => Object.freeze({ ...c, href: c.href || `/category/${c.slug}`, image: `${IMG}/${c.slug}.webp` })));
 
 const Arrow = () => (

@@ -97,7 +97,8 @@ test('round 27: the hero turns through cheapest-first deals, one picture each, e
 });
 test('round 28: big readable lettering with a dark rim; a muffler threading over and under it, sliding in and out; wind; three snow layers', () => {
   const c = read('src/components/WinterDeals.jsx');
-  for (const k of ['sw-knit', 'sora-winter__halo', 'sora-winter__puff', 'sora-muffler--under', 'sora-muffler--over', 'sora-winter__wind', 'sora-winter__snow--far', 'sora-winter__snow--near']) assert.ok(c.includes(k), k);
+  // The knit gave way to smooth metallic gold (owner, 2026-12-18: "koi texture na ho ... full yellow ... metalic shine").
+  for (const k of ['sw-gold', 'sw-gloss', 'sora-winter__halo', 'sora-winter__puff', 'sora-muffler--under', 'sora-muffler--over', 'sora-winter__wind', 'sora-winter__snow--far', 'sora-winter__snow--near']) assert.ok(c.includes(k), k);
   assert.ok(c.indexOf('sora-muffler--under') < c.indexOf('sora-winter__words') && c.indexOf('sora-winter__words') < c.indexOf('sora-muffler--over'), 'under, letters, over');
   assert.match(read('index.html'), /&family=Pacifico&display=swap/, 'in the one font request; the file loads only where the heading uses it');
   const css = read('src/styles/sora-ds.css');
@@ -251,6 +252,14 @@ test('2026-12-18: Christmas deals — BioSash and Mom’s Trust tiles from the p
   const css = read('src/styles/sora-ds.css');
   const block = css.slice(css.indexOf('Merry deals (owner, 2026-12-18)'));
   for (const f of block.matchAll(/@keyframes [\w-]+ \{([^@]*?)\}\s*\}/g)) for (const q of f[1].matchAll(/([a-z-]+)\s*:/g)) assert.ok(['transform', 'opacity'].includes(q[1]), `animates ${q[1]}`);
+});
+
+test('2026-12-18: christmas deals in smooth metallic gold, no knit; a gloss that glints by opacity', () => {
+  const c = read('src/components/WinterDeals.jsx');
+  assert.ok(!c.includes('sw-knit'), 'no texture on the letters');
+  assert.match(c, /className="sora-winter__puff sora-winter__t15 sora-winter__gold" fill="url\(#sw-gold\)">christmas deals<\/text>/);
+  const css = read('src/styles/sora-ds.css');
+  assert.match(css, /@keyframes sw-gloss \{ 0%, 70%, 100% \{ opacity: 0; \} 82% \{ opacity: \.9; \} \}/);
 });
 
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }

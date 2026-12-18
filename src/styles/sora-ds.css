@@ -1959,4 +1959,10 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
   .v2-pdp-root .pdp-top { display: none; }
   .v2-pdp-root .pdp { padding-top: 0; }
 }
-.sora-winter__puff.sora-winter__t15 { stroke: #EBCB6E; filter: drop-shadow(0 3px 0 #C99E3C); }
+/* christmas deals in smooth metallic gold (owner, 2026-12-18): a thin dark-gold edge, a gold drop, and a gloss that glints
+   by opacity every few seconds. */
+.sora-winter__puff.sora-winter__gold { stroke: #A8740A; stroke-width: 1.4; filter: drop-shadow(0 2px 0 #8A5E06) drop-shadow(0 0 6px rgba(255, 214, 80, .35)); }
+.sora-winter__puff.sora-winter__gloss { stroke: none; filter: none; opacity: 0; animation: sw-gloss 4.5s ease-in-out 1s infinite; }
+@keyframes sw-gloss { 0%, 70%, 100% { opacity: 0; } 82% { opacity: .9; } }
+.sora-winter.is-asleep .sora-winter__gloss { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .sora-winter__gloss { animation: none; } }
