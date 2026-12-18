@@ -158,11 +158,11 @@ await test('the ladder renders all 14 levels, marks the current one, scrolls, an
   const html = page({ standing: rise });
   assert.equal((html.match(/<tr class="[^"]*" data-rank=/g) || []).length, 14);
   assert.match(html, /<thead><tr><th>Level<\/th><th>Rank<\/th><th class="ta-r">Commission<\/th><th class="ta-r">Required confirmed sales<\/th><\/tr><\/thead>/);
-  assert.match(html, /<tr class="is-current" data-rank="rise" aria-current="true"><td><span class="ct-table__lv">L1<\/span><\/td><td><span class="ct-table__rank"><i class="ct-dot" aria-hidden="true"><\/i>Rise<em class="ct-table__you">You<\/em><\/span><\/td><td class="ta-r"><b>12%<\/b><\/td><td class="ta-r">₹0<\/td>/);
-  assert.match(html, /L14<\/span><\/td><td><span class="ct-table__rank"><i class="ct-dot" aria-hidden="true"><\/i>Crown<\/span><\/td><td class="ta-r"><b>40%<\/b><\/td><td class="ta-r">₹5,00,000<\/td>/);
+  assert.match(html, /<tr class="is-current" data-rank="rise" aria-current="true"><td><span class="ct-table__lv">L1<\/span><\/td><td><span class="ct-table__rank"><i class="ct-dot" aria-hidden="true"><\/i>Rise<em class="ct-table__you">You<\/em><\/span><\/td><td class="ta-r"><b>10%<\/b><\/td><td class="ta-r">₹0<\/td>/);
+  assert.match(html, /L14<\/span><\/td><td><span class="ct-table__rank"><i class="ct-dot" aria-hidden="true"><\/i>Crown<\/span><\/td><td class="ta-r"><b>25%<\/b><\/td><td class="ta-r">₹5,00,000<\/td>/);
   assert.equal((html.match(/ct-table__you/g) || []).length, 1);
   assert.match(html, /<div class="ct-ladder__scroll">/); assert.match(html, /aria-expanded="false">Show all 14 levels</);
-  assert.match(text(html), /Beyond Level 14: a new level every ₹25,000, at 40%/);
+  assert.match(text(html), /Beyond Level 14: a new level every ₹25,000, at 25%/);
   assert.match(css, /\.ct-ladder__scroll \{ max-height: 372px; overflow: auto;/); assert.match(css, /\.ct-ladder__scroll\.is-open \{ max-height: none;/);
   assert.match(css, /\.ct-table th \{ position: sticky; top: 0;/);
   const r = page({ standing: royale });
@@ -171,10 +171,10 @@ await test('the ladder renders all 14 levels, marks the current one, scrolls, an
 
 await test('rewards at milestones: next milestone row with Coming soon, three upcoming cards; catalogue and chooser when they exist', () => {
   const html = page({ standing: rise });
-  assert.match(html, /<div class="ct-next" data-rank="rise">[\s\S]*?<strong>Next milestone: Level 2 · Rise<\/strong><span>₹10,000 more in confirmed sales · 14% commission from then on<\/span><\/div><span class="ct-chip is-soon">Coming soon<\/span>/);
+  assert.match(html, /<div class="ct-next" data-rank="rise">[\s\S]*?<strong>Next milestone: Level 2 · Rise<\/strong><span>₹10,000 more in confirmed sales · 11% commission from then on<\/span><\/div><span class="ct-chip is-soon">Coming soon<\/span>/);
   const cards = html.split('<article class="ct-milestone"').slice(1);
   assert.equal(cards.length, 3);
-  assert.match(cards[0], /Level 2<\/span><h3 class="ct-milestone__rank serif">Rise<\/h3><p class="ct-milestone__req">₹10,000 confirmed · 14%<\/p><span class="ct-chip is-soon">Coming soon<\/span>/);
+  assert.match(cards[0], /Level 2<\/span><h3 class="ct-milestone__rank serif">Rise<\/h3><p class="ct-milestone__req">₹10,000 confirmed · 11%<\/p><span class="ct-chip is-soon">Coming soon<\/span>/);
   assert.match(cards[2], /Level 4<\/span><h3 class="ct-milestone__rank serif">Premium/);
   assert.doesNotMatch(html, /ctier-rewards/, 'no chooser when nothing is claimable');
   const r = page({ standing: royale, catalog, rewards: { ok: true, claims: [], claimable: [{ level: 7, rank: 'Royale', options: [{ id: 'o1', option_index: 1, label: 'Royale product bundle', reward_type: 'product' }, { id: 'o2', option_index: 2, label: 'Cash reward', reward_type: 'cash' }, { id: 'o3', option_index: 3, label: 'Homepage feature', reward_type: 'other' }] }] } });

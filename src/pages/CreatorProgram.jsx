@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DEFAULT_LADDER } from '../lib/creatorTiers.js';
 import { Coin3D, Render3D } from '../components/Sora3D.jsx';
+import Icon from '../components/Icon.jsx';
 import { Backdrop, HubSwitch, useHubChrome } from './Membership.jsx';
 import { usePageMeta } from '../lib/pageMeta.js';
 
 // ============================================================
-// /creators — SORA Creator, "Share & earn" (owner, 2026-12-18). The live ladder (0053: 14 levels,
-// 12% to 40%; DEFAULT_LADDER mirrors it), photoreal rank crests and league medals, a first-year example
+// /creators — SORA Creator, "Share & earn" (owner, 2026-12-18). The live ladder (0060: 14 levels,
+// 10% to 25%, a reward at every level; DEFAULT_LADDER mirrors it), photoreal rank crests and league medals, a first-year example
 // and the rules. Applying happens in Account › Creator Program. Payouts are not open yet and the page says so.
 // ============================================================
 const inr = (n) => Math.round(n).toLocaleString('en-IN');
@@ -17,12 +18,12 @@ const LEAGUES = [
   ['Sona', 'Gold', 'Levels 7–10', 'sona'], ['Heera', 'Diamond', 'Levels 11 and up', 'heera'],
 ];
 
-/** The ranks, two levels each: rank, levels, sales from, rate range. Pure. */
+/** The ranks, two levels each: rank, levels, sales from, rate range, and the levels themselves. Pure. */
 export function rankRows(ladder = DEFAULT_LADDER) {
   const out = [];
   for (const l of ladder) {
     const last = out[out.length - 1];
-    if (last && last.rank === l.rank) { last.to = l.level; last.rateTo = l.rate; } else out.push({ rank: l.rank, from: l.level, to: l.level, threshold: l.threshold, rate: l.rate, rateTo: l.rate });
+    if (last && last.rank === l.rank) { last.to = l.level; last.rateTo = l.rate; last.levels.push(l); } else out.push({ rank: l.rank, from: l.level, to: l.level, threshold: l.threshold, rate: l.rate, rateTo: l.rate, levels: [l] });
   }
   return out;
 }
@@ -44,7 +45,7 @@ const STEPS = [
   ['Apply, free', 'Tell us where you share: Instagram, YouTube or your community. We review every application.'],
   ['Verify once', 'PAN and bank details, needed before your first payout. Kept private.'],
   ['Share your link and code', 'Every order through them for 30 days is yours.'],
-  ['Earn on every delivered order', 'From 12% on your first sale. Each level lifts the rate on every sale after it, up to 40%.'],
+  ['Earn on every delivered order', 'From 10% on your first sale. Each level lifts the rate on every sale after it, up to 25%, and brings a reward.'],
 ];
 const NEVER = [
   'Charge you to become a Creator, or sell a faster way up.',
@@ -55,7 +56,7 @@ const NEVER = [
 ];
 
 export default function CreatorProgram() {
-  usePageMeta({ title: 'SORA Creator · Share & earn up to 40%', description: 'Share the SORA LIFESTYLE products you love and earn 12% to 40% on every delivered order. Free to join, 14 levels from Rise to Crown.', path: '/creators' });
+  usePageMeta({ title: 'SORA Creator · Share & earn up to 25%', description: 'Share the SORA LIFESTYLE products you love and earn 10% to 25% on every delivered order. Free to join, 14 levels from Rise to Crown, a reward at every level.', path: '/creators' });
   const [sales, setSales] = useState(20000);
   const y = firstYear(sales);
   const ranks = rankRows();
@@ -69,7 +70,7 @@ export default function CreatorProgram() {
           <div className="sc-hero__text">
             <p className="sc-eyebrow"><span />SORA Creator · free for everyone</p>
             <h1 className="sc-h1">Share. Earn. <em className="sc-shimmer">Rise to Crown.</em></h1>
-            <p className="sc-lede">Share the SORA LIFESTYLE products you love. Every delivered order through your link earns you commission: 12% from your first sale, up to 40% at Crown.</p>
+            <p className="sc-lede">Share the SORA LIFESTYLE products you love. Every delivered order through your link earns you commission: 10% from your first sale, up to 25% at Crown, with a reward at every level.</p>
             <div className="sc-hero__cta">
               <Link className="sc-cta" to="/account/creator"><span className="sc-sheen" aria-hidden="true" />Apply free</Link>
               <Link className="sc-ghost" to="/creator">Creator sign in</Link>
@@ -112,17 +113,23 @@ export default function CreatorProgram() {
           <p className="sc-eyebrow"><span />Seven ranks · fourteen levels</p>
           <h2 className="sc-h2">Your rate rises <em>with you</em></h2>
           <p className="sc-lede">Levels count your delivered sales, all time. Members and non-members climb the same ladder.</p>
-          <div className="sc-ranks__list" role="table" aria-label="Creator ranks">
-            <div className="sc-ranks__head" role="row"><span role="columnheader">Rank</span><span role="columnheader">Sales from</span><span role="columnheader">You earn</span></div>
+          <div className="sc-ranks__list" role="table" aria-label="Creator levels">
+            <div className="sc-ranks__head" role="row"><span role="columnheader">Level</span><span role="columnheader">Sales from</span><span role="columnheader">You earn</span><span role="columnheader">Reward</span></div>
             {ranks.map((r) => (
-              <div key={r.rank} className="sc-ranks__row" role="row">
-                <span role="cell" className="sc-ranks__rank"><Render3D name={`rank-${r.rank.toLowerCase()}`} size={52} /><span><b>{r.rank}</b><small>Levels {r.from}–{r.to}</small></span></span>
-                <span role="cell">₹{inr(r.threshold)}</span>
-                <span role="cell" className="sc-ranks__rate">{r.rate === r.rateTo ? `${r.rate}%` : `${r.rate}–${r.rateTo}%`}</span>
+              <div key={r.rank} className="sc-ranks__group" role="rowgroup">
+                <div className="sc-ranks__rank" role="row"><span role="rowheader"><Render3D name={`rank-${r.rank.toLowerCase()}`} size={48} /><span><b>{r.rank}</b><small>Levels {r.from}–{r.to} · {r.rate === r.rateTo ? `${r.rate}%` : `${r.rate}–${r.rateTo}%`}</small></span></span></div>
+                {r.levels.map((l) => (
+                  <div key={l.level} className="sc-ranks__row" role="row">
+                    <span role="cell" className="sc-ranks__lv">Level {l.level}</span>
+                    <span role="cell">₹{inr(l.threshold)}</span>
+                    <span role="cell" className="sc-ranks__rate">{l.rate}%</span>
+                    <span role="cell"><span className="sc-ranks__reward"><Icon name="gift" size={13} />Reward</span></span>
+                  </div>
+                ))}
               </div>
             ))}
           </div>
-          <p className="sc-fine">Past Crown, a new level every ₹25,000 of sales, at 40%.</p>
+          <p className="sc-fine">Every level unlocks a reward; we share what it is when you reach it. Past Crown, a new level every ₹25,000 of sales, at 25%.</p>
         </section>
 
         <section className="sc-leagues" aria-label="Monthly leagues">
@@ -144,7 +151,7 @@ export default function CreatorProgram() {
           <p className="sc-eyebrow"><span />More than commission</p>
           <h2 className="sc-h2">Rewards on the way up</h2>
           <ul>
-            <li><b>Mystery hampers</b><span>SORA picks worth ₹500 to ₹5,000+, as you climb. Switched on level by level.</span></li>
+            <li><b>A reward at every level</b><span>From Level 1 to Crown, each new level unlocks a reward. We share what it is when you get there.</span></li>
             <li><b>Your own code</b><span>From Elite, choose a code in your name. Old links keep working.</span></li>
             <li><b>Badges and Bharat Yatra</b><span>First sale, ₹10k Club, Lakhpati, every state your orders reach.</span></li>
           </ul>

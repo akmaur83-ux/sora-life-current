@@ -500,7 +500,7 @@ await test('validateLadder produces the RPC\'s reasons for every bad ladder', as
   assert.equal(validateLadder(l({ 2: { rank: '' } })).reason, 'bad_rank');
   assert.equal(validateLadder(l({ 2: { threshold: -5 } })).reason, 'bad_threshold');
   assert.equal(validateLadder([{ level: 1, rank: 'A', threshold: 0, rate: 10 }, { level: 3, rank: 'B', threshold: 5, rate: 11 }]).reason, 'levels_not_contiguous');
-  assert.equal(validateLadder(l({ 5: { rate: 21 }, 6: { rate: 21 } })).ok, true, 'equal rates on consecutive levels are allowed');
+  assert.equal(validateLadder(l({ 5: { rate: 15 }, 6: { rate: 15 } })).ok, true, 'equal rates on consecutive levels are allowed');
   // Every reason above is a reason the RPC can return.
   const rpc = fnBody('admin_set_creator_tier_levels');
   for (const r of ['empty', 'bad_beyond_step', 'levels_not_contiguous', 'bad_rank', 'bad_threshold', 'first_threshold_not_zero', 'thresholds_not_ascending', 'bad_rate', 'rates_not_ascending']) {

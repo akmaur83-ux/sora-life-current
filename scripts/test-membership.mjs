@@ -59,14 +59,23 @@ test('no payment on the membership page; you pay only if selected; benefits labe
   assert.match(page, /pay only if selected/);
 });
 
-test('creator page: ranks and the first-year example come from the live ladder (14 levels, 12% to 40%)', () => {
-  const cp = loadModule('src/pages/CreatorProgram.jsx', { useState: (v) => [v, () => {}], Link: () => null, DEFAULT_LADDER: tiers.DEFAULT_LADDER, Coin3D: () => null, Render3D: () => null, Backdrop: () => null, usePageMeta: () => {} });
-  assert.equal(tiers.DEFAULT_LADDER.length, 14); assert.equal(tiers.DEFAULT_LADDER[0].rate, 12); assert.equal(tiers.DEFAULT_LADDER[13].rate, 40);
+test('creator page: ranks, levels with a reward each and the first-year example come from the live ladder (14 levels, 10% to 25%)', () => {
+  const cp = loadModule('src/pages/CreatorProgram.jsx', { useState: (v) => [v, () => {}], Link: () => null, DEFAULT_LADDER: tiers.DEFAULT_LADDER, Coin3D: () => null, Render3D: () => null, Icon: () => null, Backdrop: () => null, usePageMeta: () => {} });
+  assert.equal(tiers.DEFAULT_LADDER.length, 14); assert.equal(tiers.DEFAULT_LADDER[0].rate, 10); assert.equal(tiers.DEFAULT_LADDER[13].rate, 25);
+  assert.ok(tiers.DEFAULT_LADDER.every((l) => l.rate <= 25), 'nothing above 25%');
   const rows = cp.rankRows(tiers.DEFAULT_LADDER);
   assert.deepEqual(rows.map((r) => r.rank), ['Rise', 'Premium', 'Elite', 'Royale', 'Prime', 'Supreme', 'Crown']);
-  assert.deepEqual([rows[0].rate, rows[6].rateTo], [12, 40]);
+  assert.deepEqual([rows[0].rate, rows[6].rateTo], [10, 25]);
+  assert.deepEqual(rows.flatMap((r) => r.levels.map((l) => l.level)), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
   const y = cp.firstYear(20000, tiers.DEFAULT_LADDER);
-  assert.equal(y.first.rate, 12); assert.equal(Math.round(y.first.earn), 2400); assert.equal(y.end.rank, 'Prime');
+  assert.equal(y.first.rate, 10); assert.equal(Math.round(y.first.earn), 2000); assert.equal(y.end.rank, 'Prime');
+  const page = read('src/pages/CreatorProgram.jsx');
+  assert.match(page, /<span className="sc-ranks__reward"><Icon name="gift" size=\{13\} \/>Reward<\/span>/);
+  assert.doesNotMatch(page, /40%|12% from|₹500 to ₹5,000/);
+  assert.match(page, /up to 25% at Crown/); assert.match(page, /at 25%\.<\/p>/);
+  assert.match(read('src/pages/account/CreatorOnboarding.jsx'), /Earn 10% on your first sale, rising to 25%, with a reward at every level\./);
+  assert.match(read('supabase/migrations/0060_creator_rates_to_25.sql'), /\(14, 25\)\) as v\(level, rate\)/);
+  assert.match(read('supabase/migrations/rollback/0060_creator_rates_to_25_down.sql'), /\(14, 40\)\) as v\(level, rate\)/);
   assert.match(read('src/pages/CreatorProgram.jsx'), /Payouts to your bank are opening soon\./);
   assert.match(read('supabase/migrations/0053_creator_rates_to_40.sql'), /\(14, 40\)\) as v\(level, rate\)/);
   assert.match(read('supabase/migrations/0056_creator_back_to_fourteen_levels.sql'), /\(14,'Crown',500000,40\)/);

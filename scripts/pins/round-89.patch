@@ -1,0 +1,191 @@
+diff --git a/src/lib/creatorTiers.js b/src/lib/creatorTiers.js
+index 3855876..8ba2979 100644
+--- a/src/lib/creatorTiers.js
++++ b/src/lib/creatorTiers.js
+@@ -11,24 +11,24 @@
+ 
+ export const RANKS_DEFAULT = Object.freeze(['Rise', 'Premium', 'Elite', 'Royale', 'Prime', 'Supreme', 'Crown']);
+ 
+-// The ladder — used as the editor's "restore defaults" and by tests. Fourteen levels, 12% to 40%
+-// (owner, 2026-12-18: "max level pe 40 kro", then "14 hi rakho"; 0053 and 0056).
++// The ladder — used as the editor's "restore defaults" and by tests. Fourteen levels, 10% to 25%
++// (owner, 2026-12-18: "40% wala remove krdo … bs 25% tak denge"; 0060, back to the 0031 rates).
+ // The live ladder is creator_tier_levels; this is never read at runtime.
+ export const DEFAULT_LADDER = Object.freeze([
+-  { level: 1, rank: 'Rise', threshold: 0, rate: 12 },
+-  { level: 2, rank: 'Rise', threshold: 10000, rate: 14 },
+-  { level: 3, rank: 'Premium', threshold: 25000, rate: 16 },
+-  { level: 4, rank: 'Premium', threshold: 50000, rate: 18 },
+-  { level: 5, rank: 'Elite', threshold: 75000, rate: 20 },
+-  { level: 6, rank: 'Elite', threshold: 100000, rate: 22 },
+-  { level: 7, rank: 'Royale', threshold: 125000, rate: 24 },
+-  { level: 8, rank: 'Royale', threshold: 150000, rate: 26 },
+-  { level: 9, rank: 'Prime', threshold: 200000, rate: 28 },
+-  { level: 10, rank: 'Prime', threshold: 250000, rate: 30 },
+-  { level: 11, rank: 'Supreme', threshold: 300000, rate: 33 },
+-  { level: 12, rank: 'Supreme', threshold: 350000, rate: 35 },
+-  { level: 13, rank: 'Crown', threshold: 400000, rate: 37 },
+-  { level: 14, rank: 'Crown', threshold: 500000, rate: 40 },
++  { level: 1, rank: 'Rise', threshold: 0, rate: 10 },
++  { level: 2, rank: 'Rise', threshold: 10000, rate: 11 },
++  { level: 3, rank: 'Premium', threshold: 25000, rate: 12 },
++  { level: 4, rank: 'Premium', threshold: 50000, rate: 13 },
++  { level: 5, rank: 'Elite', threshold: 75000, rate: 14 },
++  { level: 6, rank: 'Elite', threshold: 100000, rate: 15 },
++  { level: 7, rank: 'Royale', threshold: 125000, rate: 16 },
++  { level: 8, rank: 'Royale', threshold: 150000, rate: 17 },
++  { level: 9, rank: 'Prime', threshold: 200000, rate: 18 },
++  { level: 10, rank: 'Prime', threshold: 250000, rate: 19 },
++  { level: 11, rank: 'Supreme', threshold: 300000, rate: 21 },
++  { level: 12, rank: 'Supreme', threshold: 350000, rate: 22 },
++  { level: 13, rank: 'Crown', threshold: 400000, rate: 23 },
++  { level: 14, rank: 'Crown', threshold: 500000, rate: 25 },
+ ]);
+ export const DEFAULT_BEYOND_STEP = 25000;
+ 
+diff --git a/src/pages/CreatorProgram.jsx b/src/pages/CreatorProgram.jsx
+index 6bb2f77..5a90761 100644
+--- a/src/pages/CreatorProgram.jsx
++++ b/src/pages/CreatorProgram.jsx
+@@ -2,12 +2,13 @@ import { useState } from 'react';
+ import { Link } from 'react-router-dom';
+ import { DEFAULT_LADDER } from '../lib/creatorTiers.js';
+ import { Coin3D, Render3D } from '../components/Sora3D.jsx';
++import Icon from '../components/Icon.jsx';
+ import { Backdrop, HubSwitch, useHubChrome } from './Membership.jsx';
+ import { usePageMeta } from '../lib/pageMeta.js';
+ 
+ // ============================================================
+-// /creators — SORA Creator, "Share & earn" (owner, 2026-12-18). The live ladder (0053: 14 levels,
+-// 12% to 40%; DEFAULT_LADDER mirrors it), photoreal rank crests and league medals, a first-year example
++// /creators — SORA Creator, "Share & earn" (owner, 2026-12-18). The live ladder (0060: 14 levels,
++// 10% to 25%, a reward at every level; DEFAULT_LADDER mirrors it), photoreal rank crests and league medals, a first-year example
+ // and the rules. Applying happens in Account › Creator Program. Payouts are not open yet and the page says so.
+ // ============================================================
+ const inr = (n) => Math.round(n).toLocaleString('en-IN');
+@@ -17,12 +18,12 @@ const LEAGUES = [
+   ['Sona', 'Gold', 'Levels 7–10', 'sona'], ['Heera', 'Diamond', 'Levels 11 and up', 'heera'],
+ ];
+ 
+-/** The ranks, two levels each: rank, levels, sales from, rate range. Pure. */
++/** The ranks, two levels each: rank, levels, sales from, rate range, and the levels themselves. Pure. */
+ export function rankRows(ladder = DEFAULT_LADDER) {
+   const out = [];
+   for (const l of ladder) {
+     const last = out[out.length - 1];
+-    if (last && last.rank === l.rank) { last.to = l.level; last.rateTo = l.rate; } else out.push({ rank: l.rank, from: l.level, to: l.level, threshold: l.threshold, rate: l.rate, rateTo: l.rate });
++    if (last && last.rank === l.rank) { last.to = l.level; last.rateTo = l.rate; last.levels.push(l); } else out.push({ rank: l.rank, from: l.level, to: l.level, threshold: l.threshold, rate: l.rate, rateTo: l.rate, levels: [l] });
+   }
+   return out;
+ }
+@@ -44,7 +45,7 @@ const STEPS = [
+   ['Apply, free', 'Tell us where you share: Instagram, YouTube or your community. We review every application.'],
+   ['Verify once', 'PAN and bank details, needed before your first payout. Kept private.'],
+   ['Share your link and code', 'Every order through them for 30 days is yours.'],
+-  ['Earn on every delivered order', 'From 12% on your first sale. Each level lifts the rate on every sale after it, up to 40%.'],
++  ['Earn on every delivered order', 'From 10% on your first sale. Each level lifts the rate on every sale after it, up to 25%, and brings a reward.'],
+ ];
+ const NEVER = [
+   'Charge you to become a Creator, or sell a faster way up.',
+@@ -55,7 +56,7 @@ const NEVER = [
+ ];
+ 
+ export default function CreatorProgram() {
+-  usePageMeta({ title: 'SORA Creator · Share & earn up to 40%', description: 'Share the SORA LIFESTYLE products you love and earn 12% to 40% on every delivered order. Free to join, 14 levels from Rise to Crown.', path: '/creators' });
++  usePageMeta({ title: 'SORA Creator · Share & earn up to 25%', description: 'Share the SORA LIFESTYLE products you love and earn 10% to 25% on every delivered order. Free to join, 14 levels from Rise to Crown, a reward at every level.', path: '/creators' });
+   const [sales, setSales] = useState(20000);
+   const y = firstYear(sales);
+   const ranks = rankRows();
+@@ -69,7 +70,7 @@ export default function CreatorProgram() {
+           <div className="sc-hero__text">
+             <p className="sc-eyebrow"><span />SORA Creator · free for everyone</p>
+             <h1 className="sc-h1">Share. Earn. <em className="sc-shimmer">Rise to Crown.</em></h1>
+-            <p className="sc-lede">Share the SORA LIFESTYLE products you love. Every delivered order through your link earns you commission: 12% from your first sale, up to 40% at Crown.</p>
++            <p className="sc-lede">Share the SORA LIFESTYLE products you love. Every delivered order through your link earns you commission: 10% from your first sale, up to 25% at Crown, with a reward at every level.</p>
+             <div className="sc-hero__cta">
+               <Link className="sc-cta" to="/account/creator"><span className="sc-sheen" aria-hidden="true" />Apply free</Link>
+               <Link className="sc-ghost" to="/creator">Creator sign in</Link>
+@@ -112,17 +113,23 @@ export default function CreatorProgram() {
+           <p className="sc-eyebrow"><span />Seven ranks · fourteen levels</p>
+           <h2 className="sc-h2">Your rate rises <em>with you</em></h2>
+           <p className="sc-lede">Levels count your delivered sales, all time. Members and non-members climb the same ladder.</p>
+-          <div className="sc-ranks__list" role="table" aria-label="Creator ranks">
+-            <div className="sc-ranks__head" role="row"><span role="columnheader">Rank</span><span role="columnheader">Sales from</span><span role="columnheader">You earn</span></div>
++          <div className="sc-ranks__list" role="table" aria-label="Creator levels">
++            <div className="sc-ranks__head" role="row"><span role="columnheader">Level</span><span role="columnheader">Sales from</span><span role="columnheader">You earn</span><span role="columnheader">Reward</span></div>
+             {ranks.map((r) => (
+-              <div key={r.rank} className="sc-ranks__row" role="row">
+-                <span role="cell" className="sc-ranks__rank"><Render3D name={`rank-${r.rank.toLowerCase()}`} size={52} /><span><b>{r.rank}</b><small>Levels {r.from}–{r.to}</small></span></span>
+-                <span role="cell">₹{inr(r.threshold)}</span>
+-                <span role="cell" className="sc-ranks__rate">{r.rate === r.rateTo ? `${r.rate}%` : `${r.rate}–${r.rateTo}%`}</span>
++              <div key={r.rank} className="sc-ranks__group" role="rowgroup">
++                <div className="sc-ranks__rank" role="row"><span role="rowheader"><Render3D name={`rank-${r.rank.toLowerCase()}`} size={48} /><span><b>{r.rank}</b><small>Levels {r.from}–{r.to} · {r.rate === r.rateTo ? `${r.rate}%` : `${r.rate}–${r.rateTo}%`}</small></span></span></div>
++                {r.levels.map((l) => (
++                  <div key={l.level} className="sc-ranks__row" role="row">
++                    <span role="cell" className="sc-ranks__lv">Level {l.level}</span>
++                    <span role="cell">₹{inr(l.threshold)}</span>
++                    <span role="cell" className="sc-ranks__rate">{l.rate}%</span>
++                    <span role="cell"><span className="sc-ranks__reward"><Icon name="gift" size={13} />Reward</span></span>
++                  </div>
++                ))}
+               </div>
+             ))}
+           </div>
+-          <p className="sc-fine">Past Crown, a new level every ₹25,000 of sales, at 40%.</p>
++          <p className="sc-fine">Every level unlocks a reward; we share what it is when you reach it. Past Crown, a new level every ₹25,000 of sales, at 25%.</p>
+         </section>
+ 
+         <section className="sc-leagues" aria-label="Monthly leagues">
+@@ -144,7 +151,7 @@ export default function CreatorProgram() {
+           <p className="sc-eyebrow"><span />More than commission</p>
+           <h2 className="sc-h2">Rewards on the way up</h2>
+           <ul>
+-            <li><b>Mystery hampers</b><span>SORA picks worth ₹500 to ₹5,000+, as you climb. Switched on level by level.</span></li>
++            <li><b>A reward at every level</b><span>From Level 1 to Crown, each new level unlocks a reward. We share what it is when you get there.</span></li>
+             <li><b>Your own code</b><span>From Elite, choose a code in your name. Old links keep working.</span></li>
+             <li><b>Badges and Bharat Yatra</b><span>First sale, ₹10k Club, Lakhpati, every state your orders reach.</span></li>
+           </ul>
+diff --git a/src/pages/account/CreatorOnboarding.jsx b/src/pages/account/CreatorOnboarding.jsx
+index d272227..0b900c8 100644
+--- a/src/pages/account/CreatorOnboarding.jsx
++++ b/src/pages/account/CreatorOnboarding.jsx
+@@ -201,7 +201,7 @@ export default function CreatorOnboarding() {
+     <div className="crob">
+       <div className="acct__panelhead">
+         <h2>Become a SORA LIFESTYLE Creator</h2>
+-        <p className="muted">Turn your audience into rewards. Share products you love with your own tracking link. Earn 12% on your first sale, rising to 40%. <Link to="/creators">See ranks and rewards</Link>.</p>
++        <p className="muted">Turn your audience into rewards. Share products you love with your own tracking link. Earn 10% on your first sale, rising to 25%, with a reward at every level. <Link to="/creators">See ranks and rewards</Link>.</p>
+       </div>
+ 
+       <ul className="crob__perks">
+diff --git a/src/styles/circle.css b/src/styles/circle.css
+index aea1a72..d159675 100644
+--- a/src/styles/circle.css
++++ b/src/styles/circle.css
+@@ -177,14 +177,21 @@
+ .sc-calc__end b { font-size: 21px; }
+ .sc-ranks, .sc-leagues, .sc-rewards { display: flex; flex-direction: column; gap: 14px; }
+ .sc-ranks__list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+-.sc-ranks__head, .sc-ranks__row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.8fr); gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+-.sc-ranks__head { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+-.sc-ranks__head span:last-child, .sc-ranks__rate { text-align: right; }
+-.sc-ranks__rank { display: flex; align-items: center; gap: 10px; }
+-.sc-ranks__rank > span { display: flex; flex-direction: column; }
++/* Fourteen levels in seven ranks: a crest line per rank, then one line per level with its rate and reward (0060). */
++.sc-ranks__head, .sc-ranks__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.6fr) minmax(0, 0.95fr); gap: 8px; align-items: center; }
++.sc-ranks__head { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
++.sc-ranks__head span:nth-child(3), .sc-ranks__rate { text-align: right; }
++.sc-ranks__head span:last-child, .sc-ranks__row > span:last-child { display: flex; justify-content: flex-end; }
++.sc-ranks__group { padding: 12px 0 6px; border-bottom: 1px solid var(--line); }
++.sc-ranks__rank > span { display: flex; align-items: center; gap: 10px; }
++.sc-ranks__rank > span > span { display: flex; flex-direction: column; gap: 2px; }
+ .sc-ranks__rank b { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 22px; font-weight: 600; line-height: 1; }
+ .sc-ranks__rank small { font-size: 11px; color: var(--muted); }
++.sc-ranks__row { padding: 9px 0 9px 4px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
++.sc-ranks__row + .sc-ranks__row { border-top: 1px dashed var(--line); }
++.sc-ranks__lv { color: var(--muted); }
+ .sc-ranks__rate { font-size: 16px; font-weight: 600; color: var(--accent-t); }
++.sc-ranks__reward { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent-t); font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
+ .sc-leagues__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+ .sc-league { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 18px; border: 1px solid; }
+ .sc-league em { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 28px; font-weight: 600; line-height: 1; }

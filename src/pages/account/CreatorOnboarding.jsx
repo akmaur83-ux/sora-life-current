@@ -201,7 +201,7 @@ export default function CreatorOnboarding() {
     <div className="crob">
       <div className="acct__panelhead">
         <h2>Become a SORA LIFESTYLE Creator</h2>
-        <p className="muted">Turn your audience into rewards. Share products you love with your own tracking link. Earn 12% on your first sale, rising to 40%. <Link to="/creators">See ranks and rewards</Link>.</p>
+        <p className="muted">Turn your audience into rewards. Share products you love with your own tracking link. Earn 10% on your first sale, rising to 25%, with a reward at every level. <Link to="/creators">See ranks and rewards</Link>.</p>
       </div>
 
       <ul className="crob__perks">

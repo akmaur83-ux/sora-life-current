@@ -177,14 +177,21 @@
 .sc-calc__end b { font-size: 21px; }
 .sc-ranks, .sc-leagues, .sc-rewards { display: flex; flex-direction: column; gap: 14px; }
 .sc-ranks__list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
-.sc-ranks__head, .sc-ranks__row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.8fr); gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.sc-ranks__head { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.sc-ranks__head span:last-child, .sc-ranks__rate { text-align: right; }
-.sc-ranks__rank { display: flex; align-items: center; gap: 10px; }
-.sc-ranks__rank > span { display: flex; flex-direction: column; }
+/* Fourteen levels in seven ranks: a crest line per rank, then one line per level with its rate and reward (0060). */
+.sc-ranks__head, .sc-ranks__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.6fr) minmax(0, 0.95fr); gap: 8px; align-items: center; }
+.sc-ranks__head { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.sc-ranks__head span:nth-child(3), .sc-ranks__rate { text-align: right; }
+.sc-ranks__head span:last-child, .sc-ranks__row > span:last-child { display: flex; justify-content: flex-end; }
+.sc-ranks__group { padding: 12px 0 6px; border-bottom: 1px solid var(--line); }
+.sc-ranks__rank > span { display: flex; align-items: center; gap: 10px; }
+.sc-ranks__rank > span > span { display: flex; flex-direction: column; gap: 2px; }
 .sc-ranks__rank b { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 22px; font-weight: 600; line-height: 1; }
 .sc-ranks__rank small { font-size: 11px; color: var(--muted); }
+.sc-ranks__row { padding: 9px 0 9px 4px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.sc-ranks__row + .sc-ranks__row { border-top: 1px dashed var(--line); }
+.sc-ranks__lv { color: var(--muted); }
 .sc-ranks__rate { font-size: 16px; font-weight: 600; color: var(--accent-t); }
+.sc-ranks__reward { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent-t); font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
 .sc-leagues__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .sc-league { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 18px; border: 1px solid; }
 .sc-league em { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 28px; font-weight: 600; line-height: 1; }
