@@ -105,8 +105,9 @@ function Title() {
         <defs>
           {/* A faint knit on the letters: light enough that the words read first. */}
           <pattern id="sw-knit" width="8" height="7" patternUnits="userSpaceOnUse">
-            <rect width="8" height="7" fill="#FFF7E6" />
-            <path d="M1 1 L4 5 L7 1" fill="none" stroke="#F1E4C6" strokeWidth=".9" strokeLinecap="round" />
+            {/* A little yellower (owner, 2026-12-18: "christmas deal ko na yellowish krdo thoda sa"). */}
+            <rect width="8" height="7" fill="#FFF0B8" />
+            <path d="M1 1 L4 5 L7 1" fill="none" stroke="#F3DC8E" strokeWidth=".9" strokeLinecap="round" />
           </pattern>
         </defs>
         <text x="200" y="92" textAnchor="middle" textLength="384" lengthAdjust="spacingAndGlyphs" className="sora-winter__halo sora-winter__t15">christmas deals</text>
@@ -297,7 +298,6 @@ export default function WinterDeals() {
         <div className="sora-winter__head">
           <Title />
         </div>
-        <p className="sora-winter__sub">Christmas picks from BioSash, Mom’s Trust, shawls and coats, with the discount shown on every piece</p>
         <div className="sora-winter__gridwrap">
         {/* Our own 3D Santa (Blender render, 2026-12-18: "santa vgera ache se model lgao"). */}
         <img className="sora-winter__santa sora-winter__santa--3d" src="/public/img/3d/xmas-santa.webp" alt="" width="267" height="320" decoding="async" />

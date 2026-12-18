@@ -155,7 +155,8 @@ export default function Header() {
     <>
       {/* Not on the homepage (owner, 2026-11-20: "uper cod wali patti hai na usko hta do"). */}
       {/* Not on the homepage, nor on the listing pages (2026-12-07: products first on the phone). */}
-      {!/^\/($|shop\/?$|category\/|new\/?$|offers\/?$|gifts\/?$)/.test(location.pathname) && <AnnouncementBar />}
+      {/* Not on a product page either (owner, 2026-12-18: "pdp ... cod free shipping wali bar remove kro"). */}
+      {!/^\/($|shop\/?$|category\/|new\/?$|offers\/?$|gifts\/?$|product\/)/.test(location.pathname) && <AnnouncementBar />}
 
       <header className={`v2-hdr ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="v2-hdr__bar">

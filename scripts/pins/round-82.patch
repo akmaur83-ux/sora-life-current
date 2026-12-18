@@ -1,0 +1,76 @@
+diff --git a/src/components/Header.jsx b/src/components/Header.jsx
+index aa78384..ab1a2dc 100644
+--- a/src/components/Header.jsx
++++ b/src/components/Header.jsx
+@@ -155,7 +155,8 @@ export default function Header() {
+     <>
+       {/* Not on the homepage (owner, 2026-11-20: "uper cod wali patti hai na usko hta do"). */}
+       {/* Not on the homepage, nor on the listing pages (2026-12-07: products first on the phone). */}
+-      {!/^\/($|shop\/?$|category\/|new\/?$|offers\/?$|gifts\/?$)/.test(location.pathname) && <AnnouncementBar />}
++      {/* Not on a product page either (owner, 2026-12-18: "pdp ... cod free shipping wali bar remove kro"). */}
++      {!/^\/($|shop\/?$|category\/|new\/?$|offers\/?$|gifts\/?$|product\/)/.test(location.pathname) && <AnnouncementBar />}
+ 
+       <header className={`v2-hdr ${scrolled ? 'is-scrolled' : ''}`}>
+         <div className="v2-hdr__bar">
+diff --git a/src/components/WinterDeals.jsx b/src/components/WinterDeals.jsx
+index 894f9e1..8878d38 100644
+--- a/src/components/WinterDeals.jsx
++++ b/src/components/WinterDeals.jsx
+@@ -105,8 +105,9 @@ function Title() {
+         <defs>
+           {/* A faint knit on the letters: light enough that the words read first. */}
+           <pattern id="sw-knit" width="8" height="7" patternUnits="userSpaceOnUse">
+-            <rect width="8" height="7" fill="#FFF7E6" />
+-            <path d="M1 1 L4 5 L7 1" fill="none" stroke="#F1E4C6" strokeWidth=".9" strokeLinecap="round" />
++            {/* A little yellower (owner, 2026-12-18: "christmas deal ko na yellowish krdo thoda sa"). */}
++            <rect width="8" height="7" fill="#FFF0B8" />
++            <path d="M1 1 L4 5 L7 1" fill="none" stroke="#F3DC8E" strokeWidth=".9" strokeLinecap="round" />
+           </pattern>
+         </defs>
+         <text x="200" y="92" textAnchor="middle" textLength="384" lengthAdjust="spacingAndGlyphs" className="sora-winter__halo sora-winter__t15">christmas deals</text>
+@@ -297,7 +298,6 @@ export default function WinterDeals() {
+         <div className="sora-winter__head">
+           <Title />
+         </div>
+-        <p className="sora-winter__sub">Christmas picks from BioSash, Mom’s Trust, shawls and coats, with the discount shown on every piece</p>
+         <div className="sora-winter__gridwrap">
+         {/* Our own 3D Santa (Blender render, 2026-12-18: "santa vgera ache se model lgao"). */}
+         <img className="sora-winter__santa sora-winter__santa--3d" src="/public/img/3d/xmas-santa.webp" alt="" width="267" height="320" decoding="async" />
+diff --git a/src/styles/sora-ds.css b/src/styles/sora-ds.css
+index ae3627e..d643e21 100644
+--- a/src/styles/sora-ds.css
++++ b/src/styles/sora-ds.css
+@@ -1923,10 +1923,10 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
+ @keyframes sw-sway { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(2px) rotate(.35deg); } }
+ /* Four glows, one per bulb in the tile, lighting in turn: a slow chase. */
+ .sora-winter__string i { position: absolute; inset: 0; opacity: .25; animation: sw-glow 2.4s ease-in-out infinite; animation-delay: calc(var(--k) * .6s); }
+-.sora-winter__string i:nth-child(1) { background: radial-gradient(circle 16px at 12.5% 71%, rgba(255, 210, 110, .9), rgba(255, 210, 110, 0)) 0 0 / 160px 40px repeat-x; }
+-.sora-winter__string i:nth-child(2) { background: radial-gradient(circle 16px at 37.5% 77%, rgba(255, 210, 110, .9), rgba(255, 210, 110, 0)) 0 0 / 160px 40px repeat-x; }
+-.sora-winter__string i:nth-child(3) { background: radial-gradient(circle 16px at 62.5% 77%, rgba(255, 210, 110, .9), rgba(255, 210, 110, 0)) 0 0 / 160px 40px repeat-x; }
+-.sora-winter__string i:nth-child(4) { background: radial-gradient(circle 16px at 87.5% 71%, rgba(255, 210, 110, .9), rgba(255, 210, 110, 0)) 0 0 / 160px 40px repeat-x; }
++.sora-winter__string i:nth-child(1) { background: radial-gradient(circle 16px at 12.5% 71%, rgba(255, 70, 80, .85), rgba(255, 70, 80, 0)) 0 0 / 160px 40px repeat-x; }
++.sora-winter__string i:nth-child(2) { background: radial-gradient(circle 16px at 37.5% 77%, rgba(70, 235, 130, .8), rgba(70, 235, 130, 0)) 0 0 / 160px 40px repeat-x; }
++.sora-winter__string i:nth-child(3) { background: radial-gradient(circle 16px at 62.5% 77%, rgba(255, 215, 60, .85), rgba(255, 215, 60, 0)) 0 0 / 160px 40px repeat-x; }
++.sora-winter__string i:nth-child(4) { background: radial-gradient(circle 16px at 87.5% 71%, rgba(80, 180, 255, .85), rgba(80, 180, 255, 0)) 0 0 / 160px 40px repeat-x; }
+ @keyframes sw-glow { 0%, 100% { opacity: .2; } 40% { opacity: 1; } }
+ .sora-winter.is-asleep .sora-winter__string, .sora-winter.is-asleep .sora-winter__string i { animation-play-state: paused; }
+ @media (prefers-reduced-motion: reduce) { .sora-winter__string, .sora-winter__string i { animation: none; } .sora-winter__string i { opacity: .6; } }
+@@ -1945,3 +1945,18 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
+ /* "christmas deals" (owner, 2026-12-18): fifteen letters, so the script is set smaller and wider to stay readable. */
+ .sora-winter__halo.sora-winter__t15, .sora-winter__puff.sora-winter__t15 { font-size: 56px; }
+ .sora-winter__halo.sora-winter__t15 { stroke-width: 9; }
++
++/* 2026-12-18 (owner: "light bulb colourful kro and christmas deals ko niche kro thoda", the subtitle gone): the heading
++   clears the bulb string. */
++.sora-winter .sora-winter__head { margin-top: 22px; }
++@media (min-width: 900px) { .sora-winter .sora-winter__head { margin-top: 30px; } }
++
++/* The product page (owner, 2026-12-18: "pdp jab open hota hai to cod free shipping wali bar remove kro and sora lifestyle
++   ke direct niche product ki pic"): no assurance strip on any screen (the COD bar is left out in Header.jsx); on a phone
++   the breadcrumb and Back go too, so the picture sits straight under the header and every detail follows it. */
++.v2-pdp-root .pdp-strip { display: none; }
++@media (max-width: 899px) {
++  .v2-pdp-root .pdp-top { display: none; }
++  .v2-pdp-root .pdp { padding-top: 0; }
++}
++.sora-winter__puff.sora-winter__t15 { stroke: #EBCB6E; filter: drop-shadow(0 3px 0 #C99E3C); }
