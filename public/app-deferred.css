@@ -9860,12 +9860,12 @@
   --halo: rgba(255, 255, 255, 0.95); --orb: rgba(163, 171, 180, 0.3); --ray: rgba(255, 255, 255, 0.6); --band: linear-gradient(160deg, #FFFFFF 0%, #F4F5F7 100%);
 }
 .sc--platinum {
-  /* Navy and burgundy (owner, 2026-12-18: "platinum mein burgundy colour ache se add krna, kafi jgah"): the card stays
-     navy; glow, rays, buttons, active tabs, ticks, values and the shimmer run in burgundy and rose. */
-  --bg: #060A13; --surface: #0F1222; --line: #2B2236; --text: #F3EEF2; --muted: #B4AFC2; --accent: #B23A55; --accent-t: #E9A2B3;
-  --grad: linear-gradient(135deg, #D0647D 0%, #9C2943 38%, #6A1128 70%, #B6405C 100%); --on-grad: #FFF3F6;
-  --shim: linear-gradient(90deg, #9C2943 0%, #F4C9D3 22%, #C24A66 45%, #FFFFFF 62%, #E9A2B3 80%, #9C2943 100%);
-  --halo: rgba(156, 41, 67, 0.42); --orb: rgba(178, 58, 85, 0.24); --ray: rgba(233, 162, 179, 0.17); --band: linear-gradient(160deg, #1C0F1E 0%, #0B1120 100%);
+  /* Navy and platinum, with burgundy in the type only (owner, 2026-12-18: "burgundy ... premium trike se sirf fonts
+     mein"): the shimmering italic, eyebrow, figures and values. Buttons, tabs, glow and borders stay platinum. */
+  --bg: #060A13; --surface: #0E1524; --line: #21304A; --text: #EEF2F8; --muted: #A6B2C6; --accent: #C6D1DF; --accent-t: #E29AAE;
+  --grad: linear-gradient(135deg, #F4F7FB 0%, #C6D1DF 40%, #8A99AE 72%, #E8EEF6 100%); --on-grad: #0B111C;
+  --shim: linear-gradient(90deg, #8E1F3A 0%, #D46A85 22%, #F6D4DD 42%, #B23A55 62%, #E9A2B3 82%, #8E1F3A 100%);
+  --halo: rgba(150, 175, 215, 0.25); --orb: rgba(150, 175, 215, 0.16); --ray: rgba(210, 225, 245, 0.18); --band: linear-gradient(160deg, #121B2E 0%, #0B1120 100%);
 }
 .sc *, .sc *::before, .sc *::after { box-sizing: border-box; }
 .sc h1, .sc h2, .sc h3, .sc p, .sc li { color: inherit; }
@@ -10142,16 +10142,13 @@ html.sora-hub .v2-hdr__brand .logo__img, html.sora-hub .v2-hdr__brand img {
   -webkit-mask: var(--hub-logo) center / contain no-repeat; mask: var(--hub-logo) center / contain no-repeat;
 }
 
-/* Platinum's burgundy, carried into the chrome: a wine glow under the header, a burgundy hairline on the rings. */
-.sc--platinum .sc-bg { background: radial-gradient(60% 520px at 85% 0%, var(--halo), rgba(0, 0, 0, 0)), radial-gradient(70% 420px at 0% 30%, rgba(106, 17, 40, 0.35), rgba(0, 0, 0, 0)); }
-.sc--platinum .sc-ring { border-color: rgba(178, 58, 85, 0.45); box-shadow: 0 0 0 1px rgba(106, 17, 40, 0.25), 0 24px 60px rgba(60, 8, 22, 0.35); }
-.sc--platinum .sc-tabs, .sc--platinum .sc-hub { border-color: rgba(178, 58, 85, 0.4); }
-.sc--platinum .sc-dust { background: #E9A2B3; }
+/* Platinum: burgundy lives in the type, so the sparkles stay platinum. */
+.sc--platinum .sc-spark { fill: #D5DEEA; }
 
 /* The bottom bar follows the tier on the hub (owner, 2026-12-18): gold on black, graphite on silver, burgundy on navy. */
 html.sora-hub { --hub-bar: linear-gradient(180deg, #1B160C, #0A0A0B); --hub-bar-ico: #B9AE95; --hub-bar-on: #F1D488; --hub-bar-glow: rgba(241, 212, 136, 0.28); --hub-bar-edge: rgba(217, 181, 102, 0.55); --hub-crown: #E3C47E; }
 html.sora-hub[data-hub="silver"] { --hub-bar: linear-gradient(180deg, #FFFFFF, #E4E7EC); --hub-bar-ico: #6B737D; --hub-bar-on: #111316; --hub-bar-glow: rgba(120, 128, 138, 0.22); --hub-bar-edge: rgba(150, 158, 168, 0.6); --hub-crown: #2A2D33; }
-html.sora-hub[data-hub="platinum"] { --hub-bar: linear-gradient(180deg, #2A0E1C, #0B0F1E 70%); --hub-bar-ico: #C7B6C3; --hub-bar-on: #F0A9BA; --hub-bar-glow: rgba(194, 74, 102, 0.38); --hub-bar-edge: rgba(194, 74, 102, 0.7); --hub-crown: #E9A2B3; }
+html.sora-hub[data-hub="platinum"] { --hub-bar: linear-gradient(180deg, #142036, #070B15); --hub-bar-ico: #A6B2C6; --hub-bar-on: #E9A2B3; --hub-bar-glow: rgba(198, 209, 223, 0.2); --hub-bar-edge: rgba(198, 209, 223, 0.45); --hub-crown: #E29AAE; }
 html.sora-hub .tabbar, html.sora-hub .tabbar.tabbar--winter { background: var(--hub-bar) !important; background-size: 100% 100% !important; animation: none; box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.28), inset 0 1px 0 var(--hub-bar-edge); transition: background 0.45s ease; }
 html.sora-hub .tabbar.tabbar--winter::before { display: none; }
 html.sora-hub .tabbar .tabbar__item { color: var(--hub-bar-ico); }
@@ -10160,4 +10157,5 @@ html.sora-hub .tabbar--winter .tabbar__item.active > svg, html.sora-hub .tabbar-
 html.sora-hub .tabbar__glide { background: radial-gradient(70% 90% at 50% 40%, var(--hub-bar-glow), rgba(0, 0, 0, 0) 75%); box-shadow: inset 0 0 0 1px var(--hub-bar-edge); }
 html.sora-hub .tabbar .tabbar__ic--creator svg { color: var(--hub-crown); filter: drop-shadow(0 0 6px var(--hub-bar-glow)); }
 html.sora-hub .tabbar .tabbar__badge { background: var(--hub-bar-on); color: #111; border-color: transparent; }
-html.sora-hub[data-hub="platinum"] .tabbar .tabbar__badge { color: #2A0E1C; }
+html.sora-hub[data-hub="platinum"] .tabbar .tabbar__badge { color: #3A0D1C; }
+.sc--platinum .sc-price__fig, .sc--platinum .sc-h2 em { background: var(--shim); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent; }
