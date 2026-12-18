@@ -55,7 +55,7 @@ const P = {};
 for (const n of ['CreatorTierPage', 'WithdrawalsBar', 'RankMedallion', 'CurrentTierCard', 'ProgressionCard', 'TierStats', 'LadderTable', 'MilestoneRewards', 'LeaderboardStrip']) P[n] = component('src/components/creator/CreatorTierPage.jsx', n, deps);
 
 const ladder = tiers.DEFAULT_LADDER.map((l) => ({ ...l }));
-const rise = { ok: true, level: 1, rank: 'Rise', rate: 10, threshold: 0, next_level: 2, next_threshold: 10000, next_rate: 11, lifetime_confirmed_sales: 0, pending_sales: 0, pending_commission: 0, confirmed_commission: 0, leaderboard_position: null, leaderboard_total: 0, withdrawals_open: false, beyond_step: 25000, ladder };
+const rise = { ok: true, level: 1, rank: 'Rise', rate: 12, threshold: 0, next_level: 2, next_threshold: 10000, next_rate: 14, lifetime_confirmed_sales: 0, pending_sales: 0, pending_commission: 0, confirmed_commission: 0, leaderboard_position: null, leaderboard_total: 0, withdrawals_open: false, beyond_step: 25000, ladder };
 const royale = { ...rise, level: 7, rank: 'Royale', rate: 16, threshold: 125000, next_level: 8, next_threshold: 150000, next_rate: 17, lifetime_confirmed_sales: 138420, pending_sales: 9640, pending_commission: 1542.4, confirmed_commission: 19188.6, leaderboard_position: 7, leaderboard_total: 100 };
 const board = Array.from({ length: 12 }, (_, i) => ({ rank_position: i + 1, display_name: ['Anjali Sharma', 'Riya Mehta', 'Kabir Rao', 'Neha Iyer', 'Devansh Kulkarni', 'Meera Pillai', 'Aarav Sethi', 'Sana Qureshi', 'Ishaan Bhatt', 'Tara Menon', 'Vihaan Joshi', 'Zoya Khan'][i], rank_name: ['Crown', 'Crown', 'Crown', 'Supreme', 'Prime', 'Royale', 'Royale', 'Royale', 'Elite', 'Elite', 'Elite', 'Premium'][i], level: [16, 15, 13, 11, 9, 8, 7, 7, 6, 6, 5, 4][i] }));
 const weekly = seriesRules.rangeSeries({ ok: true, unit: 'week', series: Array.from({ length: 13 }, (_, i) => ({ at: `2026-0${6 + Math.floor(i / 4)}-0${1 + (i % 4) * 2}`, sales: [2100, 4200, 8100, 6400, 10800, 12900, 9100, 15300, 17800, 12100, 19600, 14900, 5900][i] })) }, '90d');
@@ -129,9 +129,9 @@ await test('current tier card: medallion, rank in Fraunces, level chip, commissi
   assert.match(html, /<section class="ct-panel ct-now" aria-labelledby="ct-now-h" data-rank="rise"><h2 class="ct-panel__h" id="ct-now-h">Your current tier<\/h2>/);
   assert.match(html, /<img class="ct-medal ct-medal--img" src="\/img\/rank-rise\.webp"/);
   assert.match(html, /<h3 class="ct-now__rank serif">Rise<\/h3><span class="ct-chip">Level 1<\/span>/);
-  assert.match(html, /<p class="ct-now__rate"><strong>10%<\/strong> commission on every new sale<\/p>/);
+  assert.match(html, /<p class="ct-now__rate"><strong>12%<\/strong> commission on every new sale<\/p>/);
   assert.match(html, /<span>Progress to Level 2<\/span><b>0%<\/b>/); assert.match(html, /aria-valuenow="0"[^>]*><span class="cd-bar__fill" style="transform:scaleX\(0\)"/);
-  assert.match(html, /<strong>₹10,000<\/strong> more in confirmed sales to reach Level 2 · unlocks 11%/);
+  assert.match(html, /<strong>₹10,000<\/strong> more in confirmed sales to reach Level 2 · unlocks 14%/);
   assert.match(html, /<span class="ct-now__leaf" aria-hidden="true"><\/span>/);
   assert.match(css, /\.ct-now__leaf \{[^}]*url\('\/img\/creator-sidebar-bg\.webp'\)/);
   const r = page({ standing: royale, series: weekly });
@@ -158,11 +158,11 @@ await test('the ladder renders all 14 levels, marks the current one, scrolls, an
   const html = page({ standing: rise });
   assert.equal((html.match(/<tr class="[^"]*" data-rank=/g) || []).length, 14);
   assert.match(html, /<thead><tr><th>Level<\/th><th>Rank<\/th><th class="ta-r">Commission<\/th><th class="ta-r">Required confirmed sales<\/th><\/tr><\/thead>/);
-  assert.match(html, /<tr class="is-current" data-rank="rise" aria-current="true"><td><span class="ct-table__lv">L1<\/span><\/td><td><span class="ct-table__rank"><i class="ct-dot" aria-hidden="true"><\/i>Rise<em class="ct-table__you">You<\/em><\/span><\/td><td class="ta-r"><b>10%<\/b><\/td><td class="ta-r">₹0<\/td>/);
-  assert.match(html, /L14<\/span><\/td><td><span class="ct-table__rank"><i class="ct-dot" aria-hidden="true"><\/i>Crown<\/span><\/td><td class="ta-r"><b>25%<\/b><\/td><td class="ta-r">₹5,00,000<\/td>/);
+  assert.match(html, /<tr class="is-current" data-rank="rise" aria-current="true"><td><span class="ct-table__lv">L1<\/span><\/td><td><span class="ct-table__rank"><i class="ct-dot" aria-hidden="true"><\/i>Rise<em class="ct-table__you">You<\/em><\/span><\/td><td class="ta-r"><b>12%<\/b><\/td><td class="ta-r">₹0<\/td>/);
+  assert.match(html, /L14<\/span><\/td><td><span class="ct-table__rank"><i class="ct-dot" aria-hidden="true"><\/i>Crown<\/span><\/td><td class="ta-r"><b>40%<\/b><\/td><td class="ta-r">₹5,00,000<\/td>/);
   assert.equal((html.match(/ct-table__you/g) || []).length, 1);
   assert.match(html, /<div class="ct-ladder__scroll">/); assert.match(html, /aria-expanded="false">Show all 14 levels</);
-  assert.match(text(html), /Beyond Level 14: a new level every ₹25,000, at 25%/);
+  assert.match(text(html), /Beyond Level 14: a new level every ₹25,000, at 40%/);
   assert.match(css, /\.ct-ladder__scroll \{ max-height: 372px; overflow: auto;/); assert.match(css, /\.ct-ladder__scroll\.is-open \{ max-height: none;/);
   assert.match(css, /\.ct-table th \{ position: sticky; top: 0;/);
   const r = page({ standing: royale });
@@ -171,10 +171,10 @@ await test('the ladder renders all 14 levels, marks the current one, scrolls, an
 
 await test('rewards at milestones: next milestone row with Coming soon, three upcoming cards; catalogue and chooser when they exist', () => {
   const html = page({ standing: rise });
-  assert.match(html, /<div class="ct-next" data-rank="rise">[\s\S]*?<strong>Next milestone: Level 2 · Rise<\/strong><span>₹10,000 more in confirmed sales · 11% commission from then on<\/span><\/div><span class="ct-chip is-soon">Coming soon<\/span>/);
+  assert.match(html, /<div class="ct-next" data-rank="rise">[\s\S]*?<strong>Next milestone: Level 2 · Rise<\/strong><span>₹10,000 more in confirmed sales · 14% commission from then on<\/span><\/div><span class="ct-chip is-soon">Coming soon<\/span>/);
   const cards = html.split('<article class="ct-milestone"').slice(1);
   assert.equal(cards.length, 3);
-  assert.match(cards[0], /Level 2<\/span><h3 class="ct-milestone__rank serif">Rise<\/h3><p class="ct-milestone__req">₹10,000 confirmed · 11%<\/p><span class="ct-chip is-soon">Coming soon<\/span>/);
+  assert.match(cards[0], /Level 2<\/span><h3 class="ct-milestone__rank serif">Rise<\/h3><p class="ct-milestone__req">₹10,000 confirmed · 14%<\/p><span class="ct-chip is-soon">Coming soon<\/span>/);
   assert.match(cards[2], /Level 4<\/span><h3 class="ct-milestone__rank serif">Premium/);
   assert.doesNotMatch(html, /ctier-rewards/, 'no chooser when nothing is claimable');
   const r = page({ standing: royale, catalog, rewards: { ok: true, claims: [], claimable: [{ level: 7, rank: 'Royale', options: [{ id: 'o1', option_index: 1, label: 'Royale product bundle', reward_type: 'product' }, { id: 'o2', option_index: 2, label: 'Cash reward', reward_type: 'cash' }, { id: 'o3', option_index: 3, label: 'Homepage feature', reward_type: 'other' }] }] } });

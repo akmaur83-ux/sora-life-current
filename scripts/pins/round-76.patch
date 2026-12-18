@@ -1,0 +1,839 @@
+diff --git a/src/App.jsx b/src/App.jsx
+index 62a4967..7c11bed 100644
+--- a/src/App.jsx
++++ b/src/App.jsx
+@@ -34,6 +34,9 @@ import { ShawlCare, GuidesHub } from './pages/CareGuides.jsx';
+ // Creator portal: its own chunk (2026-11-22). It was ~11% of the bundle every shopper downloaded,
+ // for the handful of people who use it. Only /creator fetches it now.
+ const CreatorPortalChunk = lazy(() => import('./pages/CreatorPortal.jsx'));
++// SORA LIFE membership (waitlist) and SORA Creator, owner 2026-12-18. Own chunks, styles in app-deferred.css.
++const MembershipChunk = lazy(() => import('./pages/Membership.jsx'));
++const CreatorProgramChunk = lazy(() => import('./pages/CreatorProgram.jsx'));
+ function CreatorPortal() {
+   return <Suspense fallback={<AdminChunkLoading />}><CreatorPortalChunk /></Suspense>;
+ }
+@@ -234,6 +237,8 @@ export default function App() {
+       <Route path="/guides/shawl-care" element={<ShawlCare />} />
+       <Route path="/guides" element={<GuidesHub />} />
+       <Route path="/gifts" element={<Gifts />} />
++      <Route path="/membership" element={<Suspense fallback={null}><MembershipChunk /></Suspense>} />
++      <Route path="/creators" element={<Suspense fallback={null}><CreatorProgramChunk /></Suspense>} />
+       {/* Creator Program portal. Standalone shell, own chrome. */}
+       <Route path="/creator/:tab?" element={<CreatorPortal />} />
+ 
+diff --git a/src/admin/pages/Insights.jsx b/src/admin/pages/Insights.jsx
+index 08be880..0dd5a62 100644
+--- a/src/admin/pages/Insights.jsx
++++ b/src/admin/pages/Insights.jsx
+@@ -280,6 +280,34 @@ function SiteVisitors({ days }) {
+   );
+ }
+ 
++// Membership waitlist (owner, 2026-12-18; 0054). Who asked to hear when paid membership opens.
++function MembershipWaitlist() {
++  const [w, setW] = useState(null);
++  useEffect(() => {
++    let live = true;
++    supabase.rpc('membership_waitlist_admin').then(({ data, error: e }) => { if (live) setW(e ? false : data); }, () => { if (live) setW(false); });
++    return () => { live = false; };
++  }, []);
++  const c = (w && w.counts) || {};
++  return (
++    <section style={{ ...box, gridColumn: '1 / -1' }}>
++      <h2 style={{ margin: '0 0 4px', fontSize: 16 }}>Membership waitlist</h2>
++      <p className="adm-hint" style={{ margin: '0 0 10px' }}>People who asked to be told when paid membership opens (/membership). Use these contacts only for that.</p>
++      {w === null ? <p>Loading…</p> : w === false ? <p className="adm-hint">Couldn’t load the waitlist.</p> : (
++        <>
++          <p style={{ margin: '0 0 10px', fontSize: 14 }}><b>{(c.silver || 0) + (c.gold || 0) + (c.platinum || 0)}</b> waiting · Silver {c.silver || 0} · Gold {c.gold || 0} · Platinum {c.platinum || 0}</p>
++          {(w.rows || []).length > 0 && (
++            <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>When</th><th>Tier</th><th>Name</th><th>Contact</th></tr></thead>
++              <tbody>{w.rows.slice(0, 100).map((r) => (
++                <tr key={`${r.contact}-${r.tier}`}><td>{new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td><td style={{ textTransform: 'capitalize' }}>{r.tier}</td><td>{r.name}</td><td>{r.contact}</td></tr>
++              ))}</tbody></table>
++          )}
++        </>
++      )}
++    </section>
++  );
++}
++
+ const STORE = { wellness: 'Wellness', fashion: 'Fashion', homeliving: 'Home & Living', grocery: 'Grocery' };
+ const box = { border: '1px solid #E4E8E1', background: '#fff', padding: 14 };
+ 
+@@ -381,6 +409,7 @@ export default function Insights() {
+       {error && <div className="adm-banner error">{error}</div>}
+       <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
+         <SiteVisitors days={days} />
++        <MembershipWaitlist />
+         <section style={{ ...box, gridColumn: '1 / -1' }}>
+           <h2 style={{ margin: '0 0 4px', fontSize: 16 }}>Orders per day</h2>
+           <p className="adm-hint" style={{ margin: '0 0 6px' }}>Paid orders and cash-on-delivery orders not cancelled, by the day they were placed (India time).</p>
+diff --git a/src/components/Footer.jsx b/src/components/Footer.jsx
+index 79664a1..d20b13e 100644
+--- a/src/components/Footer.jsx
++++ b/src/components/Footer.jsx
+@@ -99,6 +99,8 @@ export default function Footer() {
+             <Link to="/contact">Contact &amp; help</Link>
+             <Link to="/help">Help &amp; FAQ</Link>
+             <Link to="/account/creator">Creator Program</Link>
++            <Link to="/creators">Creator ranks &amp; rates</Link>
++            <Link to="/membership">SORA Membership</Link>
+           </div>
+ 
+           <div className="ftr__col">
+diff --git a/src/components/Sora3D.jsx b/src/components/Sora3D.jsx
+new file mode 100644
+index 0000000..44df12c
+--- /dev/null
++++ b/src/components/Sora3D.jsx
+@@ -0,0 +1,22 @@
++import { IMG3D } from '../lib/membership.js';
++
++// ============================================================
++// SORA LIFESTYLE photoreal 3D (owner, 2026-12-18): our own Blender renders under studio light, served as WebP.
++// Coin3D turns through 60 real frames (one sprite, transform steps only); Render3D is one still render.
++// Both are decoration (alt ""), still under reduced motion (circle.css).
++// ============================================================
++export function Coin3D({ size = 96, delay = 0, className = '' }) {
++  return (
++    <span className={`s3-coin ${className}`} style={{ width: size, height: size }} aria-hidden="true">
++      <img src={`${IMG3D}coin-spin-60.webp`} alt="" width={size * 60} height={size} loading="lazy" decoding="async"
++        style={{ animationDelay: `-${delay}s` }} />
++    </span>
++  );
++}
++
++export function Render3D({ name, size = 120, className = '', float = false, delay = 0, eager = false }) {
++  return (
++    <img className={`s3-img${float ? ' s3-float' : ''} ${className}`} src={`${IMG3D}${name}.webp`} alt="" aria-hidden="true"
++      width={size} height={size} loading={eager ? 'eager' : 'lazy'} decoding="async" style={{ width: size, animationDelay: `-${delay}s` }} />
++  );
++}
+diff --git a/src/lib/creatorTiers.js b/src/lib/creatorTiers.js
+index 5a19245..3855876 100644
+--- a/src/lib/creatorTiers.js
++++ b/src/lib/creatorTiers.js
+@@ -11,23 +11,24 @@
+ 
+ export const RANKS_DEFAULT = Object.freeze(['Rise', 'Premium', 'Elite', 'Royale', 'Prime', 'Supreme', 'Crown']);
+ 
+-// The brief's ladder — used as the editor's "restore defaults" and by tests.
++// The ladder — used as the editor's "restore defaults" and by tests. Fourteen levels, 12% to 40%
++// (owner, 2026-12-18: "max level pe 40 kro", then "14 hi rakho"; 0053 and 0056).
+ // The live ladder is creator_tier_levels; this is never read at runtime.
+ export const DEFAULT_LADDER = Object.freeze([
+-  { level: 1, rank: 'Rise', threshold: 0, rate: 10 },
+-  { level: 2, rank: 'Rise', threshold: 10000, rate: 11 },
+-  { level: 3, rank: 'Premium', threshold: 25000, rate: 12 },
+-  { level: 4, rank: 'Premium', threshold: 50000, rate: 13 },
+-  { level: 5, rank: 'Elite', threshold: 75000, rate: 14 },
+-  { level: 6, rank: 'Elite', threshold: 100000, rate: 15 },
+-  { level: 7, rank: 'Royale', threshold: 125000, rate: 16 },
+-  { level: 8, rank: 'Royale', threshold: 150000, rate: 17 },
+-  { level: 9, rank: 'Prime', threshold: 200000, rate: 18 },
+-  { level: 10, rank: 'Prime', threshold: 250000, rate: 19 },
+-  { level: 11, rank: 'Supreme', threshold: 300000, rate: 21 },
+-  { level: 12, rank: 'Supreme', threshold: 350000, rate: 22 },
+-  { level: 13, rank: 'Crown', threshold: 400000, rate: 23 },
+-  { level: 14, rank: 'Crown', threshold: 500000, rate: 25 },
++  { level: 1, rank: 'Rise', threshold: 0, rate: 12 },
++  { level: 2, rank: 'Rise', threshold: 10000, rate: 14 },
++  { level: 3, rank: 'Premium', threshold: 25000, rate: 16 },
++  { level: 4, rank: 'Premium', threshold: 50000, rate: 18 },
++  { level: 5, rank: 'Elite', threshold: 75000, rate: 20 },
++  { level: 6, rank: 'Elite', threshold: 100000, rate: 22 },
++  { level: 7, rank: 'Royale', threshold: 125000, rate: 24 },
++  { level: 8, rank: 'Royale', threshold: 150000, rate: 26 },
++  { level: 9, rank: 'Prime', threshold: 200000, rate: 28 },
++  { level: 10, rank: 'Prime', threshold: 250000, rate: 30 },
++  { level: 11, rank: 'Supreme', threshold: 300000, rate: 33 },
++  { level: 12, rank: 'Supreme', threshold: 350000, rate: 35 },
++  { level: 13, rank: 'Crown', threshold: 400000, rate: 37 },
++  { level: 14, rank: 'Crown', threshold: 500000, rate: 40 },
+ ]);
+ export const DEFAULT_BEYOND_STEP = 25000;
+ 
+diff --git a/src/lib/deferredStyles.js b/src/lib/deferredStyles.js
+index bddbee9..d927439 100644
+--- a/src/lib/deferredStyles.js
++++ b/src/lib/deferredStyles.js
+@@ -19,7 +19,7 @@
+ // media="print" onload swap because the Content-Security-Policy has no
+ // 'unsafe-inline' in script-src, so inline event handlers do not run.
+ // ============================================================
+-export const DEFERRED_ROUTES = /^\/(admin|passport|creator|fashion|grocery|homeliving|lifestyle)(\/|$)/;
++export const DEFERRED_ROUTES = /^\/(admin|passport|creator|fashion|grocery|homeliving|lifestyle|creators|membership)(\/|$)/;
+ 
+ export function loadDeferredStyles() {
+   if (typeof document === 'undefined') return;
+diff --git a/src/lib/membership.js b/src/lib/membership.js
+new file mode 100644
+index 0000000..0e07ed0
+--- /dev/null
++++ b/src/lib/membership.js
+@@ -0,0 +1,74 @@
++// ============================================================
++// SORA LIFESTYLE membership (owner, 2026-12-18: live with a waitlist; payments later) and the shared 3D assets.
++// Pure data + one RPC wrapper. Prices and benefits are the planned ones and are labelled so on the page.
++// ============================================================
++import { supabase } from './supabase.js';
++
++export const IMG3D = '/public/img/3d/';
++
++export const TIERS = Object.freeze({
++  silver: { id: 'silver', i: 0, name: 'Silver', price: '₹500', credits: '550', bonus: '10%', discount: '5%', h1a: 'Your daily ritual,', h1b: 'refined.', tag: 'Begin your ritual',
++    intro: 'Your fee comes back as shopping credits with a bonus, plus member prices and a welcome kit. The easiest way into SORA.' },
++  gold: { id: 'gold', i: 1, name: 'Gold', price: '₹1,000', credits: '1,150', bonus: '15%', discount: '10%', h1a: 'Wellness,', h1b: 'elevated.', tag: 'Most loved',
++    intro: 'More credits, bigger savings, gifts all year and a session with our experts. Our most loved membership.' },
++  platinum: { id: 'platinum', i: 2, name: 'Platinum', price: '₹1,500', credits: '1,800', bonus: '20%', discount: '15%', h1a: 'The private', h1b: 'circle.', tag: 'The full experience',
++    intro: 'A personal concierge, surprise boxes, a family add-on and first pick of everything we launch.' },
++});
++export const TIER_ORDER = ['silver', 'gold', 'platinum'];
++
++// [label, [silver, gold, platinum]]; null = not in that tier.
++export const BENEFITS = Object.freeze([
++  { title: 'Savings', rows: [
++    ['Fee back as shopping credits', ['550', '1,150', '1,800']],
++    ['Member price on every order', ['5% off', '10% off', '15% off']],
++    ['Free shipping', ['Above ₹799', 'All orders', 'Express, all']],
++    ['Extra off in festive sales', ['+5%', '+10%', '+15%']],
++    ['Price-drop protection', [null, '7 days', '30 days']],
++    ['Double-credit days', [null, 'Twice a year', 'Every month']]] },
++  { title: 'Gifts & surprises', rows: [
++    ['Welcome gift', ['Sample kit', 'Gift box', 'Luxury hamper']],
++    ['Free samples in each order', ['1', '2', '3']],
++    ['Birthday treat', ['100 credits', '200 credits', 'Birthday hamper']],
++    ['Free gift wrapping', [null, 'Included', 'Included']],
++    ['Quarterly surprise box', [null, null, '4 a year']]] },
++  { title: 'Care & expertise', rows: [
++    ['Easy returns window', ['7 days', '15 days', '30 days']],
++    ['Expert consult (nutrition / skin)', [null, '1 session', '4 a year']],
++    ['Personalised wellness plan', [null, 'Starter', 'Full plan']],
++    ['WhatsApp support', ['Standard', 'Priority', 'Personal concierge']]] },
++  { title: 'Exclusive access', rows: [
++    ['Early access to launches', [null, '24h early', '48h early']],
++    ['Members-only limited editions', [null, 'Included', 'First pick']],
++    ['Add a family member', [null, null, '1 free']],
++    ['SORA events & masterclasses', [null, 'Online', 'Online + live']]] },
++  { title: 'Share & earn', rows: [
++    ['Your friend’s first-order discount', ['5%', '10%', '15%']],
++    ['SORA Creator: commission on your sales', ['12–40%', '12–40%', '12–40%']]] },
++]);
++
++/** The benefits of one tier: rows with on/off, the value, and which tier unlocks a locked row. Pure. */
++export function tierBenefits(tierId) {
++  const t = TIERS[tierId] || TIERS.gold;
++  let on = 0; let total = 0;
++  const groups = BENEFITS.map((g) => ({ title: g.title, rows: g.rows.map(([label, vals]) => {
++    const v = vals[t.i]; total += 1; if (v !== null) on += 1;
++    return { label, on: v !== null, value: v !== null ? v : (vals[1] !== null ? 'Gold' : 'Platinum') };
++  }) }));
++  return { groups, on, total };
++}
++
++/** Phone (10 digits, optional +91) or email. Returns the cleaned contact or ''. Pure; the server checks again. */
++export function cleanContact(raw) {
++  const c = String(raw || '').trim().toLowerCase();
++  if (/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(c) && c.length <= 120) return c;
++  const d = c.replace(/[^0-9]/g, '');
++  if (!/[a-z]/.test(c) && d.length >= 10 && d.length <= 13) return d.slice(-10);
++  return '';
++}
++
++export async function joinWaitlist(tier, name, contact) {
++  if (!supabase) return { ok: false, reason: 'offline' };
++  const { data, error } = await supabase.rpc('join_membership_waitlist', { p_tier: tier, p_name: name, p_contact: contact });
++  if (error) return { ok: false, reason: 'error' };
++  return data || { ok: false, reason: 'error' };
++}
+diff --git a/src/pages/CreatorProgram.jsx b/src/pages/CreatorProgram.jsx
+new file mode 100644
+index 0000000..221ad14
+--- /dev/null
++++ b/src/pages/CreatorProgram.jsx
+@@ -0,0 +1,164 @@
++import { useState } from 'react';
++import { Link } from 'react-router-dom';
++import { DEFAULT_LADDER } from '../lib/creatorTiers.js';
++import { Coin3D, Render3D } from '../components/Sora3D.jsx';
++import { Backdrop } from './Membership.jsx';
++import { usePageMeta } from '../lib/pageMeta.js';
++
++// ============================================================
++// /creators — SORA Creator, "Share & earn" (owner, 2026-12-18). The live ladder (0053: 14 levels,
++// 12% to 40%; DEFAULT_LADDER mirrors it), photoreal rank crests and league medals, a first-year example
++// and the rules. Applying happens in Account › Creator Program. Payouts are not open yet and the page says so.
++// ============================================================
++const inr = (n) => Math.round(n).toLocaleString('en-IN');
++const LEAGUE_OF = { Rise: 'kaansa', Premium: 'kaansa', Elite: 'chandi', Royale: 'sona', Prime: 'sona', Supreme: 'heera', Crown: 'heera' };
++const LEAGUES = [
++  ['Kaansa', 'Bronze', 'Levels 1–3', 'kaansa'], ['Chandi', 'Silver', 'Levels 4–6', 'chandi'],
++  ['Sona', 'Gold', 'Levels 7–10', 'sona'], ['Heera', 'Diamond', 'Levels 11 and up', 'heera'],
++];
++
++/** The ranks, two levels each: rank, levels, sales from, rate range. Pure. */
++export function rankRows(ladder = DEFAULT_LADDER) {
++  const out = [];
++  for (const l of ladder) {
++    const last = out[out.length - 1];
++    if (last && last.rank === l.rank) { last.to = l.level; last.rateTo = l.rate; } else out.push({ rank: l.rank, from: l.level, to: l.level, threshold: l.threshold, rate: l.rate, rateTo: l.rate });
++  }
++  return out;
++}
++
++/** Month by month at a steady monthly sales figure: the rate climbs with lifetime sales. Pure. */
++export function firstYear(monthly, ladder = DEFAULT_LADDER) {
++  const at = (total) => ladder.reduce((cur, l) => (total >= l.threshold ? l : cur), ladder[0]);
++  let total = 0; let year = 0; let first = null; let last = null;
++  for (let m = 1; m <= 12; m += 1) {
++    const l = at(total); const earn = monthly * l.rate / 100;
++    if (m === 1) first = { earn, rate: l.rate };
++    if (m === 12) last = { earn, rate: l.rate };
++    year += earn; total += monthly;
++  }
++  return { first, last, year, end: at(total) };
++}
++
++const STEPS = [
++  ['Apply, free', 'Tell us where you share: Instagram, YouTube or your community. We review every application.'],
++  ['Verify once', 'PAN and bank details, needed before your first payout. Kept private.'],
++  ['Share your link and code', 'Every order through them for 30 days is yours.'],
++  ['Earn on every delivered order', 'From 12% on your first sale. Each level lifts the rate on every sale after it, up to 40%.'],
++];
++const NEVER = [
++  'Charge you to become a Creator, or sell a faster way up.',
++  'Let a paid membership raise your commission.',
++  'Pay on anyone’s joining fee. Only delivered product orders earn.',
++  'Pay for levels deep in a team. You earn on your own audience only.',
++  'Count your own orders, cancellations or returns.',
++];
++
++export default function CreatorProgram() {
++  usePageMeta({ title: 'SORA Creator · Share & earn up to 40%', description: 'Share the SORA LIFESTYLE products you love and earn 12% to 40% on every delivered order. Free to join, 14 levels from Rise to Crown.', path: '/creators' });
++  const [sales, setSales] = useState(20000);
++  const y = firstYear(sales);
++  const ranks = rankRows();
++  return (
++    <div className="sc sc--gold sc--creator">
++      <Backdrop />
++      <div className="sc-wrap">
++        <section className="sc-hero">
++          <div className="sc-hero__text">
++            <p className="sc-eyebrow"><span />SORA Creator · free for everyone</p>
++            <h1 className="sc-h1">Share. Earn. <em className="sc-shimmer">Rise to Crown.</em></h1>
++            <p className="sc-lede">Share the SORA LIFESTYLE products you love. Every delivered order through your link earns you commission: 12% from your first sale, up to 40% at Crown.</p>
++            <div className="sc-hero__cta">
++              <Link className="sc-cta" to="/account/creator"><span className="sc-sheen" aria-hidden="true" />Apply free</Link>
++              <Link className="sc-ghost" to="/creator">Creator sign in</Link>
++            </div>
++          </div>
++          <div className="sc-stage sc-stage--creator" aria-hidden="true">
++            <div className="sc-rays"><span /></div>
++            <Render3D name="rank-crown" size={250} float eager className="sc-stage__crest" />
++            <Coin3D size={96} className="sc-stage__coin" />
++            <Render3D name="medal-heera" size={110} float delay={1.3} className="sc-stage__medal" />
++            <Coin3D size={50} delay={1.6} className="sc-stage__coin2" />
++          </div>
++        </section>
++
++        <ol className="sc-steps">
++          {STEPS.map(([title, body], i) => (
++            <li key={title}><span className="sc-steps__n">{i + 1}</span><div><strong>{title}</strong><p>{body}</p></div></li>
++          ))}
++        </ol>
++
++        <div className="sc-orn" aria-hidden="true"><span /><svg viewBox="0 0 12 12"><path d="M6 0l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" /></svg><span /></div>
++
++        <section className="sc-calc sc-ring" aria-label="Your first year">
++          <p className="sc-eyebrow"><span />Your first year</p>
++          <h2 className="sc-h2">See where you could reach</h2>
++          <label className="sc-calc__label" htmlFor="sc-sales">Your followers buy, each month: <strong>₹{inr(sales)}</strong></label>
++          <input id="sc-sales" type="range" min="2000" max="150000" step="1000" value={sales} onChange={(e) => setSales(Number(e.target.value))} />
++          <div className="sc-calc__pair">
++            <div><span>Month 1, at {y.first.rate}%</span><b>₹{inr(y.first.earn)}</b></div>
++            <div><span>Month 12, at {y.last.rate}%</span><b>₹{inr(y.last.earn)}</b></div>
++          </div>
++          <div className="sc-calc__end"><span className="sc-sheen" aria-hidden="true" />
++            <div><small>After 12 months</small><em>{y.end.rank} · Level {y.end.level}</em></div>
++            <div><small>earned in the year</small><b>₹{inr(y.year)}</b></div>
++          </div>
++          <p className="sc-fine">An example on delivered orders at a steady monthly figure. Not a promise of income.</p>
++        </section>
++
++        <section className="sc-ranks" aria-label="Ranks and rates">
++          <p className="sc-eyebrow"><span />Seven ranks · fourteen levels</p>
++          <h2 className="sc-h2">Your rate rises <em>with you</em></h2>
++          <p className="sc-lede">Levels count your delivered sales, all time. Members and non-members climb the same ladder.</p>
++          <div className="sc-ranks__list" role="table" aria-label="Creator ranks">
++            <div className="sc-ranks__head" role="row"><span role="columnheader">Rank</span><span role="columnheader">Sales from</span><span role="columnheader">You earn</span></div>
++            {ranks.map((r) => (
++              <div key={r.rank} className="sc-ranks__row" role="row">
++                <span role="cell" className="sc-ranks__rank"><Render3D name={`rank-${r.rank.toLowerCase()}`} size={52} /><span><b>{r.rank}</b><small>Levels {r.from}–{r.to}</small></span></span>
++                <span role="cell">₹{inr(r.threshold)}</span>
++                <span role="cell" className="sc-ranks__rate">{r.rate === r.rateTo ? `${r.rate}%` : `${r.rate}–${r.rateTo}%`}</span>
++              </div>
++            ))}
++          </div>
++          <p className="sc-fine">Past Crown, a new level every ₹25,000 of sales, at 40%.</p>
++        </section>
++
++        <section className="sc-leagues" aria-label="Monthly leagues">
++          <p className="sc-eyebrow"><span />Monthly seasons</p>
++          <h2 className="sc-h2">Four leagues of <em>metal</em></h2>
++          <p className="sc-lede">Each month you compete only with creators at your stage. Every ₹10 of sales is a point.</p>
++          <div className="sc-leagues__grid">
++            {LEAGUES.map(([name, metal, levels, key], i) => (
++              <div key={key} className={`sc-league sc-league--${key}`}>
++                <span className="sc-sheen" aria-hidden="true" />
++                <Render3D name={`medal-${key}`} size={92} float delay={i * 0.7} />
++                <em>{name}</em><small>{metal} · {levels}</small>
++              </div>
++            ))}
++          </div>
++        </section>
++
++        <section className="sc-rewards" aria-label="Rewards">
++          <p className="sc-eyebrow"><span />More than commission</p>
++          <h2 className="sc-h2">Rewards on the way up</h2>
++          <ul>
++            <li><b>Mystery hampers</b><span>SORA picks worth ₹500 to ₹5,000+, as you climb. Switched on level by level.</span></li>
++            <li><b>Your own code</b><span>From Elite, choose a code in your name. Old links keep working.</span></li>
++            <li><b>Badges and Bharat Yatra</b><span>First sale, ₹10k Club, Lakhpati, every state your orders reach.</span></li>
++          </ul>
++        </section>
++
++        <section className="sc-never" aria-label="What SORA never does">
++          <h2 className="sc-h3">What SORA never does</h2>
++          <ul>{NEVER.map((n) => <li key={n}>{n}</li>)}</ul>
++          <p className="sc-fine">Payouts to your bank are opening soon. Until then, everything you earn builds up in your creator dashboard.</p>
++        </section>
++
++        <div className="sc-end">
++          <Link className="sc-cta" to="/account/creator"><span className="sc-sheen" aria-hidden="true" />Apply free</Link>
++          <Link className="sc-ghost" to="/membership">See membership plans</Link>
++        </div>
++      </div>
++    </div>
++  );
++}
+diff --git a/src/pages/Membership.jsx b/src/pages/Membership.jsx
+new file mode 100644
+index 0000000..f63ab01
+--- /dev/null
++++ b/src/pages/Membership.jsx
+@@ -0,0 +1,161 @@
++import { useState } from 'react';
++import { Link } from 'react-router-dom';
++import { TIERS, TIER_ORDER, tierBenefits, cleanContact, joinWaitlist } from '../lib/membership.js';
++import { Coin3D, Render3D } from '../components/Sora3D.jsx';
++import { usePageMeta } from '../lib/pageMeta.js';
++
++// ============================================================
++// /membership — SORA LIFESTYLE membership, opening soon (owner, 2026-12-18: "Creator + 40% rates + membership
++// waitlist"). The planned tiers and benefits, our photoreal 3D cards, and a waitlist. No payment is taken.
++// ============================================================
++const Check = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>;
++const Lock = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>;
++const Spark = ({ style }) => <svg className="sc-spark" style={style} viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0c.7 5.6 3.4 8.6 10 10-6.6 1.4-9.3 4.4-10 10-.7-5.6-3.4-8.6-10-10 6.6-1.4 9.3-4.4 10-10z" /></svg>;
++
++export function Backdrop() {
++  return (
++    <div className="sc-bg" aria-hidden="true">
++      <span className="sc-orb sc-orb--a" /><span className="sc-orb sc-orb--b" />
++      <svg className="sc-grain" width="100%" height="100%"><filter id="scGrain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" /><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 0" /></filter><rect width="100%" height="100%" filter="url(#scGrain)" /></svg>
++      {Array.from({ length: 14 }, (_, k) => <i key={k} className="sc-dust" style={{ left: `${(k * 37) % 100}%`, top: `${180 + (k * 53) % 420}px`, animationDelay: `-${(k * 0.55).toFixed(2)}s` }} />)}
++    </div>
++  );
++}
++
++function Waitlist({ tier, setTier }) {
++  const [name, setName] = useState('');
++  const [contact, setContact] = useState('');
++  const [state, setState] = useState('idle'); // idle | busy | done | error
++  const [msg, setMsg] = useState('');
++  async function submit(e) {
++    e.preventDefault();
++    const c = cleanContact(contact);
++    if (!name.trim()) { setState('error'); setMsg('Please add your name.'); return; }
++    if (!c) { setState('error'); setMsg('Add a 10-digit mobile number or an email address.'); return; }
++    setState('busy'); setMsg('');
++    const res = await joinWaitlist(tier, name.trim(), c);
++    if (res?.ok) { setState('done'); }
++    else { setState('error'); setMsg(res?.reason === 'contact' ? 'That number or email doesn’t look right.' : 'Couldn’t save that just now. Please try again.'); }
++  }
++  if (state === 'done') {
++    return (
++      <div className="sc-join__done" role="status">
++        <span className="sc-join__tick"><Check /></span>
++        <div><strong>You’re on the list for {TIERS[tier].name}.</strong><p>We’ll tell you the day membership opens. Nothing to pay until then.</p></div>
++      </div>
++    );
++  }
++  return (
++    <form className="sc-join__form" onSubmit={submit} noValidate>
++      <div className="sc-join__tiers" role="radiogroup" aria-label="Membership you’re interested in">
++        {TIER_ORDER.map((id) => (
++          <button key={id} type="button" role="radio" aria-checked={tier === id} className={`sc-join__tier${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>
++            {TIERS[id].name}<span>{TIERS[id].price}</span>
++          </button>
++        ))}
++      </div>
++      <label className="sc-field"><span>Your name</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" required /></label>
++      <label className="sc-field"><span>Mobile number or email</span><input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={120} autoComplete="tel" inputMode="email" required /></label>
++      {state === 'error' && <p className="sc-join__err" role="alert">{msg}</p>}
++      <button className="sc-cta" type="submit" disabled={state === 'busy'}><span className="sc-sheen" aria-hidden="true" />{state === 'busy' ? 'Saving…' : `Join the ${TIERS[tier].name} waitlist`}</button>
++      <p className="sc-fine">We use your number or email only to tell you when membership opens.</p>
++    </form>
++  );
++}
++
++export default function Membership() {
++  usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum', description: 'Your fee back as shopping credits with a bonus, member prices, gifts and care. SORA LIFESTYLE membership opens soon: join the waitlist.', path: '/membership' });
++  const [tier, setTier] = useState('gold');
++  const t = TIERS[tier];
++  const { groups, on, total } = tierBenefits(tier);
++  return (
++    <div className={`sc sc--${tier}`}>
++      <Backdrop />
++      <div className="sc-wrap">
++        <section className="sc-hero">
++          <div className="sc-hero__text">
++            <p className="sc-eyebrow"><span />SORA LIFESTYLE Membership · opening soon</p>
++            <h1 className="sc-h1">{t.h1a} <em className="sc-shimmer">{t.h1b}</em></h1>
++            <p className="sc-lede">{t.intro}</p>
++            <div className="sc-tabs" role="tablist" aria-label="Membership tier">
++              {TIER_ORDER.map((id) => (
++                <button key={id} type="button" role="tab" aria-selected={tier === id} className={`sc-tab${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>{TIERS[id].name}</button>
++              ))}
++            </div>
++          </div>
++          <div className="sc-stage" aria-hidden="true">
++            <div className="sc-rays"><span /></div>
++            <Render3D name={`card-${tier}`} size={360} className="sc-stage__card" eager key={tier} />
++            <Coin3D size={92} className="sc-stage__coin" />
++            <Coin3D size={52} delay={1.2} className="sc-stage__coin2" />
++            <Spark style={{ left: '14%', top: '10%', width: 20 }} /><Spark style={{ right: '10%', top: '16%', width: 14, animationDelay: '-1s' }} /><Spark style={{ right: '22%', bottom: '8%', width: 16, animationDelay: '-.5s' }} />
++          </div>
++        </section>
++
++        <section className="sc-price sc-ring" aria-label={`${t.name} at a glance`}>
++          <div className="sc-price__top">
++            <div><span className="sc-muted">{t.tag}</span><strong className="sc-price__fig">{t.price}</strong></div>
++            <span className="sc-muted">one-time · 12 months</span>
++          </div>
++          <div className="sc-price__stats">
++            <div><b>{t.credits}</b><span>shopping credits back ({t.bonus} bonus)</span></div>
++            <div><b>{t.discount}</b><span>off every order</span></div>
++            <div><b>{on}/{total}</b><span>benefits unlocked</span></div>
++          </div>
++          <a className="sc-cta" href="#join"><span className="sc-sheen" aria-hidden="true" />Join the {t.name} waitlist</a>
++        </section>
++
++        <div className="sc-orn" aria-hidden="true"><span /><svg viewBox="0 0 12 12"><path d="M6 0l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" /></svg><span /></div>
++
++        <section className="sc-benefits" aria-label={`Everything in ${t.name}`}>
++          <h2 className="sc-h2">Everything in <em>{t.name}</em></h2>
++          <div className="sc-benefits__grid">
++            {groups.map((g) => (
++              <div key={g.title} className="sc-group">
++                <h3 className="sc-group__title">{g.title}<span /></h3>
++                <ul>
++                  {g.rows.map((r) => (
++                    <li key={r.label} className={r.on ? 'is-on' : 'is-off'}>
++                      <span className="sc-group__ico">{r.on ? <Check /> : <Lock />}</span>
++                      <span className="sc-group__label">{r.label}</span>
++                      <span className="sc-group__val">{r.value}</span>
++                    </li>
++                  ))}
++                </ul>
++              </div>
++            ))}
++          </div>
++        </section>
++
++        <section className="sc-band sc-ring" aria-label="Share and earn">
++          <span className="sc-sheen" aria-hidden="true" />
++          <div className="sc-band__art" aria-hidden="true">
++            <Render3D name="rank-crown" size={130} float className="sc-band__crown" />
++            <Coin3D size={78} delay={0.6} className="sc-band__coin" />
++            <Render3D name="medal-sona" size={96} float delay={1.4} className="sc-band__medal" />
++          </div>
++          <p className="sc-eyebrow"><span />Share &amp; earn · in every tier</p>
++          <h2 className="sc-h2">Share what you love. <em className="sc-shimmer">Earn on every sale.</em></h2>
++          <p className="sc-lede">Membership comes with SORA Creator, and it is free for everyone else too. Every delivered order through your link earns commission, from 12% on your first sale up to 40%.</p>
++          <div className="sc-band__stats"><div><b>12–40%</b><span>on each sale</span></div><div><b>14</b><span>levels, Rise to Crown</span></div><div><b>₹0</b><span>to join</span></div></div>
++          <p className="sc-fine">Your tier never changes your commission: only your sales do.</p>
++          <Link className="sc-ghost" to="/creators">See ranks and rewards →</Link>
++        </section>
++
++        <section id="join" className="sc-join sc-ring" aria-label="Join the waitlist">
++          <p className="sc-eyebrow"><span />Opening soon</p>
++          <h2 className="sc-h2">Be first in.</h2>
++          <p className="sc-lede">Membership isn’t on sale yet. Leave your number and we’ll tell you the day it opens.</p>
++          <Waitlist tier={tier} setTier={setTier} />
++        </section>
++
++        <ul className="sc-trust">
++          <li><Render3D name="coin" size={56} />1 Credit = ₹1, always</li>
++          <li><Render3D name="rank-premium" size={56} />Earn by selling, never by joining</li>
++          <li><Render3D name="medal-heera" size={56} />Store credit, not an investment</li>
++        </ul>
++        <p className="sc-note">Prices and benefits shown are planned for launch and may change before membership opens. Shopping credits are for SORA LIFESTYLE only and can’t be withdrawn.</p>
++      </div>
++    </div>
++  );
++}
+diff --git a/src/pages/account/CreatorOnboarding.jsx b/src/pages/account/CreatorOnboarding.jsx
+index 58eb54f..d272227 100644
+--- a/src/pages/account/CreatorOnboarding.jsx
++++ b/src/pages/account/CreatorOnboarding.jsx
+@@ -201,7 +201,7 @@ export default function CreatorOnboarding() {
+     <div className="crob">
+       <div className="acct__panelhead">
+         <h2>Become a SORA LIFESTYLE Creator</h2>
+-        <p className="muted">Turn your audience into rewards. Share products you love with your own tracking link.</p>
++        <p className="muted">Turn your audience into rewards. Share products you love with your own tracking link. Earn 12% on your first sale, rising to 40%. <Link to="/creators">See ranks and rewards</Link>.</p>
+       </div>
+ 
+       <ul className="crob__perks">
+diff --git a/src/styles/circle.css b/src/styles/circle.css
+new file mode 100644
+index 0000000..018ca61
+--- /dev/null
++++ b/src/styles/circle.css
+@@ -0,0 +1,235 @@
++/* ============================================================
++   SORA LIFESTYLE membership (/membership) and SORA Creator (/creators), owner 2026-12-18.
++   Three tier worlds (pearl silver, noir gold, obsidian platinum), photoreal 3D renders, light rays, foil sheen,
++   gold dust and a turning coin. Only transform and opacity animate; everything is still under reduced motion.
++   ============================================================ */
++.sc {
++  --bg: #0A0A0B; --surface: #141416; --line: #2A2A2F; --text: #F5F1E8; --muted: #A9A59D; --accent: #D9B566; --accent-t: #E3C47E;
++  --grad: linear-gradient(135deg, #F6E3A8 0%, #D9B566 38%, #B48A3E 70%, #E9CF8C 100%); --on-grad: #16110A;
++  --shim: linear-gradient(90deg, #B48A3E 0%, #F6E3A8 25%, #D9B566 50%, #FFF4CF 75%, #B48A3E 100%);
++  --halo: rgba(217, 181, 102, 0.22); --orb: rgba(217, 181, 102, 0.14); --ray: rgba(246, 227, 168, 0.2); --band: linear-gradient(160deg, #1A1712 0%, #111113 100%);
++  position: relative; overflow: hidden; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif;
++  transition: background-color 0.45s ease, color 0.45s ease;
++}
++.sc--silver {
++  --bg: #EDEFF2; --surface: #FFFFFF; --line: #D8DCE2; --text: #14171B; --muted: #59616B; --accent: #59616B; --accent-t: #4A525C;
++  --grad: linear-gradient(135deg, #FFFFFF 0%, #DDE1E6 38%, #A3ABB4 72%, #ECEFF2 100%); --on-grad: #14171B;
++  --shim: linear-gradient(90deg, #6F7781 0%, #B8C0C9 25%, #59616B 50%, #A3ABB4 75%, #6F7781 100%);
++  --halo: rgba(255, 255, 255, 0.95); --orb: rgba(163, 171, 180, 0.3); --ray: rgba(255, 255, 255, 0.6); --band: linear-gradient(160deg, #FFFFFF 0%, #F4F5F7 100%);
++}
++.sc--platinum {
++  --bg: #060A13; --surface: #0E1524; --line: #21304A; --text: #EEF2F8; --muted: #A6B2C6; --accent: #C6D1DF; --accent-t: #D5DEEA;
++  --grad: linear-gradient(135deg, #F4F7FB 0%, #C6D1DF 40%, #8A99AE 72%, #E8EEF6 100%); --on-grad: #0B111C;
++  --shim: linear-gradient(90deg, #8A99AE 0%, #F4F7FB 25%, #C6D1DF 50%, #FFFFFF 75%, #8A99AE 100%);
++  --halo: rgba(150, 175, 215, 0.25); --orb: rgba(150, 175, 215, 0.16); --ray: rgba(210, 225, 245, 0.18); --band: linear-gradient(160deg, #121B2E 0%, #0B1120 100%);
++}
++.sc *, .sc *::before, .sc *::after { box-sizing: border-box; }
++.sc h1, .sc h2, .sc h3, .sc p, .sc li { color: inherit; }
++.sc .sc-h1, .sc .sc-h2 { color: var(--text); }
++.sc .sc-lede, .sc .sc-fine, .sc .sc-note { color: var(--muted); }
++.sc-wrap { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; padding: 28px 20px 64px; display: flex; flex-direction: column; gap: 34px; }
++
++/* Backdrop: halo, glow orbs, film grain, rising gold dust */
++.sc-bg { position: absolute; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(60% 520px at 85% 0%, var(--halo), rgba(0, 0, 0, 0)); }
++.sc-orb { position: absolute; border-radius: 50%; width: 440px; height: 440px; background: radial-gradient(circle, var(--orb), rgba(0, 0, 0, 0) 70%); animation: sc-breathe 6s ease-in-out infinite; }
++.sc-orb--a { left: -160px; top: 180px; }
++.sc-orb--b { right: -170px; top: 1200px; animation-delay: -3s; }
++.sc-grain { position: absolute; inset: 0; opacity: 0.07; mix-blend-mode: overlay; }
++.sc--silver .sc-grain { opacity: 0.04; }
++.sc-dust { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: var(--accent); opacity: 0.55; animation: sc-drift 7s ease-in infinite; }
++.sc-dust:nth-child(3n) { width: 2px; height: 2px; }
++.sc-dust:nth-child(4n) { width: 4px; height: 4px; }
++
++/* Type */
++.sc-eyebrow { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 11px; letter-spacing: 0.28em; text-transform: uppercase; color: var(--accent-t); }
++.sc-eyebrow span { width: 24px; height: 1px; background: currentColor; }
++.sc-h1 { margin: 0; font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif; font-weight: 600; font-size: clamp(42px, 7vw, 74px); line-height: 1.02; letter-spacing: -0.01em; }
++.sc-h2 { margin: 0; font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif; font-weight: 600; font-size: clamp(30px, 4.2vw, 44px); line-height: 1.08; }
++.sc-h3 { margin: 0; font-size: 16px; font-weight: 600; }
++.sc-h1 em, .sc-h2 em { font-style: italic; color: var(--accent-t); }
++.sc-shimmer { background: var(--shim); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent !important; animation: sc-shimmer 6s linear infinite; }
++.sc-lede { margin: 0; font-size: 15.5px; line-height: 1.65; color: var(--muted); max-width: 560px; }
++.sc-muted { color: var(--muted); font-size: 13px; }
++.sc-fine { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
++.sc-note { margin: 0; font-size: 12px; line-height: 1.6; color: var(--muted); text-align: center; max-width: 640px; align-self: center; }
++
++/* Hero */
++.sc-hero { display: grid; gap: 8px; align-items: center; }
++.sc-hero__text { display: flex; flex-direction: column; gap: 16px; }
++.sc-hero__cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
++.sc-stage { position: relative; height: 320px; }
++.sc-rays { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
++.sc-rays span { position: absolute; left: -340px; top: -340px; width: 680px; height: 680px; border-radius: 50%;
++  background: repeating-conic-gradient(from 0deg, var(--ray) 0deg 4deg, rgba(0, 0, 0, 0) 4deg 18deg);
++  -webkit-mask: radial-gradient(circle, #000 12%, rgba(0, 0, 0, 0) 64%); mask: radial-gradient(circle, #000 12%, rgba(0, 0, 0, 0) 64%);
++  animation: sc-spin 70s linear infinite; }
++.sc-stage__card { position: absolute; left: 50%; top: 50%; width: min(72vw, 340px) !important; height: auto; transform: translate(-50%, -54%); filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.45)); animation: sc-card 7s ease-in-out infinite, sc-rise 0.9s cubic-bezier(.2, .7, .2, 1) backwards; }
++.sc--silver .sc-stage__card { filter: drop-shadow(0 26px 34px rgba(40, 48, 60, 0.28)); }
++.sc-stage__coin { position: absolute; left: 0; bottom: -2%; z-index: 2; }
++.sc-stage__coin2 { position: absolute; right: 4%; top: 0; z-index: 2; }
++.sc-stage__crest { position: absolute; left: 50%; top: 50%; height: auto; transform: translate(-50%, -50%); filter: drop-shadow(0 26px 36px rgba(0, 0, 0, 0.5)); }
++.sc-stage--creator .sc-stage__crest { animation: sc-float-c 6s ease-in-out infinite; }
++.sc-stage__medal { position: absolute; right: 4%; bottom: 0; height: auto; }
++.sc-spark { position: absolute; fill: var(--accent-t); animation: sc-twinkle 2.8s ease-in-out infinite; }
++
++/* Tabs and buttons */
++.sc-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 5px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); max-width: 420px; }
++.sc-tab { height: 46px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font: 600 14px Inter, sans-serif; letter-spacing: 0.04em; cursor: pointer; transition: background 0.3s ease, color 0.3s ease; }
++.sc-tab.is-on { background: var(--grad); color: var(--on-grad); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22); }
++.sc-cta { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 0 28px; border: 0; border-radius: 16px; background: var(--grad); color: var(--on-grad) !important; font: 600 15.5px Inter, sans-serif; letter-spacing: 0.02em; text-decoration: none; cursor: pointer; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35); }
++.sc--silver .sc-cta { box-shadow: 0 12px 28px rgba(40, 48, 60, 0.18); border: 1px solid #C9CED5; }
++.sc-cta:disabled { opacity: 0.7; cursor: progress; }
++.sc-ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 22px; border-radius: 14px; border: 1px solid var(--accent); color: var(--accent-t) !important; font-weight: 600; font-size: 14.5px; text-decoration: none; }
++.sc-sheen { position: absolute; top: -20%; bottom: -20%; left: 0; width: 32%; pointer-events: none; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0)); transform: translateX(-140%) skewX(-18deg); animation: sc-sheen 5.5s ease-in-out infinite; }
++
++/* Rotating gold edge on key panels */
++.sc-ring { position: relative; overflow: hidden; isolation: isolate; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); }
++.sc-ring::before { content: ''; position: absolute; z-index: -2; left: 50%; top: 50%; width: 1400px; height: 1400px; margin: -700px 0 0 -700px;
++  background: conic-gradient(from 0deg, rgba(0, 0, 0, 0) 0deg, var(--accent) 30deg, rgba(0, 0, 0, 0) 80deg, rgba(0, 0, 0, 0) 180deg, var(--accent) 210deg, rgba(0, 0, 0, 0) 260deg); animation: sc-spin 9s linear infinite; }
++.sc-ring::after { content: ''; position: absolute; z-index: -1; inset: 1.5px; border-radius: 21px; background: var(--surface); }
++
++/* Price panel */
++.sc-price { padding: 22px; display: flex; flex-direction: column; gap: 18px; }
++.sc-price__top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
++.sc-price__top > div { display: flex; flex-direction: column; gap: 4px; }
++.sc-price__fig { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 46px; font-weight: 600; line-height: 1; }
++.sc-price__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
++.sc-price__stats > div, .sc-band__stats > div { display: flex; flex-direction: column; gap: 4px; padding: 14px 10px 14px 0; }
++.sc-price__stats > div + div, .sc-band__stats > div + div { border-left: 1px solid var(--line); padding-left: 12px; }
++.sc-price__stats b, .sc-band__stats b { font-size: 20px; font-weight: 600; color: var(--accent-t); }
++.sc-price__stats span, .sc-band__stats span { font-size: 11.5px; line-height: 1.35; color: var(--muted); }
++
++/* Ornament */
++.sc-orn { display: flex; align-items: center; gap: 12px; color: var(--accent); }
++.sc-orn span { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(0, 0, 0, 0), currentColor); }
++.sc-orn span:last-child { background: linear-gradient(90deg, currentColor, rgba(0, 0, 0, 0)); }
++.sc-orn svg { width: 12px; height: 12px; fill: currentColor; }
++
++/* Benefits */
++.sc-benefits { display: flex; flex-direction: column; gap: 22px; }
++.sc-benefits__grid { display: grid; gap: 26px; }
++.sc-group__title { font-family: Inter, system-ui, sans-serif; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 500; letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent-t); }
++.sc-group__title span { flex: 1; height: 1px; background: var(--line); }
++.sc-group ul { margin: 0; padding: 0; list-style: none; }
++.sc-group li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
++.sc-group__ico { flex: none; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
++.sc-group li.is-on .sc-group__ico { background: var(--grad); color: var(--on-grad); }
++.sc-group li.is-off { color: var(--muted); }
++.sc-group li.is-off .sc-group__ico { border: 1px solid var(--line); }
++.sc-group__label { flex: 1; min-width: 0; font-size: 14px; line-height: 1.35; }
++.sc-group__val { flex: none; max-width: 140px; text-align: right; font-size: 13px; font-weight: 600; color: var(--accent-t); }
++.sc-group li.is-off .sc-group__val { font-weight: 500; color: var(--muted); }
++
++/* Share & earn band */
++.sc-band { padding: 24px 22px; display: flex; flex-direction: column; gap: 16px; }
++.sc-band.sc-ring::after { background: var(--band); }
++.sc-band__art { position: relative; height: 150px; margin: -6px 0 0; }
++.sc-band__crown { position: absolute; left: 50%; top: -6px; height: auto; margin-left: -65px; }
++.sc-band__coin { position: absolute; left: 6%; top: 40px; }
++.sc-band__medal { position: absolute; right: 4%; top: 18px; height: auto; }
++.sc-band__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
++.sc-band .sc-ghost { align-self: flex-start; }
++
++/* Waitlist */
++.sc-join { padding: 24px 22px; display: flex; flex-direction: column; gap: 14px; }
++.sc-join__form { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
++.sc-join__tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
++.sc-join__tier { min-height: 58px; border-radius: 14px; border: 1px solid var(--line); background: transparent; color: var(--text); font: 600 14px Inter, sans-serif; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
++.sc-join__tier span { font-size: 12px; font-weight: 500; color: var(--muted); }
++.sc-join__tier.is-on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
++.sc-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
++.sc-field input { height: 52px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: 500 16px Inter, sans-serif; }
++.sc-field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
++.sc-join__err { margin: 0; font-size: 13px; color: #E8957A; }
++.sc--silver .sc-join__err { color: #A03A24; }
++.sc-join__done { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border-radius: 16px; border: 1px solid var(--accent); }
++.sc-join__done p { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
++.sc-join__tick { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--grad); color: var(--on-grad); display: flex; align-items: center; justify-content: center; }
++
++/* Trust */
++.sc-trust { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
++.sc-trust li { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: 12px; line-height: 1.4; color: var(--muted); }
++.s3-img { display: block; height: auto; }
++
++/* Creator page */
++.sc-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 0; }
++.sc-steps li { display: flex; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
++.sc-steps__n { flex: none; width: 30px; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 32px; font-style: italic; font-weight: 600; line-height: 1; color: var(--accent-t); }
++.sc-steps strong { font-size: 15.5px; }
++.sc-steps p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
++.sc-calc { padding: 22px; display: flex; flex-direction: column; gap: 14px; }
++.sc-calc__label { font-size: 13.5px; color: var(--muted); }
++.sc-calc__label strong { color: var(--text); }
++.sc-calc input[type=range] { width: 100%; height: 30px; accent-color: var(--accent); }
++.sc-calc__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
++.sc-calc__pair > div { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); }
++.sc-calc__pair span { font-size: 11.5px; color: var(--muted); }
++.sc-calc__pair b { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 30px; font-weight: 600; line-height: 1.1; }
++.sc-calc__end { position: relative; overflow: hidden; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px; border-radius: 14px; background: var(--grad); color: var(--on-grad); }
++.sc-calc__end > div { display: flex; flex-direction: column; gap: 2px; }
++.sc-calc__end > div:last-child { align-items: flex-end; }
++.sc-calc__end small { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.75; }
++.sc-calc__end em { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 27px; font-weight: 600; line-height: 1.1; }
++.sc-calc__end b { font-size: 21px; }
++.sc-ranks, .sc-leagues, .sc-rewards { display: flex; flex-direction: column; gap: 14px; }
++.sc-ranks__list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
++.sc-ranks__head, .sc-ranks__row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.8fr); gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
++.sc-ranks__head { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
++.sc-ranks__head span:last-child, .sc-ranks__rate { text-align: right; }
++.sc-ranks__rank { display: flex; align-items: center; gap: 10px; }
++.sc-ranks__rank > span { display: flex; flex-direction: column; }
++.sc-ranks__rank b { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 22px; font-weight: 600; line-height: 1; }
++.sc-ranks__rank small { font-size: 11px; color: var(--muted); }
++.sc-ranks__rate { font-size: 16px; font-weight: 600; color: var(--accent-t); }
++.sc-leagues__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
++.sc-league { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 18px; border: 1px solid; }
++.sc-league em { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 28px; font-weight: 600; line-height: 1; }
++.sc-league small { font-size: 12px; opacity: 0.8; }
++.sc-league .s3-img { margin: -6px 0 2px -6px; }
++.sc-league .sc-sheen { background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0)); }
++.sc-league--kaansa { background: linear-gradient(140deg, #3A2414 0%, #1E130A 100%); color: #EBC39C; border-color: #6B4A2E; }
++.sc-league--chandi { background: linear-gradient(140deg, #2B3036 0%, #15181C 100%); color: #E6EAEF; border-color: #4A525C; }
++.sc-league--sona { background: linear-gradient(140deg, #3A2D12 0%, #1A1408 100%); color: #F0D998; border-color: #6E5628; }
++.sc-league--heera { background: linear-gradient(140deg, #18283A 0%, #0B121C 100%); color: #D7ECFA; border-color: #3A5670; }
++.sc-rewards ul, .sc-never ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
++.sc-rewards li { display: flex; flex-direction: column; gap: 3px; padding: 14px 0; border-bottom: 1px solid var(--line); }
++.sc-rewards li b { font-size: 15px; }
++.sc-rewards li span { font-size: 13.5px; line-height: 1.5; color: var(--muted); }
++.sc-never { display: flex; flex-direction: column; gap: 12px; }
++.sc-never li { position: relative; padding: 6px 0 6px 28px; font-size: 14px; line-height: 1.5; }
++.sc-never li::before { content: '×'; position: absolute; left: 4px; top: 3px; font-size: 18px; color: #E8957A; }
++.sc-end { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
++
++/* Larger screens */
++@media (min-width: 900px) {
++  .sc-wrap { padding: 48px 32px 88px; gap: 48px; }
++  .sc-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
++  .sc-stage { height: 440px; }
++  .sc-stage__card { width: 440px !important; }
++  .sc-benefits__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 40px; }
++  .sc-price, .sc-join, .sc-calc { max-width: 760px; width: 100%; align-self: center; }
++  .sc-band { padding: 32px; }
++  .sc-band__art { height: 170px; }
++  .sc-leagues__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
++  .sc-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
++}
++
++/* Motion: transform and opacity only */
++.s3-coin { display: inline-block; flex: none; overflow: hidden; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45)); }
++.s3-coin img { display: block; height: 100%; width: 6000%; max-width: none; animation: sc-coin 3s steps(60) infinite; }
++.s3-float { animation: sc-float 5s ease-in-out infinite; }
++@keyframes sc-coin { from { transform: translateX(0); } to { transform: translateX(-100%); } }
++@keyframes sc-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
++@keyframes sc-float-c { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, calc(-50% - 10px)); } }
++@keyframes sc-card { 0%, 100% { transform: translate(-50%, -54%) perspective(900px) rotateY(-9deg) rotateX(5deg); } 50% { transform: translate(-50%, -58%) perspective(900px) rotateY(9deg) rotateX(-3deg); } }
++@keyframes sc-rise { from { opacity: 0; } }
++@keyframes sc-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
++@keyframes sc-sheen { 0% { transform: translateX(-140%) skewX(-18deg); } 55%, 100% { transform: translateX(380%) skewX(-18deg); } }
++@keyframes sc-shimmer { from { background-position: 0% 50%; } to { background-position: 200% 50%; } }
++@keyframes sc-twinkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.2; transform: scale(0.5) rotate(45deg); } }
++@keyframes sc-drift { 0% { transform: translateY(0); opacity: 0; } 25% { opacity: 0.9; } 100% { transform: translateY(-160px); opacity: 0; } }
++@keyframes sc-breathe { 0%, 100% { opacity: 0.5; transform: scale(1); } 50% { opacity: 0.9; transform: scale(1.1); } }
++@media (prefers-reduced-motion: reduce) {
++  .sc *, .sc *::before, .sc *::after { animation: none !important; }
++  .sc-sheen { opacity: 0; }
++}

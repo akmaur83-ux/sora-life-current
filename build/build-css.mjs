@@ -104,6 +104,8 @@ const DEFERRED = [
   'src/styles/homeliving.css',
   // The lifestyle storefront (/lifestyle): its own shell and homepage, namespaced .ls-*.
   'src/styles/lifestyle.css',
+  // SORA LIFE membership (/membership) and SORA Creator (/creators), 2026-12-18: namespaced .sc-*.
+  'src/styles/circle.css',
 ];
 
 function bundle(files, outFile, label) {

@@ -11,23 +11,24 @@
 
 export const RANKS_DEFAULT = Object.freeze(['Rise', 'Premium', 'Elite', 'Royale', 'Prime', 'Supreme', 'Crown']);
 
-// The brief's ladder — used as the editor's "restore defaults" and by tests.
+// The ladder — used as the editor's "restore defaults" and by tests. Fourteen levels, 12% to 40%
+// (owner, 2026-12-18: "max level pe 40 kro", then "14 hi rakho"; 0053 and 0056).
 // The live ladder is creator_tier_levels; this is never read at runtime.
 export const DEFAULT_LADDER = Object.freeze([
-  { level: 1, rank: 'Rise', threshold: 0, rate: 10 },
-  { level: 2, rank: 'Rise', threshold: 10000, rate: 11 },
-  { level: 3, rank: 'Premium', threshold: 25000, rate: 12 },
-  { level: 4, rank: 'Premium', threshold: 50000, rate: 13 },
-  { level: 5, rank: 'Elite', threshold: 75000, rate: 14 },
-  { level: 6, rank: 'Elite', threshold: 100000, rate: 15 },
-  { level: 7, rank: 'Royale', threshold: 125000, rate: 16 },
-  { level: 8, rank: 'Royale', threshold: 150000, rate: 17 },
-  { level: 9, rank: 'Prime', threshold: 200000, rate: 18 },
-  { level: 10, rank: 'Prime', threshold: 250000, rate: 19 },
-  { level: 11, rank: 'Supreme', threshold: 300000, rate: 21 },
-  { level: 12, rank: 'Supreme', threshold: 350000, rate: 22 },
-  { level: 13, rank: 'Crown', threshold: 400000, rate: 23 },
-  { level: 14, rank: 'Crown', threshold: 500000, rate: 25 },
+  { level: 1, rank: 'Rise', threshold: 0, rate: 12 },
+  { level: 2, rank: 'Rise', threshold: 10000, rate: 14 },
+  { level: 3, rank: 'Premium', threshold: 25000, rate: 16 },
+  { level: 4, rank: 'Premium', threshold: 50000, rate: 18 },
+  { level: 5, rank: 'Elite', threshold: 75000, rate: 20 },
+  { level: 6, rank: 'Elite', threshold: 100000, rate: 22 },
+  { level: 7, rank: 'Royale', threshold: 125000, rate: 24 },
+  { level: 8, rank: 'Royale', threshold: 150000, rate: 26 },
+  { level: 9, rank: 'Prime', threshold: 200000, rate: 28 },
+  { level: 10, rank: 'Prime', threshold: 250000, rate: 30 },
+  { level: 11, rank: 'Supreme', threshold: 300000, rate: 33 },
+  { level: 12, rank: 'Supreme', threshold: 350000, rate: 35 },
+  { level: 13, rank: 'Crown', threshold: 400000, rate: 37 },
+  { level: 14, rank: 'Crown', threshold: 500000, rate: 40 },
 ]);
 export const DEFAULT_BEYOND_STEP = 25000;
 

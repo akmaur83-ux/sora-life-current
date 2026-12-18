@@ -34,6 +34,9 @@ import { ShawlCare, GuidesHub } from './pages/CareGuides.jsx';
 // Creator portal: its own chunk (2026-11-22). It was ~11% of the bundle every shopper downloaded,
 // for the handful of people who use it. Only /creator fetches it now.
 const CreatorPortalChunk = lazy(() => import('./pages/CreatorPortal.jsx'));
+// SORA LIFE membership (waitlist) and SORA Creator, owner 2026-12-18. Own chunks, styles in app-deferred.css.
+const MembershipChunk = lazy(() => import('./pages/Membership.jsx'));
+const CreatorProgramChunk = lazy(() => import('./pages/CreatorProgram.jsx'));
 function CreatorPortal() {
   return <Suspense fallback={<AdminChunkLoading />}><CreatorPortalChunk /></Suspense>;
 }
@@ -234,6 +237,8 @@ export default function App() {
       <Route path="/guides/shawl-care" element={<ShawlCare />} />
       <Route path="/guides" element={<GuidesHub />} />
       <Route path="/gifts" element={<Gifts />} />
+      <Route path="/membership" element={<Suspense fallback={null}><MembershipChunk /></Suspense>} />
+      <Route path="/creators" element={<Suspense fallback={null}><CreatorProgramChunk /></Suspense>} />
       {/* Creator Program portal. Standalone shell, own chrome. */}
       <Route path="/creator/:tab?" element={<CreatorPortal />} />
 

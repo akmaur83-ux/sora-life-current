@@ -280,6 +280,34 @@ function SiteVisitors({ days }) {
   );
 }
 
+// Membership waitlist (owner, 2026-12-18; 0054). Who asked to hear when paid membership opens.
+function MembershipWaitlist() {
+  const [w, setW] = useState(null);
+  useEffect(() => {
+    let live = true;
+    supabase.rpc('membership_waitlist_admin').then(({ data, error: e }) => { if (live) setW(e ? false : data); }, () => { if (live) setW(false); });
+    return () => { live = false; };
+  }, []);
+  const c = (w && w.counts) || {};
+  return (
+    <section style={{ ...box, gridColumn: '1 / -1' }}>
+      <h2 style={{ margin: '0 0 4px', fontSize: 16 }}>Membership waitlist</h2>
+      <p className="adm-hint" style={{ margin: '0 0 10px' }}>People who asked to be told when paid membership opens (/membership). Use these contacts only for that.</p>
+      {w === null ? <p>Loading…</p> : w === false ? <p className="adm-hint">Couldn’t load the waitlist.</p> : (
+        <>
+          <p style={{ margin: '0 0 10px', fontSize: 14 }}><b>{(c.silver || 0) + (c.gold || 0) + (c.platinum || 0)}</b> waiting · Silver {c.silver || 0} · Gold {c.gold || 0} · Platinum {c.platinum || 0}</p>
+          {(w.rows || []).length > 0 && (
+            <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>When</th><th>Tier</th><th>Name</th><th>Contact</th></tr></thead>
+              <tbody>{w.rows.slice(0, 100).map((r) => (
+                <tr key={`${r.contact}-${r.tier}`}><td>{new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td><td style={{ textTransform: 'capitalize' }}>{r.tier}</td><td>{r.name}</td><td>{r.contact}</td></tr>
+              ))}</tbody></table>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 const STORE = { wellness: 'Wellness', fashion: 'Fashion', homeliving: 'Home & Living', grocery: 'Grocery' };
 const box = { border: '1px solid #E4E8E1', background: '#fff', padding: 14 };
 
@@ -381,6 +409,7 @@ export default function Insights() {
       {error && <div className="adm-banner error">{error}</div>}
       <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
         <SiteVisitors days={days} />
+        <MembershipWaitlist />
         <section style={{ ...box, gridColumn: '1 / -1' }}>
           <h2 style={{ margin: '0 0 4px', fontSize: 16 }}>Orders per day</h2>
           <p className="adm-hint" style={{ margin: '0 0 6px' }}>Paid orders and cash-on-delivery orders not cancelled, by the day they were placed (India time).</p>

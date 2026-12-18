@@ -99,6 +99,8 @@ export default function Footer() {
             <Link to="/contact">Contact &amp; help</Link>
             <Link to="/help">Help &amp; FAQ</Link>
             <Link to="/account/creator">Creator Program</Link>
+            <Link to="/creators">Creator ranks &amp; rates</Link>
+            <Link to="/membership">SORA Membership</Link>
           </div>
 
           <div className="ftr__col">
