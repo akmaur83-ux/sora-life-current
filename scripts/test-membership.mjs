@@ -9,13 +9,30 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const m = loadModule('src/lib/membership.js', { supabase: null });
 const tiers = loadModule('src/lib/creatorTiers.js', {});
 
-test('three tiers, 21 planned benefits; each tier unlocks its own set and names the tier a locked row needs', () => {
+test('2026-12-18 final: seats 1,000 / 300 / 50, fees ₹499 / ₹999 / ₹1,999, SORA Coins 700 / 2,000 / 4,000, 30% cap', () => {
   assert.deepEqual(m.TIER_ORDER, ['silver', 'gold', 'platinum']);
-  const s = m.tierBenefits('silver'); const g = m.tierBenefits('gold'); const p = m.tierBenefits('platinum');
-  assert.equal(g.total, 21); assert.ok(s.on < g.on && g.on < p.on && p.on === 21);
-  const locked = s.groups.flatMap((x) => x.rows).filter((r) => !r.on);
-  assert.ok(locked.every((r) => r.value === 'Gold' || r.value === 'Platinum'));
-  assert.ok(m.BENEFITS.some((g2) => g2.rows.some(([l, v]) => /SORA Creator/.test(l) && v.every((x) => x === '12–40%'))), 'commission is the same in every tier');
+  assert.deepEqual(m.TIER_ORDER.map((t) => [m.TIERS[t].fee, m.TIERS[t].seats, m.TIERS[t].coins]), [[499, 1000, 700], [999, 300, 2000], [1999, 50, 4000]]);
+  assert.equal(m.COIN_CAP, 30);
+  assert.deepEqual(m.coinSplit(2000, 2000), { coins: 600, cash: 1400 });
+  assert.deepEqual(m.coinSplit(2000, 100), { coins: 100, cash: 1900 }, 'never more coins than the balance');
+  assert.ok(m.perkCount('silver') < m.perkCount('gold') && m.perkCount('gold') < m.perkCount('platinum'));
+  assert.ok(JSON.stringify(m.PERKS.platinum).includes('10% back in coins on every order'));
+  assert.ok(!/credit/i.test(JSON.stringify([m.PERKS, m.COMPARE])), 'SORA Coins, never "credits"');
+  assert.ok(!/commission|%/.test(JSON.stringify(m.CREATOR_PERKS)), 'creator perks are help and recognition, never a rate');
+  assert.match(read('src/pages/Membership.jsx'), /Your tier never changes your commission rate: only your sales do\./);
+});
+test('0057: one pending application per contact, never the same tier after a rejection, real seats, owner decides', () => {
+  const sql = read('supabase/migrations/0057_membership_seats.sql');
+  assert.match(sql, /create unique index if not exists membership_waitlist_one_pending on public\.membership_waitlist \(contact\) where status = 'pending';/);
+  assert.match(sql, /select case p_tier when 'silver' then 1000 when 'gold' then 300 when 'platinum' then 50 else 0 end;/);
+  assert.match(sql, /return jsonb_build_object\('ok', false, 'reason', 'pending', 'tier', r\.tier\);/);
+  assert.match(sql, /tier = p_tier and status = 'rejected'\) then\n    return jsonb_build_object\('ok', false, 'reason', 'rejected', 'tier', p_tier\);/);
+  assert.match(sql, /return jsonb_build_object\('ok', false, 'reason', 'full'\);/);
+  assert.match(sql, /create or replace function public\.membership_application_decide\(p_id bigint, p_status text\)[\s\S]*?if not public\.is_sora_admin\(\) then raise exception 'admin only'; end if;/);
+  assert.match(sql, /grant execute on function public\.membership_seats\(\) to anon, authenticated;/);
+  assert.ok(existsSync(new URL('../supabase/migrations/rollback/0057_membership_seats_down.sql', import.meta.url)));
+  const admin = read('src/admin/pages/Insights.jsx');
+  assert.match(admin, /supabase\.rpc\('membership_application_decide', \{ p_id: id, p_status: status \}\)/);
 });
 
 test('the waitlist takes a 10-digit mobile (with or without +91) or an email, nothing else', () => {
@@ -32,13 +49,14 @@ test('waitlist storage: one function writes, admins read, the contact is kept on
   assert.match(sql, /grant execute on function public\.join_membership_waitlist\(text, text, text\) to anon, authenticated;/);
   assert.match(sql, /if not public\.is_sora_admin\(\) then raise exception 'admin only'; end if;/);
   assert.match(sql, /constraint membership_waitlist_uk unique \(contact, tier\)/);
-  assert.match(read('src/pages/Membership.jsx'), /We use your number or email only to tell you when membership opens\./);
+  assert.match(read('src/pages/Membership.jsx'), /We use your number or email only for your application and membership\./);
 });
 
-test('no payment on the membership page; prices are labelled as planned', () => {
+test('no payment on the membership page; you pay only if selected; benefits labelled as planned', () => {
   const page = read('src/pages/Membership.jsx');
   assert.doesNotMatch(page, /razorpay|checkout|payment_/i);
-  assert.match(page, /Prices and benefits shown are planned for launch and may change before membership opens\./);
+  assert.match(page, /Benefits are those planned for launch and may change before payments open/);
+  assert.match(page, /pay only if selected/);
 });
 
 test('creator page: ranks and the first-year example come from the live ladder (14 levels, 12% to 40%)', () => {

@@ -1,0 +1,633 @@
+diff --git a/src/admin/pages/Insights.jsx b/src/admin/pages/Insights.jsx
+index 0dd5a62..fd32521 100644
+--- a/src/admin/pages/Insights.jsx
++++ b/src/admin/pages/Insights.jsx
+@@ -281,25 +281,47 @@ function SiteVisitors({ days }) {
+ }
+ 
+ // Membership waitlist (owner, 2026-12-18; 0054). Who asked to hear when paid membership opens.
++// Membership applications (2026-12-18: limited seats chosen by the owner). Select or reject each one; a full tier takes no
++// more selections (the server checks). Contacts are only for telling people about their application.
++const DECIDE_MSG = { full: 'That tier is full.', pending: 'This person already has another application waiting.', missing: 'That application is gone.' };
+ function MembershipWaitlist() {
+   const [w, setW] = useState(null);
+-  useEffect(() => {
+-    let live = true;
+-    supabase.rpc('membership_waitlist_admin').then(({ data, error: e }) => { if (live) setW(e ? false : data); }, () => { if (live) setW(false); });
+-    return () => { live = false; };
+-  }, []);
++  const [busy, setBusy] = useState(0);
++  const [note, setNote] = useState('');
++  const load = () => supabase.rpc('membership_waitlist_admin').then(({ data, error: e }) => setW(e ? false : data), () => setW(false));
++  useEffect(() => { load(); }, []);
++  async function decide(id, status) {
++    setBusy(id); setNote('');
++    const { data, error: e } = await supabase.rpc('membership_application_decide', { p_id: id, p_status: status });
++    setBusy(0);
++    if (e || !data?.ok) { setNote(DECIDE_MSG[data?.reason] || 'Couldn’t save that. Try again.'); return; }
++    load();
++  }
+   const c = (w && w.counts) || {};
++  const seats = (w && w.seats) || {};
++  const rows = (w && w.rows) || [];
++  const pending = rows.filter((r) => r.status === 'pending').length;
+   return (
+     <section style={{ ...box, gridColumn: '1 / -1' }}>
+-      <h2 style={{ margin: '0 0 4px', fontSize: 16 }}>Membership waitlist</h2>
+-      <p className="adm-hint" style={{ margin: '0 0 10px' }}>People who asked to be told when paid membership opens (/membership). Use these contacts only for that.</p>
+-      {w === null ? <p>Loading…</p> : w === false ? <p className="adm-hint">Couldn’t load the waitlist.</p> : (
++      <h2 style={{ margin: '0 0 4px', fontSize: 16 }}>Membership applications</h2>
++      <p className="adm-hint" style={{ margin: '0 0 10px' }}>Applications from /membership. Select or reject each one; selected people pay when payments open. Use these contacts only for their application.</p>
++      {w === null ? <p>Loading…</p> : w === false ? <p className="adm-hint">Couldn’t load the applications.</p> : (
+         <>
+-          <p style={{ margin: '0 0 10px', fontSize: 14 }}><b>{(c.silver || 0) + (c.gold || 0) + (c.platinum || 0)}</b> waiting · Silver {c.silver || 0} · Gold {c.gold || 0} · Platinum {c.platinum || 0}</p>
+-          {(w.rows || []).length > 0 && (
+-            <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>When</th><th>Tier</th><th>Name</th><th>Contact</th></tr></thead>
+-              <tbody>{w.rows.slice(0, 100).map((r) => (
+-                <tr key={`${r.contact}-${r.tier}`}><td>{new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td><td style={{ textTransform: 'capitalize' }}>{r.tier}</td><td>{r.name}</td><td>{r.contact}</td></tr>
++          <p style={{ margin: '0 0 10px', fontSize: 14 }}><b>{pending}</b> waiting · {['silver', 'gold', 'platinum'].map((t) => `${t[0].toUpperCase()}${t.slice(1)} ${c[t] || 0} applied, ${seats[t] ? seats[t].left : '–'} of ${seats[t] ? seats[t].seats : '–'} seats left`).join(' · ')}</p>
++          {note && <p className="adm-hint" role="alert" style={{ color: '#B42318' }}>{note}</p>}
++          {rows.length > 0 && (
++            <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>When</th><th>Tier</th><th>Name</th><th>Contact</th><th>Status</th><th /></tr></thead>
++              <tbody>{rows.slice(0, 200).map((r) => (
++                <tr key={r.id}>
++                  <td>{new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td>
++                  <td style={{ textTransform: 'capitalize' }}>{r.tier}</td><td>{r.name}</td><td>{r.contact}</td>
++                  <td style={{ textTransform: 'capitalize' }}>{r.status}</td>
++                  <td style={{ whiteSpace: 'nowrap' }}>
++                    {r.status !== 'selected' && <button type="button" className="btn btn-sm" disabled={busy === r.id} onClick={() => decide(r.id, 'selected')}>Select</button>}{' '}
++                    {r.status !== 'rejected' && <button type="button" className="btn btn-sm btn-light" disabled={busy === r.id} onClick={() => decide(r.id, 'rejected')}>Reject</button>}{' '}
++                    {r.status !== 'pending' && <button type="button" className="btn btn-sm btn-light" disabled={busy === r.id} onClick={() => decide(r.id, 'pending')}>Undo</button>}
++                  </td>
++                </tr>
+               ))}</tbody></table>
+           )}
+         </>
+diff --git a/src/lib/membership.js b/src/lib/membership.js
+index 0e07ed0..bd2cce4 100644
+--- a/src/lib/membership.js
++++ b/src/lib/membership.js
+@@ -1,60 +1,106 @@
+ // ============================================================
+-// SORA LIFESTYLE membership (owner, 2026-12-18: live with a waitlist; payments later) and the shared 3D assets.
++// SORA LIFESTYLE membership (owner, 2026-12-18: limited seats, applications live; payments later) and the shared 3D assets.
+ // Pure data + one RPC wrapper. Prices and benefits are the planned ones and are labelled so on the page.
+ // ============================================================
+ import { supabase } from './supabase.js';
+ 
+ export const IMG3D = '/public/img/3d/';
+ 
++// 2026-12-18 (owner, final for launch): limited seats — Silver 1,000, Gold 300, Platinum 50 — chosen by the owner from
++// free applications; SORA Coins (1 Coin = ₹1 off, up to 30% of any order, valid 12 months, never cash); the benefit
++// lists below are the owner's picks, tier by tier. Commission in SORA Creator is the same for every tier: sales set it.
++export const COIN_CAP = 30;
+ export const TIERS = Object.freeze({
+-  silver: { id: 'silver', i: 0, name: 'Silver', price: '₹500', credits: '550', bonus: '10%', discount: '5%', h1a: 'Your daily ritual,', h1b: 'refined.', tag: 'Begin your ritual',
+-    intro: 'Your fee comes back as shopping credits with a bonus, plus member prices and a welcome kit. The easiest way into SORA.' },
+-  gold: { id: 'gold', i: 1, name: 'Gold', price: '₹1,000', credits: '1,150', bonus: '15%', discount: '10%', h1a: 'Wellness,', h1b: 'elevated.', tag: 'Most loved',
+-    intro: 'More credits, bigger savings, gifts all year and a session with our experts. Our most loved membership.' },
+-  platinum: { id: 'platinum', i: 2, name: 'Platinum', price: '₹1,500', credits: '1,800', bonus: '20%', discount: '15%', h1a: 'The private', h1b: 'circle.', tag: 'The full experience',
+-    intro: 'A personal concierge, surprise boxes, a family add-on and first pick of everything we launch.' },
++  silver: { id: 'silver', i: 0, name: 'Silver', fee: 499, price: '₹499', seats: 1000, coins: 700, h1a: 'Your daily ritual,', h1b: 'refined.', tag: 'The way in',
++    intro: 'Pay ₹499, get 700 SORA Coins to shop with, early access to every sale and launch, and a numbered Silver card.' },
++  gold: { id: 'gold', i: 1, name: 'Gold', fee: 999, price: '₹999', seats: 300, coins: 2000, h1a: 'Wellness,', h1b: 'elevated.', tag: 'Most loved',
++    intro: 'Pay ₹999, get 2,000 SORA Coins, coins back on big orders and every month, Gold-only drops and a priority line to us.' },
++  platinum: { id: 'platinum', i: 2, name: 'Platinum', fee: 1999, price: '₹1,999', seats: 50, coins: 4000, h1a: 'The private', h1b: 'circle.', tag: 'Fifty seats only',
++    intro: 'Pay ₹1,999, get 4,000 SORA Coins, 10% back in coins on every order, a personal concierge and first pick of everything.' },
+ });
+ export const TIER_ORDER = ['silver', 'gold', 'platinum'];
++export const fmt = (n) => Number(n).toLocaleString('en-IN');
+ 
+-// [label, [silver, gold, platinum]]; null = not in that tier.
+-export const BENEFITS = Object.freeze([
+-  { title: 'Savings', rows: [
+-    ['Fee back as shopping credits', ['550', '1,150', '1,800']],
+-    ['Member price on every order', ['5% off', '10% off', '15% off']],
+-    ['Free shipping', ['Above ₹799', 'All orders', 'Express, all']],
+-    ['Extra off in festive sales', ['+5%', '+10%', '+15%']],
+-    ['Price-drop protection', [null, '7 days', '30 days']],
+-    ['Double-credit days', [null, 'Twice a year', 'Every month']]] },
+-  { title: 'Gifts & surprises', rows: [
+-    ['Welcome gift', ['Sample kit', 'Gift box', 'Luxury hamper']],
+-    ['Free samples in each order', ['1', '2', '3']],
+-    ['Birthday treat', ['100 credits', '200 credits', 'Birthday hamper']],
+-    ['Free gift wrapping', [null, 'Included', 'Included']],
+-    ['Quarterly surprise box', [null, null, '4 a year']]] },
+-  { title: 'Care & expertise', rows: [
+-    ['Easy returns window', ['7 days', '15 days', '30 days']],
+-    ['Expert consult (nutrition / skin)', [null, '1 session', '4 a year']],
+-    ['Personalised wellness plan', [null, 'Starter', 'Full plan']],
+-    ['WhatsApp support', ['Standard', 'Priority', 'Personal concierge']]] },
+-  { title: 'Exclusive access', rows: [
+-    ['Early access to launches', [null, '24h early', '48h early']],
+-    ['Members-only limited editions', [null, 'Included', 'First pick']],
+-    ['Add a family member', [null, null, '1 free']],
+-    ['SORA events & masterclasses', [null, 'Online', 'Online + live']]] },
+-  { title: 'Share & earn', rows: [
+-    ['Your friend’s first-order discount', ['5%', '10%', '15%']],
+-    ['SORA Creator: commission on your sales', ['12–40%', '12–40%', '12–40%']]] },
++// Each tier's own list: [group, [[benefit, detail], …]]. The owner's picks (2026-12-18).
++export const PERKS = Object.freeze({
++  silver: [
++    ['SORA Coins', [['700 SORA Coins', 'Pay up to 30% of any order with them'], ['100 coins on your birthday', 'In your birthday month']]],
++    ['First in line', [['Sales open 12 hours early', 'Best stock before everyone else'], ['New launches 12 hours early', 'Every new product, before the public'],
++      ['A member-only deal every month', 'One special price, members only'], ['Silver Hour, once a week', 'A flash deal for Silver members'],
++      ['Festive hampers, pre-booked', 'Book Diwali and Christmas hampers before they sell out'], ['First right to upgrade', 'Offered a Gold or Platinum seat when one opens']]],
++    ['Yours alone', [['Numbered Silver card', 'Digital, in your account: “Silver #— of 1,000”'], ['Silver badge', 'On your reviews and profile'],
++      ['The site in Silver', 'Signed in, SORA turns silver for you'], ['A welcome letter', 'Animated, with your name and number']]],
++  ],
++  gold: [
++    ['SORA Coins', [['2,000 SORA Coins', 'Pay up to 30% of any order with them'], ['400 coins on your birthday', 'In your birthday month'],
++      ['50 coins on your first order each month', 'Every month you shop'], ['150 coins on orders over ₹3,000', 'On every big order'],
++      ['Festival coins', '100 at Diwali, 100 at New Year'], ['300 coins when you renew', 'Renew within 30 days of expiry'],
++      ['Refunds as coins, at once, plus 5%', 'Or to your bank, as always'], ['Gold Legacy', '1,000 coins and a badge after three years in a row']]],
++    ['First in line', [['Sales open 24 hours early', 'Before Silver and everyone else'], ['New launches 24 hours early', 'Every new product'],
++      ['Three member-only deals a month', 'Special prices, members only'], ['Gold-only limited drops', 'Some products only Gold can buy'],
++      ['Monthly curated picks', 'Five products chosen for you by our experts'], ['Gold Hour, once a week', 'Better flash deals than Silver'],
++      ['Festive hampers, pre-booked', 'Before Silver'], ['First right to Platinum', 'Offered a Platinum seat when one opens']]],
++    ['Yours alone', [['Numbered golden card', 'Digital, in your account: “Gold #— of 300”'], ['Gold badge', 'On your reviews and profile'],
++      ['The site in Gold', 'Signed in, SORA turns gold for you'], ['A Gold welcome letter', 'Animated, with your name and number'],
++      ['SORA Gold Wrapped', 'Your year with us: saved, earned, loved']]],
++    ['Looked after', [['Priority WhatsApp line', 'Answered first, sorted within 24 hours'], ['Bulk and wedding desk', 'Special prices and one contact for big orders']]],
++  ],
++  platinum: [
++    ['SORA Coins', [['4,000 SORA Coins', 'Pay up to 30% of any order with them'], ['10% back in coins on every order', 'On what you pay in money, for your next order'],
++      ['800 coins on your birthday', 'In your birthday month'], ['100 coins on your first order each month', 'Every month you shop'],
++      ['300 coins on orders over ₹3,000', 'On every big order'], ['Festival coins', '250 at Diwali, 250 at New Year'],
++      ['600 coins when you renew', 'Renew within 30 days of expiry'], ['Refunds as coins, at once, plus 10%', 'Or to your bank, as always'],
++      ['Platinum Legacy', '2,500 coins and a badge after three years in a row']]],
++    ['First in line', [['Sales open 48 hours early', 'Before anyone'], ['New launches 48 hours early', 'Every new product, first'],
++      ['Every member-only deal', 'All of them, every month'], ['Limited drops, first', 'Before Gold'], ['Personal picks', 'Chosen for you from your quiz by our experts'],
++      ['Platinum Hour, once a week', 'Our best flash deals'], ['Festive hampers, pre-booked first', 'Before Gold and Silver']]],
++    ['Yours alone', [['Numbered Platinum card', 'Digital, in your account: “Platinum #— of 50”'], ['Platinum badge', 'On your reviews and profile'],
++      ['The site in Platinum', 'Signed in, SORA turns navy and platinum for you'], ['A welcome letter', 'Animated, with your name and number'],
++      ['A thank-you letter after every order', 'With the coins that order earned you'], ['SORA Platinum Wrapped', 'Your year with us']]],
++    ['Looked after', [['Personal concierge', 'One named person on WhatsApp, for everything'], ['Bulk and wedding desk, first', 'Special prices, priority handling']]],
++  ],
++});
++
++// SORA Creator perks by tier: help and recognition only. The commission rate is the same for every tier.
++export const CREATOR_PERKS = Object.freeze([
++  ['Your own code (like AKSHAY10)', [null, '✓', '✓']],
++  ['A crest on your creator profile', [null, 'Gold', 'Platinum']],
++  ['A product to create content with', [null, 'Every quarter', 'Every month']],
++  ['Creator application reviewed', ['As usual', 'Within 24 hours', 'Same day']],
++  ['Content on new launches, first', [null, '✓', 'Before Gold']],
++  ['Featured in the SORA spotlight', [null, null, '✓']],
++  ['Your own creator manager', [null, null, '✓']],
++]);
++
++// The three tiers side by side (the owner's comparison, 2026-12-18). null = not in that tier.
++export const COMPARE = Object.freeze([
++  { title: 'The basics', rows: [
++    ['Fee for 12 months', ['₹499', '₹999', '₹1,999']], ['Seats', ['1,000', '300', '50']], ['SORA Coins', ['700', '2,000', '4,000']],
++    ['Pay with coins', ['Up to 30%', 'Up to 30%', 'Up to 30%']]] },
++  { title: 'Coins back', rows: [
++    ['Birthday', ['100', '400', '800']], ['Festivals (Diwali, New Year)', [null, '100 + 100', '250 + 250']], ['First order each month', [null, '50', '100']],
++    ['Orders over ₹3,000', [null, '150', '300']], ['Every order', [null, null, '10%']], ['When you renew', [null, '300', '600']],
++    ['Legacy, three years in a row', [null, '1,000', '2,500']], ['Refunds as coins, instantly', [null, '+5%', '+10%']]] },
++  { title: 'First in line', rows: [
++    ['Sales open early', ['12 hours', '24 hours', '48 hours']], ['New launches early', ['12 hours', '24 hours', '48 hours']],
++    ['Member-only deals', ['1 a month', '3 a month', 'All']], ['Limited drops', [null, 'Gold-only', 'First']], ['Curated picks', [null, 'Monthly', 'Personal']],
++    ['Flash hour, weekly', ['Silver Hour', 'Gold Hour', 'Platinum Hour']], ['Festive hampers, pre-booked', ['✓', 'Before Silver', 'First']],
++    ['First right to upgrade', ['Gold, Platinum', 'Platinum', null]]] },
++  { title: 'Yours alone', rows: [
++    ['Numbered card', ['# of 1,000', '# of 300', '# of 50']], ['Badge and site theme', ['Silver', 'Gold', 'Platinum']], ['Welcome letter', ['✓', '✓', '✓']],
++    ['Thank-you letter after every order', [null, null, '✓']], ['Your year, Wrapped', [null, '✓', '✓']]] },
++  { title: 'Looked after', rows: [
++    ['WhatsApp', ['Standard', 'Priority line', 'Personal concierge']], ['Bulk and wedding desk', [null, '✓', 'First']]] },
+ ]);
+ 
+-/** The benefits of one tier: rows with on/off, the value, and which tier unlocks a locked row. Pure. */
+-export function tierBenefits(tierId) {
+-  const t = TIERS[tierId] || TIERS.gold;
+-  let on = 0; let total = 0;
+-  const groups = BENEFITS.map((g) => ({ title: g.title, rows: g.rows.map(([label, vals]) => {
+-    const v = vals[t.i]; total += 1; if (v !== null) on += 1;
+-    return { label, on: v !== null, value: v !== null ? v : (vals[1] !== null ? 'Gold' : 'Platinum') };
+-  }) }));
+-  return { groups, on, total };
++/** How many benefits a tier carries (its own list). Pure. */
++export const perkCount = (tierId) => (PERKS[tierId] || []).reduce((n, [, rows]) => n + rows.length, 0);
++
++/** What paying with coins looks like on an order of `total` rupees, given a coin balance. Pure. */
++export function coinSplit(total, balance) {
++  const t = Math.max(0, Math.round(Number(total) || 0));
++  const coins = Math.min(Math.floor((t * COIN_CAP) / 100), Math.max(0, Math.floor(Number(balance) || 0)));
++  return { coins, cash: t - coins };
+ }
+ 
+ /** Phone (10 digits, optional +91) or email. Returns the cleaned contact or ''. Pure; the server checks again. */
+@@ -66,6 +112,15 @@ export function cleanContact(raw) {
+   return '';
+ }
+ 
++/** Seats per tier, real: { silver: { seats, left }, … }, or null when it can't be read. */
++export async function fetchSeats() {
++  if (!supabase) return null;
++  try {
++    const { data, error } = await supabase.rpc('membership_seats');
++    return error || !data ? null : data;
++  } catch { return null; }
++}
++
+ export async function joinWaitlist(tier, name, contact) {
+   if (!supabase) return { ok: false, reason: 'offline' };
+   const { data, error } = await supabase.rpc('join_membership_waitlist', { p_tier: tier, p_name: name, p_contact: contact });
+diff --git a/src/pages/Membership.jsx b/src/pages/Membership.jsx
+index 6e1eaab..f907105 100644
+--- a/src/pages/Membership.jsx
++++ b/src/pages/Membership.jsx
+@@ -1,6 +1,6 @@
+ import { useEffect, useState } from 'react';
+ import { Link, NavLink } from 'react-router-dom';
+-import { TIERS, TIER_ORDER, tierBenefits, cleanContact, joinWaitlist } from '../lib/membership.js';
++import { TIERS, TIER_ORDER, PERKS, COMPARE, CREATOR_PERKS, COIN_CAP, fmt, perkCount, coinSplit, cleanContact, joinWaitlist, fetchSeats } from '../lib/membership.js';
+ import { Coin3D, Render3D } from '../components/Sora3D.jsx';
+ import { usePageMeta } from '../lib/pageMeta.js';
+ 
+@@ -9,7 +9,6 @@ import { usePageMeta } from '../lib/pageMeta.js';
+ // waitlist"). The planned tiers and benefits, our photoreal 3D cards, and a waitlist. No payment is taken.
+ // ============================================================
+ const Check = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>;
+-const Lock = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>;
+ const Spark = ({ style }) => <svg className="sc-spark" style={style} viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0c.7 5.6 3.4 8.6 10 10-6.6 1.4-9.3 4.4-10 10-.7-5.6-3.4-8.6-10-10 6.6-1.4 9.3-4.4 10-10z" /></svg>;
+ 
+ export function Backdrop() {
+@@ -46,14 +45,61 @@ export function HubSwitch() {
+   const cls = ({ isActive }) => `sc-hub__item${isActive ? ' is-on' : ''}`;
+   return (
+     <nav className="sc-hub" aria-label="SORA Creator and Membership">
+-      <NavLink to="/creators" className={cls}><b>Creator</b><span>Earn up to 40%</span></NavLink>
+-      <NavLink to="/membership" className={cls}><b>Membership</b><span>Opening soon</span></NavLink>
++      <NavLink to="/creators" className={cls}><b>Creator</b><span>Share &amp; earn</span></NavLink>
++      <NavLink to="/membership" className={cls}><b>Membership</b><span>Limited seats</span></NavLink>
+       <NavLink to="/account/creator" className={cls}><b>My dashboard</b><span>Links &amp; earnings</span></NavLink>
+     </nav>
+   );
+ }
+ 
+-function Waitlist({ tier, setTier }) {
++// ---------- 2D stickers: our own vector drawings; words in them are live SVG text, never pictures ----------
++/** A round stamp whose rim text turns slowly: "LIMITED SEATS · 50 ONLY ·". */
++function SeatStamp({ seats }) {
++  const id = `ss-${seats}`;
++  return (
++    <svg className="sc-stamp" viewBox="0 0 120 120" aria-hidden="true">
++      <defs><path id={id} d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0" /></defs>
++      <circle cx="60" cy="60" r="56" className="sc-stamp__disc" />
++      <circle cx="60" cy="60" r="34" className="sc-stamp__core" />
++      <g className="sc-stamp__rim"><text><textPath href={`#${id}`} startOffset="0">LIMITED SEATS · {fmt(seats)} ONLY · LIMITED SEATS · {fmt(seats)} ONLY ·</textPath></text></g>
++      <text x="60" y="58" textAnchor="middle" className="sc-stamp__n">{fmt(seats)}</text>
++      <text x="60" y="74" textAnchor="middle" className="sc-stamp__s">SEATS</text>
++    </svg>
++  );
++}
++/** A torn-edge ticket: "No. — of 300". */
++function Ticket({ tier }) {
++  return (
++    <svg className="sc-ticket" viewBox="0 0 150 64" aria-hidden="true">
++      <path className="sc-ticket__body" d="M8 2h134a6 6 0 0 1 6 6v14a10 10 0 0 0 0 20v14a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6V42a10 10 0 0 0 0-20V8a6 6 0 0 1 6-6z" />
++      <path className="sc-ticket__cut" d="M44 8v48" />
++      <text x="23" y="38" textAnchor="middle" className="sc-ticket__no">No.</text>
++      <text x="96" y="30" textAnchor="middle" className="sc-ticket__big">{tier.name}</text>
++      <text x="96" y="48" textAnchor="middle" className="sc-ticket__sm">— of {fmt(tier.seats)}</text>
++    </svg>
++  );
++}
++/** The 30% cap as a ring: the part of an order coins can pay. */
++function CoinMeter() {
++  const r = 46; const c = 2 * Math.PI * r;
++  return (
++    <svg className="sc-meter" viewBox="0 0 120 120" aria-hidden="true">
++      <circle cx="60" cy="60" r={r} className="sc-meter__track" />
++      <circle cx="60" cy="60" r={r} className="sc-meter__fill" strokeDasharray={`${(c * COIN_CAP) / 100} ${c}`} transform="rotate(-90 60 60)" />
++      <text x="60" y="62" textAnchor="middle" className="sc-meter__n">{COIN_CAP}%</text>
++      <text x="60" y="80" textAnchor="middle" className="sc-meter__s">IN COINS</text>
++    </svg>
++  );
++}
++
++const REASONS = {
++  pending: (t) => `You already have an application for ${TIERS[t]?.name || 'a tier'} waiting. One at a time: you can choose another tier once that one is decided.`,
++  rejected: (t) => `Your application for ${TIERS[t]?.name || 'this tier'} wasn’t selected this time. You can apply for another tier.`,
++  member: (t) => `You’re already a ${TIERS[t]?.name || ''} member.`,
++  contact: () => 'That number or email doesn’t look right.',
++};
++
++function Apply({ tier, setTier, seats }) {
+   const [name, setName] = useState('');
+   const [contact, setContact] = useState('');
+   const [state, setState] = useState('idle'); // idle | busy | done | error
+@@ -65,42 +111,55 @@ function Waitlist({ tier, setTier }) {
+     if (!c) { setState('error'); setMsg('Add a 10-digit mobile number or an email address.'); return; }
+     setState('busy'); setMsg('');
+     const res = await joinWaitlist(tier, name.trim(), c);
+-    if (res?.ok) { setState('done'); }
+-    else { setState('error'); setMsg(res?.reason === 'contact' ? 'That number or email doesn’t look right.' : 'Couldn’t save that just now. Please try again.'); }
++    if (res?.ok) { setState('done'); return; }
++    setState('error');
++    setMsg((REASONS[res?.reason] || (() => 'Couldn’t save that just now. Please try again.'))(res?.tier));
+   }
+   if (state === 'done') {
+     return (
+       <div className="sc-join__done" role="status">
+         <span className="sc-join__tick"><Check /></span>
+-        <div><strong>You’re on the list for {TIERS[tier].name}.</strong><p>We’ll tell you the day membership opens. Nothing to pay until then.</p></div>
++        <div><strong>Your application for {TIERS[tier].name} is in.</strong><p>We choose members ourselves, seat by seat. If you’re selected we’ll message you; you pay only then. Nothing to pay now.</p></div>
+       </div>
+     );
+   }
+   return (
+     <form className="sc-join__form" onSubmit={submit} noValidate>
+-      <div className="sc-join__tiers" role="radiogroup" aria-label="Membership you’re interested in">
+-        {TIER_ORDER.map((id) => (
+-          <button key={id} type="button" role="radio" aria-checked={tier === id} className={`sc-join__tier${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>
+-            {TIERS[id].name}<span>{TIERS[id].price}</span>
+-          </button>
+-        ))}
++      <div className="sc-join__tiers" role="radiogroup" aria-label="The tier you’re applying for">
++        {TIER_ORDER.map((id) => {
++          const left = seats?.[id]?.left;
++          return (
++            <button key={id} type="button" role="radio" aria-checked={tier === id} className={`sc-join__tier${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>
++              {TIERS[id].name}<span>{TIERS[id].price}</span><small>{left != null ? `${fmt(left)} of ${fmt(TIERS[id].seats)} seats` : `${fmt(TIERS[id].seats)} seats`}</small>
++            </button>
++          );
++        })}
+       </div>
+       <label className="sc-field"><span>Your name</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" required /></label>
+       <label className="sc-field"><span>Mobile number or email</span><input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={120} autoComplete="tel" inputMode="email" required /></label>
+       {state === 'error' && <p className="sc-join__err" role="alert">{msg}</p>}
+-      <button className="sc-cta" type="submit" disabled={state === 'busy'}><span className="sc-sheen" aria-hidden="true" />{state === 'busy' ? 'Saving…' : `Join the ${TIERS[tier].name} waitlist`}</button>
+-      <p className="sc-fine">We use your number or email only to tell you when membership opens.</p>
++      <button className="sc-cta" type="submit" disabled={state === 'busy'}><span className="sc-sheen" aria-hidden="true" />{state === 'busy' ? 'Sending…' : `Apply for a ${TIERS[tier].name} seat`}</button>
++      <p className="sc-fine">Free to apply. One application at a time; if it isn’t selected, you can apply for another tier. We use your number or email only for your application and membership.</p>
+     </form>
+   );
+ }
+ 
++const STEPS = [
++  ['Apply, free', 'Choose one tier and leave your name and number. Nothing to pay.'],
++  ['We choose', 'Seats are limited, so we pick members ourselves, seat by seat.'],
++  ['Pay when selected', 'If you’re in, we message you. You pay then, within 48 hours, or the seat goes to the next person.'],
++  ['Your card and coins', 'Your numbered card, your welcome letter and your SORA Coins arrive the moment you join.'],
++];
++
+ export default function Membership() {
+-  usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum', description: 'Your fee back as shopping credits with a bonus, member prices, gifts and care. SORA LIFESTYLE membership opens soon: join the waitlist.', path: '/membership' });
++  usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum · limited seats', description: 'Silver ₹499, Gold ₹999, Platinum ₹1,999: SORA Coins to shop with, early access, member deals and more. 1,000, 300 and 50 seats. Apply free.', path: '/membership' });
+   const [tier, setTier] = useState('gold');
++  const [seats, setSeats] = useState(null);
++  useEffect(() => { let live = true; fetchSeats().then((v) => { if (live) setSeats(v); }); return () => { live = false; }; }, []);
+   const t = TIERS[tier];
+   useHubChrome(tier);
+-  const { groups, on, total } = tierBenefits(tier);
+-  // A button, not a #join hash link: the router owns the URL, and a hash jump did nothing on some phones.
++  const left = seats?.[tier]?.left;
++  const eg = coinSplit(2000, t.coins);
+   const goJoin = () => {
+     const el = document.getElementById('join');
+     if (!el) return;
+@@ -115,7 +174,7 @@ export default function Membership() {
+         <HubSwitch />
+         <section className="sc-hero">
+           <div className="sc-hero__text">
+-            <p className="sc-eyebrow"><span />SORA LIFESTYLE Membership · opening soon</p>
++            <p className="sc-eyebrow"><span />SORA LIFESTYLE Membership · limited seats</p>
+             <h1 className="sc-h1">{t.h1a} <em className="sc-shimmer">{t.h1b}</em></h1>
+             <p className="sc-lede">{t.intro}</p>
+             <div className="sc-tabs" role="tablist" aria-label="Membership tier">
+@@ -129,6 +188,8 @@ export default function Membership() {
+             <Render3D name={`card-${tier}`} size={360} className="sc-stage__card" eager key={tier} />
+             <Coin3D size={92} className="sc-stage__coin" />
+             <Coin3D size={52} delay={1.2} className="sc-stage__coin2" />
++            <span className="sc-stage__stamp" key={`st-${tier}`}><SeatStamp seats={t.seats} /></span>
++            <span className="sc-stage__ticket" key={`tk-${tier}`}><Ticket tier={t} /></span>
+             <Spark style={{ left: '14%', top: '10%', width: 20 }} /><Spark style={{ right: '10%', top: '16%', width: 14, animationDelay: '-1s' }} /><Spark style={{ right: '22%', bottom: '8%', width: 16, animationDelay: '-.5s' }} />
+           </div>
+         </section>
+@@ -136,30 +197,41 @@ export default function Membership() {
+         <section className="sc-price sc-ring" aria-label={`${t.name} at a glance`}>
+           <div className="sc-price__top">
+             <div><span className="sc-muted">{t.tag}</span><strong className="sc-price__fig">{t.price}</strong></div>
+-            <span className="sc-muted">one-time · 12 months</span>
++            <span className="sc-muted">for 12 months · pay only if selected</span>
+           </div>
+           <div className="sc-price__stats">
+-            <div><b>{t.credits}</b><span>shopping credits back ({t.bonus} bonus)</span></div>
+-            <div><b>{t.discount}</b><span>off every order</span></div>
+-            <div><b>{on}/{total}</b><span>benefits unlocked</span></div>
++            <div><b>{fmt(t.coins)}</b><span>SORA Coins to shop with</span></div>
++            <div><b>{left != null ? fmt(left) : fmt(t.seats)}</b><span>{left != null ? `of ${fmt(t.seats)} seats left` : 'seats in all'}</span></div>
++            <div><b>{perkCount(tier)}</b><span>benefits</span></div>
++          </div>
++          <button type="button" className="sc-cta" onClick={goJoin}><span className="sc-sheen" aria-hidden="true" />Apply for a {t.name} seat</button>
++        </section>
++
++        <section className="sc-coins sc-ring" aria-label="SORA Coins">
++          <span className="sc-sheen" aria-hidden="true" />
++          <div className="sc-coins__art" aria-hidden="true"><Coin3D size={120} className="sc-coins__coin" /><CoinMeter /></div>
++          <div className="sc-coins__text">
++            <p className="sc-eyebrow"><span />SORA Coins</p>
++            <h2 className="sc-h2">Pay {t.price}. <em className="sc-shimmer">Shop with {fmt(t.coins)}.</em></h2>
++            <p className="sc-lede">One SORA Coin takes ₹1 off. Use them on any order, for up to {COIN_CAP}% of it.</p>
++            <div className="sc-coins__eg"><span>On a ₹2,000 order</span><b>{fmt(eg.coins)} coins</b><span>+ you pay ₹{fmt(eg.cash)}</span></div>
++            <p className="sc-fine">Coins last 12 months. They’re for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred.</p>
+           </div>
+-          <button type="button" className="sc-cta" onClick={goJoin}><span className="sc-sheen" aria-hidden="true" />Join the {t.name} waitlist</button>
+         </section>
+ 
+         <div className="sc-orn" aria-hidden="true"><span /><svg viewBox="0 0 12 12"><path d="M6 0l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" /></svg><span /></div>
+ 
+-        <section className="sc-benefits" aria-label={`Everything in ${t.name}`}>
++        <section className="sc-benefits" aria-label={`Everything in ${t.name}`} key={`perks-${tier}`}>
+           <h2 className="sc-h2">Everything in <em>{t.name}</em></h2>
+           <div className="sc-benefits__grid">
+-            {groups.map((g) => (
+-              <div key={g.title} className="sc-group">
+-                <h3 className="sc-group__title">{g.title}<span /></h3>
++            {PERKS[tier].map(([title, rows]) => (
++              <div key={title} className="sc-group">
++                <h3 className="sc-group__title">{title}<span /></h3>
+                 <ul>
+-                  {g.rows.map((r) => (
+-                    <li key={r.label} className={r.on ? 'is-on' : 'is-off'}>
+-                      <span className="sc-group__ico">{r.on ? <Check /> : <Lock />}</span>
+-                      <span className="sc-group__label">{r.label}</span>
+-                      <span className="sc-group__val">{r.value}</span>
++                  {rows.map(([label, detail], k) => (
++                    <li key={label} className="is-on sc-perk" style={{ '--k': k }}>
++                      <span className="sc-group__ico"><Check /></span>
++                      <span className="sc-group__label"><b>{label}</b><small>{detail}</small></span>
+                     </li>
+                   ))}
+                 </ul>
+@@ -168,34 +240,63 @@ export default function Membership() {
+           </div>
+         </section>
+ 
+-        <section className="sc-band sc-ring" aria-label="Share and earn">
++        <section className="sc-compare" aria-label="Compare the tiers">
++          <h2 className="sc-h2">Side by <em>side</em></h2>
++          <div className="sc-compare__scroll">
++            <table className="sc-compare__t">
++              <thead><tr><th scope="col"><span className="sr-only">Benefit</span></th>{TIER_ORDER.map((id) => <th key={id} scope="col" className={id === tier ? 'is-on' : ''}>{TIERS[id].name}</th>)}</tr></thead>
++              {COMPARE.map((g) => (
++                <tbody key={g.title}>
++                  <tr className="sc-compare__g"><th scope="rowgroup" colSpan={4}>{g.title}</th></tr>
++                  {g.rows.map(([label, vals]) => (
++                    <tr key={label}><th scope="row">{label}</th>{vals.map((v, i) => <td key={i} className={TIER_ORDER[i] === tier ? 'is-on' : ''}>{v ?? <span className="sc-dash" aria-label="Not included">–</span>}</td>)}</tr>
++                  ))}
++                </tbody>
++              ))}
++            </table>
++          </div>
++        </section>
++
++        <section className="sc-seats" aria-label="How seats work">
++          <p className="sc-eyebrow"><span />How seats work</p>
++          <h2 className="sc-h2">Few seats. <em className="sc-shimmer">Chosen by hand.</em></h2>
++          <ol className="sc-steps sc-steps--seats">
++            {STEPS.map(([h, p], k) => <li key={h}><span className="sc-steps__n">{k + 1}</span><div><b>{h}</b><p>{p}</p></div></li>)}
++          </ol>
++        </section>
++
++        <section className="sc-band sc-ring" aria-label="SORA Creator perks">
+           <span className="sc-sheen" aria-hidden="true" />
+           <div className="sc-band__art" aria-hidden="true">
+             <Render3D name="rank-crown" size={130} float className="sc-band__crown" />
+             <Coin3D size={78} delay={0.6} className="sc-band__coin" />
+             <Render3D name="medal-sona" size={96} float delay={1.4} className="sc-band__medal" />
+           </div>
+-          <p className="sc-eyebrow"><span />Share &amp; earn · in every tier</p>
+-          <h2 className="sc-h2">Share what you love. <em className="sc-shimmer">Earn on every sale.</em></h2>
+-          <p className="sc-lede">Membership comes with SORA Creator, and it is free for everyone else too. Every delivered order through your link earns commission, from 12% on your first sale up to 40%.</p>
+-          <div className="sc-band__stats"><div><b>12–40%</b><span>on each sale</span></div><div><b>14</b><span>levels, Rise to Crown</span></div><div><b>₹0</b><span>to join</span></div></div>
+-          <p className="sc-fine">Your tier never changes your commission: only your sales do.</p>
+-          <Link className="sc-ghost" to="/creators">See ranks and rewards →</Link>
++          <p className="sc-eyebrow"><span />SORA Creator perks</p>
++          <h2 className="sc-h2">Share what you love. <em className="sc-shimmer">We’ll back you.</em></h2>
++          <p className="sc-lede">SORA Creator is free for everyone. Members get help and recognition on top.</p>
++          <ul className="sc-cperks">
++            {CREATOR_PERKS.map(([label, vals]) => (
++              <li key={label}><span>{label}</span><b className={vals[TIERS[tier].i] ? '' : 'is-off'}>{vals[TIERS[tier].i] ?? '–'}</b></li>
++            ))}
++          </ul>
++          <p className="sc-fine">Your tier never changes your commission rate: only your sales do.</p>
++          <Link className="sc-ghost" to="/creators">See how SORA Creator works →</Link>
+         </section>
+ 
+-        <section id="join" className="sc-join sc-ring" aria-label="Join the waitlist">
+-          <p className="sc-eyebrow"><span />Opening soon</p>
+-          <h2 className="sc-h2">Be first in.</h2>
+-          <p className="sc-lede">Membership isn’t on sale yet. Leave your number and we’ll tell you the day it opens.</p>
+-          <Waitlist tier={tier} setTier={setTier} />
++        <section id="join" className="sc-join sc-ring" aria-label="Apply for a seat">
++          <p className="sc-eyebrow"><span />Applications open</p>
++          <h2 className="sc-h2">Apply for your seat.</h2>
++          <p className="sc-lede">Free to apply. We’ll message you if you’re selected, and you pay only then.</p>
++          <Apply tier={tier} setTier={setTier} seats={seats} />
+         </section>
+ 
+         <ul className="sc-trust">
+-          <li><Render3D name="coin" size={56} />1 Credit = ₹1, always</li>
++          <li><Render3D name="coin" size={56} />1 SORA Coin = ₹1 off</li>
+           <li><Render3D name="rank-premium" size={56} />Earn by selling, never by joining</li>
+-          <li><Render3D name="medal-heera" size={56} />Store credit, not an investment</li>
++          <li><Render3D name="medal-heera" size={56} />Coins are for shopping, not cash</li>
+         </ul>
+-        <p className="sc-note">Prices and benefits shown are planned for launch and may change before membership opens. Shopping credits are for SORA LIFESTYLE only and can’t be withdrawn.</p>
++        <p className="sc-note">Benefits are those planned for launch and may change before payments open; members are told first. SORA Coins can be used only on SORA LIFESTYLE, for up to {COIN_CAP}% of an order, and can’t be exchanged for cash, withdrawn or transferred. Seats left count only members already selected.</p>
+       </div>
+     </div>
+   );
+diff --git a/src/styles/circle.css b/src/styles/circle.css
+index 3183bf4..aea1a72 100644
+--- a/src/styles/circle.css
++++ b/src/styles/circle.css
+@@ -317,3 +317,84 @@ html.sora-hub .tabbar .tabbar__ic--creator svg { color: var(--hub-crown); filter
+ html.sora-hub .tabbar .tabbar__badge { background: var(--hub-bar-on); color: #111; border-color: transparent; }
+ html.sora-hub[data-hub="platinum"] .tabbar .tabbar__badge { color: #3A0D1C; }
+ .sc--platinum .sc-price__fig, .sc--platinum .sc-h2 em { background: var(--shim); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent; }
++
++/* ============================================================
++   Membership, limited seats (owner, 2026-12-18): stickers (our SVGs), SORA Coins, perks, the comparison, how seats work,
++   creator perks. Only transform and opacity animate.
++   ============================================================ */
++.sc-stage__stamp { position: absolute; z-index: 3; left: 2%; top: 2%; width: 86px; animation: sc-pop .7s cubic-bezier(.2, 1.4, .4, 1) .3s backwards; }
++.sc-stage__ticket { position: absolute; z-index: 3; right: 2%; bottom: 6%; width: 132px; transform: rotate(-8deg); animation: sc-pop .7s cubic-bezier(.2, 1.4, .4, 1) .5s backwards; }
++@keyframes sc-pop { from { opacity: 0; transform: scale(.6) rotate(-14deg); } }
++.sc-stamp { display: block; width: 100%; height: auto; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .35)); }
++.sc-stamp__disc { fill: var(--accent); }
++.sc-stamp__core { fill: none; stroke: var(--on-grad); stroke-opacity: .35; stroke-width: 1.2; stroke-dasharray: 2 3; }
++.sc-stamp__rim { transform-origin: 60px 60px; animation: sc-spin 22s linear infinite; }
++.sc-stamp__rim text { font: 700 9.2px Inter, sans-serif; letter-spacing: .14em; fill: var(--on-grad); }
++.sc-stamp__n { font: 600 22px 'Cormorant Garamond', Georgia, serif; fill: var(--on-grad); }
++.sc-stamp__s { font: 700 8.5px Inter, sans-serif; letter-spacing: .24em; fill: var(--on-grad); }
++@keyframes sc-spin { to { transform: rotate(360deg); } }
++.sc-ticket { display: block; width: 100%; height: auto; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .35)); }
++.sc-ticket__body { fill: var(--surface); stroke: var(--accent); stroke-width: 1.4; }
++.sc-ticket__cut { stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 3 3; }
++.sc-ticket__no { font: italic 600 15px 'Cormorant Garamond', Georgia, serif; fill: var(--accent-t); }
++.sc-ticket__big { font: 600 18px 'Cormorant Garamond', Georgia, serif; fill: var(--text); }
++.sc-ticket__sm { font: 600 10px Inter, sans-serif; letter-spacing: .08em; fill: var(--muted); }
++
++.sc-coins { position: relative; display: grid; gap: 14px; padding: 22px; }
++.sc-coins__art { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; }
++.sc-coins__text { display: flex; flex-direction: column; gap: 10px; }
++.sc-meter { width: 104px; height: 104px; }
++.sc-meter__track { fill: none; stroke: var(--line); stroke-width: 10; }
++.sc-meter__fill { fill: none; stroke: var(--accent); stroke-width: 10; stroke-linecap: round; }
++.sc-meter__n { font: 600 26px 'Cormorant Garamond', Georgia, serif; fill: var(--text); }
++.sc-meter__s { font: 700 8px Inter, sans-serif; letter-spacing: .2em; fill: var(--muted); }
++.sc-coins__eg { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); font-size: 13px; color: var(--muted); }
++.sc-coins__eg b { font-size: 18px; color: var(--accent-t); }
++
++.sc-perk { opacity: 1; animation: sc-rise .5s ease backwards; animation-delay: calc(var(--k) * 40ms); }
++.sc-group__label b { display: block; font-weight: 600; color: var(--text); }
++.sc-group__label small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.35; color: var(--muted); }
++
++.sc-compare { display: flex; flex-direction: column; gap: 14px; }
++.sc-compare__scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); }
++.sc-compare__t { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 13px; }
++.sc-compare__t th, .sc-compare__t td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); }
++.sc-compare__t thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); font: 600 14px 'Cormorant Garamond', Georgia, serif; letter-spacing: .02em; color: var(--muted); }
++.sc-compare__t thead th.is-on { color: var(--accent-t); }
++.sc-compare__t tbody th[scope="row"] { font-weight: 500; color: var(--text); }
++.sc-compare__t td { color: var(--muted); white-space: nowrap; }
++.sc-compare__t td.is-on { color: var(--text); font-weight: 600; background: color-mix(in srgb, var(--accent) 10%, transparent); }
++.sc-compare__g th { padding-top: 16px; font: 500 10.5px Inter, sans-serif; letter-spacing: .22em; text-transform: uppercase; color: var(--accent-t); }
++.sc-dash { color: var(--line); }
++
++.sc-seats { display: flex; flex-direction: column; gap: 12px; }
++.sc-steps--seats li b { font-size: 15px; }
++.sc-steps--seats li p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
++
++.sc-cperks { margin: 0; padding: 0; list-style: none; display: grid; }
++.sc-cperks li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
++.sc-cperks b { flex: none; color: var(--accent-t); font-weight: 600; text-align: right; }
++.sc-cperks b.is-off { color: var(--line); }
++
++.sc-join__tier { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 66px; }
++.sc-join__tier small { font-size: 10.5px; font-weight: 500; color: var(--muted); }
++
++@media (min-width: 900px) {
++  .sc-stage__stamp { width: 120px; }
++  .sc-stage__ticket { width: 170px; }
++  .sc-coins { grid-template-columns: 300px 1fr; align-items: center; padding: 32px; }
++  .sc-coins__art { justify-content: center; }
++  .sc-meter { width: 130px; height: 130px; }
++}
++@media (max-width: 599px) {
++  .sc-stage__stamp { width: 70px; }
++  .sc-stage__ticket { width: 112px; }
++  .sc-coins { padding: 16px; }
++  .sc-meter { width: 88px; height: 88px; }
++  .sc-compare__t { font-size: 12px; min-width: 460px; }
++  .sc-compare__t th, .sc-compare__t td { padding: 8px 9px; }
++}
++/* The desktop menu row on the hub header reads in the theme's ink, not the store's dark green on dark. */
++html.sora-hub .v2-hdr__nav { border-top-color: color-mix(in srgb, var(--hub-ico) 18%, transparent); }
++html.sora-hub .v2-hdr__link, html.sora-hub .v2-hdr__nav a, html.sora-hub .v2-hdr__nav button { color: var(--hub-ico); opacity: .85; }
++html.sora-hub .v2-hdr__link:hover, html.sora-hub .v2-hdr__nav a:hover { opacity: 1; }

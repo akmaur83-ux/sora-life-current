@@ -281,25 +281,47 @@ function SiteVisitors({ days }) {
 }
 
 // Membership waitlist (owner, 2026-12-18; 0054). Who asked to hear when paid membership opens.
+// Membership applications (2026-12-18: limited seats chosen by the owner). Select or reject each one; a full tier takes no
+// more selections (the server checks). Contacts are only for telling people about their application.
+const DECIDE_MSG = { full: 'That tier is full.', pending: 'This person already has another application waiting.', missing: 'That application is gone.' };
 function MembershipWaitlist() {
   const [w, setW] = useState(null);
-  useEffect(() => {
-    let live = true;
-    supabase.rpc('membership_waitlist_admin').then(({ data, error: e }) => { if (live) setW(e ? false : data); }, () => { if (live) setW(false); });
-    return () => { live = false; };
-  }, []);
+  const [busy, setBusy] = useState(0);
+  const [note, setNote] = useState('');
+  const load = () => supabase.rpc('membership_waitlist_admin').then(({ data, error: e }) => setW(e ? false : data), () => setW(false));
+  useEffect(() => { load(); }, []);
+  async function decide(id, status) {
+    setBusy(id); setNote('');
+    const { data, error: e } = await supabase.rpc('membership_application_decide', { p_id: id, p_status: status });
+    setBusy(0);
+    if (e || !data?.ok) { setNote(DECIDE_MSG[data?.reason] || 'Couldn’t save that. Try again.'); return; }
+    load();
+  }
   const c = (w && w.counts) || {};
+  const seats = (w && w.seats) || {};
+  const rows = (w && w.rows) || [];
+  const pending = rows.filter((r) => r.status === 'pending').length;
   return (
     <section style={{ ...box, gridColumn: '1 / -1' }}>
-      <h2 style={{ margin: '0 0 4px', fontSize: 16 }}>Membership waitlist</h2>
-      <p className="adm-hint" style={{ margin: '0 0 10px' }}>People who asked to be told when paid membership opens (/membership). Use these contacts only for that.</p>
-      {w === null ? <p>Loading…</p> : w === false ? <p className="adm-hint">Couldn’t load the waitlist.</p> : (
+      <h2 style={{ margin: '0 0 4px', fontSize: 16 }}>Membership applications</h2>
+      <p className="adm-hint" style={{ margin: '0 0 10px' }}>Applications from /membership. Select or reject each one; selected people pay when payments open. Use these contacts only for their application.</p>
+      {w === null ? <p>Loading…</p> : w === false ? <p className="adm-hint">Couldn’t load the applications.</p> : (
         <>
-          <p style={{ margin: '0 0 10px', fontSize: 14 }}><b>{(c.silver || 0) + (c.gold || 0) + (c.platinum || 0)}</b> waiting · Silver {c.silver || 0} · Gold {c.gold || 0} · Platinum {c.platinum || 0}</p>
-          {(w.rows || []).length > 0 && (
-            <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>When</th><th>Tier</th><th>Name</th><th>Contact</th></tr></thead>
-              <tbody>{w.rows.slice(0, 100).map((r) => (
-                <tr key={`${r.contact}-${r.tier}`}><td>{new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td><td style={{ textTransform: 'capitalize' }}>{r.tier}</td><td>{r.name}</td><td>{r.contact}</td></tr>
+          <p style={{ margin: '0 0 10px', fontSize: 14 }}><b>{pending}</b> waiting · {['silver', 'gold', 'platinum'].map((t) => `${t[0].toUpperCase()}${t.slice(1)} ${c[t] || 0} applied, ${seats[t] ? seats[t].left : '–'} of ${seats[t] ? seats[t].seats : '–'} seats left`).join(' · ')}</p>
+          {note && <p className="adm-hint" role="alert" style={{ color: '#B42318' }}>{note}</p>}
+          {rows.length > 0 && (
+            <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>When</th><th>Tier</th><th>Name</th><th>Contact</th><th>Status</th><th /></tr></thead>
+              <tbody>{rows.slice(0, 200).map((r) => (
+                <tr key={r.id}>
+                  <td>{new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td>
+                  <td style={{ textTransform: 'capitalize' }}>{r.tier}</td><td>{r.name}</td><td>{r.contact}</td>
+                  <td style={{ textTransform: 'capitalize' }}>{r.status}</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    {r.status !== 'selected' && <button type="button" className="btn btn-sm" disabled={busy === r.id} onClick={() => decide(r.id, 'selected')}>Select</button>}{' '}
+                    {r.status !== 'rejected' && <button type="button" className="btn btn-sm btn-light" disabled={busy === r.id} onClick={() => decide(r.id, 'rejected')}>Reject</button>}{' '}
+                    {r.status !== 'pending' && <button type="button" className="btn btn-sm btn-light" disabled={busy === r.id} onClick={() => decide(r.id, 'pending')}>Undo</button>}
+                  </td>
+                </tr>
               ))}</tbody></table>
           )}
         </>

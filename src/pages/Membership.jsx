@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { TIERS, TIER_ORDER, tierBenefits, cleanContact, joinWaitlist } from '../lib/membership.js';
+import { TIERS, TIER_ORDER, PERKS, COMPARE, CREATOR_PERKS, COIN_CAP, fmt, perkCount, coinSplit, cleanContact, joinWaitlist, fetchSeats } from '../lib/membership.js';
 import { Coin3D, Render3D } from '../components/Sora3D.jsx';
 import { usePageMeta } from '../lib/pageMeta.js';
 
@@ -9,7 +9,6 @@ import { usePageMeta } from '../lib/pageMeta.js';
 // waitlist"). The planned tiers and benefits, our photoreal 3D cards, and a waitlist. No payment is taken.
 // ============================================================
 const Check = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>;
-const Lock = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>;
 const Spark = ({ style }) => <svg className="sc-spark" style={style} viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0c.7 5.6 3.4 8.6 10 10-6.6 1.4-9.3 4.4-10 10-.7-5.6-3.4-8.6-10-10 6.6-1.4 9.3-4.4 10-10z" /></svg>;
 
 export function Backdrop() {
@@ -46,14 +45,61 @@ export function HubSwitch() {
   const cls = ({ isActive }) => `sc-hub__item${isActive ? ' is-on' : ''}`;
   return (
     <nav className="sc-hub" aria-label="SORA Creator and Membership">
-      <NavLink to="/creators" className={cls}><b>Creator</b><span>Earn up to 40%</span></NavLink>
-      <NavLink to="/membership" className={cls}><b>Membership</b><span>Opening soon</span></NavLink>
+      <NavLink to="/creators" className={cls}><b>Creator</b><span>Share &amp; earn</span></NavLink>
+      <NavLink to="/membership" className={cls}><b>Membership</b><span>Limited seats</span></NavLink>
       <NavLink to="/account/creator" className={cls}><b>My dashboard</b><span>Links &amp; earnings</span></NavLink>
     </nav>
   );
 }
 
-function Waitlist({ tier, setTier }) {
+// ---------- 2D stickers: our own vector drawings; words in them are live SVG text, never pictures ----------
+/** A round stamp whose rim text turns slowly: "LIMITED SEATS · 50 ONLY ·". */
+function SeatStamp({ seats }) {
+  const id = `ss-${seats}`;
+  return (
+    <svg className="sc-stamp" viewBox="0 0 120 120" aria-hidden="true">
+      <defs><path id={id} d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0" /></defs>
+      <circle cx="60" cy="60" r="56" className="sc-stamp__disc" />
+      <circle cx="60" cy="60" r="34" className="sc-stamp__core" />
+      <g className="sc-stamp__rim"><text><textPath href={`#${id}`} startOffset="0">LIMITED SEATS · {fmt(seats)} ONLY · LIMITED SEATS · {fmt(seats)} ONLY ·</textPath></text></g>
+      <text x="60" y="58" textAnchor="middle" className="sc-stamp__n">{fmt(seats)}</text>
+      <text x="60" y="74" textAnchor="middle" className="sc-stamp__s">SEATS</text>
+    </svg>
+  );
+}
+/** A torn-edge ticket: "No. — of 300". */
+function Ticket({ tier }) {
+  return (
+    <svg className="sc-ticket" viewBox="0 0 150 64" aria-hidden="true">
+      <path className="sc-ticket__body" d="M8 2h134a6 6 0 0 1 6 6v14a10 10 0 0 0 0 20v14a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6V42a10 10 0 0 0 0-20V8a6 6 0 0 1 6-6z" />
+      <path className="sc-ticket__cut" d="M44 8v48" />
+      <text x="23" y="38" textAnchor="middle" className="sc-ticket__no">No.</text>
+      <text x="96" y="30" textAnchor="middle" className="sc-ticket__big">{tier.name}</text>
+      <text x="96" y="48" textAnchor="middle" className="sc-ticket__sm">— of {fmt(tier.seats)}</text>
+    </svg>
+  );
+}
+/** The 30% cap as a ring: the part of an order coins can pay. */
+function CoinMeter() {
+  const r = 46; const c = 2 * Math.PI * r;
+  return (
+    <svg className="sc-meter" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r={r} className="sc-meter__track" />
+      <circle cx="60" cy="60" r={r} className="sc-meter__fill" strokeDasharray={`${(c * COIN_CAP) / 100} ${c}`} transform="rotate(-90 60 60)" />
+      <text x="60" y="62" textAnchor="middle" className="sc-meter__n">{COIN_CAP}%</text>
+      <text x="60" y="80" textAnchor="middle" className="sc-meter__s">IN COINS</text>
+    </svg>
+  );
+}
+
+const REASONS = {
+  pending: (t) => `You already have an application for ${TIERS[t]?.name || 'a tier'} waiting. One at a time: you can choose another tier once that one is decided.`,
+  rejected: (t) => `Your application for ${TIERS[t]?.name || 'this tier'} wasn’t selected this time. You can apply for another tier.`,
+  member: (t) => `You’re already a ${TIERS[t]?.name || ''} member.`,
+  contact: () => 'That number or email doesn’t look right.',
+};
+
+function Apply({ tier, setTier, seats }) {
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
   const [state, setState] = useState('idle'); // idle | busy | done | error
@@ -65,42 +111,55 @@ function Waitlist({ tier, setTier }) {
     if (!c) { setState('error'); setMsg('Add a 10-digit mobile number or an email address.'); return; }
     setState('busy'); setMsg('');
     const res = await joinWaitlist(tier, name.trim(), c);
-    if (res?.ok) { setState('done'); }
-    else { setState('error'); setMsg(res?.reason === 'contact' ? 'That number or email doesn’t look right.' : 'Couldn’t save that just now. Please try again.'); }
+    if (res?.ok) { setState('done'); return; }
+    setState('error');
+    setMsg((REASONS[res?.reason] || (() => 'Couldn’t save that just now. Please try again.'))(res?.tier));
   }
   if (state === 'done') {
     return (
       <div className="sc-join__done" role="status">
         <span className="sc-join__tick"><Check /></span>
-        <div><strong>You’re on the list for {TIERS[tier].name}.</strong><p>We’ll tell you the day membership opens. Nothing to pay until then.</p></div>
+        <div><strong>Your application for {TIERS[tier].name} is in.</strong><p>We choose members ourselves, seat by seat. If you’re selected we’ll message you; you pay only then. Nothing to pay now.</p></div>
       </div>
     );
   }
   return (
     <form className="sc-join__form" onSubmit={submit} noValidate>
-      <div className="sc-join__tiers" role="radiogroup" aria-label="Membership you’re interested in">
-        {TIER_ORDER.map((id) => (
-          <button key={id} type="button" role="radio" aria-checked={tier === id} className={`sc-join__tier${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>
-            {TIERS[id].name}<span>{TIERS[id].price}</span>
-          </button>
-        ))}
+      <div className="sc-join__tiers" role="radiogroup" aria-label="The tier you’re applying for">
+        {TIER_ORDER.map((id) => {
+          const left = seats?.[id]?.left;
+          return (
+            <button key={id} type="button" role="radio" aria-checked={tier === id} className={`sc-join__tier${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>
+              {TIERS[id].name}<span>{TIERS[id].price}</span><small>{left != null ? `${fmt(left)} of ${fmt(TIERS[id].seats)} seats` : `${fmt(TIERS[id].seats)} seats`}</small>
+            </button>
+          );
+        })}
       </div>
       <label className="sc-field"><span>Your name</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" required /></label>
       <label className="sc-field"><span>Mobile number or email</span><input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={120} autoComplete="tel" inputMode="email" required /></label>
       {state === 'error' && <p className="sc-join__err" role="alert">{msg}</p>}
-      <button className="sc-cta" type="submit" disabled={state === 'busy'}><span className="sc-sheen" aria-hidden="true" />{state === 'busy' ? 'Saving…' : `Join the ${TIERS[tier].name} waitlist`}</button>
-      <p className="sc-fine">We use your number or email only to tell you when membership opens.</p>
+      <button className="sc-cta" type="submit" disabled={state === 'busy'}><span className="sc-sheen" aria-hidden="true" />{state === 'busy' ? 'Sending…' : `Apply for a ${TIERS[tier].name} seat`}</button>
+      <p className="sc-fine">Free to apply. One application at a time; if it isn’t selected, you can apply for another tier. We use your number or email only for your application and membership.</p>
     </form>
   );
 }
 
+const STEPS = [
+  ['Apply, free', 'Choose one tier and leave your name and number. Nothing to pay.'],
+  ['We choose', 'Seats are limited, so we pick members ourselves, seat by seat.'],
+  ['Pay when selected', 'If you’re in, we message you. You pay then, within 48 hours, or the seat goes to the next person.'],
+  ['Your card and coins', 'Your numbered card, your welcome letter and your SORA Coins arrive the moment you join.'],
+];
+
 export default function Membership() {
-  usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum', description: 'Your fee back as shopping credits with a bonus, member prices, gifts and care. SORA LIFESTYLE membership opens soon: join the waitlist.', path: '/membership' });
+  usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum · limited seats', description: 'Silver ₹499, Gold ₹999, Platinum ₹1,999: SORA Coins to shop with, early access, member deals and more. 1,000, 300 and 50 seats. Apply free.', path: '/membership' });
   const [tier, setTier] = useState('gold');
+  const [seats, setSeats] = useState(null);
+  useEffect(() => { let live = true; fetchSeats().then((v) => { if (live) setSeats(v); }); return () => { live = false; }; }, []);
   const t = TIERS[tier];
   useHubChrome(tier);
-  const { groups, on, total } = tierBenefits(tier);
-  // A button, not a #join hash link: the router owns the URL, and a hash jump did nothing on some phones.
+  const left = seats?.[tier]?.left;
+  const eg = coinSplit(2000, t.coins);
   const goJoin = () => {
     const el = document.getElementById('join');
     if (!el) return;
@@ -115,7 +174,7 @@ export default function Membership() {
         <HubSwitch />
         <section className="sc-hero">
           <div className="sc-hero__text">
-            <p className="sc-eyebrow"><span />SORA LIFESTYLE Membership · opening soon</p>
+            <p className="sc-eyebrow"><span />SORA LIFESTYLE Membership · limited seats</p>
             <h1 className="sc-h1">{t.h1a} <em className="sc-shimmer">{t.h1b}</em></h1>
             <p className="sc-lede">{t.intro}</p>
             <div className="sc-tabs" role="tablist" aria-label="Membership tier">
@@ -129,6 +188,8 @@ export default function Membership() {
             <Render3D name={`card-${tier}`} size={360} className="sc-stage__card" eager key={tier} />
             <Coin3D size={92} className="sc-stage__coin" />
             <Coin3D size={52} delay={1.2} className="sc-stage__coin2" />
+            <span className="sc-stage__stamp" key={`st-${tier}`}><SeatStamp seats={t.seats} /></span>
+            <span className="sc-stage__ticket" key={`tk-${tier}`}><Ticket tier={t} /></span>
             <Spark style={{ left: '14%', top: '10%', width: 20 }} /><Spark style={{ right: '10%', top: '16%', width: 14, animationDelay: '-1s' }} /><Spark style={{ right: '22%', bottom: '8%', width: 16, animationDelay: '-.5s' }} />
           </div>
         </section>
@@ -136,30 +197,41 @@ export default function Membership() {
         <section className="sc-price sc-ring" aria-label={`${t.name} at a glance`}>
           <div className="sc-price__top">
             <div><span className="sc-muted">{t.tag}</span><strong className="sc-price__fig">{t.price}</strong></div>
-            <span className="sc-muted">one-time · 12 months</span>
+            <span className="sc-muted">for 12 months · pay only if selected</span>
           </div>
           <div className="sc-price__stats">
-            <div><b>{t.credits}</b><span>shopping credits back ({t.bonus} bonus)</span></div>
-            <div><b>{t.discount}</b><span>off every order</span></div>
-            <div><b>{on}/{total}</b><span>benefits unlocked</span></div>
+            <div><b>{fmt(t.coins)}</b><span>SORA Coins to shop with</span></div>
+            <div><b>{left != null ? fmt(left) : fmt(t.seats)}</b><span>{left != null ? `of ${fmt(t.seats)} seats left` : 'seats in all'}</span></div>
+            <div><b>{perkCount(tier)}</b><span>benefits</span></div>
           </div>
-          <button type="button" className="sc-cta" onClick={goJoin}><span className="sc-sheen" aria-hidden="true" />Join the {t.name} waitlist</button>
+          <button type="button" className="sc-cta" onClick={goJoin}><span className="sc-sheen" aria-hidden="true" />Apply for a {t.name} seat</button>
+        </section>
+
+        <section className="sc-coins sc-ring" aria-label="SORA Coins">
+          <span className="sc-sheen" aria-hidden="true" />
+          <div className="sc-coins__art" aria-hidden="true"><Coin3D size={120} className="sc-coins__coin" /><CoinMeter /></div>
+          <div className="sc-coins__text">
+            <p className="sc-eyebrow"><span />SORA Coins</p>
+            <h2 className="sc-h2">Pay {t.price}. <em className="sc-shimmer">Shop with {fmt(t.coins)}.</em></h2>
+            <p className="sc-lede">One SORA Coin takes ₹1 off. Use them on any order, for up to {COIN_CAP}% of it.</p>
+            <div className="sc-coins__eg"><span>On a ₹2,000 order</span><b>{fmt(eg.coins)} coins</b><span>+ you pay ₹{fmt(eg.cash)}</span></div>
+            <p className="sc-fine">Coins last 12 months. They’re for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred.</p>
+          </div>
         </section>
 
         <div className="sc-orn" aria-hidden="true"><span /><svg viewBox="0 0 12 12"><path d="M6 0l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" /></svg><span /></div>
 
-        <section className="sc-benefits" aria-label={`Everything in ${t.name}`}>
+        <section className="sc-benefits" aria-label={`Everything in ${t.name}`} key={`perks-${tier}`}>
           <h2 className="sc-h2">Everything in <em>{t.name}</em></h2>
           <div className="sc-benefits__grid">
-            {groups.map((g) => (
-              <div key={g.title} className="sc-group">
-                <h3 className="sc-group__title">{g.title}<span /></h3>
+            {PERKS[tier].map(([title, rows]) => (
+              <div key={title} className="sc-group">
+                <h3 className="sc-group__title">{title}<span /></h3>
                 <ul>
-                  {g.rows.map((r) => (
-                    <li key={r.label} className={r.on ? 'is-on' : 'is-off'}>
-                      <span className="sc-group__ico">{r.on ? <Check /> : <Lock />}</span>
-                      <span className="sc-group__label">{r.label}</span>
-                      <span className="sc-group__val">{r.value}</span>
+                  {rows.map(([label, detail], k) => (
+                    <li key={label} className="is-on sc-perk" style={{ '--k': k }}>
+                      <span className="sc-group__ico"><Check /></span>
+                      <span className="sc-group__label"><b>{label}</b><small>{detail}</small></span>
                     </li>
                   ))}
                 </ul>
@@ -168,34 +240,63 @@ export default function Membership() {
           </div>
         </section>
 
-        <section className="sc-band sc-ring" aria-label="Share and earn">
+        <section className="sc-compare" aria-label="Compare the tiers">
+          <h2 className="sc-h2">Side by <em>side</em></h2>
+          <div className="sc-compare__scroll">
+            <table className="sc-compare__t">
+              <thead><tr><th scope="col"><span className="sr-only">Benefit</span></th>{TIER_ORDER.map((id) => <th key={id} scope="col" className={id === tier ? 'is-on' : ''}>{TIERS[id].name}</th>)}</tr></thead>
+              {COMPARE.map((g) => (
+                <tbody key={g.title}>
+                  <tr className="sc-compare__g"><th scope="rowgroup" colSpan={4}>{g.title}</th></tr>
+                  {g.rows.map(([label, vals]) => (
+                    <tr key={label}><th scope="row">{label}</th>{vals.map((v, i) => <td key={i} className={TIER_ORDER[i] === tier ? 'is-on' : ''}>{v ?? <span className="sc-dash" aria-label="Not included">–</span>}</td>)}</tr>
+                  ))}
+                </tbody>
+              ))}
+            </table>
+          </div>
+        </section>
+
+        <section className="sc-seats" aria-label="How seats work">
+          <p className="sc-eyebrow"><span />How seats work</p>
+          <h2 className="sc-h2">Few seats. <em className="sc-shimmer">Chosen by hand.</em></h2>
+          <ol className="sc-steps sc-steps--seats">
+            {STEPS.map(([h, p], k) => <li key={h}><span className="sc-steps__n">{k + 1}</span><div><b>{h}</b><p>{p}</p></div></li>)}
+          </ol>
+        </section>
+
+        <section className="sc-band sc-ring" aria-label="SORA Creator perks">
           <span className="sc-sheen" aria-hidden="true" />
           <div className="sc-band__art" aria-hidden="true">
             <Render3D name="rank-crown" size={130} float className="sc-band__crown" />
             <Coin3D size={78} delay={0.6} className="sc-band__coin" />
             <Render3D name="medal-sona" size={96} float delay={1.4} className="sc-band__medal" />
           </div>
-          <p className="sc-eyebrow"><span />Share &amp; earn · in every tier</p>
-          <h2 className="sc-h2">Share what you love. <em className="sc-shimmer">Earn on every sale.</em></h2>
-          <p className="sc-lede">Membership comes with SORA Creator, and it is free for everyone else too. Every delivered order through your link earns commission, from 12% on your first sale up to 40%.</p>
-          <div className="sc-band__stats"><div><b>12–40%</b><span>on each sale</span></div><div><b>14</b><span>levels, Rise to Crown</span></div><div><b>₹0</b><span>to join</span></div></div>
-          <p className="sc-fine">Your tier never changes your commission: only your sales do.</p>
-          <Link className="sc-ghost" to="/creators">See ranks and rewards →</Link>
+          <p className="sc-eyebrow"><span />SORA Creator perks</p>
+          <h2 className="sc-h2">Share what you love. <em className="sc-shimmer">We’ll back you.</em></h2>
+          <p className="sc-lede">SORA Creator is free for everyone. Members get help and recognition on top.</p>
+          <ul className="sc-cperks">
+            {CREATOR_PERKS.map(([label, vals]) => (
+              <li key={label}><span>{label}</span><b className={vals[TIERS[tier].i] ? '' : 'is-off'}>{vals[TIERS[tier].i] ?? '–'}</b></li>
+            ))}
+          </ul>
+          <p className="sc-fine">Your tier never changes your commission rate: only your sales do.</p>
+          <Link className="sc-ghost" to="/creators">See how SORA Creator works →</Link>
         </section>
 
-        <section id="join" className="sc-join sc-ring" aria-label="Join the waitlist">
-          <p className="sc-eyebrow"><span />Opening soon</p>
-          <h2 className="sc-h2">Be first in.</h2>
-          <p className="sc-lede">Membership isn’t on sale yet. Leave your number and we’ll tell you the day it opens.</p>
-          <Waitlist tier={tier} setTier={setTier} />
+        <section id="join" className="sc-join sc-ring" aria-label="Apply for a seat">
+          <p className="sc-eyebrow"><span />Applications open</p>
+          <h2 className="sc-h2">Apply for your seat.</h2>
+          <p className="sc-lede">Free to apply. We’ll message you if you’re selected, and you pay only then.</p>
+          <Apply tier={tier} setTier={setTier} seats={seats} />
         </section>
 
         <ul className="sc-trust">
-          <li><Render3D name="coin" size={56} />1 Credit = ₹1, always</li>
+          <li><Render3D name="coin" size={56} />1 SORA Coin = ₹1 off</li>
           <li><Render3D name="rank-premium" size={56} />Earn by selling, never by joining</li>
-          <li><Render3D name="medal-heera" size={56} />Store credit, not an investment</li>
+          <li><Render3D name="medal-heera" size={56} />Coins are for shopping, not cash</li>
         </ul>
-        <p className="sc-note">Prices and benefits shown are planned for launch and may change before membership opens. Shopping credits are for SORA LIFESTYLE only and can’t be withdrawn.</p>
+        <p className="sc-note">Benefits are those planned for launch and may change before payments open; members are told first. SORA Coins can be used only on SORA LIFESTYLE, for up to {COIN_CAP}% of an order, and can’t be exchanged for cash, withdrawn or transferred. Seats left count only members already selected.</p>
       </div>
     </div>
   );
