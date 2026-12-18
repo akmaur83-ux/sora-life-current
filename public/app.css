@@ -11990,6 +11990,20 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
 }
 @media (max-width: 340px) { .acct .acct__nav { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
+/* The SORA Points card for everyone (2026-12-18): forest-green lacquer with gold type, and the member upsell strip. */
+.mc-wrap--classic { --mc-acc: #1F5A3E; --mc-acc2: #E6F0EA; }
+.mc-chip--classic { background: linear-gradient(135deg, #2C6B4C, #143A28); color: #F0D998; }
+.mc-card--classic .mc-card__face { color: #F0D998; text-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
+.mc-card--classic .mc-brand, .mc-card--classic .mc-points b, .mc-card--classic .mc-name { background: linear-gradient(180deg, #FFF3C2 0%, #F0C75A 48%, #B9841C 100%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
+.mc-card--classic .mc-tier, .mc-card--classic .mc-points small, .mc-card--classic .mc-valid small { color: #CFE3D6; }
+.mc-upsell__cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 8px; }
+.mc-upsell__card { display: flex; flex-direction: column; gap: 3px; padding: 8px; border-radius: 14px; border: 1px solid #ECE6DC; text-decoration: none; color: inherit; background: #FFFCF6; transition: transform .25s ease, box-shadow .25s ease; }
+.mc-upsell__card:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(60, 45, 25, .12); }
+.mc-upsell__card img { width: 100%; height: auto; border-radius: 6px; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .2)); }
+.mc-upsell__card b { font-size: 13.5px; } .mc-upsell__card small { font-size: 11px; color: #6b6b6b; }
+.mc-card--classic .mc-points { top: 50%; }
+.cartrow__store { display: inline-block; margin: 2px 0; padding: 2px 8px; border-radius: 999px; background: #F4EEDD; color: #7A5A1C; font-size: 11px; font-weight: 600; }
+
 /* ═══ src/styles/storefront-sections.css ═══ */
 /* ============================================================
    Storefront sections an admin edits (Storefronts in the admin; storefrontContent.js).
