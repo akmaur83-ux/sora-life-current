@@ -217,7 +217,7 @@ export default function Header() {
               <Link to="/lifestyle" className="v2-hdr__store">Lifestyle <Icon name="chevronRight" size={14} stroke={1.8} /></Link>
             </nav>
             <Link to="/account" className="v2-hdr__act v2-hide-mobile" aria-label="Account"><Icon name="user" size={19} stroke={1.5} /></Link>
-            <Link to="/wishlist" className="v2-hdr__act v2-hide-mobile" aria-label={`Wishlist${wishCount > 0 ? `, ${wishCount} items` : ''}`}>
+            <Link to="/wishlist" className="v2-hdr__act" aria-label={`Wishlist${wishCount > 0 ? `, ${wishCount} items` : ''}`}>
               <Icon name="heart" size={19} stroke={1.5} />
               {wishCount > 0 && <span className="v2-hdr__count">{wishCount}</span>}
             </Link>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DEFAULT_LADDER } from '../lib/creatorTiers.js';
 import { Coin3D, Render3D } from '../components/Sora3D.jsx';
-import { Backdrop } from './Membership.jsx';
+import { Backdrop, HubSwitch } from './Membership.jsx';
 import { usePageMeta } from '../lib/pageMeta.js';
 
 // ============================================================
@@ -63,6 +63,7 @@ export default function CreatorProgram() {
     <div className="sc sc--gold sc--creator">
       <Backdrop />
       <div className="sc-wrap">
+        <HubSwitch />
         <section className="sc-hero">
           <div className="sc-hero__text">
             <p className="sc-eyebrow"><span />SORA Creator · free for everyone</p>

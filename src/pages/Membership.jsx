@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { TIERS, TIER_ORDER, tierBenefits, cleanContact, joinWaitlist } from '../lib/membership.js';
 import { Coin3D, Render3D } from '../components/Sora3D.jsx';
 import { usePageMeta } from '../lib/pageMeta.js';
@@ -19,6 +19,19 @@ export function Backdrop() {
       <svg className="sc-grain" width="100%" height="100%"><filter id="scGrain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" /><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 0" /></filter><rect width="100%" height="100%" filter="url(#scGrain)" /></svg>
       {Array.from({ length: 14 }, (_, k) => <i key={k} className="sc-dust" style={{ left: `${(k * 37) % 100}%`, top: `${180 + (k * 53) % 420}px`, animationDelay: `-${(k * 0.55).toFixed(2)}s` }} />)}
     </div>
+  );
+}
+
+// The SORA Creator hub (owner, 2026-12-18: the bar's Creator tab, "usi mein membership vgera sab"): one
+// switch on top of /creators and /membership so both read as one place, plus the creator's own dashboard.
+export function HubSwitch() {
+  const cls = ({ isActive }) => `sc-hub__item${isActive ? ' is-on' : ''}`;
+  return (
+    <nav className="sc-hub" aria-label="SORA Creator and Membership">
+      <NavLink to="/creators" className={cls}><b>Creator</b><span>Earn up to 40%</span></NavLink>
+      <NavLink to="/membership" className={cls}><b>Membership</b><span>Opening soon</span></NavLink>
+      <NavLink to="/account/creator" className={cls}><b>My dashboard</b><span>Links &amp; earnings</span></NavLink>
+    </nav>
   );
 }
 
@@ -68,10 +81,19 @@ export default function Membership() {
   const [tier, setTier] = useState('gold');
   const t = TIERS[tier];
   const { groups, on, total } = tierBenefits(tier);
+  // A button, not a #join hash link: the router owns the URL, and a hash jump did nothing on some phones.
+  const goJoin = () => {
+    const el = document.getElementById('join');
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.setTimeout(() => el.querySelector('input')?.focus({ preventScroll: true }), 650);
+  };
   return (
     <div className={`sc sc--${tier}`}>
       <Backdrop />
+      <span className="sc-flash" key={`flash-${tier}`} aria-hidden="true" />
       <div className="sc-wrap">
+        <HubSwitch />
         <section className="sc-hero">
           <div className="sc-hero__text">
             <p className="sc-eyebrow"><span />SORA LIFESTYLE Membership · opening soon</p>
@@ -102,7 +124,7 @@ export default function Membership() {
             <div><b>{t.discount}</b><span>off every order</span></div>
             <div><b>{on}/{total}</b><span>benefits unlocked</span></div>
           </div>
-          <a className="sc-cta" href="#join"><span className="sc-sheen" aria-hidden="true" />Join the {t.name} waitlist</a>
+          <button type="button" className="sc-cta" onClick={goJoin}><span className="sc-sheen" aria-hidden="true" />Join the {t.name} waitlist</button>
         </section>
 
         <div className="sc-orn" aria-hidden="true"><span /><svg viewBox="0 0 12 12"><path d="M6 0l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" /></svg><span /></div>

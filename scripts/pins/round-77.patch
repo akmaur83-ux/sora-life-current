@@ -1,0 +1,276 @@
+diff --git a/src/App.jsx b/src/App.jsx
+index 7c11bed..549fbe4 100644
+--- a/src/App.jsx
++++ b/src/App.jsx
+@@ -237,8 +237,6 @@ export default function App() {
+       <Route path="/guides/shawl-care" element={<ShawlCare />} />
+       <Route path="/guides" element={<GuidesHub />} />
+       <Route path="/gifts" element={<Gifts />} />
+-      <Route path="/membership" element={<Suspense fallback={null}><MembershipChunk /></Suspense>} />
+-      <Route path="/creators" element={<Suspense fallback={null}><CreatorProgramChunk /></Suspense>} />
+       {/* Creator Program portal. Standalone shell, own chrome. */}
+       <Route path="/creator/:tab?" element={<CreatorPortal />} />
+ 
+@@ -286,6 +284,9 @@ export default function App() {
+ 
+       <Route element={<Layout />}>
+         <Route index element={<Home />} />
++        {/* SORA Creator hub (owner, 2026-12-18): inside the store Layout so the header and the bottom bar's Creator tab stay on screen. */}
++        <Route path="/membership" element={<Suspense fallback={null}><MembershipChunk /></Suspense>} />
++        <Route path="/creators" element={<Suspense fallback={null}><CreatorProgramChunk /></Suspense>} />
+         <Route path="/shop" element={<Shop />} />
+         <Route path="/category/:slug" element={<Category />} />
+         <Route path="/product/:slug" element={<Product />} />
+diff --git a/src/components/Header.jsx b/src/components/Header.jsx
+index d310442..aa78384 100644
+--- a/src/components/Header.jsx
++++ b/src/components/Header.jsx
+@@ -217,7 +217,7 @@ export default function Header() {
+               <Link to="/lifestyle" className="v2-hdr__store">Lifestyle <Icon name="chevronRight" size={14} stroke={1.8} /></Link>
+             </nav>
+             <Link to="/account" className="v2-hdr__act v2-hide-mobile" aria-label="Account"><Icon name="user" size={19} stroke={1.5} /></Link>
+-            <Link to="/wishlist" className="v2-hdr__act v2-hide-mobile" aria-label={`Wishlist${wishCount > 0 ? `, ${wishCount} items` : ''}`}>
++            <Link to="/wishlist" className="v2-hdr__act" aria-label={`Wishlist${wishCount > 0 ? `, ${wishCount} items` : ''}`}>
+               <Icon name="heart" size={19} stroke={1.5} />
+               {wishCount > 0 && <span className="v2-hdr__count">{wishCount}</span>}
+             </Link>
+diff --git a/src/components/MobileTabBar.jsx b/src/components/MobileTabBar.jsx
+index b416bee..a2befcd 100644
+--- a/src/components/MobileTabBar.jsx
++++ b/src/components/MobileTabBar.jsx
+@@ -6,10 +6,15 @@ import { isWinterSeason } from '../lib/winterDeals.js';
+ // Mobile-only bottom navigation — thumb-reachable core actions.
+ // 2026-11-13 redesign: the same bar in the Fashion store too (FashionLayout), its
+ // Home, Saved and categories pointing at that store; Home & Living has its own (.hl-nav).
++// 2026-12-18 (owner: "saved ... yaha sora creator ka option chahiye taki easily accessible ho, usi mein
++// membership"): the middle tab is SORA Creator, lit on /creators, /membership and the creator portal.
++// Saved moved to the header heart (wellness) and stays in the fashion header.
+ const LINKS = {
+-  wellness: { home: '/', shop: '/shop', shopLabel: 'Shop', saved: '/wishlist' },
+-  fashion: { home: '/fashion', shop: '/categories?store=fashion', shopLabel: 'Categories', saved: '/fashion/wishlist' },
++  wellness: { home: '/', shop: '/shop', shopLabel: 'Shop' },
++  fashion: { home: '/fashion', shop: '/categories?store=fashion', shopLabel: 'Categories' },
+ };
++const CREATOR = '/creators';
++export const isCreatorPath = (p) => /^\/(creators|membership|account\/creator)(\/|$)/.test(String(p || ''));
+ 
+ /**
+  * Which tab is lit, 0–4, or -1 when none is (round 32): the winter bar's sliding glow sits
+@@ -20,16 +25,17 @@ export function activeTab(pathname, L) {
+   const path = (to) => to.split('?')[0];
+   if (p === path(L.home) || p === `${path(L.home)}/`) return 0;
+   if (p.startsWith(path(L.shop))) return 1;
+-  if (p.startsWith(L.saved)) return 2;
++  if (isCreatorPath(p)) return 2;
+   if (p.startsWith('/cart')) return 3;
+   if (p.startsWith('/account')) return 4;
+   return -1;
+ }
+ 
++// savedCount is still passed by FashionLayout; the wishlist count now shows in the headers.
++// eslint-disable-next-line no-unused-vars
+ export default function MobileTabBar({ store = 'wellness', savedCount = null }) {
+-  const { cartCount, wishCount } = useStore();
++  const { cartCount } = useStore();
+   const L = LINKS[store] || LINKS.wellness;
+-  const saved = savedCount ?? wishCount;
+   const item = ({ isActive }) => `tabbar__item ${isActive ? 'active' : ''}`;
+   // Winter (owner, 2026-11-21: "niche bar ... winter theme pe hi cool animations"): November
+   // to February the bar turns night-blue with snow on its edge, a glow sliding to the lit tab,
+@@ -42,15 +48,15 @@ export default function MobileTabBar({ store = 'wellness', savedCount = null })
+       {winter && <span className="tabbar__glide" aria-hidden="true" style={{ '--i': on, opacity: on < 0 ? 0 : 1 }} />}
+       <NavLink to={L.home} className={item} end><Icon name="home" size={22} /><span>Home</span></NavLink>
+       <NavLink to={L.shop} className={item}><Icon name="grid" size={22} /><span>{L.shopLabel}</span></NavLink>
+-      <NavLink to={L.saved} className={item}>
+-        <span className="tabbar__ic"><Icon name="heart" size={22} />{saved > 0 && <i className="tabbar__dot" key={saved} />}</span>
+-        <span>Saved</span>
++      <NavLink to={CREATOR} className={() => item({ isActive: isCreatorPath(pathname) })}>
++        <span className="tabbar__ic tabbar__ic--creator"><Icon name="crown" size={22} /></span>
++        <span>Creator</span>
+       </NavLink>
+       <NavLink to="/cart" className={item}>
+         <span className="tabbar__ic"><Icon name="bag" size={22} />{cartCount > 0 && <i className="tabbar__badge" key={cartCount}>{cartCount}</i>}</span>
+         <span>Cart</span>
+       </NavLink>
+-      <NavLink to="/account" className={item}><Icon name="user" size={22} /><span>Account</span></NavLink>
++      <NavLink to="/account" className={({ isActive }) => item({ isActive: isActive && !isCreatorPath(pathname) })}><Icon name="user" size={22} /><span>Account</span></NavLink>
+     </nav>
+   );
+ }
+diff --git a/src/components/StoreBar.jsx b/src/components/StoreBar.jsx
+index 95f97ed..91e67ea 100644
+--- a/src/components/StoreBar.jsx
++++ b/src/components/StoreBar.jsx
+@@ -26,7 +26,8 @@ export const SITE_LINKS = Object.freeze([
+   { label: 'All categories', to: '/categories', icon: 'grid' },
+   { label: 'Help', to: '/help', icon: 'chat' },
+ ]);
+-const HIDDEN = /^\/(admin|checkout|creator|invoice|passport|login)(\/|$)|^\/(grocery)\/checkout(\/|$)/;
++// Not on the SORA Creator hub either (owner, 2026-12-18: "uper wellness fashion wali patti remove kro").
++const HIDDEN = /^\/(admin|checkout|creator|creators|membership|invoice|passport|login)(\/|$)|^\/(grocery)\/checkout(\/|$)/;
+ 
+ /** Which store a path belongs to; '' for the site-wide pages. Pure. */
+ export function storeOf(pathname) {
+diff --git a/src/pages/CreatorProgram.jsx b/src/pages/CreatorProgram.jsx
+index 221ad14..373fdca 100644
+--- a/src/pages/CreatorProgram.jsx
++++ b/src/pages/CreatorProgram.jsx
+@@ -2,7 +2,7 @@ import { useState } from 'react';
+ import { Link } from 'react-router-dom';
+ import { DEFAULT_LADDER } from '../lib/creatorTiers.js';
+ import { Coin3D, Render3D } from '../components/Sora3D.jsx';
+-import { Backdrop } from './Membership.jsx';
++import { Backdrop, HubSwitch } from './Membership.jsx';
+ import { usePageMeta } from '../lib/pageMeta.js';
+ 
+ // ============================================================
+@@ -63,6 +63,7 @@ export default function CreatorProgram() {
+     <div className="sc sc--gold sc--creator">
+       <Backdrop />
+       <div className="sc-wrap">
++        <HubSwitch />
+         <section className="sc-hero">
+           <div className="sc-hero__text">
+             <p className="sc-eyebrow"><span />SORA Creator · free for everyone</p>
+diff --git a/src/pages/Membership.jsx b/src/pages/Membership.jsx
+index f63ab01..d5504ef 100644
+--- a/src/pages/Membership.jsx
++++ b/src/pages/Membership.jsx
+@@ -1,5 +1,5 @@
+ import { useState } from 'react';
+-import { Link } from 'react-router-dom';
++import { Link, NavLink } from 'react-router-dom';
+ import { TIERS, TIER_ORDER, tierBenefits, cleanContact, joinWaitlist } from '../lib/membership.js';
+ import { Coin3D, Render3D } from '../components/Sora3D.jsx';
+ import { usePageMeta } from '../lib/pageMeta.js';
+@@ -22,6 +22,19 @@ export function Backdrop() {
+   );
+ }
+ 
++// The SORA Creator hub (owner, 2026-12-18: the bar's Creator tab, "usi mein membership vgera sab"): one
++// switch on top of /creators and /membership so both read as one place, plus the creator's own dashboard.
++export function HubSwitch() {
++  const cls = ({ isActive }) => `sc-hub__item${isActive ? ' is-on' : ''}`;
++  return (
++    <nav className="sc-hub" aria-label="SORA Creator and Membership">
++      <NavLink to="/creators" className={cls}><b>Creator</b><span>Earn up to 40%</span></NavLink>
++      <NavLink to="/membership" className={cls}><b>Membership</b><span>Opening soon</span></NavLink>
++      <NavLink to="/account/creator" className={cls}><b>My dashboard</b><span>Links &amp; earnings</span></NavLink>
++    </nav>
++  );
++}
++
+ function Waitlist({ tier, setTier }) {
+   const [name, setName] = useState('');
+   const [contact, setContact] = useState('');
+@@ -68,10 +81,19 @@ export default function Membership() {
+   const [tier, setTier] = useState('gold');
+   const t = TIERS[tier];
+   const { groups, on, total } = tierBenefits(tier);
++  // A button, not a #join hash link: the router owns the URL, and a hash jump did nothing on some phones.
++  const goJoin = () => {
++    const el = document.getElementById('join');
++    if (!el) return;
++    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
++    window.setTimeout(() => el.querySelector('input')?.focus({ preventScroll: true }), 650);
++  };
+   return (
+     <div className={`sc sc--${tier}`}>
+       <Backdrop />
++      <span className="sc-flash" key={`flash-${tier}`} aria-hidden="true" />
+       <div className="sc-wrap">
++        <HubSwitch />
+         <section className="sc-hero">
+           <div className="sc-hero__text">
+             <p className="sc-eyebrow"><span />SORA LIFESTYLE Membership · opening soon</p>
+@@ -102,7 +124,7 @@ export default function Membership() {
+             <div><b>{t.discount}</b><span>off every order</span></div>
+             <div><b>{on}/{total}</b><span>benefits unlocked</span></div>
+           </div>
+-          <a className="sc-cta" href="#join"><span className="sc-sheen" aria-hidden="true" />Join the {t.name} waitlist</a>
++          <button type="button" className="sc-cta" onClick={goJoin}><span className="sc-sheen" aria-hidden="true" />Join the {t.name} waitlist</button>
+         </section>
+ 
+         <div className="sc-orn" aria-hidden="true"><span /><svg viewBox="0 0 12 12"><path d="M6 0l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" /></svg><span /></div>
+diff --git a/src/styles/circle.css b/src/styles/circle.css
+index 018ca61..e6fb669 100644
+--- a/src/styles/circle.css
++++ b/src/styles/circle.css
+@@ -55,9 +55,11 @@
+ 
+ /* Hero */
+ .sc-hero { display: grid; gap: 8px; align-items: center; }
+-.sc-hero__text { display: flex; flex-direction: column; gap: 16px; }
++.sc-hero__text { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 16px; }
+ .sc-hero__cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+-.sc-stage { position: relative; height: 320px; }
++/* The stage is decoration only: its 680px rays spilled over the tier tabs and swallowed every tap (2026-12-18). */
++.sc-stage { position: relative; z-index: 1; height: 320px; pointer-events: none; }
++.sc-stage * { pointer-events: none; }
+ .sc-rays { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+ .sc-rays span { position: absolute; left: -340px; top: -340px; width: 680px; height: 680px; border-radius: 50%;
+   background: repeating-conic-gradient(from 0deg, var(--ray) 0deg 4deg, rgba(0, 0, 0, 0) 4deg 18deg);
+@@ -233,3 +235,51 @@
+   .sc *, .sc *::before, .sc *::after { animation: none !important; }
+   .sc-sheen { opacity: 0; }
+ }
++
++/* The Creator hub switch (bar's Creator tab → /creators · /membership · dashboard), 2026-12-18. */
++.sc-hub { position: relative; z-index: 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 5px; margin-bottom: -10px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); max-width: 560px; width: 100%; }
++.sc-hub__item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 6px 4px; border-radius: 13px; color: var(--muted); text-decoration: none; text-align: center; transition: background 0.3s ease, color 0.3s ease; -webkit-tap-highlight-color: transparent; }
++.sc-hub__item b { font: 600 13.5px Inter, sans-serif; letter-spacing: 0.02em; color: inherit; }
++.sc-hub__item span { font-size: 10.5px; letter-spacing: 0.04em; opacity: 0.8; }
++.sc-hub__item.is-on { background: var(--grad); color: var(--on-grad); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22); }
++.sc-hub__item:not(.is-on):hover { color: var(--text); }
++.sc-hub__item:focus-visible, .sc-tab:focus-visible, .sc-join__tier:focus-visible, .sc-cta:focus-visible { outline: 2px solid var(--accent-t); outline-offset: 2px; }
++.sc-tab, .sc-join__tier, .sc-cta { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
++.sc-join { scroll-margin-top: 96px; }
++
++/* Phones, zoomed out (owner, 2026-12-18: "screen ko thoda zoom out kro taki zayada content dikh ske"):
++   the same page about 20% denser — type, gaps and the card stage scaled down, nothing removed. */
++@media (max-width: 599px) {
++  .sc-wrap { padding: 16px 16px 48px; gap: 24px; }
++  .sc-hub { margin-bottom: -6px; }
++  .sc-hub__item { min-height: 46px; }
++  .sc-hub__item b { font-size: 12.5px; }
++  .sc-hub__item span { font-size: 9.5px; }
++  .sc-hero__text { gap: 11px; }
++  .sc-eyebrow { font-size: 9.5px; letter-spacing: 0.22em; }
++  .sc-h1 { font-size: 34px; }
++  .sc-h2 { font-size: 26px; }
++  .sc-lede { font-size: 13.5px; line-height: 1.55; }
++  .sc-tab { height: 40px; font-size: 13px; }
++  .sc-stage { height: 250px; }
++  .sc-stage__card { width: min(64vw, 280px) !important; }
++  .sc-stage .s3-coin.sc-stage__coin { transform: scale(0.78); transform-origin: left bottom; }
++  .sc-price { padding: 16px; gap: 13px; }
++  .sc-price__fig { font-size: 38px; }
++  .sc-price__stats b, .sc-band__stats b { font-size: 17px; }
++  .sc-price__stats span, .sc-band__stats span { font-size: 10.5px; }
++  .sc-cta { min-height: 50px; font-size: 14.5px; }
++  .sc-benefits { gap: 16px; }
++  .sc-benefits__grid { gap: 18px; }
++  .sc-group li { padding: 9px 0; gap: 10px; }
++  .sc-group__ico { width: 22px; height: 22px; }
++  .sc-group__label { font-size: 13px; }
++  .sc-group__val { font-size: 12px; }
++  .sc-join { padding: 18px 16px; gap: 11px; }
++  .sc-field input { height: 46px; }
++}
++
++/* A tier change washes the page in the new tier's colour (opacity only), on top of the background swap. */
++.sc-flash { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(80% 60% at 50% 22%, var(--halo), rgba(0, 0, 0, 0) 70%); opacity: 0; animation: sc-flash 0.9s ease-out; }
++@keyframes sc-flash { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
++.sc .sc-bg, .sc .sc-ring, .sc .sc-tabs, .sc .sc-hub { transition: background-color 0.45s ease, border-color 0.45s ease; }
+diff --git a/src/styles/sora-ds.css b/src/styles/sora-ds.css
+index 4fe233e..34c0ac8 100644
+--- a/src/styles/sora-ds.css
++++ b/src/styles/sora-ds.css
+@@ -1866,3 +1866,7 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
+   .sora-winter__gifts--b { display: block; left: auto; right: calc(var(--edge) + 184px); bottom: 14px; width: 70px; }
+   .sora-winter__glint { width: 9px; height: 9px; }
+ }
++
++/* SORA Creator tab (2026-12-18): a gold crown in the bar's middle slot, where Saved was. */
++.tabbar__ic--creator svg { color: #c9a24a; }
++.tabbar--winter .tabbar__ic--creator svg { color: #f1d27a; filter: drop-shadow(0 0 6px rgba(241, 210, 122, 0.45)); }

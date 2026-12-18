@@ -55,9 +55,11 @@
 
 /* Hero */
 .sc-hero { display: grid; gap: 8px; align-items: center; }
-.sc-hero__text { display: flex; flex-direction: column; gap: 16px; }
+.sc-hero__text { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 16px; }
 .sc-hero__cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
-.sc-stage { position: relative; height: 320px; }
+/* The stage is decoration only: its 680px rays spilled over the tier tabs and swallowed every tap (2026-12-18). */
+.sc-stage { position: relative; z-index: 1; height: 320px; pointer-events: none; }
+.sc-stage * { pointer-events: none; }
 .sc-rays { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
 .sc-rays span { position: absolute; left: -340px; top: -340px; width: 680px; height: 680px; border-radius: 50%;
   background: repeating-conic-gradient(from 0deg, var(--ray) 0deg 4deg, rgba(0, 0, 0, 0) 4deg 18deg);
@@ -233,3 +235,51 @@
   .sc *, .sc *::before, .sc *::after { animation: none !important; }
   .sc-sheen { opacity: 0; }
 }
+
+/* The Creator hub switch (bar's Creator tab → /creators · /membership · dashboard), 2026-12-18. */
+.sc-hub { position: relative; z-index: 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 5px; margin-bottom: -10px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); max-width: 560px; width: 100%; }
+.sc-hub__item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 6px 4px; border-radius: 13px; color: var(--muted); text-decoration: none; text-align: center; transition: background 0.3s ease, color 0.3s ease; -webkit-tap-highlight-color: transparent; }
+.sc-hub__item b { font: 600 13.5px Inter, sans-serif; letter-spacing: 0.02em; color: inherit; }
+.sc-hub__item span { font-size: 10.5px; letter-spacing: 0.04em; opacity: 0.8; }
+.sc-hub__item.is-on { background: var(--grad); color: var(--on-grad); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22); }
+.sc-hub__item:not(.is-on):hover { color: var(--text); }
+.sc-hub__item:focus-visible, .sc-tab:focus-visible, .sc-join__tier:focus-visible, .sc-cta:focus-visible { outline: 2px solid var(--accent-t); outline-offset: 2px; }
+.sc-tab, .sc-join__tier, .sc-cta { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.sc-join { scroll-margin-top: 96px; }
+
+/* Phones, zoomed out (owner, 2026-12-18: "screen ko thoda zoom out kro taki zayada content dikh ske"):
+   the same page about 20% denser — type, gaps and the card stage scaled down, nothing removed. */
+@media (max-width: 599px) {
+  .sc-wrap { padding: 16px 16px 48px; gap: 24px; }
+  .sc-hub { margin-bottom: -6px; }
+  .sc-hub__item { min-height: 46px; }
+  .sc-hub__item b { font-size: 12.5px; }
+  .sc-hub__item span { font-size: 9.5px; }
+  .sc-hero__text { gap: 11px; }
+  .sc-eyebrow { font-size: 9.5px; letter-spacing: 0.22em; }
+  .sc-h1 { font-size: 34px; }
+  .sc-h2 { font-size: 26px; }
+  .sc-lede { font-size: 13.5px; line-height: 1.55; }
+  .sc-tab { height: 40px; font-size: 13px; }
+  .sc-stage { height: 250px; }
+  .sc-stage__card { width: min(64vw, 280px) !important; }
+  .sc-stage .s3-coin.sc-stage__coin { transform: scale(0.78); transform-origin: left bottom; }
+  .sc-price { padding: 16px; gap: 13px; }
+  .sc-price__fig { font-size: 38px; }
+  .sc-price__stats b, .sc-band__stats b { font-size: 17px; }
+  .sc-price__stats span, .sc-band__stats span { font-size: 10.5px; }
+  .sc-cta { min-height: 50px; font-size: 14.5px; }
+  .sc-benefits { gap: 16px; }
+  .sc-benefits__grid { gap: 18px; }
+  .sc-group li { padding: 9px 0; gap: 10px; }
+  .sc-group__ico { width: 22px; height: 22px; }
+  .sc-group__label { font-size: 13px; }
+  .sc-group__val { font-size: 12px; }
+  .sc-join { padding: 18px 16px; gap: 11px; }
+  .sc-field input { height: 46px; }
+}
+
+/* A tier change washes the page in the new tier's colour (opacity only), on top of the background swap. */
+.sc-flash { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(80% 60% at 50% 22%, var(--halo), rgba(0, 0, 0, 0) 70%); opacity: 0; animation: sc-flash 0.9s ease-out; }
+@keyframes sc-flash { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+.sc .sc-bg, .sc .sc-ring, .sc .sc-tabs, .sc .sc-hub { transition: background-color 0.45s ease, border-color 0.45s ease; }

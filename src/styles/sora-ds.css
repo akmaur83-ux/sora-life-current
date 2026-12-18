@@ -1866,3 +1866,7 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
   .sora-winter__gifts--b { display: block; left: auto; right: calc(var(--edge) + 184px); bottom: 14px; width: 70px; }
   .sora-winter__glint { width: 9px; height: 9px; }
 }
+
+/* SORA Creator tab (2026-12-18): a gold crown in the bar's middle slot, where Saved was. */
+.tabbar__ic--creator svg { color: #c9a24a; }
+.tabbar--winter .tabbar__ic--creator svg { color: #f1d27a; filter: drop-shadow(0 0 6px rgba(241, 210, 122, 0.45)); }

@@ -237,8 +237,6 @@ export default function App() {
       <Route path="/guides/shawl-care" element={<ShawlCare />} />
       <Route path="/guides" element={<GuidesHub />} />
       <Route path="/gifts" element={<Gifts />} />
-      <Route path="/membership" element={<Suspense fallback={null}><MembershipChunk /></Suspense>} />
-      <Route path="/creators" element={<Suspense fallback={null}><CreatorProgramChunk /></Suspense>} />
       {/* Creator Program portal. Standalone shell, own chrome. */}
       <Route path="/creator/:tab?" element={<CreatorPortal />} />
 
@@ -286,6 +284,9 @@ export default function App() {
 
       <Route element={<Layout />}>
         <Route index element={<Home />} />
+        {/* SORA Creator hub (owner, 2026-12-18): inside the store Layout so the header and the bottom bar's Creator tab stay on screen. */}
+        <Route path="/membership" element={<Suspense fallback={null}><MembershipChunk /></Suspense>} />
+        <Route path="/creators" element={<Suspense fallback={null}><CreatorProgramChunk /></Suspense>} />
         <Route path="/shop" element={<Shop />} />
         <Route path="/category/:slug" element={<Category />} />
         <Route path="/product/:slug" element={<Product />} />

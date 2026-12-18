@@ -68,5 +68,22 @@ test('wired in: routes, deferred styles, footer, 3D assets exist, motion is tran
   assert.doesNotMatch(css, /backdrop-filter|filter:\s*blur/);
 });
 
+test('the Creator hub: bar tab, switch, taps reach the tabs, waitlist button scrolls', () => {
+  const bar = read('src/components/MobileTabBar.jsx');
+  assert.match(bar, /<NavLink to=\{CREATOR\}/);
+  assert.match(bar, /<span>Creator<\/span>/);
+  assert.doesNotMatch(bar, /<span>Saved<\/span>/, 'Saved moved to the header heart');
+  assert.match(read('src/components/Header.jsx'), /<Link to="\/wishlist" className="v2-hdr__act" aria-label/, 'the wishlist heart shows on a phone');
+  const app = read('src/App.jsx');
+  assert.ok(app.indexOf('<MembershipChunk />') > app.indexOf('<Route element={<Layout />}>'), 'inside the store Layout (header and bottom bar)');
+  for (const f of ['src/pages/Membership.jsx', 'src/pages/CreatorProgram.jsx']) assert.match(read(f), /<HubSwitch \/>/, f);
+  const css = read('src/styles/circle.css');
+  assert.match(css, /\.sc-stage \{[^}]*pointer-events: none;/, 'decoration never takes a tap');
+  assert.match(css, /\.sc-stage \* \{ pointer-events: none; \}/);
+  const mem = read('src/pages/Membership.jsx');
+  assert.doesNotMatch(mem, /href="#join"/);
+  assert.match(mem, /onClick=\{goJoin\}/);
+});
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

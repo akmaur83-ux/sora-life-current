@@ -26,7 +26,8 @@ export const SITE_LINKS = Object.freeze([
   { label: 'All categories', to: '/categories', icon: 'grid' },
   { label: 'Help', to: '/help', icon: 'chat' },
 ]);
-const HIDDEN = /^\/(admin|checkout|creator|invoice|passport|login)(\/|$)|^\/(grocery)\/checkout(\/|$)/;
+// Not on the SORA Creator hub either (owner, 2026-12-18: "uper wellness fashion wali patti remove kro").
+const HIDDEN = /^\/(admin|checkout|creator|creators|membership|invoice|passport|login)(\/|$)|^\/(grocery)\/checkout(\/|$)/;
 
 /** Which store a path belongs to; '' for the site-wide pages. Pure. */
 export function storeOf(pathname) {
