@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { TIERS, TIER_ORDER, PERKS, COMPARE, CREATOR_PERKS, POINTS_CAP, fmt, perkCount, pointsSplit, cleanContact, joinWaitlist, fetchSeats } from '../lib/membership.js';
+import { TIERS, TIER_ORDER, PERKS, COMPARE, CREATOR_PERKS, POINTS_CAP, TERM_MONTHS, fmt, perkCount, pointsSplit, cleanContact, joinWaitlist, fetchSeats } from '../lib/membership.js';
 import { Coin3D, Render3D } from '../components/Sora3D.jsx';
 import { usePageMeta } from '../lib/pageMeta.js';
 
@@ -197,7 +197,7 @@ export default function Membership() {
         <section className="sc-price sc-ring" aria-label={`${t.name} at a glance`}>
           <div className="sc-price__top">
             <div><span className="sc-muted">{t.tag}</span><strong className="sc-price__fig">{t.price}</strong></div>
-            <span className="sc-muted">for 12 months · pay only if selected</span>
+            <span className="sc-muted">for {TERM_MONTHS} months · pay only if selected</span>
           </div>
           <div className="sc-price__stats">
             <div><b>{fmt(t.points)}</b><span>SORA Points to shop with</span></div>
@@ -215,7 +215,7 @@ export default function Membership() {
             <h2 className="sc-h2">Pay {t.price}. <em className="sc-shimmer">Shop with {fmt(t.points)}.</em></h2>
             <p className="sc-lede">One SORA Point takes ₹1 off. Use them on any order, for up to {POINTS_CAP}% of it.</p>
             <div className="sc-coins__eg"><span>On a ₹2,000 order</span><b>{fmt(eg.points)} points</b><span>+ you pay ₹{fmt(eg.cash)}</span></div>
-            <p className="sc-fine">Points last 12 months. They’re for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred.</p>
+            <p className="sc-fine">Points last as long as your membership: {TERM_MONTHS} months. They’re for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred.</p>
           </div>
         </section>
 
@@ -296,7 +296,7 @@ export default function Membership() {
           <li><Render3D name="rank-premium" size={56} />Earn by selling, never by joining</li>
           <li><Render3D name="medal-heera" size={56} />Points are for shopping, not cash</li>
         </ul>
-        <p className="sc-already"><Link to="/account/membership">Already a member? See your card and points →</Link></p>
+        <p className="sc-already"><Link to="/membership/preview">See a preview of the member wallet →</Link><br /><Link to="/account/membership">Already a member? See your card and points →</Link></p>
         <p className="sc-note">Benefits are those planned for launch and may change before payments open; members are told first. SORA Points can be used only on SORA LIFESTYLE, for up to {POINTS_CAP}% of an order, and can’t be exchanged for cash, withdrawn or transferred. Seats left count only members already selected.</p>
       </div>
     </div>

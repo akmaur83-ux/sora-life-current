@@ -1,0 +1,717 @@
+diff --git a/src/App.jsx b/src/App.jsx
+index 549fbe4..5091308 100644
+--- a/src/App.jsx
++++ b/src/App.jsx
+@@ -36,6 +36,7 @@ import { ShawlCare, GuidesHub } from './pages/CareGuides.jsx';
+ const CreatorPortalChunk = lazy(() => import('./pages/CreatorPortal.jsx'));
+ // SORA LIFE membership (waitlist) and SORA Creator, owner 2026-12-18. Own chunks, styles in app-deferred.css.
+ const MembershipChunk = lazy(() => import('./pages/Membership.jsx'));
++const MembershipPreviewChunk = lazy(() => import('./pages/MembershipPreview.jsx'));
+ const CreatorProgramChunk = lazy(() => import('./pages/CreatorProgram.jsx'));
+ function CreatorPortal() {
+   return <Suspense fallback={<AdminChunkLoading />}><CreatorPortalChunk /></Suspense>;
+@@ -105,6 +106,7 @@ const Coupons = lazy(() => import('./admin/pages/Coupons.jsx'));
+ const HomepageSettings = lazy(() => import('./admin/pages/Homepage.jsx'));
+ const AdminReviews = lazy(() => import('./admin/pages/Reviews.jsx'));
+ const AdminInsights = lazy(() => import('./admin/pages/Insights.jsx'));
++const AdminMembership = lazy(() => import('./admin/pages/Membership.jsx'));
+ const AdminEnquiries = lazy(() => import('./admin/pages/Enquiries.jsx'));
+ const Storefronts = lazy(() => import('./admin/pages/Storefronts.jsx'));
+ const StoreCatalogue = lazy(() => import('./admin/pages/StoreCatalogue.jsx'));
+@@ -219,6 +221,7 @@ export default function App() {
+         <Route path="homepage" element={<HomepageSettings />} />
+         <Route path="reviews" element={<AdminReviews />} />
+         <Route path="insights" element={<AdminInsights />} />
++        <Route path="membership" element={<AdminMembership />} />
+         <Route path="enquiries" element={<AdminEnquiries />} />
+         <Route path="storefronts" element={<Storefronts />} />
+         <Route path="store-catalogue/:store/:productId?" element={<StoreCatalogue />} />
+@@ -285,6 +288,7 @@ export default function App() {
+       <Route element={<Layout />}>
+         <Route index element={<Home />} />
+         {/* SORA Creator hub (owner, 2026-12-18): inside the store Layout so the header and the bottom bar's Creator tab stay on screen. */}
++        <Route path="/membership/preview" element={<Suspense fallback={null}><MembershipPreviewChunk /></Suspense>} />
+         <Route path="/membership" element={<Suspense fallback={null}><MembershipChunk /></Suspense>} />
+         <Route path="/creators" element={<Suspense fallback={null}><CreatorProgramChunk /></Suspense>} />
+         <Route path="/shop" element={<Shop />} />
+diff --git a/src/admin/AdminLayout.jsx b/src/admin/AdminLayout.jsx
+index 97029c2..f06b65a 100644
+--- a/src/admin/AdminLayout.jsx
++++ b/src/admin/AdminLayout.jsx
+@@ -18,6 +18,7 @@ const NAV = [
+   { to: '/admin/kyc', label: 'Creator KYC' },
+   { to: '/admin/payouts', label: 'Creator Payouts' },
+   { to: '/admin/creator-tiers', label: 'Creator Tiers & Rewards' },
++  { to: '/admin/membership', label: 'Membership' },
+   { to: '/admin/categories', label: 'Categories' },
+   { to: '/admin/promotions', label: 'Promotions' },
+   { to: '/admin/coupons', label: 'Coupons' },
+@@ -49,12 +50,24 @@ function useNewEnquiries(pathname) {
+   return n;
+ }
+ 
++/** Membership applications waiting (2026-12-18): the count beside "Membership"; 0 on any failure. */
++function usePendingApplications(pathname) {
++  const [n, setN] = useState(0);
++  useEffect(() => {
++    let live = true;
++    supabase.rpc('membership_waitlist_admin').then(({ data, error }) => { if (live) setN(error ? 0 : (data?.rows || []).filter((r) => r.status === 'pending').length); }, () => { if (live) setN(0); });
++    return () => { live = false; };
++  }, [pathname]);
++  return n;
++}
++
+ export default function AdminLayout() {
+   // This browser belongs to the owner or staff: its visits to the shop are left out of the counts (siteTrack.js).
+   useEffect(() => { markStaffBrowser(); }, []);
+   const { signOut, session } = useAdminAuth();
+   const { pathname } = useLocation();
+   const newEnquiries = useNewEnquiries(pathname);
++  const pendingApplications = usePendingApplications(pathname);
+   return (
+     <div className="adm">
+       <aside className="adm__side">
+@@ -70,6 +83,7 @@ export default function AdminLayout() {
+             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `adm__navitem ${isActive ? 'active' : ''}`}>
+               {n.label}
+               {n.to === '/admin/enquiries' && newEnquiries > 0 && <span className="adm__navcount" aria-label={`${newEnquiries} new`}>{newEnquiries}</span>}
++              {n.to === '/admin/membership' && pendingApplications > 0 && <span className="adm__navcount" aria-label={`${pendingApplications} waiting`}>{pendingApplications}</span>}
+             </NavLink>
+           ))}
+         </nav>
+diff --git a/src/admin/pages/Insights.jsx b/src/admin/pages/Insights.jsx
+index b039a80..2530fe9 100644
+--- a/src/admin/pages/Insights.jsx
++++ b/src/admin/pages/Insights.jsx
+@@ -281,123 +281,6 @@ function SiteVisitors({ days }) {
+ }
+ 
+ // Membership waitlist (owner, 2026-12-18; 0054). Who asked to hear when paid membership opens.
+-// Membership applications (2026-12-18: limited seats chosen by the owner). Select or reject each one; a full tier takes no
+-// more selections (the server checks). Contacts are only for telling people about their application.
+-const DECIDE_MSG = { full: 'That tier is full.', pending: 'This person already has another application waiting.', missing: 'That application is gone.',
+-  not_selected: 'Select the application first.', no_account: 'No SORA account with that email. Ask them to sign up, then enter the email they used.',
+-  already: 'That account is already a member.', amount: 'Enter a number of points.', note: 'Add a short reason.', negative: 'That would take the balance below zero.' };
+-
+-// Activate (2026-12-18): once the owner has the fee for a SELECTED application, this makes the member — the next serial in
+-// the tier, the name on the card, and the tier's joining SORA Points.
+-function Activate({ row, onDone }) {
+-  const [open, setOpen] = useState(false);
+-  const [email, setEmail] = useState(row.contact.includes('@') ? row.contact : '');
+-  const [cardName, setCardName] = useState(row.name || '');
+-  const [busy, setBusy] = useState(false);
+-  const [msg, setMsg] = useState('');
+-  if (!open) return <button type="button" className="btn btn-sm" onClick={() => setOpen(true)}>Activate…</button>;
+-  async function go() {
+-    setBusy(true); setMsg('');
+-    const { data, error: e } = await supabase.rpc('membership_activate', { p_application_id: row.id, p_email: email.trim() || null, p_card_name: cardName.trim() || null });
+-    setBusy(false);
+-    if (e || !data?.ok) { setMsg(DECIDE_MSG[data?.reason] || 'Couldn’t activate. Try again.'); return; }
+-    setOpen(false); onDone(`Activated: ${row.tier} No. ${data.serial}, ${data.points} SORA Points.`);
+-  }
+-  return (
+-    <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+-      <input className="input" style={{ width: 190 }} placeholder="Their SORA account email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Account email" />
+-      <input className="input" style={{ width: 150 }} placeholder="Name on the card" maxLength={26} value={cardName} onChange={(e) => setCardName(e.target.value)} aria-label="Name on the card" />
+-      <button type="button" className="btn btn-sm" disabled={busy} onClick={go}>{busy ? 'Activating…' : 'Fee received: activate'}</button>
+-      <button type="button" className="btn btn-sm btn-light" onClick={() => setOpen(false)}>Cancel</button>
+-      {msg && <span className="adm-hint" style={{ color: '#B42318' }}>{msg}</span>}
+-    </span>
+-  );
+-}
+-
+-// Members and their SORA Points, with a hand adjustment (birthday, festival, a correction) that always needs a reason.
+-function Members({ refreshKey }) {
+-  const [list, setList] = useState(null);
+-  const [edit, setEdit] = useState({});
+-  const [note, setNote] = useState('');
+-  const load = () => supabase.rpc('membership_members_admin').then(({ data, error: e }) => setList(e ? false : (data || [])), () => setList(false));
+-  useEffect(() => { load(); }, [refreshKey]);
+-  async function adjust(m) {
+-    const delta = Math.trunc(Number(edit[m.user_id]?.delta || 0));
+-    const { data, error: e } = await supabase.rpc('sora_points_adjust', { p_user: m.user_id, p_delta: delta, p_note: edit[m.user_id]?.note || '' });
+-    if (e || !data?.ok) { setNote(DECIDE_MSG[data?.reason] || 'Couldn’t change the points.'); return; }
+-    setNote(`${m.card_name}: ${data.balance} SORA Points now.`); setEdit((x) => ({ ...x, [m.user_id]: {} })); load();
+-  }
+-  if (list === null) return <p>Loading members…</p>;
+-  if (list === false) return <p className="adm-hint">Couldn’t load members.</p>;
+-  if (list.length === 0) return <p className="adm-hint">No members yet. Select an application, collect the fee, then Activate.</p>;
+-  return (
+-    <>
+-      {note && <p className="adm-hint" role="status">{note}</p>}
+-      <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>Card</th><th>Name on card</th><th>Account</th><th>Points</th><th>Valid till</th><th>Add / take away points</th></tr></thead>
+-        <tbody>{list.map((m) => (
+-          <tr key={m.user_id}>
+-            <td style={{ textTransform: 'capitalize' }}>{m.tier} No. {m.serial}</td><td>{m.card_name}</td><td>{m.email}</td><td><b>{m.points}</b></td>
+-            <td>{new Date(m.expires_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+-            <td style={{ whiteSpace: 'nowrap' }}>
+-              <input className="input" style={{ width: 80 }} inputMode="numeric" placeholder="+400" value={edit[m.user_id]?.delta || ''} onChange={(e) => setEdit((x) => ({ ...x, [m.user_id]: { ...x[m.user_id], delta: e.target.value } }))} aria-label="Points to add (negative to take away)" />{' '}
+-              <input className="input" style={{ width: 150 }} placeholder="Reason" value={edit[m.user_id]?.note || ''} onChange={(e) => setEdit((x) => ({ ...x, [m.user_id]: { ...x[m.user_id], note: e.target.value } }))} aria-label="Reason" />{' '}
+-              <button type="button" className="btn btn-sm" onClick={() => adjust(m)}>Save</button>
+-            </td>
+-          </tr>
+-        ))}</tbody></table>
+-    </>
+-  );
+-}
+-function MembershipWaitlist() {
+-  const [w, setW] = useState(null);
+-  const [busy, setBusy] = useState(0);
+-  const [note, setNote] = useState('');
+-  const [tick, setTick] = useState(0);
+-  const load = () => supabase.rpc('membership_waitlist_admin').then(({ data, error: e }) => setW(e ? false : data), () => setW(false));
+-  useEffect(() => { load(); }, []);
+-  async function decide(id, status) {
+-    setBusy(id); setNote('');
+-    const { data, error: e } = await supabase.rpc('membership_application_decide', { p_id: id, p_status: status });
+-    setBusy(0);
+-    if (e || !data?.ok) { setNote(DECIDE_MSG[data?.reason] || 'Couldn’t save that. Try again.'); return; }
+-    load();
+-  }
+-  const c = (w && w.counts) || {};
+-  const seats = (w && w.seats) || {};
+-  const rows = (w && w.rows) || [];
+-  const pending = rows.filter((r) => r.status === 'pending').length;
+-  return (
+-    <section style={{ ...box, gridColumn: '1 / -1' }}>
+-      <h2 style={{ margin: '0 0 4px', fontSize: 16 }}>Membership applications</h2>
+-      <p className="adm-hint" style={{ margin: '0 0 10px' }}>Applications from /membership. Select or reject each one; selected people pay when payments open. Use these contacts only for their application.</p>
+-      {w === null ? <p>Loading…</p> : w === false ? <p className="adm-hint">Couldn’t load the applications.</p> : (
+-        <>
+-          <p style={{ margin: '0 0 10px', fontSize: 14 }}><b>{pending}</b> waiting · {['silver', 'gold', 'platinum'].map((t) => `${t[0].toUpperCase()}${t.slice(1)} ${c[t] || 0} applied, ${seats[t] ? seats[t].left : '–'} of ${seats[t] ? seats[t].seats : '–'} seats left`).join(' · ')}</p>
+-          {note && <p className="adm-hint" role="alert" style={{ color: '#B42318' }}>{note}</p>}
+-          {rows.length > 0 && (
+-            <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>When</th><th>Tier</th><th>Name</th><th>Contact</th><th>Status</th><th /></tr></thead>
+-              <tbody>{rows.slice(0, 200).map((r) => (
+-                <tr key={r.id}>
+-                  <td>{new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td>
+-                  <td style={{ textTransform: 'capitalize' }}>{r.tier}</td><td>{r.name}</td><td>{r.contact}</td>
+-                  <td style={{ textTransform: 'capitalize' }}>{r.status}</td>
+-                  <td style={{ whiteSpace: 'nowrap' }}>
+-                    {r.status !== 'selected' && <button type="button" className="btn btn-sm" disabled={busy === r.id} onClick={() => decide(r.id, 'selected')}>Select</button>}{' '}
+-                    {r.status !== 'rejected' && <button type="button" className="btn btn-sm btn-light" disabled={busy === r.id} onClick={() => decide(r.id, 'rejected')}>Reject</button>}{' '}
+-                    {r.status !== 'pending' && <button type="button" className="btn btn-sm btn-light" disabled={busy === r.id} onClick={() => decide(r.id, 'pending')}>Undo</button>}{' '}
+-                    {r.status === 'selected' && <Activate row={r} onDone={(t) => { setNote(t); setTick((k) => k + 1); load(); }} />}
+-                  </td>
+-                </tr>
+-              ))}</tbody></table>
+-          )}
+-          <h3 style={{ margin: '18px 0 6px', fontSize: 15 }}>Members and SORA Points</h3>
+-          <Members refreshKey={tick} />
+-        </>
+-      )}
+-    </section>
+-  );
+-}
+-
+ const STORE = { wellness: 'Wellness', fashion: 'Fashion', homeliving: 'Home & Living', grocery: 'Grocery' };
+ const box = { border: '1px solid #E4E8E1', background: '#fff', padding: 14 };
+ 
+@@ -499,7 +382,7 @@ export default function Insights() {
+       {error && <div className="adm-banner error">{error}</div>}
+       <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
+         <SiteVisitors days={days} />
+-        <MembershipWaitlist />
++        <section style={{ ...box, gridColumn: '1 / -1' }}><h2 style={{ margin: '0 0 4px', fontSize: 16 }}>Membership</h2><p className="adm-hint" style={{ margin: 0 }}>Applications, members and SORA Points have their own page: <a href="/admin/membership">Admin → Membership</a>.</p></section>
+         <section style={{ ...box, gridColumn: '1 / -1' }}>
+           <h2 style={{ margin: '0 0 4px', fontSize: 16 }}>Orders per day</h2>
+           <p className="adm-hint" style={{ margin: '0 0 6px' }}>Paid orders and cash-on-delivery orders not cancelled, by the day they were placed (India time).</p>
+diff --git a/src/admin/pages/Membership.jsx b/src/admin/pages/Membership.jsx
+new file mode 100644
+index 0000000..5fd0619
+--- /dev/null
++++ b/src/admin/pages/Membership.jsx
+@@ -0,0 +1,169 @@
++import { useEffect, useState } from 'react';
++import { supabase } from '../../lib/supabase.js';
++
++// ============================================================
++// Admin → Membership (owner, 2026-12-18: "admin mein vo system kaha hai jiss se main approve krunga ki kisko member bnana
++// hai"). One page for the whole flow: seats per tier; applications waiting (Select or Reject); selected ones waiting for
++// the fee (Activate once it's in: card number, name on the card, joining SORA Points, 3 months); members and their
++// points (add or take away, with a reason). Every change goes through admin-only functions in the database.
++// ============================================================
++const box = { border: '1px solid #E4E8E1', background: '#fff', padding: 14 };
++const TIER_NAMES = { silver: 'Silver', gold: 'Gold', platinum: 'Platinum' };
++
++// Membership applications (2026-12-18: limited seats chosen by the owner). Select or reject each one; a full tier takes no
++// more selections (the server checks). Contacts are only for telling people about their application.
++const EMPTY = { pending: 'No applications waiting.', selected: 'Nobody selected and waiting for the fee.', rejected: 'No rejected applications.' };
++const DECIDE_MSG = { full: 'That tier is full.', pending: 'This person already has another application waiting.', missing: 'That application is gone.',
++  not_selected: 'Select the application first.', no_account: 'No SORA account with that email. Ask them to sign up, then enter the email they used.',
++  already: 'That account is already a member.', amount: 'Enter a number of points.', note: 'Add a short reason.', negative: 'That would take the balance below zero.' };
++
++// Activate (2026-12-18): once the owner has the fee for a SELECTED application, this makes the member — the next serial in
++// the tier, the name on the card, and the tier's joining SORA Points.
++function Activate({ row, onDone }) {
++  const [open, setOpen] = useState(false);
++  const [email, setEmail] = useState(row.contact.includes('@') ? row.contact : '');
++  const [cardName, setCardName] = useState(row.name || '');
++  const [busy, setBusy] = useState(false);
++  const [msg, setMsg] = useState('');
++  if (!open) return <button type="button" className="btn btn-sm" onClick={() => setOpen(true)}>Activate…</button>;
++  async function go() {
++    setBusy(true); setMsg('');
++    const { data, error: e } = await supabase.rpc('membership_activate', { p_application_id: row.id, p_email: email.trim() || null, p_card_name: cardName.trim() || null });
++    setBusy(false);
++    if (e || !data?.ok) { setMsg(DECIDE_MSG[data?.reason] || 'Couldn’t activate. Try again.'); return; }
++    setOpen(false); onDone(`Activated: ${row.tier} No. ${data.serial}, ${data.points} SORA Points.`);
++  }
++  return (
++    <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
++      <input className="input" style={{ width: 190 }} placeholder="Their SORA account email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Account email" />
++      <input className="input" style={{ width: 150 }} placeholder="Name on the card" maxLength={26} value={cardName} onChange={(e) => setCardName(e.target.value)} aria-label="Name on the card" />
++      <button type="button" className="btn btn-sm" disabled={busy} onClick={go}>{busy ? 'Activating…' : 'Fee received: activate'}</button>
++      <button type="button" className="btn btn-sm btn-light" onClick={() => setOpen(false)}>Cancel</button>
++      {msg && <span className="adm-hint" style={{ color: '#B42318' }}>{msg}</span>}
++    </span>
++  );
++}
++
++// Members and their SORA Points, with a hand adjustment (birthday, festival, a correction) that always needs a reason.
++function Members({ refreshKey }) {
++  const [list, setList] = useState(null);
++  const [edit, setEdit] = useState({});
++  const [note, setNote] = useState('');
++  const load = () => supabase.rpc('membership_members_admin').then(({ data, error: e }) => setList(e ? false : (data || [])), () => setList(false));
++  useEffect(() => { load(); }, [refreshKey]);
++  async function adjust(m) {
++    const delta = Math.trunc(Number(edit[m.user_id]?.delta || 0));
++    const { data, error: e } = await supabase.rpc('sora_points_adjust', { p_user: m.user_id, p_delta: delta, p_note: edit[m.user_id]?.note || '' });
++    if (e || !data?.ok) { setNote(DECIDE_MSG[data?.reason] || 'Couldn’t change the points.'); return; }
++    setNote(`${m.card_name}: ${data.balance} SORA Points now.`); setEdit((x) => ({ ...x, [m.user_id]: {} })); load();
++  }
++  if (list === null) return <p>Loading members…</p>;
++  if (list === false) return <p className="adm-hint">Couldn’t load members.</p>;
++  if (list.length === 0) return <p className="adm-hint">No members yet. Select an application, collect the fee, then Activate.</p>;
++  return (
++    <>
++      {note && <p className="adm-hint" role="status">{note}</p>}
++      <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>Card</th><th>Name on card</th><th>Account</th><th>Points</th><th>Valid till</th><th>Add / take away points</th></tr></thead>
++        <tbody>{list.map((m) => (
++          <tr key={m.user_id}>
++            <td style={{ textTransform: 'capitalize' }}>{m.tier} No. {m.serial}</td><td>{m.card_name}</td><td>{m.email}</td><td><b>{m.points}</b></td>
++            <td>{new Date(m.expires_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
++            <td style={{ whiteSpace: 'nowrap' }}>
++              <input className="input" style={{ width: 80 }} inputMode="numeric" placeholder="+400" value={edit[m.user_id]?.delta || ''} onChange={(e) => setEdit((x) => ({ ...x, [m.user_id]: { ...x[m.user_id], delta: e.target.value } }))} aria-label="Points to add (negative to take away)" />{' '}
++              <input className="input" style={{ width: 150 }} placeholder="Reason" value={edit[m.user_id]?.note || ''} onChange={(e) => setEdit((x) => ({ ...x, [m.user_id]: { ...x[m.user_id], note: e.target.value } }))} aria-label="Reason" />{' '}
++              <button type="button" className="btn btn-sm" onClick={() => adjust(m)}>Save</button>
++            </td>
++          </tr>
++        ))}</tbody></table>
++    </>
++  );
++}
++function Applications({ filter, onCounts }) {
++  const [w, setW] = useState(null);
++  const [busy, setBusy] = useState(0);
++  const [note, setNote] = useState('');
++  const [members, setMembers] = useState({});
++  const load = () => {
++    supabase.rpc('membership_waitlist_admin').then(({ data, error: e }) => setW(e ? false : data), () => setW(false));
++    // Which applications are members already (so Activate isn't offered twice).
++    supabase.rpc('membership_members_admin').then(({ data }) => setMembers(Object.fromEntries((data || []).filter((m) => m.application_id).map((m) => [m.application_id, m]))), () => {});
++  };
++  useEffect(() => { load(); }, []);
++  async function decide(id, status) {
++    setBusy(id); setNote('');
++    const { data, error: e } = await supabase.rpc('membership_application_decide', { p_id: id, p_status: status });
++    setBusy(0);
++    if (e || !data?.ok) { setNote(DECIDE_MSG[data?.reason] || 'Couldn’t save that. Try again.'); return; }
++    load();
++  }
++  const seats = (w && w.seats) || {};
++  const all = (w && w.rows) || [];
++  useEffect(() => { if (w) onCounts({ seats, pending: all.filter((r) => r.status === 'pending').length, selected: all.filter((r) => r.status === 'selected').length, rejected: all.filter((r) => r.status === 'rejected').length }); }, [w]); // eslint-disable-line react-hooks/exhaustive-deps
++  const rows = all.filter((r) => r.status === filter);
++  return (
++    <section style={box}>
++      {w === null ? <p>Loading…</p> : w === false ? <p className="adm-hint">Couldn’t load the applications.</p> : (
++        <>
++          {note && <p className="adm-hint" role="alert" style={{ color: note.startsWith('Activated') ? '#1F7A3A' : '#B42318' }}>{note}</p>}
++          {rows.length === 0 && <p className="adm-hint">{EMPTY[filter]}</p>}
++          {rows.length > 0 && (
++            <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>When</th><th>Tier</th><th>Name</th><th>Contact</th><th>Status</th><th /></tr></thead>
++              <tbody>{rows.slice(0, 200).map((r) => (
++                <tr key={r.id}>
++                  <td>{new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td>
++                  <td style={{ textTransform: 'capitalize' }}>{r.tier}</td><td>{r.name}</td><td>{r.contact}</td>
++                  <td style={{ textTransform: 'capitalize' }}>{r.status}</td>
++                  <td style={{ whiteSpace: 'nowrap' }}>
++                    {r.status !== 'selected' && !members[r.id] && <button type="button" className="btn btn-sm" disabled={busy === r.id} onClick={() => decide(r.id, 'selected')}>Select</button>}{' '}
++                    {r.status !== 'rejected' && <button type="button" className="btn btn-sm btn-light" disabled={busy === r.id} onClick={() => decide(r.id, 'rejected')}>Reject</button>}{' '}
++                    {r.status !== 'pending' && <button type="button" className="btn btn-sm btn-light" disabled={busy === r.id} onClick={() => decide(r.id, 'pending')}>Undo</button>}{' '}
++                    {r.status === 'selected' && (members[r.id] ? <b style={{ color: '#1F7A3A' }}>Member · No. {members[r.id].serial}</b> : <Activate row={r} onDone={(t) => { setNote(t); load(); }} />)}
++                  </td>
++                </tr>
++              ))}</tbody></table>
++          )}
++        </>
++      )}
++    </section>
++  );
++}
++
++
++const TABS = [['pending', 'Waiting'], ['selected', 'Selected: collect the fee'], ['members', 'Members'], ['rejected', 'Rejected']];
++
++export default function AdminMembership() {
++  const [tab, setTab] = useState('pending');
++  const [counts, setCounts] = useState(null);
++  const [tick] = useState(0);
++  const seats = counts?.seats || {};
++  const n = { pending: counts?.pending, selected: counts?.selected, rejected: counts?.rejected };
++  return (
++    <div className="adm-page">
++      <h1 style={{ margin: '0 0 4px' }}>Membership</h1>
++      <p className="adm-hint" style={{ margin: '0 0 14px' }}>
++        How it works: people apply free on /membership. <b>Select</b> the ones you want (or <b>Reject</b>). Collect the fee from a selected person,
++        then <b>Activate</b>: they get the next card number, their name on the card and their joining SORA Points, for 3 months.
++        A rejected person can apply for another tier, never the same one again. Use contacts only for their application.
++      </p>
++      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10, marginBottom: 14 }}>
++        {['silver', 'gold', 'platinum'].map((t) => (
++          <div key={t} style={{ ...box, borderRadius: 10 }}>
++            <div style={{ fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', color: '#777' }}>{TIER_NAMES[t]}</div>
++            <div style={{ fontSize: 22, fontWeight: 700 }}>{seats[t] ? seats[t].left : '–'} <span style={{ fontSize: 13, fontWeight: 500, color: '#777' }}>of {seats[t] ? seats[t].seats : '–'} seats left</span></div>
++          </div>
++        ))}
++      </div>
++      <div role="tablist" aria-label="Membership" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
++        {TABS.map(([id, label]) => (
++          <button key={id} type="button" role="tab" aria-selected={tab === id} className={`btn btn-sm${tab === id ? '' : ' btn-light'}`} onClick={() => setTab(id)}>
++            {label}{n[id] != null ? ` (${n[id]})` : ''}
++          </button>
++        ))}
++      </div>
++      {tab === 'members'
++        ? <section style={box}><Members refreshKey={tick} /></section>
++        : <Applications key={tab} filter={tab} onCounts={setCounts} />}
++      {tab === 'members' && counts === null && <span hidden><Applications filter="pending" onCounts={setCounts} /></span>}
++    </div>
++  );
++}
+diff --git a/src/components/MemberCard.jsx b/src/components/MemberCard.jsx
+index 0bfafd6..1e0cc1b 100644
+--- a/src/components/MemberCard.jsx
++++ b/src/components/MemberCard.jsx
+@@ -1,6 +1,6 @@
+ import { useEffect, useRef, useState } from 'react';
+ import { Link } from 'react-router-dom';
+-import { TIERS, POINTS_CAP, fmt, fetchMyMembership } from '../lib/membership.js';
++import { TIERS, PERKS, POINTS_CAP, TERM_MONTHS, fmt, pointsSplit, fetchMyMembership } from '../lib/membership.js';
+ 
+ // ============================================================
+ // The member card and SORA Points (owner, 2026-12-18: "jo bhi silver gold platinum lega uska card wala section bhi and
+@@ -47,50 +47,103 @@ export function MemberCard({ tier, name, serial, seats, points, expiresAt }) {
+   );
+ }
+ 
+-const KIND = { join: 'Joined', bonus: 'Bonus', adjust: 'Adjusted', redeem: 'Spent', refund: 'Returned', expire: 'Expired' };
++const KIND = { join: 'Joined', bonus: 'Bonus', adjust: 'Adjusted', redeem: 'Spent on an order', refund: 'Returned', expire: 'Expired' };
++const ICON = { join: '★', bonus: '+', adjust: '±', redeem: '−', refund: '↺', expire: '⌛' };
++const DAY = 86400000;
++const dateLong = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
++const dateShort = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+ 
+-/** Account → Membership & points: your card, balance and history; or where you stand if you aren't a member yet. */
++/** The wallet: card, balance, membership, how points are earned and used, history, rules. Pure display (data in). */
++export function WalletView({ data, preview = false }) {
++  const m = data.member; const t = TIERS[m.tier] || TIERS.silver;
++  const points = Number(data.points) || 0;
++  const start = new Date(m.activated_at).getTime(); const end = new Date(m.expires_at).getTime(); const now = Date.now();
++  const daysLeft = Math.max(0, Math.ceil((end - now) / DAY));
++  const used = Math.min(1, Math.max(0, (now - start) / Math.max(1, end - start)));
++  const earn = (PERKS[m.tier] || []).find(([g]) => g === 'SORA Points')?.[1] || [];
++  // Running balance after each entry, newest first.
++  let run = points;
++  const history = (Array.isArray(data.history) ? data.history : []).map((h) => { const after = run; run -= Number(h.delta) || 0; return { ...h, after }; });
++  return (
++    <div className={`mc-wrap mc-wrap--${t.id}`}>
++      <div className="mc-head"><h2>Your SORA wallet</h2><span className={`mc-chip mc-chip--${t.id}`}>{t.name} member</span></div>
++      <MemberCard tier={m.tier} name={m.card_name} serial={m.serial} seats={m.seats} points={points} expiresAt={m.expires_at} />
++      {!m.active && <p className="mc-note mc-note--warn">Your membership ended on {dateLong(m.expires_at)}.</p>}
++      {m.active && daysLeft <= 14 && <p className="mc-note mc-note--soon">Your membership ends in {daysLeft} {daysLeft === 1 ? 'day' : 'days'}. We’ll message you before it does, to renew.</p>}
++
++      <section className="mc-panel mc-balance" aria-label="Your SORA Points">
++        <img className="mc-balance__coin" src="/public/img/3d/coin.webp" alt="" width="64" height="64" loading="lazy" />
++        <div className="mc-balance__n"><small>SORA Points</small><b>{fmt(points)}</b><span>= ₹{fmt(points)} off your shopping</span></div>
++        <div className="mc-balance__use">
++          <p>Use them for up to <b>{POINTS_CAP}%</b> of any order:</p>
++          <ul>{[1000, 2000, 5000].map((o) => { const sp = pointsSplit(o, points); return <li key={o}><span>₹{fmt(o)} order</span><b>{fmt(sp.points)} points off</b><small>you pay ₹{fmt(sp.cash)}</small></li>; })}</ul>
++        </div>
++      </section>
++
++      <section className="mc-panel" aria-label="Your membership">
++        <h3 className="mc-h">Your membership</h3>
++        <dl className="mc-dl">
++          <div><dt>Tier</dt><dd>{t.name}</dd></div>
++          <div><dt>Card number</dt><dd>No. {String(m.serial).padStart(String(m.seats).length, '0')} of {fmt(m.seats)}</dd></div>
++          <div><dt>Joined</dt><dd>{dateShort(m.activated_at)}</dd></div>
++          <div><dt>Valid till</dt><dd>{dateShort(m.expires_at)}</dd></div>
++        </dl>
++        <div className="mc-term" aria-label={`${daysLeft} days left of ${TERM_MONTHS} months`}><span style={{ transform: `scaleX(${used.toFixed(3)})` }} /></div>
++        <p className="mc-note">{daysLeft} {daysLeft === 1 ? 'day' : 'days'} left of your {TERM_MONTHS}-month membership. Your points stay valid till {dateLong(m.expires_at)}.</p>
++      </section>
++
++      <section className="mc-panel" aria-label="How you earn points">
++        <h3 className="mc-h">How you earn points</h3>
++        <ul className="mc-earn">{earn.map(([label, detail]) => <li key={label}><b>{label}</b><small>{detail}</small></li>)}</ul>
++      </section>
++
++      <section className="mc-panel" aria-label="How to use points">
++        <h3 className="mc-h">How to use them</h3>
++        <ol className="mc-how">
++          <li><b>Shop as usual</b><small>Anything on SORA LIFESTYLE.</small></li>
++          <li><b>At checkout, choose “Use SORA Points”</b><small>Opening soon. Your balance is safe here till then.</small></li>
++          <li><b>Up to {POINTS_CAP}% comes off</b><small>The rest you pay as usual. Points on a returned order come back to you.</small></li>
++        </ol>
++      </section>
++
++      <section className="mc-panel" aria-label="Points history">
++        <h3 className="mc-h">Points history</h3>
++        {history.length === 0 ? <p className="muted">Nothing yet.</p> : (
++          <ul className="mc-history">
++            {history.map((h, k) => (
++              <li key={k}>
++                <i className={`mc-ico mc-ico--${h.kind}`} aria-hidden="true">{ICON[h.kind] || '•'}</i>
++                <span><b>{KIND[h.kind] || 'Points'}</b>{h.note ? <em>{h.note}</em> : null}<small>{dateShort(h.created_at)} · balance {fmt(h.after)}</small></span>
++                <b className={h.delta > 0 ? 'is-plus' : 'is-minus'}>{h.delta > 0 ? '+' : '−'}{fmt(Math.abs(h.delta))}</b>
++              </li>
++            ))}
++          </ul>
++        )}
++      </section>
++
++      <p className="mc-note">1 SORA Point = ₹1 off, for up to {POINTS_CAP}% of an order. Points are for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred. They stay valid while your membership does.</p>
++      <p className="mc-links">{preview ? <Link to="/membership">See membership and apply →</Link> : <Link to="/membership">Your {t.name} benefits →</Link>}</p>
++    </div>
++  );
++}
++
++/** Account → Membership & Points: your wallet; or where you stand if you aren't a member yet. */
+ export default function MembershipTab() {
+   const [d, setD] = useState(undefined);
+   useEffect(() => { let live = true; fetchMyMembership().then((v) => { if (live) setD(v); }); return () => { live = false; }; }, []);
+-  if (d === undefined) return <div className="mc-wrap"><p className="muted">Loading your card…</p></div>;
+-  const m = d?.member;
+-  if (!m) {
++  if (d === undefined) return <div className="mc-wrap"><p className="muted">Loading your wallet…</p></div>;
++  if (!d?.member) {
+     return (
+       <div className="mc-wrap">
+         <div className="mc-empty">
+           <img src={CARD('gold')} alt="" width="1200" height="789" loading="lazy" decoding="async" />
+-          <h2>Your SORA card lives here</h2>
++          <h2>Your SORA wallet lives here</h2>
+           <p>Silver, Gold and Platinum members get a numbered card with their name on it, and SORA Points to shop with. Seats are limited.</p>
+-          <Link className="btn btn-lg" to="/membership">See membership and apply</Link>
++          <div className="mc-empty__cta"><Link className="btn btn-lg" to="/membership">See membership and apply</Link><Link className="mc-preview-link" to="/membership/preview">See a wallet preview →</Link></div>
+           {d?.points > 0 && <p className="mc-note">You have <b>{fmt(d.points)} SORA Points</b>.</p>}
+         </div>
+       </div>
+     );
+   }
+-  const history = Array.isArray(d.history) ? d.history : [];
+-  return (
+-    <div className="mc-wrap">
+-      <MemberCard tier={m.tier} name={m.card_name} serial={m.serial} seats={m.seats} points={d.points} expiresAt={m.expires_at} />
+-      {!m.active && <p className="mc-note mc-note--warn">Your membership ended on {new Date(m.expires_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>}
+-      <div className="mc-facts">
+-        <div><b>{fmt(d.points)}</b><span>SORA Points</span></div>
+-        <div><b>{POINTS_CAP}%</b><span>of any order, max</span></div>
+-        <div><b>{new Date(m.expires_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</b><span>valid till</span></div>
+-      </div>
+-      <p className="mc-note">1 SORA Point = ₹1 off, for up to {POINTS_CAP}% of an order. Paying with points at checkout is opening soon; your balance is safe here till then. Points are for shopping on SORA LIFESTYLE only: never cash, never withdrawn or transferred.</p>
+-      <h3 className="mc-h">Points history</h3>
+-      {history.length === 0 ? <p className="muted">Nothing yet.</p> : (
+-        <ul className="mc-history">
+-          {history.map((h, k) => (
+-            <li key={k}>
+-              <span><b>{KIND[h.kind] || 'Points'}</b>{h.note ? ` · ${h.note}` : ''}<small>{new Date(h.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</small></span>
+-              <b className={h.delta > 0 ? 'is-plus' : 'is-minus'}>{h.delta > 0 ? '+' : '−'}{fmt(Math.abs(h.delta))}</b>
+-            </li>
+-          ))}
+-        </ul>
+-      )}
+-      <p className="mc-links"><Link to="/membership">Your {TIERS[m.tier]?.name} benefits →</Link></p>
+-    </div>
+-  );
++  return <WalletView data={d} />;
+ }
+diff --git a/src/lib/membership.js b/src/lib/membership.js
+index 6b074aa..f59f374 100644
+--- a/src/lib/membership.js
++++ b/src/lib/membership.js
+@@ -7,9 +7,11 @@ import { supabase } from './supabase.js';
+ export const IMG3D = '/public/img/3d/';
+ 
+ // 2026-12-18 (owner, final for launch): limited seats — Silver 1,000, Gold 300, Platinum 50 — chosen by the owner from
+-// free applications; SORA Points (1 Point = ₹1 off, up to 30% of any order, valid 12 months, never cash; renamed from "coins" by the owner, 2026-12-18); the benefit
++// free applications; SORA Points (1 Point = ₹1 off, up to 30% of any order, valid while the membership is, never cash; renamed from "coins" by the owner, 2026-12-18); the benefit
+ // lists below are the owner's picks, tier by tier. Commission in SORA Creator is the same for every tier: sales set it.
+ export const POINTS_CAP = 30;
++// Membership runs three months (owner, 2026-12-18: "3 mhine ki hogi 12 month ki nhi"); points last as long as it does.
++export const TERM_MONTHS = 3;
+ export const TIERS = Object.freeze({
+   silver: { id: 'silver', i: 0, name: 'Silver', fee: 499, price: '₹499', seats: 1000, points: 700, h1a: 'Your daily ritual,', h1b: 'refined.', tag: 'The way in',
+     intro: 'Pay ₹499, get 700 SORA Points to shop with, early access to every sale and launch, and a numbered Silver card.' },
+@@ -75,7 +77,7 @@ export const CREATOR_PERKS = Object.freeze([
+ // The three tiers side by side (the owner's comparison, 2026-12-18). null = not in that tier.
+ export const COMPARE = Object.freeze([
+   { title: 'The basics', rows: [
+-    ['Fee for 12 months', ['₹499', '₹999', '₹1,999']], ['Seats', ['1,000', '300', '50']], ['SORA Points', ['700', '2,000', '4,000']],
++    ['Fee for 3 months', ['₹499', '₹999', '₹1,999']], ['Seats', ['1,000', '300', '50']], ['SORA Points', ['700', '2,000', '4,000']],
+     ['Pay with points', ['Up to 30%', 'Up to 30%', 'Up to 30%']]] },
+   { title: 'Points back', rows: [
+     ['Birthday', ['100', '400', '800']], ['Festivals (Diwali, New Year)', [null, '100 + 100', '250 + 250']], ['First order each month', [null, '50', '100']],
+diff --git a/src/pages/Membership.jsx b/src/pages/Membership.jsx
+index 7d6b6c7..a6d58d3 100644
+--- a/src/pages/Membership.jsx
++++ b/src/pages/Membership.jsx
+@@ -1,6 +1,6 @@
+ import { useEffect, useState } from 'react';
+ import { Link, NavLink } from 'react-router-dom';
+-import { TIERS, TIER_ORDER, PERKS, COMPARE, CREATOR_PERKS, POINTS_CAP, fmt, perkCount, pointsSplit, cleanContact, joinWaitlist, fetchSeats } from '../lib/membership.js';
++import { TIERS, TIER_ORDER, PERKS, COMPARE, CREATOR_PERKS, POINTS_CAP, TERM_MONTHS, fmt, perkCount, pointsSplit, cleanContact, joinWaitlist, fetchSeats } from '../lib/membership.js';
+ import { Coin3D, Render3D } from '../components/Sora3D.jsx';
+ import { usePageMeta } from '../lib/pageMeta.js';
+ 
+@@ -197,7 +197,7 @@ export default function Membership() {
+         <section className="sc-price sc-ring" aria-label={`${t.name} at a glance`}>
+           <div className="sc-price__top">
+             <div><span className="sc-muted">{t.tag}</span><strong className="sc-price__fig">{t.price}</strong></div>
+-            <span className="sc-muted">for 12 months · pay only if selected</span>
++            <span className="sc-muted">for {TERM_MONTHS} months · pay only if selected</span>
+           </div>
+           <div className="sc-price__stats">
+             <div><b>{fmt(t.points)}</b><span>SORA Points to shop with</span></div>
+@@ -215,7 +215,7 @@ export default function Membership() {
+             <h2 className="sc-h2">Pay {t.price}. <em className="sc-shimmer">Shop with {fmt(t.points)}.</em></h2>
+             <p className="sc-lede">One SORA Point takes ₹1 off. Use them on any order, for up to {POINTS_CAP}% of it.</p>
+             <div className="sc-coins__eg"><span>On a ₹2,000 order</span><b>{fmt(eg.points)} points</b><span>+ you pay ₹{fmt(eg.cash)}</span></div>
+-            <p className="sc-fine">Points last 12 months. They’re for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred.</p>
++            <p className="sc-fine">Points last as long as your membership: {TERM_MONTHS} months. They’re for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred.</p>
+           </div>
+         </section>
+ 
+@@ -296,7 +296,7 @@ export default function Membership() {
+           <li><Render3D name="rank-premium" size={56} />Earn by selling, never by joining</li>
+           <li><Render3D name="medal-heera" size={56} />Points are for shopping, not cash</li>
+         </ul>
+-        <p className="sc-already"><Link to="/account/membership">Already a member? See your card and points →</Link></p>
++        <p className="sc-already"><Link to="/membership/preview">See a preview of the member wallet →</Link><br /><Link to="/account/membership">Already a member? See your card and points →</Link></p>
+         <p className="sc-note">Benefits are those planned for launch and may change before payments open; members are told first. SORA Points can be used only on SORA LIFESTYLE, for up to {POINTS_CAP}% of an order, and can’t be exchanged for cash, withdrawn or transferred. Seats left count only members already selected.</p>
+       </div>
+     </div>
+diff --git a/src/pages/MembershipPreview.jsx b/src/pages/MembershipPreview.jsx
+new file mode 100644
+index 0000000..d1b38c2
+--- /dev/null
++++ b/src/pages/MembershipPreview.jsx
+@@ -0,0 +1,44 @@
++import { useState } from 'react';
++import { Link } from 'react-router-dom';
++import { WalletView } from '../components/MemberCard.jsx';
++import { TIERS, TIER_ORDER, TERM_MONTHS } from '../lib/membership.js';
++import { usePageMeta } from '../lib/pageMeta.js';
++
++// ============================================================
++// /membership/preview (owner, 2026-12-18: "muje preview dekhna hai wallet ka ache se"): the member wallet exactly as a
++// member sees it, with a sample member in each tier, marked as a preview on the page and on every card's label.
++// Nothing here is anyone's real card or balance.
++// ============================================================
++const SAMPLE = { silver: { serial: 427, bonus: 100, bonusNote: 'Birthday points' }, gold: { serial: 42, bonus: 150, bonusNote: 'Order over ₹3,000' }, platinum: { serial: 7, bonus: 360, bonusNote: '10% back on a ₹3,600 order' } };
++const POINTS = { silver: 700, gold: 2000, platinum: 4000 };
++
++export function sampleWallet(tier, now = Date.now()) {
++  const day = 86400000;
++  const start = new Date(now - 12 * day); const end = new Date(start); end.setMonth(end.getMonth() + TERM_MONTHS);
++  const s = SAMPLE[tier];
++  const history = [
++    { kind: 'redeem', delta: -300, note: 'Order of ₹1,000', created_at: new Date(now - 2 * day).toISOString() },
++    { kind: 'bonus', delta: s.bonus, note: s.bonusNote, created_at: new Date(now - 6 * day).toISOString() },
++    { kind: 'join', delta: POINTS[tier], note: `Welcome to SORA ${TIERS[tier].name}`, created_at: start.toISOString() },
++  ];
++  return {
++    member: { tier, serial: s.serial, seats: TIERS[tier].seats, card_name: 'Your Name', activated_at: start.toISOString(), expires_at: end.toISOString(), active: true },
++    points: history.reduce((n, h) => n + h.delta, 0),
++    history,
++  };
++}
++
++export default function MembershipPreview() {
++  usePageMeta({ title: 'SORA membership wallet · preview', description: 'A preview of the SORA LIFESTYLE member wallet: your numbered card, SORA Points and membership, with a sample member.', path: '/membership/preview' });
++  const [tier, setTier] = useState('gold');
++  return (
++    <div className="mc-preview">
++      <div className="mc-preview__bar" role="note"><b>Preview</b> A sample member, to show how the wallet looks. Not a real card or balance.</div>
++      <div className="mc-preview__tabs" role="tablist" aria-label="Tier to preview">
++        {TIER_ORDER.map((id) => <button key={id} type="button" role="tab" aria-selected={tier === id} className={`mc-preview__tab${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>{TIERS[id].name}</button>)}
++      </div>
++      <WalletView key={tier} data={sampleWallet(tier)} preview />
++      <p className="mc-links"><Link to="/membership">Membership: Silver, Gold and Platinum →</Link></p>
++    </div>
++  );
++}
+diff --git a/src/styles/sora-ds.css b/src/styles/sora-ds.css
+index 7186ebc..eaaed43 100644
+--- a/src/styles/sora-ds.css
++++ b/src/styles/sora-ds.css
+@@ -2033,3 +2033,56 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
+ .mc-empty p { margin: 0; color: var(--ink-500, #6b6b6b); }
+ @media (prefers-reduced-motion: reduce) { .mc-stage, .mc-card, .mc-card__sheen::before { animation: none; transition: none; } }
+ .mc-card--platinum .mc-brand { top: 13%; } .mc-card--platinum .mc-tier { top: 20%; } .mc-card--platinum .mc-points { top: 46%; }
++
++/* The wallet (2026-12-18): panels under the card, each tier with its own accent. */
++.mc-wrap { --mc-acc: #8A929E; --mc-acc2: #E8EBEF; }
++.mc-wrap--gold { --mc-acc: #B8862B; --mc-acc2: #FBF1D9; }
++.mc-wrap--platinum { --mc-acc: #8E1F3A; --mc-acc2: #F4E6EA; }
++.mc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
++.mc-head h2 { margin: 0; font-family: var(--font-display); font-size: 24px; }
++.mc-chip { padding: 5px 12px; border-radius: 999px; font: 600 12px Inter, sans-serif; letter-spacing: .04em; color: #fff; }
++.mc-chip--silver { background: linear-gradient(135deg, #C9CED6, #7E8792); }
++.mc-chip--gold { background: linear-gradient(135deg, #F0D27A, #B8862B); color: #2A1C02; }
++.mc-chip--platinum { background: linear-gradient(135deg, #1B2340, #0B1020); box-shadow: inset 0 0 0 1px #8E1F3A; }
++.mc-panel { padding: 16px; border-radius: 18px; background: #fff; border: 1px solid #ECE6DC; box-shadow: 0 6px 18px rgba(60, 45, 25, .06); }
++.mc-balance { display: grid; grid-template-columns: auto 1fr; gap: 12px 14px; align-items: center; background: linear-gradient(135deg, #fff 0%, var(--mc-acc2) 100%); }
++.mc-balance__coin { width: 56px; height: 56px; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .2)); }
++.mc-balance__n { display: flex; flex-direction: column; }
++.mc-balance__n small { font: 600 11px Inter, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--mc-acc); }
++.mc-balance__n b { font: 600 38px/1.05 var(--font-display); }
++.mc-balance__n span { font-size: 13px; color: #6B6B6B; }
++.mc-balance__use { grid-column: 1 / -1; }
++.mc-balance__use p { margin: 0 0 8px; font-size: 13px; color: #555; }
++.mc-balance__use ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
++.mc-balance__use li { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 12px; background: #fff; border: 1px solid #EEE7DC; }
++.mc-balance__use li span { font-size: 12px; color: #6B6B6B; }
++.mc-balance__use li b { font-size: 14px; color: var(--mc-acc); }
++.mc-balance__use li small { font-size: 11px; color: #8A8A8A; }
++.mc-dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin: 0 0 12px; }
++.mc-dl div { display: flex; flex-direction: column; gap: 2px; }
++.mc-dl dt { font: 600 11px Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #8A8A8A; }
++.mc-dl dd { margin: 0; font-weight: 600; font-size: 15px; }
++.mc-term { height: 6px; border-radius: 999px; background: #EFE9DF; overflow: hidden; margin-bottom: 8px; }
++.mc-term span { display: block; height: 100%; background: linear-gradient(90deg, var(--mc-acc), #E9C46A); transform-origin: left; }
++.mc-earn, .mc-how { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; counter-reset: how; }
++.mc-earn li, .mc-how li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-bottom: 1px solid #F0EBE3; }
++.mc-earn li:last-child, .mc-how li:last-child { border-bottom: 0; }
++.mc-earn b, .mc-how b { font-size: 14px; }
++.mc-earn small, .mc-how small { font-size: 12.5px; color: #777; }
++.mc-how li { position: relative; padding-left: 36px; counter-increment: how; }
++.mc-how li::before { content: counter(how); position: absolute; left: 0; top: 10px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--mc-acc2); color: var(--mc-acc); font: 700 12px Inter, sans-serif; }
++.mc-history li { align-items: center; }
++.mc-history li > span { flex: 1; min-width: 0; }
++.mc-history em { display: block; font-style: normal; font-size: 13px; color: #555; }
++.mc-ico { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--mc-acc2); color: var(--mc-acc); font: 700 14px Inter, sans-serif; font-style: normal; }
++.mc-ico--redeem { background: #FCEEE6; color: #9A3412; }
++.mc-note--soon { color: #8A5A00; }
++.mc-empty__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
++.mc-preview-link { font-weight: 600; }
++.mc-preview { max-width: 600px; margin: 0 auto; padding: 18px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
++.mc-preview__bar { padding: 10px 14px; border-radius: 12px; background: #1F2A44; color: #E9EDF5; font-size: 13px; }
++.mc-preview__bar b { margin-right: 8px; padding: 2px 8px; border-radius: 6px; background: #E9C46A; color: #2A1C02; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
++.mc-preview__tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 5px; border-radius: 14px; background: #fff; border: 1px solid #ECE6DC; }
++.mc-preview__tab { height: 40px; border: 0; border-radius: 10px; background: transparent; font: 600 14px Inter, sans-serif; color: #666; cursor: pointer; }
++.mc-preview__tab.is-on { background: #1F2A44; color: #fff; }
++@media (max-width: 420px) { .mc-balance__use ul { grid-template-columns: 1fr; } }

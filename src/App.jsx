@@ -36,6 +36,7 @@ import { ShawlCare, GuidesHub } from './pages/CareGuides.jsx';
 const CreatorPortalChunk = lazy(() => import('./pages/CreatorPortal.jsx'));
 // SORA LIFE membership (waitlist) and SORA Creator, owner 2026-12-18. Own chunks, styles in app-deferred.css.
 const MembershipChunk = lazy(() => import('./pages/Membership.jsx'));
+const MembershipPreviewChunk = lazy(() => import('./pages/MembershipPreview.jsx'));
 const CreatorProgramChunk = lazy(() => import('./pages/CreatorProgram.jsx'));
 function CreatorPortal() {
   return <Suspense fallback={<AdminChunkLoading />}><CreatorPortalChunk /></Suspense>;
@@ -105,6 +106,7 @@ const Coupons = lazy(() => import('./admin/pages/Coupons.jsx'));
 const HomepageSettings = lazy(() => import('./admin/pages/Homepage.jsx'));
 const AdminReviews = lazy(() => import('./admin/pages/Reviews.jsx'));
 const AdminInsights = lazy(() => import('./admin/pages/Insights.jsx'));
+const AdminMembership = lazy(() => import('./admin/pages/Membership.jsx'));
 const AdminEnquiries = lazy(() => import('./admin/pages/Enquiries.jsx'));
 const Storefronts = lazy(() => import('./admin/pages/Storefronts.jsx'));
 const StoreCatalogue = lazy(() => import('./admin/pages/StoreCatalogue.jsx'));
@@ -219,6 +221,7 @@ export default function App() {
         <Route path="homepage" element={<HomepageSettings />} />
         <Route path="reviews" element={<AdminReviews />} />
         <Route path="insights" element={<AdminInsights />} />
+        <Route path="membership" element={<AdminMembership />} />
         <Route path="enquiries" element={<AdminEnquiries />} />
         <Route path="storefronts" element={<Storefronts />} />
         <Route path="store-catalogue/:store/:productId?" element={<StoreCatalogue />} />
@@ -285,6 +288,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         {/* SORA Creator hub (owner, 2026-12-18): inside the store Layout so the header and the bottom bar's Creator tab stay on screen. */}
+        <Route path="/membership/preview" element={<Suspense fallback={null}><MembershipPreviewChunk /></Suspense>} />
         <Route path="/membership" element={<Suspense fallback={null}><MembershipChunk /></Suspense>} />
         <Route path="/creators" element={<Suspense fallback={null}><CreatorProgramChunk /></Suspense>} />
         <Route path="/shop" element={<Shop />} />

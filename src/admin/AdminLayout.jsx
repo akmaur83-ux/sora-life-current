@@ -18,6 +18,7 @@ const NAV = [
   { to: '/admin/kyc', label: 'Creator KYC' },
   { to: '/admin/payouts', label: 'Creator Payouts' },
   { to: '/admin/creator-tiers', label: 'Creator Tiers & Rewards' },
+  { to: '/admin/membership', label: 'Membership' },
   { to: '/admin/categories', label: 'Categories' },
   { to: '/admin/promotions', label: 'Promotions' },
   { to: '/admin/coupons', label: 'Coupons' },
@@ -49,12 +50,24 @@ function useNewEnquiries(pathname) {
   return n;
 }
 
+/** Membership applications waiting (2026-12-18): the count beside "Membership"; 0 on any failure. */
+function usePendingApplications(pathname) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let live = true;
+    supabase.rpc('membership_waitlist_admin').then(({ data, error }) => { if (live) setN(error ? 0 : (data?.rows || []).filter((r) => r.status === 'pending').length); }, () => { if (live) setN(0); });
+    return () => { live = false; };
+  }, [pathname]);
+  return n;
+}
+
 export default function AdminLayout() {
   // This browser belongs to the owner or staff: its visits to the shop are left out of the counts (siteTrack.js).
   useEffect(() => { markStaffBrowser(); }, []);
   const { signOut, session } = useAdminAuth();
   const { pathname } = useLocation();
   const newEnquiries = useNewEnquiries(pathname);
+  const pendingApplications = usePendingApplications(pathname);
   return (
     <div className="adm">
       <aside className="adm__side">
@@ -70,6 +83,7 @@ export default function AdminLayout() {
             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `adm__navitem ${isActive ? 'active' : ''}`}>
               {n.label}
               {n.to === '/admin/enquiries' && newEnquiries > 0 && <span className="adm__navcount" aria-label={`${newEnquiries} new`}>{newEnquiries}</span>}
+              {n.to === '/admin/membership' && pendingApplications > 0 && <span className="adm__navcount" aria-label={`${pendingApplications} waiting`}>{pendingApplications}</span>}
             </NavLink>
           ))}
         </nav>

@@ -7,9 +7,11 @@ import { supabase } from './supabase.js';
 export const IMG3D = '/public/img/3d/';
 
 // 2026-12-18 (owner, final for launch): limited seats — Silver 1,000, Gold 300, Platinum 50 — chosen by the owner from
-// free applications; SORA Points (1 Point = ₹1 off, up to 30% of any order, valid 12 months, never cash; renamed from "coins" by the owner, 2026-12-18); the benefit
+// free applications; SORA Points (1 Point = ₹1 off, up to 30% of any order, valid while the membership is, never cash; renamed from "coins" by the owner, 2026-12-18); the benefit
 // lists below are the owner's picks, tier by tier. Commission in SORA Creator is the same for every tier: sales set it.
 export const POINTS_CAP = 30;
+// Membership runs three months (owner, 2026-12-18: "3 mhine ki hogi 12 month ki nhi"); points last as long as it does.
+export const TERM_MONTHS = 3;
 export const TIERS = Object.freeze({
   silver: { id: 'silver', i: 0, name: 'Silver', fee: 499, price: '₹499', seats: 1000, points: 700, h1a: 'Your daily ritual,', h1b: 'refined.', tag: 'The way in',
     intro: 'Pay ₹499, get 700 SORA Points to shop with, early access to every sale and launch, and a numbered Silver card.' },
@@ -75,7 +77,7 @@ export const CREATOR_PERKS = Object.freeze([
 // The three tiers side by side (the owner's comparison, 2026-12-18). null = not in that tier.
 export const COMPARE = Object.freeze([
   { title: 'The basics', rows: [
-    ['Fee for 12 months', ['₹499', '₹999', '₹1,999']], ['Seats', ['1,000', '300', '50']], ['SORA Points', ['700', '2,000', '4,000']],
+    ['Fee for 3 months', ['₹499', '₹999', '₹1,999']], ['Seats', ['1,000', '300', '50']], ['SORA Points', ['700', '2,000', '4,000']],
     ['Pay with points', ['Up to 30%', 'Up to 30%', 'Up to 30%']]] },
   { title: 'Points back', rows: [
     ['Birthday', ['100', '400', '800']], ['Festivals (Diwali, New Year)', [null, '100 + 100', '250 + 250']], ['First order each month', [null, '50', '100']],

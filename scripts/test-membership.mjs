@@ -31,7 +31,7 @@ test('0057: one pending application per contact, never the same tier after a rej
   assert.match(sql, /create or replace function public\.membership_application_decide\(p_id bigint, p_status text\)[\s\S]*?if not public\.is_sora_admin\(\) then raise exception 'admin only'; end if;/);
   assert.match(sql, /grant execute on function public\.membership_seats\(\) to anon, authenticated;/);
   assert.ok(existsSync(new URL('../supabase/migrations/rollback/0057_membership_seats_down.sql', import.meta.url)));
-  const admin = read('src/admin/pages/Insights.jsx');
+  const admin = read('src/admin/pages/Membership.jsx');
   assert.match(admin, /supabase\.rpc\('membership_application_decide', \{ p_id: id, p_status: status \}\)/);
 });
 
@@ -135,13 +135,33 @@ test('the member card: our Blender cards, the name, serial, points and validity 
   const acct = read('src/pages/Account.jsx');
   assert.match(acct, /\{ id: 'membership', label: 'Membership & Points', icon: 'crown' \},/);
   assert.match(acct, /\{tab === 'membership' && <MembershipTab \/>\}/);
-  const admin = read('src/admin/pages/Insights.jsx');
+  const admin = read('src/admin/pages/Membership.jsx');
   assert.match(admin, /supabase\.rpc\('membership_activate', \{ p_application_id: row\.id/);
   assert.match(admin, /supabase\.rpc\('sora_points_adjust', \{ p_user: m\.user_id/);
   assert.match(read('src/components/MobileTabBar.jsx'), /const CREATOR = '\/membership';/, 'the bar opens Membership first');
   const css = read('src/styles/sora-ds.css');
   assert.match(css, /\.mc-card \{[^}]*container-type: inline-size;/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.mc-stage, \.mc-card, \.mc-card__sheen::before \{ animation: none; transition: none; \} \}/);
+});
+
+test('2026-12-18: membership runs 3 months; the wallet in full; a public preview with a sample member; Admin → Membership', () => {
+  const sql = read('supabase/migrations/0059_membership_three_months.sql');
+  assert.match(sql, /now\(\) \+ interval '3 months'/); assert.doesNotMatch(sql, /12 months'/);
+  assert.equal(m.TERM_MONTHS, 3);
+  assert.ok(m.COMPARE[0].rows.some(([l]) => l === 'Fee for 3 months'));
+  assert.match(read('src/pages/Membership.jsx'), /for \{TERM_MONTHS\} months · pay only if selected/);
+  const w = read('src/components/MemberCard.jsx');
+  for (const k of ['Your SORA wallet', 'How you earn points', 'How to use them', 'Points history', 'Card number', 'Valid till']) assert.ok(w.includes(k), k);
+  const pv = read('src/pages/MembershipPreview.jsx');
+  assert.match(pv, /<b>Preview<\/b> A sample member, to show how the wallet looks\. Not a real card or balance\./);
+  assert.match(pv, /card_name: 'Your Name'/);
+  const app = read('src/App.jsx');
+  assert.ok(app.indexOf('path="/membership/preview"') < app.indexOf('path="/membership"'), 'the preview route before the page');
+  assert.match(app, /<Route path="membership" element=\{<AdminMembership \/>\} \/>/);
+  assert.match(read('src/admin/AdminLayout.jsx'), /\{ to: '\/admin\/membership', label: 'Membership' \},/);
+  const admin = read('src/admin/pages/Membership.jsx');
+  for (const k of ["['pending', 'Waiting']", "['selected', 'Selected: collect the fee']", "['members', 'Members']", "['rejected', 'Rejected']"]) assert.ok(admin.includes(k), k);
+  assert.doesNotMatch(read('src/admin/pages/Insights.jsx'), /membership_activate/);
 });
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');
