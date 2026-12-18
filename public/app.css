@@ -11735,6 +11735,10 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
   .sora-winter__glint { width: 9px; height: 9px; }
 }
 
+/* SORA Creator tab (2026-12-18): a gold crown in the bar's middle slot, where Saved was. */
+.tabbar__ic--creator svg { color: #c9a24a; }
+.tabbar--winter .tabbar__ic--creator svg { color: #f1d27a; filter: drop-shadow(0 0 6px rgba(241, 210, 122, 0.45)); }
+
 /* ═══ src/styles/storefront-sections.css ═══ */
 /* ============================================================
    Storefront sections an admin edits (Storefronts in the admin; storefrontContent.js).
