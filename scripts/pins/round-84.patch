@@ -1,0 +1,66 @@
+diff --git a/src/components/WinterDeals.jsx b/src/components/WinterDeals.jsx
+index 46fe449..7251f3b 100644
+--- a/src/components/WinterDeals.jsx
++++ b/src/components/WinterDeals.jsx
+@@ -307,10 +307,12 @@ export default function WinterDeals() {
+       <div className="sora-winter__in">
+         <div className="sora-winter__head">
+           <Title />
++          {/* Two 3D Santas on the heading (owner, 2026-12-18: "santa uspe overlap krdo and santa ka ek or 3d moving model
++              doosri side"): ours, rendered in Blender — one standing, one waving (a 16-frame strip stepped by transform). */}
++          <img className="sora-winter__santa sora-winter__santa--3d" src="/public/img/3d/xmas-santa.webp" alt="" width="267" height="320" decoding="async" />
++          <span className="sora-winter__waver" aria-hidden="true"><img src="/public/img/3d/xmas-santa-wave.webp" alt="" width="2928" height="200" decoding="async" /></span>
+         </div>
+         <div className="sora-winter__gridwrap">
+-        {/* Our own 3D Santa (Blender render, 2026-12-18: "santa vgera ache se model lgao"). */}
+-        <img className="sora-winter__santa sora-winter__santa--3d" src="/public/img/3d/xmas-santa.webp" alt="" width="267" height="320" decoding="async" />
+         <div className={`sora-winter__grid${heroes.length || loading ? '' : ' sora-winter__grid--nohero'}`} aria-busy={loading || undefined}>
+           {loading && [0, 1, 2, 3, 4].map((k) => <span key={k} className={`sora-winter__ghost${k === 0 ? ' sora-winter__ghost--hero' : ''}`} aria-hidden="true" />)}
+           {heroes.length > 0 && <HeroDeal heroes={heroes} />}
+diff --git a/src/styles/sora-ds.css b/src/styles/sora-ds.css
+index e75bed9..fbca8c1 100644
+--- a/src/styles/sora-ds.css
++++ b/src/styles/sora-ds.css
+@@ -1914,7 +1914,7 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
+ @media (min-width: 1024px) { .hc-leaf { width: 160px; } .hc-title { font-size: 46px; } .hc-card { border-radius: 50% 50% 22px 22px / 128px 128px 22px 22px; } }
+ 
+ /* Merry deals (owner, 2026-12-18): our 3D Santa, 3D trees and a soft string of warm bulbs. Transform/opacity only. */
+-.sora-winter__santa--3d { width: 52px; top: -42px; right: -2px; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .35)); }
++.sora-winter__santa--3d { width: 48px; top: auto; bottom: -60px; right: 14px; z-index: 5; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .35)); }
+ .sora-winter__ground > img { position: absolute; z-index: 1; height: auto; }
+ .sora-winter__tree3d { filter: drop-shadow(0 6px 8px rgba(5, 15, 40, .35)); }
+ .sora-winter__tree3d.sora-winter__tree--a { left: 4px; bottom: 8px; width: 58px; }
+@@ -1931,7 +1931,7 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
+ .sora-winter.is-asleep .sora-winter__string, .sora-winter.is-asleep .sora-winter__string i { animation-play-state: paused; }
+ @media (prefers-reduced-motion: reduce) { .sora-winter__string, .sora-winter__string i { animation: none; } .sora-winter__string i { opacity: .6; } }
+ @media (min-width: 900px) {
+-  .sora-winter__santa--3d { width: 120px; top: -132px; right: 14px; }
++  .sora-winter__santa--3d { width: 80px; top: auto; bottom: -40px; right: calc(50% - 400px); }
+   .sora-winter__string { top: 14px; height: 52px; background-size: 208px 52px; }
+   .sora-winter__string i { background-size: 208px 52px !important; }
+   .sora-winter__tree3d.sora-winter__tree--a { left: var(--edge); bottom: 10px; width: 92px; }
+@@ -1948,8 +1948,8 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
+ 
+ /* 2026-12-18 (owner: "light bulb colourful kro and christmas deals ko niche kro thoda", the subtitle gone): the heading
+    clears the bulb string. */
+-.sora-winter .sora-winter__head { margin-top: 22px; }
+-@media (min-width: 900px) { .sora-winter .sora-winter__head { margin-top: 30px; } }
++.sora-winter .sora-winter__head { position: relative; margin-top: 38px; }
++@media (min-width: 900px) { .sora-winter .sora-winter__head { margin-top: 46px; } }
+ 
+ /* The product page (owner, 2026-12-18: "pdp jab open hota hai to cod free shipping wali bar remove kro and sora lifestyle
+    ke direct niche product ki pic"): no assurance strip on any screen (the COD bar is left out in Header.jsx); on a phone
+@@ -1966,3 +1966,13 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
+ @keyframes sw-gloss { 0%, 70%, 100% { opacity: 0; } 82% { opacity: .9; } }
+ .sora-winter.is-asleep .sora-winter__gloss { animation-play-state: paused; }
+ @media (prefers-reduced-motion: reduce) { .sora-winter__gloss { animation: none; } }
++/* The waving Santa, left of the heading: a 16-frame strip inside a window, stepped across by transform. */
++.sora-winter__waver { position: absolute; z-index: 5; left: 14px; bottom: -60px; width: 52px; height: 57px; overflow: hidden; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }
++.sora-winter__waver img { display: block; width: 1600%; height: 100%; max-width: none; animation: sw-wave 1.6s steps(16) infinite; }
++@keyframes sw-wave { from { transform: translateX(0); } to { transform: translateX(-100%); } }
++.sora-winter.is-asleep .sora-winter__waver img { animation-play-state: paused; }
++@media (prefers-reduced-motion: reduce) { .sora-winter__waver img { animation: none; } }
++@media (min-width: 900px) { .sora-winter__waver { width: 84px; height: 92px; bottom: -40px; left: calc(50% - 400px); } }
++/* The Santas sit under the heading, not on it (owner, 2026-12-18: "overlapping rehne hi do niche hi bitha do santa ko"):
++   room for them above the tiles on a phone. */
++@media (max-width: 899px) { .sora-winter .sora-winter__gridwrap { margin-top: 66px; } }

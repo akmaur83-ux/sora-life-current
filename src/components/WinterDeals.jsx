@@ -307,10 +307,12 @@ export default function WinterDeals() {
       <div className="sora-winter__in">
         <div className="sora-winter__head">
           <Title />
+          {/* Two 3D Santas on the heading (owner, 2026-12-18: "santa uspe overlap krdo and santa ka ek or 3d moving model
+              doosri side"): ours, rendered in Blender — one standing, one waving (a 16-frame strip stepped by transform). */}
+          <img className="sora-winter__santa sora-winter__santa--3d" src="/public/img/3d/xmas-santa.webp" alt="" width="267" height="320" decoding="async" />
+          <span className="sora-winter__waver" aria-hidden="true"><img src="/public/img/3d/xmas-santa-wave.webp" alt="" width="2928" height="200" decoding="async" /></span>
         </div>
         <div className="sora-winter__gridwrap">
-        {/* Our own 3D Santa (Blender render, 2026-12-18: "santa vgera ache se model lgao"). */}
-        <img className="sora-winter__santa sora-winter__santa--3d" src="/public/img/3d/xmas-santa.webp" alt="" width="267" height="320" decoding="async" />
         <div className={`sora-winter__grid${heroes.length || loading ? '' : ' sora-winter__grid--nohero'}`} aria-busy={loading || undefined}>
           {loading && [0, 1, 2, 3, 4].map((k) => <span key={k} className={`sora-winter__ghost${k === 0 ? ' sora-winter__ghost--hero' : ''}`} aria-hidden="true" />)}
           {heroes.length > 0 && <HeroDeal heroes={heroes} />}

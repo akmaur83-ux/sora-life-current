@@ -262,5 +262,17 @@ test('2026-12-18: christmas deals in smooth metallic gold, no knit; a gloss that
   assert.match(css, /@keyframes sw-gloss \{ 0%, 70%, 100% \{ opacity: 0; \} 82% \{ opacity: \.9; \} \}/);
 });
 
+test('2026-12-18: the heading lower, two of our 3D Santas on it — one standing, one waving from a 16-frame strip', () => {
+  const c = read('src/components/WinterDeals.jsx');
+  const head = c.slice(c.indexOf('<div className="sora-winter__head">'), c.indexOf('<div className="sora-winter__gridwrap">'));
+  assert.match(head, /<img className="sora-winter__santa sora-winter__santa--3d" src="\/public\/img\/3d\/xmas-santa\.webp"/);
+  assert.match(head, /<span className="sora-winter__waver" aria-hidden="true"><img src="\/public\/img\/3d\/xmas-santa-wave\.webp"/);
+  const css = read('src/styles/sora-ds.css');
+  assert.match(css, /\.sora-winter__waver img \{[^}]*animation: sw-wave 1\.6s steps\(16\) infinite;/);
+  assert.match(css, /@keyframes sw-wave \{ from \{ transform: translateX\(0\); \} to \{ transform: translateX\(-100%\); \} \}/);
+  assert.match(css, /\.sora-winter \.sora-winter__head \{ position: relative; margin-top: 38px; \}/);
+  assert.match(css, /\.sora-winter__santa--3d \{ width: 48px; top: auto; bottom: -60px;/, 'seated under the heading, not on it');
+});
+
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
 console.log('\nall passed');

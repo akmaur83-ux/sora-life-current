@@ -47,7 +47,7 @@ test('2026-12-18: colourful bulbs, the subtitle gone, the heading lower; the pro
   const css = read('src/styles/sora-ds.css');
   for (const c of ['rgba(255, 70, 80, .85)', 'rgba(70, 235, 130, .8)', 'rgba(255, 215, 60, .85)', 'rgba(80, 180, 255, .85)']) assert.ok(css.includes(c), c);
   assert.doesNotMatch(read('src/components/WinterDeals.jsx'), /sora-winter__sub/);
-  assert.match(css, /\.sora-winter \.sora-winter__head \{ margin-top: 22px; \}/);
+  assert.match(css, /\.sora-winter \.sora-winter__head \{ position: relative; margin-top: 38px; \}/);
   assert.match(read('src/components/Header.jsx'), /gifts\\\/\?\$\|product\\\/\)\/\.test\(location\.pathname\) && <AnnouncementBar \/>/);
   assert.match(css, /\.v2-pdp-root \.pdp-strip \{ display: none; \}/);
   assert.match(css, /@media \(max-width: 899px\) \{\n  \.v2-pdp-root \.pdp-top \{ display: none; \}/);
