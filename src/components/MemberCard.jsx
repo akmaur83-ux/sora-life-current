@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { TIERS, PERKS, POINTS_CAP, TERM_MONTHS, fmt, pointsSplit, fetchMyMembership } from '../lib/membership.js';
+import { TIERS, TIER_ORDER, PERKS, POINTS_CAP, TERM_MONTHS, fmt, pointsSplit, fetchMyMembership } from '../lib/membership.js';
 
 // ============================================================
 // The member card and SORA Points (owner, 2026-12-18: "jo bhi silver gold platinum lega uska card wala section bhi and
@@ -8,6 +8,8 @@ import { TIERS, PERKS, POINTS_CAP, TERM_MONTHS, fmt, pointsSplit, fetchMyMembers
 // itself is our Blender render, face on and without words; the member's name, serial, points and validity are set over
 // it in HTML, styled for each metal. It tilts under the finger (transform only) and a sheen runs across it.
 // Spending points at checkout comes later, as its own step.
+// The SORA Points card (2026-12-18, "wallet normal logo ko bhi dikhe ... ek normal sa card sabko milega"): everyone signed
+// in has one, a forest-green Blender card with their name and points; members see their numbered metal card instead.
 // ============================================================
 const CARD = (tier) => `/public/img/3d/lux-${tier}.webp`;
 const pad = (n, w) => String(n).padStart(String(w).length, '0');
@@ -47,6 +49,34 @@ export function MemberCard({ tier, name, serial, seats, points, expiresAt }) {
   );
 }
 
+/** The everyone card: SORA Points and the holder's name. Pure display. */
+export function PointsCard({ name, points, sample = false }) {
+  const ref = useRef(null);
+  const move = (e) => {
+    const el = ref.current; if (!el) return;
+    const r = el.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) - 0.5; const y = ((e.clientY - r.top) / r.height) - 0.5;
+    el.style.setProperty('--ry', `${(x * 14).toFixed(2)}deg`); el.style.setProperty('--rx', `${(-y * 12).toFixed(2)}deg`); el.style.setProperty('--sx', `${(x * 120).toFixed(1)}%`);
+  };
+  const leave = () => { const el = ref.current; if (!el) return; el.style.setProperty('--ry', '0deg'); el.style.setProperty('--rx', '0deg'); el.style.setProperty('--sx', '-60%'); };
+  return (
+    <div className="mc-stage">
+      <div ref={ref} className="mc-card mc-card--classic" onPointerMove={move} onPointerLeave={leave} role="img"
+        aria-label={`SORA Points card${sample ? ' (sample)' : ''} for ${name}, ${fmt(points)} SORA Points`}>
+        <img className="mc-card__art" src={CARD('classic')} alt="" width="1200" height="789" decoding="async" />
+        <span className="mc-card__sheen" aria-hidden="true" />
+        <div className="mc-card__face" aria-hidden="true">
+          <span className="mc-brand">SORA LIFESTYLE</span>
+          <span className="mc-tier">Points card</span>
+          <span className="mc-points"><small>SORA Points</small><b>{fmt(points)}</b></span>
+          <span className="mc-valid"><small>1 point</small>= ₹1 off</span>
+          <span className="mc-name">{name}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const KIND = { join: 'Joined', bonus: 'Bonus', adjust: 'Adjusted', redeem: 'Spent on an order', refund: 'Returned', expire: 'Expired' };
 const ICON = { join: '★', bonus: '+', adjust: '±', redeem: '−', refund: '↺', expire: '⌛' };
 const DAY = 86400000;
@@ -68,7 +98,8 @@ export function WalletView({ data, preview = false }) {
     <div className={`mc-wrap mc-wrap--${t.id}`}>
       <div className="mc-head"><h2>Your SORA wallet</h2><span className={`mc-chip mc-chip--${t.id}`}>{t.name} member</span></div>
       <MemberCard tier={m.tier} name={m.card_name} serial={m.serial} seats={m.seats} points={points} expiresAt={m.expires_at} />
-      {!m.active && <p className="mc-note mc-note--warn">Your membership ended on {dateLong(m.expires_at)}.</p>}
+      {m.suspended && <p className="mc-note mc-note--warn">Your membership is paused for now. Message us on WhatsApp and we’ll sort it out; your points are safe.</p>}
+      {!m.active && !m.suspended && <p className="mc-note mc-note--warn">Your membership ended on {dateLong(m.expires_at)}.</p>}
       {m.active && daysLeft <= 14 && <p className="mc-note mc-note--soon">Your membership ends in {daysLeft} {daysLeft === 1 ? 'day' : 'days'}. We’ll message you before it does, to renew.</p>}
 
       <section className="mc-panel mc-balance" aria-label="Your SORA Points">
@@ -127,23 +158,76 @@ export function WalletView({ data, preview = false }) {
   );
 }
 
-/** Account → Membership & Points: your wallet; or where you stand if you aren't a member yet. */
-export default function MembershipTab() {
+/** The wallet for everyone who isn't a member: the SORA Points card, the balance, how points come, how they're used,
+ * history and the rules, and the three memberships. Pure display (data in). */
+export function PointsWallet({ data, name, sample = false }) {
+  const points = Number(data?.points) || 0;
+  let run = points;
+  const history = (Array.isArray(data?.history) ? data.history : []).map((h) => { const after = run; run -= Number(h.delta) || 0; return { ...h, after }; });
+  return (
+    <div className="mc-wrap mc-wrap--classic">
+      <div className="mc-head"><h2>Your SORA wallet</h2><span className="mc-chip mc-chip--classic">SORA Points</span></div>
+      <PointsCard name={name} points={points} sample={sample} />
+      <section className="mc-panel mc-balance" aria-label="Your SORA Points">
+        <img className="mc-balance__coin" src="/public/img/3d/coin.webp" alt="" width="64" height="64" loading="lazy" />
+        <div className="mc-balance__n"><small>SORA Points</small><b>{fmt(points)}</b><span>= ₹{fmt(points)} off your shopping</span></div>
+        <div className="mc-balance__use">
+          <p>Use them for up to <b>{POINTS_CAP}%</b> of any order:</p>
+          <ul>{[1000, 2000, 5000].map((o) => { const sp = pointsSplit(o, Math.max(points, 1500)); return <li key={o}><span>₹{fmt(o)} order</span><b>up to {fmt(sp.points)} off</b><small>you pay ₹{fmt(sp.cash)}</small></li>; })}</ul>
+        </div>
+      </section>
+      <section className="mc-panel" aria-label="How you get points">
+        <h3 className="mc-h">How points come to you</h3>
+        <ul className="mc-earn">
+          {TIER_ORDER.map((id) => <li key={id}><b>{fmt(TIERS[id].points)} points with {TIERS[id].name}</b><small>The moment your {TIERS[id].name} membership starts.</small></li>)}
+          <li><b>SORA offers</b><small>Festival and launch offers that give points are announced on the site. They land here.</small></li>
+        </ul>
+      </section>
+      <section className="mc-panel" aria-label="How to use points">
+        <h3 className="mc-h">How to use them</h3>
+        <ol className="mc-how">
+          <li><b>Shop as usual</b><small>Anything on SORA LIFESTYLE.</small></li>
+          <li><b>At checkout, choose “Use SORA Points”</b><small>Opening soon. Your balance is safe here till then.</small></li>
+          <li><b>Up to {POINTS_CAP}% comes off</b><small>The rest you pay as usual. Points on a returned order come back to you.</small></li>
+        </ol>
+      </section>
+      <section className="mc-panel" aria-label="Points history">
+        <h3 className="mc-h">Points history</h3>
+        {history.length === 0 ? <p className="muted">No points yet. They’ll show here the moment any come in.</p> : (
+          <ul className="mc-history">
+            {history.map((h, k) => (
+              <li key={k}>
+                <i className={`mc-ico mc-ico--${h.kind}`} aria-hidden="true">{ICON[h.kind] || '•'}</i>
+                <span><b>{KIND[h.kind] || 'Points'}</b>{h.note ? <em>{h.note}</em> : null}<small>{dateShort(h.created_at)} · balance {fmt(h.after)}</small></span>
+                <b className={h.delta > 0 ? 'is-plus' : 'is-minus'}>{h.delta > 0 ? '+' : '−'}{fmt(Math.abs(h.delta))}</b>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="mc-panel mc-upsell" aria-label="Memberships">
+        <h3 className="mc-h">Want a numbered metal card?</h3>
+        <div className="mc-upsell__cards">
+          {TIER_ORDER.map((id) => (
+            <Link key={id} to="/membership" className={`mc-upsell__card mc-upsell__card--${id}`}>
+              <img src={CARD(id)} alt="" width="1200" height="789" loading="lazy" decoding="async" />
+              <b>{TIERS[id].name}</b><small>{TIERS[id].price} · {fmt(TIERS[id].points)} points</small>
+            </Link>
+          ))}
+        </div>
+        <p className="muted">Silver, Gold and Platinum come with your name and card number on the card, joining points and member prices. Seats are limited.</p>
+      </section>
+      <p className="mc-note">1 SORA Point = ₹1 off, for up to {POINTS_CAP}% of an order. Points are for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred.</p>
+      <p className="mc-links"><Link to="/membership/preview">See a member wallet preview →</Link></p>
+    </div>
+  );
+}
+
+/** Account → Membership & Points: your wallet; the SORA Points card if you aren't a member yet. */
+export default function MembershipTab({ name }) {
   const [d, setD] = useState(undefined);
   useEffect(() => { let live = true; fetchMyMembership().then((v) => { if (live) setD(v); }); return () => { live = false; }; }, []);
   if (d === undefined) return <div className="mc-wrap"><p className="muted">Loading your wallet…</p></div>;
-  if (!d?.member) {
-    return (
-      <div className="mc-wrap">
-        <div className="mc-empty">
-          <img src={CARD('gold')} alt="" width="1200" height="789" loading="lazy" decoding="async" />
-          <h2>Your SORA wallet lives here</h2>
-          <p>Silver, Gold and Platinum members get a numbered card with their name on it, and SORA Points to shop with. Seats are limited.</p>
-          <div className="mc-empty__cta"><Link className="btn btn-lg" to="/membership">See membership and apply</Link><Link className="mc-preview-link" to="/membership/preview">See a wallet preview →</Link></div>
-          {d?.points > 0 && <p className="mc-note">You have <b>{fmt(d.points)} SORA Points</b>.</p>}
-        </div>
-      </div>
-    );
-  }
+  if (!d?.member) return <PointsWallet data={d} name={name || 'SORA Member'} />;
   return <WalletView data={d} />;
 }

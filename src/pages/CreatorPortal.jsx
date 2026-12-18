@@ -26,6 +26,7 @@ import CreatorAnalyticsPage from '../components/creator/CreatorAnalyticsPage.jsx
 import { rankSlot } from '../lib/creatorTiers.js';
 import { rangeSeries, DEFAULT_RANGE } from '../lib/creatorSeries.js';
 import { buildActivity } from '../lib/creatorActivity.js';
+import CreatorStorePage from '../components/creator/CreatorStorePage.jsx';
 
 // ============================================================
 // SORA LIFE Creator Program — creator portal (Part 1 foundation)
@@ -43,6 +44,7 @@ import { buildActivity } from '../lib/creatorActivity.js';
 // `soon` marks the item with a badge while withdrawals are closed.
 const NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: 'home' },
+  { id: 'store', label: 'My Store', icon: 'bag' },
   { id: 'game', label: 'Creator Game', icon: 'star' },
   { id: 'campaigns', label: 'Campaigns', icon: 'sparkle' },
   { id: 'links', label: 'Links', icon: 'externalLink' },
@@ -326,6 +328,7 @@ export default function CreatorPortal({ initial = null }) {
             />
           )}
 
+          {tab === 'store' && <CreatorStorePage />}
           {tab === 'game' && (
             <CreatorGamePage game={game} creator={creator} standing={standing} catalog={catalog} onVanity={onVanity} nowMs={initial?.now ? new Date(initial.now).getTime() : undefined} />
           )}

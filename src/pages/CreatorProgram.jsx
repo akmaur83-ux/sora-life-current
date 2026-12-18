@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { DEFAULT_LADDER } from '../lib/creatorTiers.js';
 import { Coin3D, Render3D } from '../components/Sora3D.jsx';
 import Icon from '../components/Icon.jsx';
+import EarnWays from '../components/EarnWays.jsx';
 import { Backdrop, HubSwitch, useHubChrome } from './Membership.jsx';
 import { usePageMeta } from '../lib/pageMeta.js';
 
@@ -90,6 +91,22 @@ export default function CreatorProgram() {
             <li key={title}><span className="sc-steps__n">{i + 1}</span><div><strong>{title}</strong><p>{body}</p></div></li>
           ))}
         </ol>
+
+        <EarnWays />
+
+        <section className="sc-store" aria-labelledby="sc-store-h">
+          <img className="sc-store__art" src="/public/img/3d/boutique.webp" alt="" width="720" height="720" loading="lazy" decoding="async" />
+          <div className="sc-store__txt">
+            <p className="sc-eyebrow"><span />New · SORA Store</p>
+            <h2 className="sc-h2" id="sc-store-h">Your own store, <em>your prices</em></h2>
+            <ul>
+              <li>Your link, your name, your colours and layout: nine themes, four layouts.</li>
+              <li>Earn 15%–20% on every product, up to 20% with your own prices (never above MRP).</li>
+              <li>SORA packs, ships and handles returns. You just share.</li>
+            </ul>
+            <Link className="sc-cta" to="/creator/store"><span className="sc-sheen" aria-hidden="true" />Open my store</Link>
+          </div>
+        </section>
 
         <div className="sc-orn" aria-hidden="true"><span /><svg viewBox="0 0 12 12"><path d="M6 0l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" /></svg><span /></div>
 

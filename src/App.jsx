@@ -38,6 +38,8 @@ const CreatorPortalChunk = lazy(() => import('./pages/CreatorPortal.jsx'));
 const MembershipChunk = lazy(() => import('./pages/Membership.jsx'));
 const MembershipPreviewChunk = lazy(() => import('./pages/MembershipPreview.jsx'));
 const CreatorProgramChunk = lazy(() => import('./pages/CreatorProgram.jsx'));
+const WalletChunk = lazy(() => import('./pages/Wallet.jsx'));
+const StorePageChunk = lazy(() => import('./pages/StorePage.jsx'));
 function CreatorPortal() {
   return <Suspense fallback={<AdminChunkLoading />}><CreatorPortalChunk /></Suspense>;
 }
@@ -107,6 +109,7 @@ const HomepageSettings = lazy(() => import('./admin/pages/Homepage.jsx'));
 const AdminReviews = lazy(() => import('./admin/pages/Reviews.jsx'));
 const AdminInsights = lazy(() => import('./admin/pages/Insights.jsx'));
 const AdminMembership = lazy(() => import('./admin/pages/Membership.jsx'));
+const AdminCreatorStores = lazy(() => import('./admin/pages/CreatorStores.jsx'));
 const AdminEnquiries = lazy(() => import('./admin/pages/Enquiries.jsx'));
 const Storefronts = lazy(() => import('./admin/pages/Storefronts.jsx'));
 const StoreCatalogue = lazy(() => import('./admin/pages/StoreCatalogue.jsx'));
@@ -222,6 +225,7 @@ export default function App() {
         <Route path="reviews" element={<AdminReviews />} />
         <Route path="insights" element={<AdminInsights />} />
         <Route path="membership" element={<AdminMembership />} />
+        <Route path="creator-stores" element={<AdminCreatorStores />} />
         <Route path="enquiries" element={<AdminEnquiries />} />
         <Route path="storefronts" element={<Storefronts />} />
         <Route path="store-catalogue/:store/:productId?" element={<StoreCatalogue />} />
@@ -291,6 +295,8 @@ export default function App() {
         <Route path="/membership/preview" element={<Suspense fallback={null}><MembershipPreviewChunk /></Suspense>} />
         <Route path="/membership" element={<Suspense fallback={null}><MembershipChunk /></Suspense>} />
         <Route path="/creators" element={<Suspense fallback={null}><CreatorProgramChunk /></Suspense>} />
+        <Route path="/wallet" element={<Suspense fallback={null}><WalletChunk /></Suspense>} />
+        <Route path="/s/:slug" element={<Suspense fallback={null}><StorePageChunk /></Suspense>} />
         <Route path="/shop" element={<Shop />} />
         <Route path="/category/:slug" element={<Category />} />
         <Route path="/product/:slug" element={<Product />} />

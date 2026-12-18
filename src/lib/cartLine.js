@@ -14,6 +14,7 @@
 // ============================================================
 
 import { isPurchasable } from '../data/products.js';
+import { storeUnitPrice } from './creatorStore.js';
 
 /**
  * Interpret a stock value the way the cart is allowed to.
@@ -95,8 +96,11 @@ export function hydrateCartLine(line, product) {
   // Only a missing variant leaves the price genuinely unknowable. Every other
   // blocked line has a real price, and showing it is more honest than blanking
   // it — checkout is disabled either way.
-  const unitPrice = variantMissing ? null : (variantObj?.price ?? product.price);
-  const unitMrpRaw = variantMissing ? null : (variantObj?.mrp ?? product.mrp ?? unitPrice);
+  const soraPrice = variantMissing ? null : (variantObj?.price ?? product.price);
+  const unitMrpRaw = variantMissing ? null : (variantObj?.mrp ?? product.mrp ?? soraPrice);
+  // A SORA Creator Store line (0062) shows the store's price: SORA's price plus the markup the shopper saw, never
+  // above the MRP. Display only — create-order prices it again from the live store.
+  const unitPrice = soraPrice != null && line.store ? storeUnitPrice(soraPrice, unitMrpRaw, line.storeMarkup) : soraPrice;
 
   return {
     ...line,

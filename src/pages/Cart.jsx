@@ -131,6 +131,7 @@ export default function Cart() {
                         {/* Pack size is the variant; quantity is how many of
                             that pack. They are shown separately so "750 ml x 2"
                             can never be misread as "2 units of the base size". */}
+                        {l.storeTitle && <span className="cartrow__store">From {l.storeTitle}</span>}
                         {(l.variantLabel || l.product.form) && (
                           <span className="cartrow__variant">{l.variantLabel || l.product.form}</span>
                         )}

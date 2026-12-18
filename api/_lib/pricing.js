@@ -28,6 +28,26 @@ import { computeTax, getTaxConfig, round2 } from './tax.js';
 // silently made a ₹700 basket ship Express for free.
 export const DELIVERY_FEES = { std: 0 };
 export const MAX_QTY_PER_LINE = 20;
+
+// ---- SORA Creator Store (0062, owner 2026-12-18) ----
+// A creator's store sells SORA products at SORA's price plus the creator's markup, never above the MRP, with the
+// creator earning at most STORE_CAP % of SORA's price in all (margin 15–20% + markup). The same arithmetic as
+// src/lib/creatorStore.js; the markup and margin come from the database (store_checkout_terms), never the browser.
+export const STORE_CAP = 20;
+export const STORE_SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/;
+export function storeLinePrice(base, mrp, markup) {
+  const b = Math.round(Number(base) || 0);
+  if (b <= 0) return 0;
+  const cap = Math.max(b, Math.round(Number(mrp) || 0));
+  const m = Math.max(0, Number(markup) || 0);
+  return Math.max(b, Math.min(cap, Math.round(b * (1 + m / 100))));
+}
+/** The share of a store line's price the creator earns: (margin × base + markup in ₹) ÷ price. */
+export function storeEarnShare(base, unit, margin) {
+  const b = Number(base) || 0; const u = Math.max(b, Number(unit) || 0);
+  if (u <= 0) return 0;
+  return Math.min(STORE_CAP / 100, (b * (Number(margin) || 0) / 100 + (u - b)) / u);
+}
 export const MAX_LINES = 50;
 
 /**
@@ -49,7 +69,9 @@ export function normalizeCartLines(items) {
     // A fashion or Home & Living line lives in a different catalogue, so its
     // key says so: products of two stores can never merge, whatever their ids
     // look like. A wellness line carries no catalogue, so its key is unchanged.
-    const key = `${item.catalogue ? `${item.catalogue}:` : ''}${item.id}::${item.variantId ?? ''}`;
+    // A SORA Store line (0062) is its own line: the same product bought from a creator's store is priced by that
+    // store, so it never merges with — or prices — the same product bought straight from SORA.
+    const key = `${item.catalogue ? `${item.catalogue}:` : ''}${item.store ? `store:${item.store}:` : ''}${item.id}::${item.variantId ?? ''}`;
     const seen = merged.get(key);
     if (seen) {
       seen.qty += item.qty;
@@ -104,6 +126,11 @@ export function validateCartPayload(rawItems) {
       // tables, found missing, and refused. A wellness line carries nothing,
       // exactly as before this field existed.
       ...(raw.catalogue === 'fashion' || raw.catalogue === 'homeliving' ? { catalogue: raw.catalogue } : {}),
+      // A SORA Store line (0062): the store's link, and the markup the shopper SAW, used only to cap the price —
+      // never to raise it. Wellness products only; anything malformed is dropped and the line is priced as SORA's.
+      ...(!raw.catalogue && typeof raw.store === 'string' && STORE_SLUG_RE.test(raw.store)
+        ? { store: raw.store, ...(Number.isFinite(Number(raw.storeMarkup)) && Number(raw.storeMarkup) >= 0 ? { storeMarkup: Math.min(Number(raw.storeMarkup), STORE_CAP) } : {}) }
+        : {}),
     });
   }
   return normalizeCartLines(items);
@@ -495,6 +522,19 @@ export function computeOrderTotal(items, productRows, deliveryMethod, opts = {})
     }
     if (!Number.isFinite(unitMrp) || unitMrp < unit) unitMrp = unit;
 
+    // A SORA Store line: the live store's markup for this product (as the database allows it), capped by what the
+    // shopper saw, on top of SORA's price and within the MRP. No live store or no such product in it: SORA's price.
+    let storeLine = null;
+    if (item.store && opts.storeTerms instanceof Map) {
+      const t = opts.storeTerms.get(`${item.store}|${row.id}`);
+      if (t) {
+        const asked = Math.max(0, Math.min(Number(t.markup) || 0, item.storeMarkup == null ? Infinity : item.storeMarkup));
+        const priced = storeLinePrice(unit, unitMrp, asked);
+        storeLine = { store_slug: item.store, store_id: t.storeId, store_base_unit: unit, store_margin_pct: Number(t.margin) || 0 };
+        unit = priced;
+      }
+    }
+
     const lineTotal = unit * item.qty;
     const lineMrp = unitMrp * item.qty;
     subtotal += lineTotal;
@@ -514,6 +554,7 @@ export function computeOrderTotal(items, productRows, deliveryMethod, opts = {})
       line_discount: round2(lineMrp - lineTotal),
       line_total: lineTotal,
       gst_rate: gstRate,
+      ...(storeLine || {}),
     });
   }
 

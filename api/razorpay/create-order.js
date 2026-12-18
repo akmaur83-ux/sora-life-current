@@ -17,12 +17,13 @@ import { getTaxConfig } from '../_lib/tax.js';
 import { getRazorpayCredentials, createRazorpayOrder } from '../_lib/razorpay.js';
 import {
   getSupabaseConfig, fetchCartRows, insertOrder, getUserIdFromToken,
-  fetchCouponRowByCode, recordConversion,
+  fetchCouponRowByCode, recordConversion, callRpc,
   findOrderByIdempotencyKey, consumeCouponForOrder, updateOrderById,
   reserveOrderHolds, releaseOrderHolds, deleteUnplacedOrder,
 } from '../_lib/supabaseAdmin.js';
 import { enforceRateLimit } from '../_lib/rateLimit.js';
 import { computeConversionBase, readVisitorId } from '../_lib/attribution.js';
+import { storeTermsForCart, splitStoreLines } from '../_lib/storeCheckout.js';
 import { loadBuyerContext, judgeCoupon } from '../_lib/couponQuote.js';
 import { COUPON_REASONS, reasonMessage } from '../_lib/coupons.js';
 import { HOLD_MINUTES, stockLines, paymentWindowSeconds, stockRefusalMessage } from '../_lib/orderHolds.js';
@@ -58,6 +59,18 @@ function logQuoteDiscrepancy(body, bd) {
 async function attributeOrder(order, totals, body, userId, sb) {
   try {
     if (!order?.id) return;
+    // A SORA Store sale (0062): the store owner's conversion, at the rate the server works out from the store lines.
+    // One conversion per order, so a store sale takes the order; the link attribution below is for everything else.
+    const split = splitStoreLines(totals.lines);
+    if (split.store) {
+      const { totals: st, items: stItems } = computeConversionBase(split.store.lines, totals.breakdown);
+      stItems.forEach((it, k) => { it.order_item_index = split.store.lines[k].__i; });
+      await callRpc('record_store_conversion', {
+        p_order_id: order.id, p_order_number: order.order_number ?? null, p_store_id: split.store.storeId,
+        p_user_id: userId ?? null, p_totals: st, p_items: stItems, p_rate: split.store.rate,
+      }, sb);
+      return;
+    }
     const { totals: convTotals, items } = computeConversionBase(totals.lines, totals.breakdown);
     await recordConversion({
       orderId: order.id,
@@ -475,6 +488,8 @@ export default async function handler(req, res) {
     // catalogue_variants (store 'homeliving'). The browser sent only ids and
     // quantities; every price below is looked up here.
     const { products, variantRows, fashionProductRows, fashionVariantRows, homeLivingProductRows, homeLivingVariantRows } = await fetchCartRows(parsed.items, sb);
+    // SORA Store lines (0062): the live store's markup and margin, from the database. Absent → SORA's price.
+    const storeTerms = await storeTermsForCart(parsed.items, products, (fn, args) => callRpc(fn, args, sb));
 
     // Link this order to a signed-in customer, if any. The id is derived
     // server-side from the validated access token in the Authorization
@@ -508,7 +523,7 @@ export default async function handler(req, res) {
       // against is the goods value, and that must not be computed from a
       // total the coupon has already reduced.
       const dryRun = computeOrderTotal(parsed.items, products, delivery, {
-        variantRows, fashionProductRows, fashionVariantRows, homeLivingProductRows, homeLivingVariantRows, taxConfig: getTaxConfig(), buyerState,
+        variantRows, fashionProductRows, fashionVariantRows, homeLivingProductRows, homeLivingVariantRows, storeTerms, taxConfig: getTaxConfig(), buyerState,
       });
       if (!dryRun.ok) return fail(res, 400, dryRun.error);
 
@@ -540,6 +555,7 @@ export default async function handler(req, res) {
       fashionVariantRows,
       homeLivingProductRows,
       homeLivingVariantRows,
+      storeTerms,
       coupon,
       taxConfig: getTaxConfig(),
       buyerState,

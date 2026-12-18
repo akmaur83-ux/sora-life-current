@@ -152,7 +152,7 @@ export default function Account() {
             {tab === 'wishlist' && <WishTab wishlist={wishlist} />}
             {tab === 'addresses' && <Addresses />}
             {tab === 'profile' && <Profile />}
-            {tab === 'membership' && <MembershipTab />}
+            {tab === 'membership' && <MembershipTab name={user?.user_metadata?.full_name?.trim() || firstName} />}
             {tab === 'creator' && <CreatorOnboarding />}
             {tab === 'settings' && <Settings />}
           </div>

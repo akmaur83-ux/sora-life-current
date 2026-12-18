@@ -47,7 +47,7 @@ export function HubSwitch() {
     <nav className="sc-hub" aria-label="SORA Creator and Membership">
       <NavLink to="/creators" className={cls}><b>Creator</b><span>Share &amp; earn</span></NavLink>
       <NavLink to="/membership" className={cls}><b>Membership</b><span>Limited seats</span></NavLink>
-      <NavLink to="/account/creator" className={cls}><b>My dashboard</b><span>Links &amp; earnings</span></NavLink>
+      <NavLink to="/wallet" className={cls}><b>Wallet</b><span>SORA Points</span></NavLink>
     </nav>
   );
 }

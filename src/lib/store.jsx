@@ -168,6 +168,17 @@ function reducer(state, action) {
     case 'CLEAR_COUPON':
     case 'COUPON_CELEBRATED':
       return couponReducer(state, action);
+    // A SORA Creator Store line (0062): its own key, so it never merges with — or prices — the same product bought
+    // straight from SORA; it carries the store and the markup the shopper saw (create-order re-prices it from the store).
+    case 'ADD_STORE': {
+      const { id, qty = 1, variant = null, variantId = null, store } = action;
+      const key = `store:${store.slug}:` + id + (variantId ? '::' + variantId : variant ? '::' + variant : '');
+      const existing = state.cart.find((l) => l.key === key);
+      const cart = existing
+        ? state.cart.map((l) => (l.key === key ? { ...l, qty: l.qty + qty, storeMarkup: store.markup } : l))
+        : [...state.cart, { key, id, variant, variantId, qty, store: store.slug, storeMarkup: store.markup, storeTitle: store.title }];
+      return { ...state, cart };
+    }
     case 'CLEAR_CART':
       // An emptied cart drops its coupon too. Leaving the code behind would
       // silently re-apply it to whatever the customer bought next.
@@ -200,7 +211,10 @@ export function StoreProvider({ children }) {
 
   // `variant` accepts either a variant object ({ id, label, ... }) or a plain
   // label string, so existing call sites that pass a label keep working.
-  const addToCart = useCallback((product, qty = 1, variant = null) => {
+  // `store` (0062, SORA Creator Store): { slug, markup, title } when the shopper adds from a creator's store. The line
+  // is its own line, shown at the store's price; the server prices it again from the live store and never above
+  // the markup the shopper saw.
+  const addToCart = useCallback((product, qty = 1, variant = null, store = null) => {
     const isObj = variant && typeof variant === 'object';
     // Nothing without a real price may enter the cart. Every add path funnels
     // through here — cards, quick view, PDP, "add all to cart" — so this is
@@ -216,7 +230,9 @@ export function StoreProvider({ children }) {
     // are display-only, and sending their local id would make the server
     // reject the line ("selected size is no longer available").
     const variantId = isObj && variant.price != null ? (variant.id ?? null) : null;
-    dispatch({ type: 'ADD', id: product.id, qty, variant: label, variantId });
+    const st = store && store.slug ? { slug: String(store.slug), markup: Math.max(0, Number(store.markup) || 0), title: store.title ? String(store.title).slice(0, 60) : null } : null;
+    if (st) dispatch({ type: 'ADD_STORE', id: product.id, qty, variant: label, variantId, store: st });
+    else dispatch({ type: 'ADD', id: product.id, qty, variant: label, variantId });
     toast(`Added to cart`, { product: product.id, kind: 'cart' });
     return true;
   }, [toast]);

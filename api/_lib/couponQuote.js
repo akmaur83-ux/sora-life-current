@@ -16,8 +16,9 @@ import { validateCartPayload, computeOrderTotal, computeCouponDiscount } from '.
 import { getTaxConfig } from './tax.js';
 import {
   fetchCartRows, fetchCouponRowByCode,
-  fetchActiveCoupons, countCouponUsesForUser, hasPriorPaidOrder,
+  fetchActiveCoupons, countCouponUsesForUser, hasPriorPaidOrder, callRpc,
 } from './supabaseAdmin.js';
+import { storeTermsForCart } from './storeCheckout.js';
 import {
   COUPON_REASONS, validateCoupon, reasonMessage, publicCouponView,
 } from './coupons.js';
@@ -40,18 +41,21 @@ export async function priceCart(rawItems, deliveryMethod, sb, opts = {}) {
   // what it did before and the other stores' lists come back empty.
   const { products, variantRows, fashionProductRows, fashionVariantRows, homeLivingProductRows, homeLivingVariantRows } = await fetchCartRows(parsed.items, sb);
 
+  // SORA Store lines (0062) are quoted at the live store's price, exactly as create-order will charge them.
+  const storeTerms = await storeTermsForCart(parsed.items, products, (fn, args) => callRpc(fn, args, sb));
   const base = computeOrderTotal(parsed.items, products, deliveryMethod, {
     variantRows,
     fashionProductRows,
     fashionVariantRows,
     homeLivingProductRows,
     homeLivingVariantRows,
+    storeTerms,
     taxConfig: getTaxConfig(),
     buyerState: opts.buyerState ?? null,
   });
   if (!base.ok) return { ok: false, error: base.error };
 
-  return { ok: true, items: parsed.items, products, variantRows, fashionProductRows, fashionVariantRows, homeLivingProductRows, homeLivingVariantRows, base };
+  return { ok: true, items: parsed.items, products, variantRows, fashionProductRows, fashionVariantRows, homeLivingProductRows, homeLivingVariantRows, storeTerms, base };
 }
 
 /**
@@ -161,6 +165,7 @@ export async function quoteCoupon(code, priced, deliveryMethod, buyer, sb, opts 
     // The same for the Home & Living rows: a coupon re-prices them too.
     homeLivingProductRows: priced.homeLivingProductRows,
     homeLivingVariantRows: priced.homeLivingVariantRows,
+    storeTerms: priced.storeTerms,
     coupon,
     taxConfig: getTaxConfig(),
     buyerState: opts.buyerState ?? null,
