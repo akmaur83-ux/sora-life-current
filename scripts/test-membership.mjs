@@ -85,5 +85,16 @@ test('the Creator hub: bar tab, switch, taps reach the tabs, waitlist button scr
   assert.match(mem, /onClick=\{goJoin\}/);
 });
 
+test('hub chrome: no announcement bar, header in the page colour, logo gold / black / burgundy, all undone on leaving', () => {
+  const mem = read('src/pages/Membership.jsx');
+  assert.match(mem, /useHubChrome\(tier\)/);
+  assert.match(read('src/pages/CreatorProgram.jsx'), /useHubChrome\('gold'\)/);
+  assert.match(mem, /return \(\) => \{ root\.classList\.remove\('sora-hub'\); delete root\.dataset\.hub; root\.style\.removeProperty\('--hub-logo'\); \}/);
+  const css = read('src/styles/circle.css');
+  assert.match(css, /html\.sora-hub \.v2-ann \{ display: none; \}/);
+  assert.match(css, /html\.sora-hub\[data-hub="silver"\] \{[^}]*--hub-ink: linear-gradient\(120deg, #000/);
+  assert.match(css, /html\.sora-hub\[data-hub="platinum"\] \{[^}]*#8E1F3A/);
+});
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

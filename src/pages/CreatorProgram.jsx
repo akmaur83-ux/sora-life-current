@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DEFAULT_LADDER } from '../lib/creatorTiers.js';
 import { Coin3D, Render3D } from '../components/Sora3D.jsx';
-import { Backdrop, HubSwitch } from './Membership.jsx';
+import { Backdrop, HubSwitch, useHubChrome } from './Membership.jsx';
 import { usePageMeta } from '../lib/pageMeta.js';
 
 // ============================================================
@@ -59,6 +59,7 @@ export default function CreatorProgram() {
   const [sales, setSales] = useState(20000);
   const y = firstYear(sales);
   const ranks = rankRows();
+  useHubChrome('gold');
   return (
     <div className="sc sc--gold sc--creator">
       <Backdrop />

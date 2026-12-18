@@ -1,0 +1,86 @@
+diff --git a/src/pages/CreatorProgram.jsx b/src/pages/CreatorProgram.jsx
+index 373fdca..6bb2f77 100644
+--- a/src/pages/CreatorProgram.jsx
++++ b/src/pages/CreatorProgram.jsx
+@@ -2,7 +2,7 @@ import { useState } from 'react';
+ import { Link } from 'react-router-dom';
+ import { DEFAULT_LADDER } from '../lib/creatorTiers.js';
+ import { Coin3D, Render3D } from '../components/Sora3D.jsx';
+-import { Backdrop, HubSwitch } from './Membership.jsx';
++import { Backdrop, HubSwitch, useHubChrome } from './Membership.jsx';
+ import { usePageMeta } from '../lib/pageMeta.js';
+ 
+ // ============================================================
+@@ -59,6 +59,7 @@ export default function CreatorProgram() {
+   const [sales, setSales] = useState(20000);
+   const y = firstYear(sales);
+   const ranks = rankRows();
++  useHubChrome('gold');
+   return (
+     <div className="sc sc--gold sc--creator">
+       <Backdrop />
+diff --git a/src/pages/Membership.jsx b/src/pages/Membership.jsx
+index d5504ef..6e1eaab 100644
+--- a/src/pages/Membership.jsx
++++ b/src/pages/Membership.jsx
+@@ -1,4 +1,4 @@
+-import { useState } from 'react';
++import { useEffect, useState } from 'react';
+ import { Link, NavLink } from 'react-router-dom';
+ import { TIERS, TIER_ORDER, tierBenefits, cleanContact, joinWaitlist } from '../lib/membership.js';
+ import { Coin3D, Render3D } from '../components/Sora3D.jsx';
+@@ -22,6 +22,24 @@ export function Backdrop() {
+   );
+ }
+ 
++// The hub's chrome follows the tier (owner, 2026-12-18: "cod wali bar htao ... white strip background se blend
++// kro ... logo golden, silver theme pe black, platinum pe burgundy"). The store header lives outside this page,
++// so the page marks <html>; circle.css hides the announcement bar, blends the header and recolours the logo.
++// The logo is recoloured through a mask of its own artwork, read same-origin (the bundled mark otherwise).
++const DEFAULT_MARK = '/assets/sora-lifestyle-bird-header.webp';
++export function useHubChrome(theme) {
++  useEffect(() => {
++    const root = document.documentElement;
++    root.classList.add('sora-hub');
++    root.dataset.hub = theme;
++    const img = document.querySelector('.v2-hdr__brand img');
++    let mark = DEFAULT_MARK;
++    try { const u = new URL(img?.currentSrc || img?.src || '', window.location.href); if (u.origin === window.location.origin) mark = u.pathname; } catch { /* keep the bundled mark */ }
++    root.style.setProperty('--hub-logo', `url("${mark}")`);
++    return () => { root.classList.remove('sora-hub'); delete root.dataset.hub; root.style.removeProperty('--hub-logo'); };
++  }, [theme]);
++}
++
+ // The SORA Creator hub (owner, 2026-12-18: the bar's Creator tab, "usi mein membership vgera sab"): one
+ // switch on top of /creators and /membership so both read as one place, plus the creator's own dashboard.
+ export function HubSwitch() {
+@@ -80,6 +98,7 @@ export default function Membership() {
+   usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum', description: 'Your fee back as shopping credits with a bonus, member prices, gifts and care. SORA LIFESTYLE membership opens soon: join the waitlist.', path: '/membership' });
+   const [tier, setTier] = useState('gold');
+   const t = TIERS[tier];
++  useHubChrome(tier);
+   const { groups, on, total } = tierBenefits(tier);
+   // A button, not a #join hash link: the router owns the URL, and a hash jump did nothing on some phones.
+   const goJoin = () => {
+diff --git a/src/styles/circle.css b/src/styles/circle.css
+index e6fb669..fc41507 100644
+--- a/src/styles/circle.css
++++ b/src/styles/circle.css
+@@ -283,3 +283,17 @@
+ .sc-flash { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(80% 60% at 50% 22%, var(--halo), rgba(0, 0, 0, 0) 70%); opacity: 0; animation: sc-flash 0.9s ease-out; }
+ @keyframes sc-flash { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+ .sc .sc-bg, .sc .sc-ring, .sc .sc-tabs, .sc .sc-hub { transition: background-color 0.45s ease, border-color 0.45s ease; }
++
++/* Hub chrome (2026-12-18): on /creators and /membership the COD/announcement bar goes, the store header takes the
++   page's own background with no border, and the logo turns gold (Creator, Gold), black (Silver) or burgundy
++   (Platinum): the <img> paints a gradient through a mask of its own artwork, its pixels moved out of the box. */
++html.sora-hub { --hub-bg: #0A0A0B; --hub-ico: #EDE3C8; --hub-ink: linear-gradient(120deg, #F6E3A8 0%, #D9B566 35%, #A87F35 62%, #F1DA97 85%, #C99E4E 100%); }
++html.sora-hub[data-hub="silver"] { --hub-bg: #EDEFF2; --hub-ico: #16171A; --hub-ink: linear-gradient(120deg, #000 0%, #2A2B2F 50%, #050506 100%); }
++html.sora-hub[data-hub="platinum"] { --hub-bg: #060A13; --hub-ico: #E6E9F0; --hub-ink: linear-gradient(120deg, #C24A66 0%, #8E1F3A 40%, #6E1129 62%, #B23A55 100%); }
++html.sora-hub .v2-ann { display: none; }
++html.sora-hub .v2-hdr, html.sora-hub .v2-hdr.is-scrolled { background: var(--hub-bg) !important; border-color: transparent !important; box-shadow: none !important; transition: background-color 0.45s ease; }
++html.sora-hub .v2-hdr .v2-hdr__act, html.sora-hub .v2-hdr button { color: var(--hub-ico); }
++html.sora-hub .v2-hdr__brand .logo__img, html.sora-hub .v2-hdr__brand img {
++  object-position: -9999px 0; background: var(--hub-ink);
++  -webkit-mask: var(--hub-logo) center / contain no-repeat; mask: var(--hub-logo) center / contain no-repeat;
++}

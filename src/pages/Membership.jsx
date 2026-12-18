@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { TIERS, TIER_ORDER, tierBenefits, cleanContact, joinWaitlist } from '../lib/membership.js';
 import { Coin3D, Render3D } from '../components/Sora3D.jsx';
@@ -20,6 +20,24 @@ export function Backdrop() {
       {Array.from({ length: 14 }, (_, k) => <i key={k} className="sc-dust" style={{ left: `${(k * 37) % 100}%`, top: `${180 + (k * 53) % 420}px`, animationDelay: `-${(k * 0.55).toFixed(2)}s` }} />)}
     </div>
   );
+}
+
+// The hub's chrome follows the tier (owner, 2026-12-18: "cod wali bar htao ... white strip background se blend
+// kro ... logo golden, silver theme pe black, platinum pe burgundy"). The store header lives outside this page,
+// so the page marks <html>; circle.css hides the announcement bar, blends the header and recolours the logo.
+// The logo is recoloured through a mask of its own artwork, read same-origin (the bundled mark otherwise).
+const DEFAULT_MARK = '/assets/sora-lifestyle-bird-header.webp';
+export function useHubChrome(theme) {
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('sora-hub');
+    root.dataset.hub = theme;
+    const img = document.querySelector('.v2-hdr__brand img');
+    let mark = DEFAULT_MARK;
+    try { const u = new URL(img?.currentSrc || img?.src || '', window.location.href); if (u.origin === window.location.origin) mark = u.pathname; } catch { /* keep the bundled mark */ }
+    root.style.setProperty('--hub-logo', `url("${mark}")`);
+    return () => { root.classList.remove('sora-hub'); delete root.dataset.hub; root.style.removeProperty('--hub-logo'); };
+  }, [theme]);
 }
 
 // The SORA Creator hub (owner, 2026-12-18: the bar's Creator tab, "usi mein membership vgera sab"): one
@@ -80,6 +98,7 @@ export default function Membership() {
   usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum', description: 'Your fee back as shopping credits with a bonus, member prices, gifts and care. SORA LIFESTYLE membership opens soon: join the waitlist.', path: '/membership' });
   const [tier, setTier] = useState('gold');
   const t = TIERS[tier];
+  useHubChrome(tier);
   const { groups, on, total } = tierBenefits(tier);
   // A button, not a #join hash link: the router owns the URL, and a hash jump did nothing on some phones.
   const goJoin = () => {
