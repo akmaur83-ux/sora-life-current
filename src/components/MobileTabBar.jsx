@@ -13,7 +13,9 @@ const LINKS = {
   wellness: { home: '/', shop: '/shop', shopLabel: 'Shop' },
   fashion: { home: '/fashion', shop: '/categories?store=fashion', shopLabel: 'Categories' },
 };
-const CREATOR = '/creators';
+// The tab opens Membership first (owner, 2026-12-18: "creator pe click krte hi membership wala page hi pehle open");
+// Creator and My dashboard are one tap away on the hub switch there.
+const CREATOR = '/membership';
 export const isCreatorPath = (p) => /^\/(creators|membership|account\/creator)(\/|$)/.test(String(p || ''));
 
 /**

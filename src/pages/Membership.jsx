@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { TIERS, TIER_ORDER, PERKS, COMPARE, CREATOR_PERKS, COIN_CAP, fmt, perkCount, coinSplit, cleanContact, joinWaitlist, fetchSeats } from '../lib/membership.js';
+import { TIERS, TIER_ORDER, PERKS, COMPARE, CREATOR_PERKS, POINTS_CAP, fmt, perkCount, pointsSplit, cleanContact, joinWaitlist, fetchSeats } from '../lib/membership.js';
 import { Coin3D, Render3D } from '../components/Sora3D.jsx';
 import { usePageMeta } from '../lib/pageMeta.js';
 
@@ -79,15 +79,15 @@ function Ticket({ tier }) {
     </svg>
   );
 }
-/** The 30% cap as a ring: the part of an order coins can pay. */
-function CoinMeter() {
+/** The 30% cap as a ring: the part of an order points can pay. */
+function PointsMeter() {
   const r = 46; const c = 2 * Math.PI * r;
   return (
     <svg className="sc-meter" viewBox="0 0 120 120" aria-hidden="true">
       <circle cx="60" cy="60" r={r} className="sc-meter__track" />
-      <circle cx="60" cy="60" r={r} className="sc-meter__fill" strokeDasharray={`${(c * COIN_CAP) / 100} ${c}`} transform="rotate(-90 60 60)" />
-      <text x="60" y="62" textAnchor="middle" className="sc-meter__n">{COIN_CAP}%</text>
-      <text x="60" y="80" textAnchor="middle" className="sc-meter__s">IN COINS</text>
+      <circle cx="60" cy="60" r={r} className="sc-meter__fill" strokeDasharray={`${(c * POINTS_CAP) / 100} ${c}`} transform="rotate(-90 60 60)" />
+      <text x="60" y="62" textAnchor="middle" className="sc-meter__n">{POINTS_CAP}%</text>
+      <text x="60" y="80" textAnchor="middle" className="sc-meter__s">IN POINTS</text>
     </svg>
   );
 }
@@ -148,18 +148,18 @@ const STEPS = [
   ['Apply, free', 'Choose one tier and leave your name and number. Nothing to pay.'],
   ['We choose', 'Seats are limited, so we pick members ourselves, seat by seat.'],
   ['Pay when selected', 'If you’re in, we message you. You pay then, within 48 hours, or the seat goes to the next person.'],
-  ['Your card and coins', 'Your numbered card, your welcome letter and your SORA Coins arrive the moment you join.'],
+  ['Your card and points', 'Your numbered card, your welcome letter and your SORA Points arrive the moment you join.'],
 ];
 
 export default function Membership() {
-  usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum · limited seats', description: 'Silver ₹499, Gold ₹999, Platinum ₹1,999: SORA Coins to shop with, early access, member deals and more. 1,000, 300 and 50 seats. Apply free.', path: '/membership' });
+  usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum · limited seats', description: 'Silver ₹499, Gold ₹999, Platinum ₹1,999: SORA Points to shop with, early access, member deals and more. 1,000, 300 and 50 seats. Apply free.', path: '/membership' });
   const [tier, setTier] = useState('gold');
   const [seats, setSeats] = useState(null);
   useEffect(() => { let live = true; fetchSeats().then((v) => { if (live) setSeats(v); }); return () => { live = false; }; }, []);
   const t = TIERS[tier];
   useHubChrome(tier);
   const left = seats?.[tier]?.left;
-  const eg = coinSplit(2000, t.coins);
+  const eg = pointsSplit(2000, t.points);
   const goJoin = () => {
     const el = document.getElementById('join');
     if (!el) return;
@@ -200,22 +200,22 @@ export default function Membership() {
             <span className="sc-muted">for 12 months · pay only if selected</span>
           </div>
           <div className="sc-price__stats">
-            <div><b>{fmt(t.coins)}</b><span>SORA Coins to shop with</span></div>
+            <div><b>{fmt(t.points)}</b><span>SORA Points to shop with</span></div>
             <div><b>{left != null ? fmt(left) : fmt(t.seats)}</b><span>{left != null ? `of ${fmt(t.seats)} seats left` : 'seats in all'}</span></div>
             <div><b>{perkCount(tier)}</b><span>benefits</span></div>
           </div>
           <button type="button" className="sc-cta" onClick={goJoin}><span className="sc-sheen" aria-hidden="true" />Apply for a {t.name} seat</button>
         </section>
 
-        <section className="sc-coins sc-ring" aria-label="SORA Coins">
+        <section className="sc-coins sc-ring" aria-label="SORA Points">
           <span className="sc-sheen" aria-hidden="true" />
-          <div className="sc-coins__art" aria-hidden="true"><Coin3D size={120} className="sc-coins__coin" /><CoinMeter /></div>
+          <div className="sc-coins__art" aria-hidden="true"><Coin3D size={120} className="sc-coins__coin" /><PointsMeter /></div>
           <div className="sc-coins__text">
-            <p className="sc-eyebrow"><span />SORA Coins</p>
-            <h2 className="sc-h2">Pay {t.price}. <em className="sc-shimmer">Shop with {fmt(t.coins)}.</em></h2>
-            <p className="sc-lede">One SORA Coin takes ₹1 off. Use them on any order, for up to {COIN_CAP}% of it.</p>
-            <div className="sc-coins__eg"><span>On a ₹2,000 order</span><b>{fmt(eg.coins)} coins</b><span>+ you pay ₹{fmt(eg.cash)}</span></div>
-            <p className="sc-fine">Coins last 12 months. They’re for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred.</p>
+            <p className="sc-eyebrow"><span />SORA Points</p>
+            <h2 className="sc-h2">Pay {t.price}. <em className="sc-shimmer">Shop with {fmt(t.points)}.</em></h2>
+            <p className="sc-lede">One SORA Point takes ₹1 off. Use them on any order, for up to {POINTS_CAP}% of it.</p>
+            <div className="sc-coins__eg"><span>On a ₹2,000 order</span><b>{fmt(eg.points)} points</b><span>+ you pay ₹{fmt(eg.cash)}</span></div>
+            <p className="sc-fine">Points last 12 months. They’re for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred.</p>
           </div>
         </section>
 
@@ -292,11 +292,12 @@ export default function Membership() {
         </section>
 
         <ul className="sc-trust">
-          <li><Render3D name="coin" size={56} />1 SORA Coin = ₹1 off</li>
+          <li><Render3D name="coin" size={56} />1 SORA Point = ₹1 off</li>
           <li><Render3D name="rank-premium" size={56} />Earn by selling, never by joining</li>
-          <li><Render3D name="medal-heera" size={56} />Coins are for shopping, not cash</li>
+          <li><Render3D name="medal-heera" size={56} />Points are for shopping, not cash</li>
         </ul>
-        <p className="sc-note">Benefits are those planned for launch and may change before payments open; members are told first. SORA Coins can be used only on SORA LIFESTYLE, for up to {COIN_CAP}% of an order, and can’t be exchanged for cash, withdrawn or transferred. Seats left count only members already selected.</p>
+        <p className="sc-already"><Link to="/account/membership">Already a member? See your card and points →</Link></p>
+        <p className="sc-note">Benefits are those planned for launch and may change before payments open; members are told first. SORA Points can be used only on SORA LIFESTYLE, for up to {POINTS_CAP}% of an order, and can’t be exchanged for cash, withdrawn or transferred. Seats left count only members already selected.</p>
       </div>
     </div>
   );

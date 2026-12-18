@@ -283,11 +283,76 @@ function SiteVisitors({ days }) {
 // Membership waitlist (owner, 2026-12-18; 0054). Who asked to hear when paid membership opens.
 // Membership applications (2026-12-18: limited seats chosen by the owner). Select or reject each one; a full tier takes no
 // more selections (the server checks). Contacts are only for telling people about their application.
-const DECIDE_MSG = { full: 'That tier is full.', pending: 'This person already has another application waiting.', missing: 'That application is gone.' };
+const DECIDE_MSG = { full: 'That tier is full.', pending: 'This person already has another application waiting.', missing: 'That application is gone.',
+  not_selected: 'Select the application first.', no_account: 'No SORA account with that email. Ask them to sign up, then enter the email they used.',
+  already: 'That account is already a member.', amount: 'Enter a number of points.', note: 'Add a short reason.', negative: 'That would take the balance below zero.' };
+
+// Activate (2026-12-18): once the owner has the fee for a SELECTED application, this makes the member — the next serial in
+// the tier, the name on the card, and the tier's joining SORA Points.
+function Activate({ row, onDone }) {
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState(row.contact.includes('@') ? row.contact : '');
+  const [cardName, setCardName] = useState(row.name || '');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  if (!open) return <button type="button" className="btn btn-sm" onClick={() => setOpen(true)}>Activate…</button>;
+  async function go() {
+    setBusy(true); setMsg('');
+    const { data, error: e } = await supabase.rpc('membership_activate', { p_application_id: row.id, p_email: email.trim() || null, p_card_name: cardName.trim() || null });
+    setBusy(false);
+    if (e || !data?.ok) { setMsg(DECIDE_MSG[data?.reason] || 'Couldn’t activate. Try again.'); return; }
+    setOpen(false); onDone(`Activated: ${row.tier} No. ${data.serial}, ${data.points} SORA Points.`);
+  }
+  return (
+    <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+      <input className="input" style={{ width: 190 }} placeholder="Their SORA account email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Account email" />
+      <input className="input" style={{ width: 150 }} placeholder="Name on the card" maxLength={26} value={cardName} onChange={(e) => setCardName(e.target.value)} aria-label="Name on the card" />
+      <button type="button" className="btn btn-sm" disabled={busy} onClick={go}>{busy ? 'Activating…' : 'Fee received: activate'}</button>
+      <button type="button" className="btn btn-sm btn-light" onClick={() => setOpen(false)}>Cancel</button>
+      {msg && <span className="adm-hint" style={{ color: '#B42318' }}>{msg}</span>}
+    </span>
+  );
+}
+
+// Members and their SORA Points, with a hand adjustment (birthday, festival, a correction) that always needs a reason.
+function Members({ refreshKey }) {
+  const [list, setList] = useState(null);
+  const [edit, setEdit] = useState({});
+  const [note, setNote] = useState('');
+  const load = () => supabase.rpc('membership_members_admin').then(({ data, error: e }) => setList(e ? false : (data || [])), () => setList(false));
+  useEffect(() => { load(); }, [refreshKey]);
+  async function adjust(m) {
+    const delta = Math.trunc(Number(edit[m.user_id]?.delta || 0));
+    const { data, error: e } = await supabase.rpc('sora_points_adjust', { p_user: m.user_id, p_delta: delta, p_note: edit[m.user_id]?.note || '' });
+    if (e || !data?.ok) { setNote(DECIDE_MSG[data?.reason] || 'Couldn’t change the points.'); return; }
+    setNote(`${m.card_name}: ${data.balance} SORA Points now.`); setEdit((x) => ({ ...x, [m.user_id]: {} })); load();
+  }
+  if (list === null) return <p>Loading members…</p>;
+  if (list === false) return <p className="adm-hint">Couldn’t load members.</p>;
+  if (list.length === 0) return <p className="adm-hint">No members yet. Select an application, collect the fee, then Activate.</p>;
+  return (
+    <>
+      {note && <p className="adm-hint" role="status">{note}</p>}
+      <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>Card</th><th>Name on card</th><th>Account</th><th>Points</th><th>Valid till</th><th>Add / take away points</th></tr></thead>
+        <tbody>{list.map((m) => (
+          <tr key={m.user_id}>
+            <td style={{ textTransform: 'capitalize' }}>{m.tier} No. {m.serial}</td><td>{m.card_name}</td><td>{m.email}</td><td><b>{m.points}</b></td>
+            <td>{new Date(m.expires_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+            <td style={{ whiteSpace: 'nowrap' }}>
+              <input className="input" style={{ width: 80 }} inputMode="numeric" placeholder="+400" value={edit[m.user_id]?.delta || ''} onChange={(e) => setEdit((x) => ({ ...x, [m.user_id]: { ...x[m.user_id], delta: e.target.value } }))} aria-label="Points to add (negative to take away)" />{' '}
+              <input className="input" style={{ width: 150 }} placeholder="Reason" value={edit[m.user_id]?.note || ''} onChange={(e) => setEdit((x) => ({ ...x, [m.user_id]: { ...x[m.user_id], note: e.target.value } }))} aria-label="Reason" />{' '}
+              <button type="button" className="btn btn-sm" onClick={() => adjust(m)}>Save</button>
+            </td>
+          </tr>
+        ))}</tbody></table>
+    </>
+  );
+}
 function MembershipWaitlist() {
   const [w, setW] = useState(null);
   const [busy, setBusy] = useState(0);
   const [note, setNote] = useState('');
+  const [tick, setTick] = useState(0);
   const load = () => supabase.rpc('membership_waitlist_admin').then(({ data, error: e }) => setW(e ? false : data), () => setW(false));
   useEffect(() => { load(); }, []);
   async function decide(id, status) {
@@ -319,11 +384,14 @@ function MembershipWaitlist() {
                   <td style={{ whiteSpace: 'nowrap' }}>
                     {r.status !== 'selected' && <button type="button" className="btn btn-sm" disabled={busy === r.id} onClick={() => decide(r.id, 'selected')}>Select</button>}{' '}
                     {r.status !== 'rejected' && <button type="button" className="btn btn-sm btn-light" disabled={busy === r.id} onClick={() => decide(r.id, 'rejected')}>Reject</button>}{' '}
-                    {r.status !== 'pending' && <button type="button" className="btn btn-sm btn-light" disabled={busy === r.id} onClick={() => decide(r.id, 'pending')}>Undo</button>}
+                    {r.status !== 'pending' && <button type="button" className="btn btn-sm btn-light" disabled={busy === r.id} onClick={() => decide(r.id, 'pending')}>Undo</button>}{' '}
+                    {r.status === 'selected' && <Activate row={r} onDone={(t) => { setNote(t); setTick((k) => k + 1); load(); }} />}
                   </td>
                 </tr>
               ))}</tbody></table>
           )}
+          <h3 style={{ margin: '18px 0 6px', fontSize: 15 }}>Members and SORA Points</h3>
+          <Members refreshKey={tick} />
         </>
       )}
     </section>

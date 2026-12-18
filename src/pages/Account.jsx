@@ -4,6 +4,7 @@ import Icon from '../components/Icon.jsx';
 import ProductImage from '../components/ProductImage.jsx';
 import { useStore } from '../lib/store.jsx';
 import { useCustomerAuth } from '../lib/customerAuth.jsx';
+import MembershipTab from '../components/MemberCard.jsx';
 import { supabase } from '../lib/supabase.js';
 import { listAddresses, createAddress, updateAddress, deleteAddress, setDefaultAddress } from '../lib/customerData.js';
 import { enabledOAuthProviders, signInWithProvider, PROVIDER_LABELS } from '../lib/oauth.js';
@@ -82,6 +83,7 @@ const NAV = [
   { id: 'wishlist', label: 'Wishlist', icon: 'heart' },
   { id: 'addresses', label: 'Addresses', icon: 'mapPin' },
   { id: 'profile', label: 'Profile', icon: 'user' },
+  { id: 'membership', label: 'Membership & Points', icon: 'crown' },
   { id: 'creator', label: 'Creator Program', icon: 'award' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ];
@@ -143,6 +145,7 @@ export default function Account() {
             {tab === 'wishlist' && <WishTab wishlist={wishlist} />}
             {tab === 'addresses' && <Addresses />}
             {tab === 'profile' && <Profile />}
+            {tab === 'membership' && <MembershipTab />}
             {tab === 'creator' && <CreatorOnboarding />}
             {tab === 'settings' && <Settings />}
           </div>
