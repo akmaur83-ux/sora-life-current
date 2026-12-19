@@ -8,6 +8,8 @@ import InstallApp from './InstallApp.jsx';
 import { BRANDS } from '../lib/brands.js';
 import FunNote from './FunNote.jsx';
 import FunPeek from './FunPeek.jsx';
+import ConsentBanner from './ConsentBanner.jsx';
+import { openConsent } from '../lib/consent.js';
 
 // ============================================================
 // Footer.
@@ -34,6 +36,7 @@ export default function Footer() {
     {/* A sticker and a little joke on every page, and one that peeks in while scrolling (2026-12-19). */}
     <FunNote band />
     <FunPeek />
+    <ConsentBanner />
     <footer className="ftr">
       <div className="container">
         <div className="ftr__top">
@@ -149,6 +152,7 @@ export default function Footer() {
         <div className="ftr__bottom">
           <p>© {new Date().getFullYear()} {info.legalName || name}.</p>
           <div className="ftr__legal">
+            <button type="button" className="ftr__admin-link ftr__choices" onClick={openConsent}>Cookie &amp; message choices</button>
             <Link to="/admin/login" className="ftr__admin-link">Admin Login</Link>
           </div>
         </div>

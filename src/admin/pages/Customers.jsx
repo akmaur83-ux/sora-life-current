@@ -11,7 +11,7 @@ import { toCsv, downloadCsv } from '../lib/csv.js';
 // ============================================================
 export const FILTERS = [
   ['all', 'All'], ['orders', 'Ordered'], ['none', 'No orders yet'], ['members', 'Members'],
-  ['creators', 'Creators'], ['phone', 'Has phone'], ['newsletter', 'Newsletter'], ['new7', 'Joined this week'],
+  ['creators', 'Creators'], ['phone', 'Has phone'], ['emailok', 'Said yes to emails'], ['newsletter', 'Newsletter'], ['new7', 'Joined this week'],
 ];
 
 /** Rows that match the search words and the filter. Pure. */
@@ -27,6 +27,7 @@ export function filterCustomers(rows, q = '', filter = 'all', now = Date.now()) 
       case 'creators': return Boolean(r.creator_code);
       case 'phone': return Boolean(r.phone);
       case 'newsletter': return Boolean(r.newsletter);
+      case 'emailok': return r.email_ok === true;
       case 'new7': return now - Date.parse(r.created_at) < 7 * 86400000;
       default: return true;
     }
@@ -103,7 +104,7 @@ export default function Customers() {
   const tiles = [
     ['Accounts', all.length], ['Ordered', all.filter((r) => Number(r.orders) > 0).length],
     ['Paid online', rupees(all.reduce((n, r) => n + (Number(r.paid_rupees) || 0), 0))], ['Members', all.filter((r) => r.membership).length],
-    ['Creators', all.filter((r) => r.creator_code).length], ['Joined this week', filterCustomers(all, '', 'new7').length],
+    ['Creators', all.filter((r) => r.creator_code).length], ['Said yes to emails', all.filter((r) => r.email_ok === true).length], ['Joined this week', filterCustomers(all, '', 'new7').length],
   ];
   const save = () => downloadCsv('sora-customers.csv', toCsv(shown, [
     ['Email', (r) => r.email], ['Name', (r) => r.name], ['Phone', (r) => r.phone], ['City', (r) => r.city], ['State', (r) => r.state], ['PIN', (r) => r.pin],
@@ -112,7 +113,7 @@ export default function Customers() {
     ['Paid online (₹)', (r) => Number(r.paid_rupees) || 0], ['Last order', (r) => String(r.last_order || '').slice(0, 10)],
     ['Membership', (r) => r.membership], ['Membership status', (r) => r.membership_status], ['Membership ends', (r) => String(r.membership_ends || '').slice(0, 10)],
     ['SORA Points', (r) => Number(r.points) || 0], ['Creator code', (r) => r.creator_code], ['Creator status', (r) => r.creator_status],
-    ['Wishlist items', (r) => Number(r.wishlist) || 0], ['Newsletter', (r) => (r.newsletter ? 'Yes' : 'No')],
+    ['Wishlist items', (r) => Number(r.wishlist) || 0], ['Emails OK', (r) => (r.email_ok === true ? 'Yes' : r.email_ok === false ? 'No' : 'Not asked')], ['Newsletter', (r) => (r.newsletter ? 'Yes' : 'No')],
   ]));
   return (
     <div>
@@ -140,6 +141,8 @@ export default function Customers() {
                   <b>{r.name || r.email}</b>{r.name ? <span style={{ color: '#5F6D64' }}> · {r.email}</span> : null}
                   {r.membership && <> <span className="badge badge-soft">{r.membership}{r.membership_status && r.membership_status !== 'active' ? ` · ${r.membership_status}` : ''}</span></>}
                   {r.creator_code && <> <span className="badge badge-soft">Creator {r.creator_code}</span></>}
+                  {r.email_ok === true && <> <span className="badge badge-soft">Emails: yes</span></>}
+                  {r.email_ok === false && <> <span className="badge badge-soft">Emails: no</span></>}
                   {r.newsletter && <> <span className="badge badge-soft">Newsletter</span></>}
                   {!r.email_confirmed && <> <span className="badge badge-soft">Email not confirmed</span></>}
                 </div>

@@ -5,6 +5,7 @@ import Icon from '../components/Icon.jsx';
 import ProductImage from '../components/ProductImage.jsx';
 import { useStore } from '../lib/store.jsx';
 import { useCustomerAuth } from '../lib/customerAuth.jsx';
+import { readConsent, markEmailPending, fetchMyMarketing, saveMyMarketing, openConsent } from '../lib/consent.js';
 import { supabase } from '../lib/supabase.js';
 import { listAddresses, createAddress, updateAddress, deleteAddress, setDefaultAddress } from '../lib/customerData.js';
 import { enabledOAuthProviders, signInWithProvider, PROVIDER_LABELS } from '../lib/oauth.js';
@@ -298,6 +299,8 @@ function AuthView() {
   const [info, setInfo] = useState('');
 
   // Fixed for the life of the build — no need to recompute per render.
+  // Emails from SORA LIFESTYLE: unticked unless this browser already said yes in the choices pop-up.
+  const [wantsEmail, setWantsEmail] = useState(() => readConsent()?.marketing === true);
   const [socialProviders] = useState(() => enabledOAuthProviders());
 
   const switchMode = (m) => { setMode(m); setError(''); setInfo(''); clearOauthError(); };
@@ -322,7 +325,9 @@ function AuthView() {
         // re-renders straight to the panel — nothing more to do here.
         if (err) setError(err.message || 'Could not log in. Check your details and try again.');
       } else if (mode === 'signup') {
-        const { error: err, needsConfirmation } = await signUp({ email, password, fullName });
+        const { error: err, needsConfirmation } = await signUp({ email, password, fullName, marketing: wantsEmail });
+        // A yes to emails is saved to the account the first time it is signed in (consent.js, 0066).
+        if (!err) markEmailPending(wantsEmail);
         if (err) setError(err.message || 'Could not create your account. Please try again.');
         else if (needsConfirmation) setInfo('Almost there — check your email to confirm your account, then log in.');
       } else {
@@ -385,6 +390,12 @@ function AuthView() {
             {mode !== 'forgot' && (
               <div className="field"><label className="label" htmlFor="account-password">Password</label>
                 <input id="account-password" className="input" type="password" placeholder="••••••••" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} /></div>
+            )}
+            {mode === 'signup' && (
+              <label className="auth__optin">
+                <input type="checkbox" checked={wantsEmail} onChange={(e) => setWantsEmail(e.target.checked)} />
+                <span>Yes, send me emails from SORA LIFESTYLE: offers, points reminders and a little fun. <em>You can stop any time.</em></span>
+              </label>
             )}
             {mode === 'login' && (
               <button type="button" className="auth__forgot" style={{ background: 'none', border: 0, cursor: 'pointer', padding: 0 }} onClick={() => switchMode('forgot')}>Forgot password?</button>
@@ -789,23 +800,35 @@ function Profile() {
 }
 
 function Settings() {
-  const rows = [
-    ['Order updates', 'Delivery and shipping notifications', true],
-    ['New launches', 'Be first to know about new products', true],
-    ['Offers & promotions', 'Occasional deals and member perks', false],
-    ['SMS updates', 'Get order texts on your phone', false],
-  ];
+  // Real choices now (2026-12-19, 0066): the switches that only looked like settings are gone. Each change is
+  // saved to the account with the time, so there is always a record of what the person agreed to.
+  const [prefs, setPrefs] = useState(null);
+  const [saving, setSaving] = useState('');
+  useEffect(() => { let on = true; fetchMyMarketing().then((p) => { if (on) setPrefs(p || {}); }); return () => { on = false; }; }, []);
+  const flip = async (channel) => {
+    const next = !(prefs?.[channel] === true);
+    setSaving(channel);
+    const r = await saveMyMarketing(channel, next, 'account');
+    if (r) setPrefs(r);
+    setSaving('');
+  };
+  const emailOn = prefs?.email === true;
   return (
     <div>
       <h2 className="serif acct__h">Settings</h2>
       <div className="surface pad-lg" style={{ maxWidth: 620 }}>
-        <h3 style={{ fontSize: 'var(--text-md)', marginBottom: 12 }}>Notifications</h3>
-        {rows.map(([t, s, on]) => (
-          <label key={t} className="toggle-row">
-            <span><strong>{t}</strong><em>{s}</em></span>
-            <span className={`switch ${on ? 'on' : ''}`}><i /></span>
-          </label>
-        ))}
+        <h3 style={{ fontSize: 'var(--text-md)', marginBottom: 12 }}>Messages from SORA LIFESTYLE</h3>
+        <button type="button" className="toggle-row" role="switch" aria-checked={emailOn} disabled={!prefs || saving === 'email'} onClick={() => flip('email')} style={{ width: '100%', background: 'none', border: 0, textAlign: 'left', cursor: 'pointer' }}>
+          <span><strong>Emails</strong><em>Offers, points reminders and a little fun. A few a week, never spam.</em></span>
+          <span className={`switch ${emailOn ? 'on' : ''}`}><i /></span>
+        </button>
+        <div className="toggle-row" aria-disabled="true">
+          <span><strong>SMS</strong><em>Not started yet. We will ask you here before the first one.</em></span>
+          <span className="switch"><i /></span>
+        </div>
+        <p className="muted" style={{ fontSize: 'var(--text-sm)', margin: '10px 0 0' }}>
+          Cookies on this browser: <button type="button" className="linkbtn" onClick={openConsent}>change your choices</button>
+        </p>
         <hr className="hr" style={{ margin: '20px 0' }} />
         {/* A button that did nothing; now the deletion request page (DeleteAccount.jsx), which Google Play requires. */}
         <Link to="/delete-account" className="linkbtn linkbtn--danger"><Icon name="trash" size={15} /> Delete account</Link>

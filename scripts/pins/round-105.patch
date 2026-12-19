@@ -1,0 +1,387 @@
+diff --git a/src/admin/pages/Customers.jsx b/src/admin/pages/Customers.jsx
+index 45c8693..44ecdd4 100644
+--- a/src/admin/pages/Customers.jsx
++++ b/src/admin/pages/Customers.jsx
+@@ -11,7 +11,7 @@ import { toCsv, downloadCsv } from '../lib/csv.js';
+ // ============================================================
+ export const FILTERS = [
+   ['all', 'All'], ['orders', 'Ordered'], ['none', 'No orders yet'], ['members', 'Members'],
+-  ['creators', 'Creators'], ['phone', 'Has phone'], ['newsletter', 'Newsletter'], ['new7', 'Joined this week'],
++  ['creators', 'Creators'], ['phone', 'Has phone'], ['emailok', 'Said yes to emails'], ['newsletter', 'Newsletter'], ['new7', 'Joined this week'],
+ ];
+ 
+ /** Rows that match the search words and the filter. Pure. */
+@@ -27,6 +27,7 @@ export function filterCustomers(rows, q = '', filter = 'all', now = Date.now())
+       case 'creators': return Boolean(r.creator_code);
+       case 'phone': return Boolean(r.phone);
+       case 'newsletter': return Boolean(r.newsletter);
++      case 'emailok': return r.email_ok === true;
+       case 'new7': return now - Date.parse(r.created_at) < 7 * 86400000;
+       default: return true;
+     }
+@@ -103,7 +104,7 @@ export default function Customers() {
+   const tiles = [
+     ['Accounts', all.length], ['Ordered', all.filter((r) => Number(r.orders) > 0).length],
+     ['Paid online', rupees(all.reduce((n, r) => n + (Number(r.paid_rupees) || 0), 0))], ['Members', all.filter((r) => r.membership).length],
+-    ['Creators', all.filter((r) => r.creator_code).length], ['Joined this week', filterCustomers(all, '', 'new7').length],
++    ['Creators', all.filter((r) => r.creator_code).length], ['Said yes to emails', all.filter((r) => r.email_ok === true).length], ['Joined this week', filterCustomers(all, '', 'new7').length],
+   ];
+   const save = () => downloadCsv('sora-customers.csv', toCsv(shown, [
+     ['Email', (r) => r.email], ['Name', (r) => r.name], ['Phone', (r) => r.phone], ['City', (r) => r.city], ['State', (r) => r.state], ['PIN', (r) => r.pin],
+@@ -112,7 +113,7 @@ export default function Customers() {
+     ['Paid online (₹)', (r) => Number(r.paid_rupees) || 0], ['Last order', (r) => String(r.last_order || '').slice(0, 10)],
+     ['Membership', (r) => r.membership], ['Membership status', (r) => r.membership_status], ['Membership ends', (r) => String(r.membership_ends || '').slice(0, 10)],
+     ['SORA Points', (r) => Number(r.points) || 0], ['Creator code', (r) => r.creator_code], ['Creator status', (r) => r.creator_status],
+-    ['Wishlist items', (r) => Number(r.wishlist) || 0], ['Newsletter', (r) => (r.newsletter ? 'Yes' : 'No')],
++    ['Wishlist items', (r) => Number(r.wishlist) || 0], ['Emails OK', (r) => (r.email_ok === true ? 'Yes' : r.email_ok === false ? 'No' : 'Not asked')], ['Newsletter', (r) => (r.newsletter ? 'Yes' : 'No')],
+   ]));
+   return (
+     <div>
+@@ -140,6 +141,8 @@ export default function Customers() {
+                   <b>{r.name || r.email}</b>{r.name ? <span style={{ color: '#5F6D64' }}> · {r.email}</span> : null}
+                   {r.membership && <> <span className="badge badge-soft">{r.membership}{r.membership_status && r.membership_status !== 'active' ? ` · ${r.membership_status}` : ''}</span></>}
+                   {r.creator_code && <> <span className="badge badge-soft">Creator {r.creator_code}</span></>}
++                  {r.email_ok === true && <> <span className="badge badge-soft">Emails: yes</span></>}
++                  {r.email_ok === false && <> <span className="badge badge-soft">Emails: no</span></>}
+                   {r.newsletter && <> <span className="badge badge-soft">Newsletter</span></>}
+                   {!r.email_confirmed && <> <span className="badge badge-soft">Email not confirmed</span></>}
+                 </div>
+diff --git a/src/components/ConsentBanner.jsx b/src/components/ConsentBanner.jsx
+new file mode 100644
+index 0000000..a1bd4f1
+--- /dev/null
++++ b/src/components/ConsentBanner.jsx
+@@ -0,0 +1,68 @@
++import { useEffect, useState } from 'react';
++import { Link, useLocation } from 'react-router-dom';
++import { useCustomerAuth } from '../lib/customerAuth.jsx';
++import { readConsent, writeConsent, CONSENT_EVENT, saveMyMarketing, emailPending, markEmailPending } from '../lib/consent.js';
++
++// ============================================================
++// The choices pop-up (owner, 2026-12-19: permission first, "funny trike se"). Asked once per browser, reopened
++// from the footer. Essentials always on; visit counts and emails from SORA LIFESTYLE are the visitor's call, and
++// neither is pre-ticked when they open "Let me choose". A yes to emails is saved to the account when signed in;
++// a guest is asked again, with the same words, when they create an account. Never on the admin.
++// ============================================================
++export default function ConsentBanner() {
++  const { pathname } = useLocation();
++  const { session } = useCustomerAuth();
++  const [open, setOpen] = useState(false);
++  const [more, setMore] = useState(false);
++  const [analytics, setAnalytics] = useState(false);
++  const [marketing, setMarketing] = useState(false);
++
++  useEffect(() => {
++    if (/^\/admin/.test(pathname)) return undefined;
++    const c = readConsent();
++    if (!c) { const t = window.setTimeout(() => setOpen(true), 1200); return () => window.clearTimeout(t); }
++    return undefined;
++  }, [pathname]);
++  useEffect(() => {
++    const reopen = () => { const c = readConsent(); setAnalytics(c ? c.analytics : false); setMarketing(c ? c.marketing : false); setMore(true); setOpen(true); };
++    window.addEventListener(CONSENT_EVENT, reopen);
++    return () => window.removeEventListener(CONSENT_EVENT, reopen);
++  }, []);
++  // A yes given at sign-up (before the account existed) is saved the first time the person is signed in.
++  useEffect(() => {
++    if (session && emailPending()) saveMyMarketing('email', true, 'signup').then((r) => { if (r) markEmailPending(false); });
++  }, [session]);
++
++  if (!open) return null;
++  const finish = (a, m) => {
++    writeConsent({ analytics: a, marketing: m });
++    if (session) saveMyMarketing('email', m, 'banner');
++    setOpen(false); setMore(false);
++  };
++  return (
++    <div className="cnst" role="dialog" aria-modal="false" aria-labelledby="cnst-h">
++      <img className="cnst__st" src="/public/img/3d/st-gift.webp" alt="" aria-hidden="true" width="64" height="64" />
++      <div className="cnst__body">
++        <h2 id="cnst-h" className="cnst__h">Cookies? Only the good kind. 🍪</h2>
++        <p className="cnst__p">
++          Essentials keep your cart and login working. Accept to also allow visit counts and the odd funny email from us.
++        </p>
++        {more && (
++          <div className="cnst__opts">
++            <label className="cnst__opt is-fixed"><input type="checkbox" checked disabled /> <span><b>Essentials</b><small>Cart, sign-in, wishlist. The site can’t work without these.</small></span></label>
++            <label className="cnst__opt"><input type="checkbox" checked={analytics} onChange={(e) => setAnalytics(e.target.checked)} /> <span><b>Visit counts</b><small>We count how many people drop by, with no cookies and no names. Just to know how the site is doing.</small></span></label>
++            <label className="cnst__opt"><input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} /> <span><b>Emails from SORA LIFESTYLE</b><small>Offers, points reminders and a little fun. A few a week, never spam. Stop any time with one tap in any email.{!session && ' Saved to your email when you create an account.'}</small></span></label>
++          </div>
++        )}
++        <div className="cnst__btns">
++          {more
++            ? <button type="button" className="cnst__btn cnst__btn--main" onClick={() => finish(analytics, marketing)}>Save my choices</button>
++            : <button type="button" className="cnst__btn cnst__btn--main" onClick={() => finish(true, true)}>Accept</button>}
++          <button type="button" className="cnst__btn" onClick={() => finish(false, false)}>Decline</button>
++          {!more && <button type="button" className="cnst__link" onClick={() => { setAnalytics(false); setMarketing(false); setMore(true); }}>Choose</button>}
++        </div>
++        {more && <p className="cnst__fine"><Link to="/privacy">Privacy policy</Link> · change any time from the footer.</p>}
++      </div>
++    </div>
++  );
++}
+diff --git a/src/components/Footer.jsx b/src/components/Footer.jsx
+index e7d5920..ff8a614 100644
+--- a/src/components/Footer.jsx
++++ b/src/components/Footer.jsx
+@@ -8,6 +8,8 @@ import InstallApp from './InstallApp.jsx';
+ import { BRANDS } from '../lib/brands.js';
+ import FunNote from './FunNote.jsx';
+ import FunPeek from './FunPeek.jsx';
++import ConsentBanner from './ConsentBanner.jsx';
++import { openConsent } from '../lib/consent.js';
+ 
+ // ============================================================
+ // Footer.
+@@ -34,6 +36,7 @@ export default function Footer() {
+     {/* A sticker and a little joke on every page, and one that peeks in while scrolling (2026-12-19). */}
+     <FunNote band />
+     <FunPeek />
++    <ConsentBanner />
+     <footer className="ftr">
+       <div className="container">
+         <div className="ftr__top">
+@@ -149,6 +152,7 @@ export default function Footer() {
+         <div className="ftr__bottom">
+           <p>© {new Date().getFullYear()} {info.legalName || name}.</p>
+           <div className="ftr__legal">
++            <button type="button" className="ftr__admin-link ftr__choices" onClick={openConsent}>Cookie &amp; message choices</button>
+             <Link to="/admin/login" className="ftr__admin-link">Admin Login</Link>
+           </div>
+         </div>
+diff --git a/src/lib/consent.js b/src/lib/consent.js
+new file mode 100644
+index 0000000..08b5267
+--- /dev/null
++++ b/src/lib/consent.js
+@@ -0,0 +1,41 @@
++import { supabase } from './supabase.js';
++
++// ============================================================
++// The visitor's choices (owner, 2026-12-19: "pehle permission liya kro jo bhi site pe aata hai ... cookies vgera ka
++// pop up"). Kept in this browser: { v, analytics, marketing, at }. Essentials (cart, sign-in, wishlist) always work;
++// "analytics" is our own cookieless visit count; "marketing" is a yes to emails from SORA LIFESTYLE, which is
++// saved to the account (0066) the moment the person is signed in, and only then can anything be sent.
++// ============================================================
++const KEY = 'sora:consent';
++const PENDING = 'sora:consent-email-pending';
++export const CONSENT_EVENT = 'sora:consent-open';
++
++export function readConsent() {
++  try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); return v && v.v === 1 ? v : null; } catch { return null; }
++}
++export function writeConsent({ analytics, marketing }) {
++  const v = { v: 1, analytics: Boolean(analytics), marketing: Boolean(marketing), at: new Date().toISOString() };
++  try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private mode: asked again next visit */ }
++  return v;
++}
++/** Visit counting is off only when the visitor said no. */
++export function analyticsAllowed() { return readConsent()?.analytics !== false; }
++/** Open the choices again (the footer link). */
++export function openConsent() { try { window.dispatchEvent(new Event(CONSENT_EVENT)); } catch { /* no window */ } }
++
++/** Remember a yes given before the account existed (sign-up), to save once the person is signed in. */
++export function markEmailPending(on) { try { if (on) localStorage.setItem(PENDING, '1'); else localStorage.removeItem(PENDING); } catch { /* ignore */ } }
++export function emailPending() { try { return localStorage.getItem(PENDING) === '1'; } catch { return false; } }
++
++/** The signed-in person's saved choices: { email, sms, push } (true / false / null), or null. */
++export async function fetchMyMarketing() {
++  if (!supabase) return null;
++  const { data, error } = await supabase.rpc('my_marketing');
++  return error ? null : data;
++}
++/** Save the signed-in person's choice for a channel. Returns the new choices, or null. */
++export async function saveMyMarketing(channel, granted, source) {
++  if (!supabase) return null;
++  const { data, error } = await supabase.rpc('set_my_marketing', { p_channel: channel, p_granted: Boolean(granted), p_source: source });
++  return error ? null : data;
++}
+diff --git a/src/lib/customerAuth.jsx b/src/lib/customerAuth.jsx
+index a624185..5c9bceb 100644
+--- a/src/lib/customerAuth.jsx
++++ b/src/lib/customerAuth.jsx
+@@ -92,7 +92,7 @@ export function CustomerAuthProvider({ children }) {
+   // confirmation, no session is returned yet (data.session is null) —
+   // the caller should tell the user to confirm via email before logging
+   // in. If confirmation is disabled, the user is signed in immediately.
+-  async function signUp({ email, password, fullName }) {
++  async function signUp({ email, password, fullName, marketing = false }) {
+     // Send the confirmation email's link back to the SAME environment the
+     // customer signed up from — production, a Vercel preview, or localhost —
+     // by using the live origin. Without this, Supabase falls back to the
+@@ -101,7 +101,7 @@ export function CustomerAuthProvider({ children }) {
+     // where supabase-js (detectSessionInUrl: true, on by default) picks up the
+     // session from the URL and signs the customer in.
+     const options = {};
+-    if (fullName) options.data = { full_name: fullName };
++    if (fullName || marketing) options.data = { ...(fullName ? { full_name: fullName } : {}), ...(marketing ? { marketing_email_optin: true } : {}) };
+     if (typeof window !== 'undefined') options.emailRedirectTo = `${window.location.origin}/account`;
+     const { data, error } = await supabase.auth.signUp({
+       email,
+diff --git a/src/lib/siteTrack.js b/src/lib/siteTrack.js
+index 85bbe60..eeb564a 100644
+--- a/src/lib/siteTrack.js
++++ b/src/lib/siteTrack.js
+@@ -1,4 +1,5 @@
+ import { supabase } from './supabase.js';
++import { analyticsAllowed } from './consent.js';
+ 
+ // ============================================================
+ // Our own visitor counts (owner, 2026-12-07, "1 kro"; 0052_site_analytics.sql). No cookies, nothing personal:
+@@ -55,7 +56,7 @@ export function kindsFor(path) {
+ 
+ let last = { key: '', at: 0 };
+ export function trackSite(kind, path = (typeof location !== 'undefined' ? location.pathname : '/')) {
+-  if (!supabase || typeof window === 'undefined' || isStaffBrowser()) return;
++  if (!supabase || typeof window === 'undefined' || isStaffBrowser() || !analyticsAllowed()) return;
+   const key = `${kind}:${path}`;
+   const now = Date.now();
+   if (key === last.key && now - last.at < 1500) return;
+diff --git a/src/pages/Account.jsx b/src/pages/Account.jsx
+index 0263569..51c0159 100644
+--- a/src/pages/Account.jsx
++++ b/src/pages/Account.jsx
+@@ -5,6 +5,7 @@ import Icon from '../components/Icon.jsx';
+ import ProductImage from '../components/ProductImage.jsx';
+ import { useStore } from '../lib/store.jsx';
+ import { useCustomerAuth } from '../lib/customerAuth.jsx';
++import { readConsent, markEmailPending, fetchMyMarketing, saveMyMarketing, openConsent } from '../lib/consent.js';
+ import { supabase } from '../lib/supabase.js';
+ import { listAddresses, createAddress, updateAddress, deleteAddress, setDefaultAddress } from '../lib/customerData.js';
+ import { enabledOAuthProviders, signInWithProvider, PROVIDER_LABELS } from '../lib/oauth.js';
+@@ -298,6 +299,8 @@ function AuthView() {
+   const [info, setInfo] = useState('');
+ 
+   // Fixed for the life of the build — no need to recompute per render.
++  // Emails from SORA LIFESTYLE: unticked unless this browser already said yes in the choices pop-up.
++  const [wantsEmail, setWantsEmail] = useState(() => readConsent()?.marketing === true);
+   const [socialProviders] = useState(() => enabledOAuthProviders());
+ 
+   const switchMode = (m) => { setMode(m); setError(''); setInfo(''); clearOauthError(); };
+@@ -322,7 +325,9 @@ function AuthView() {
+         // re-renders straight to the panel — nothing more to do here.
+         if (err) setError(err.message || 'Could not log in. Check your details and try again.');
+       } else if (mode === 'signup') {
+-        const { error: err, needsConfirmation } = await signUp({ email, password, fullName });
++        const { error: err, needsConfirmation } = await signUp({ email, password, fullName, marketing: wantsEmail });
++        // A yes to emails is saved to the account the first time it is signed in (consent.js, 0066).
++        if (!err) markEmailPending(wantsEmail);
+         if (err) setError(err.message || 'Could not create your account. Please try again.');
+         else if (needsConfirmation) setInfo('Almost there — check your email to confirm your account, then log in.');
+       } else {
+@@ -386,6 +391,12 @@ function AuthView() {
+               <div className="field"><label className="label" htmlFor="account-password">Password</label>
+                 <input id="account-password" className="input" type="password" placeholder="••••••••" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} /></div>
+             )}
++            {mode === 'signup' && (
++              <label className="auth__optin">
++                <input type="checkbox" checked={wantsEmail} onChange={(e) => setWantsEmail(e.target.checked)} />
++                <span>Yes, send me emails from SORA LIFESTYLE: offers, points reminders and a little fun. <em>You can stop any time.</em></span>
++              </label>
++            )}
+             {mode === 'login' && (
+               <button type="button" className="auth__forgot" style={{ background: 'none', border: 0, cursor: 'pointer', padding: 0 }} onClick={() => switchMode('forgot')}>Forgot password?</button>
+             )}
+@@ -789,23 +800,35 @@ function Profile() {
+ }
+ 
+ function Settings() {
+-  const rows = [
+-    ['Order updates', 'Delivery and shipping notifications', true],
+-    ['New launches', 'Be first to know about new products', true],
+-    ['Offers & promotions', 'Occasional deals and member perks', false],
+-    ['SMS updates', 'Get order texts on your phone', false],
+-  ];
++  // Real choices now (2026-12-19, 0066): the switches that only looked like settings are gone. Each change is
++  // saved to the account with the time, so there is always a record of what the person agreed to.
++  const [prefs, setPrefs] = useState(null);
++  const [saving, setSaving] = useState('');
++  useEffect(() => { let on = true; fetchMyMarketing().then((p) => { if (on) setPrefs(p || {}); }); return () => { on = false; }; }, []);
++  const flip = async (channel) => {
++    const next = !(prefs?.[channel] === true);
++    setSaving(channel);
++    const r = await saveMyMarketing(channel, next, 'account');
++    if (r) setPrefs(r);
++    setSaving('');
++  };
++  const emailOn = prefs?.email === true;
+   return (
+     <div>
+       <h2 className="serif acct__h">Settings</h2>
+       <div className="surface pad-lg" style={{ maxWidth: 620 }}>
+-        <h3 style={{ fontSize: 'var(--text-md)', marginBottom: 12 }}>Notifications</h3>
+-        {rows.map(([t, s, on]) => (
+-          <label key={t} className="toggle-row">
+-            <span><strong>{t}</strong><em>{s}</em></span>
+-            <span className={`switch ${on ? 'on' : ''}`}><i /></span>
+-          </label>
+-        ))}
++        <h3 style={{ fontSize: 'var(--text-md)', marginBottom: 12 }}>Messages from SORA LIFESTYLE</h3>
++        <button type="button" className="toggle-row" role="switch" aria-checked={emailOn} disabled={!prefs || saving === 'email'} onClick={() => flip('email')} style={{ width: '100%', background: 'none', border: 0, textAlign: 'left', cursor: 'pointer' }}>
++          <span><strong>Emails</strong><em>Offers, points reminders and a little fun. A few a week, never spam.</em></span>
++          <span className={`switch ${emailOn ? 'on' : ''}`}><i /></span>
++        </button>
++        <div className="toggle-row" aria-disabled="true">
++          <span><strong>SMS</strong><em>Not started yet. We will ask you here before the first one.</em></span>
++          <span className="switch"><i /></span>
++        </div>
++        <p className="muted" style={{ fontSize: 'var(--text-sm)', margin: '10px 0 0' }}>
++          Cookies on this browser: <button type="button" className="linkbtn" onClick={openConsent}>change your choices</button>
++        </p>
+         <hr className="hr" style={{ margin: '20px 0' }} />
+         {/* A button that did nothing; now the deletion request page (DeleteAccount.jsx), which Google Play requires. */}
+         <Link to="/delete-account" className="linkbtn linkbtn--danger"><Icon name="trash" size={15} /> Delete account</Link>
+diff --git a/src/styles/home-elite.css b/src/styles/home-elite.css
+index 5bf029c..2e4ff9d 100644
+--- a/src/styles/home-elite.css
++++ b/src/styles/home-elite.css
+@@ -983,3 +983,49 @@ html.sora-hub.sora-wallet[data-hub="silver"] { --hub-bg: #23262B; --hub-ico: #F1
+ .fun--home { margin: 6px auto; max-width: 560px; }
+ .fun-deco { padding-top: 6px; padding-bottom: 6px; }
+ .fun--home .fun__q { flex: 1 1 auto; min-width: 0; }
++
++/* ============================================================
++   The choices pop-up (2026-12-19): cookies and emails, asked once, in our voice. Sits above the bottom bar.
++   ============================================================ */
++.cnst { position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 90; display: grid; grid-template-columns: auto 1fr; gap: 12px;
++  max-width: 560px; margin: 0 auto; padding: 16px 16px 14px; border-radius: 20px; color: #1C2235;
++  background: radial-gradient(80% 120% at 0% 0%, #FDE8EC 0%, rgba(253, 232, 236, 0) 60%), #FFFBF2; border: 1.5px solid #E2C98E; box-shadow: 0 24px 50px -20px rgba(30, 20, 10, .45); }
++@media (min-width: 900px) { .cnst { bottom: 24px; left: 24px; right: auto; } }
++.cnst__st { width: 54px; height: auto; filter: drop-shadow(0 6px 8px rgba(40, 30, 20, .3)); }
++.cnst__h { margin: 0 0 4px; font: 500 20px/1.2 'Playfair Display', Georgia, serif; color: #1C2235; }
++.cnst__p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; color: #4A3A1E; }
++.cnst__opts { display: grid; gap: 8px; margin: 0 0 12px; }
++.cnst__opt { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 10px 12px; border-radius: 12px; background: #fff; border: 1px solid #EFE4D2; cursor: pointer; }
++.cnst__opt input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: #1C2235; }
++.cnst__opt b { display: block; font-size: 14px; }
++.cnst__opt small { display: block; font-size: 12px; line-height: 1.45; color: #6B6B6B; }
++.cnst__opt.is-fixed { opacity: .8; cursor: default; }
++.cnst__btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
++.cnst__btn { min-height: 42px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid #1C2235; background: #fff; color: #1C2235; font: 600 13.5px Inter, sans-serif; cursor: pointer; }
++.cnst__btn--main { background: #1C2235; color: #F0D27A; }
++.cnst__link { min-height: 42px; padding: 8px 6px; border: 0; background: none; color: #6B5A40; font: 600 13px Inter, sans-serif; text-decoration: underline; cursor: pointer; }
++.cnst__fine { margin: 10px 0 0; font-size: 11.5px; color: #8A7A62; }
++.cnst__fine a { color: inherit; }
++.cnst :focus-visible { outline: 2px solid #B98A55; outline-offset: 2px; }
++@media (prefers-reduced-motion: no-preference) {
++  .cnst { animation: cnst-in .5s cubic-bezier(.2, .9, .3, 1.2) both; }
++  .cnst__st { animation: fun-wiggle 3s ease-in-out infinite; }
++  @keyframes cnst-in { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
++}
++.ftr__choices { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
++.auth__optin { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; margin: 4px 0 14px; padding: 10px 12px; border-radius: 12px; background: #FFF8E6; border: 1px dashed #E2C98E; font-size: 13px; line-height: 1.45; color: #4A3A1E; cursor: pointer; }
++.auth__optin input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: #1C2235; }
++.auth__optin em { display: block; font-style: normal; color: #8A7A62; font-size: 12px; }
++/* Smaller pop-up (owner, 2026-12-19: "bada hai pop up isko chota kro"). */
++.cnst { grid-template-columns: auto 1fr; gap: 10px; max-width: 440px; padding: 10px 12px; border-radius: 16px; }
++.cnst__st { width: 34px; }
++.cnst__h { font-size: 15px; margin: 0 0 2px; }
++.cnst__p { font-size: 12px; line-height: 1.4; margin: 0 0 8px; }
++.cnst__btn { min-height: 34px; padding: 5px 14px; font-size: 12.5px; }
++.cnst__link { min-height: 34px; font-size: 12px; }
++.cnst__btns { gap: 6px; }
++.cnst__opts { gap: 6px; margin: 0 0 8px; }
++.cnst__opt { padding: 7px 10px; }
++.cnst__opt b { font-size: 13px; }
++.cnst__opt small { font-size: 11.5px; }
++.cnst__fine { margin: 6px 0 0; font-size: 11px; }

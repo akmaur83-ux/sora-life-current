@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js';
+import { analyticsAllowed } from './consent.js';
 
 // ============================================================
 // Our own visitor counts (owner, 2026-12-07, "1 kro"; 0052_site_analytics.sql). No cookies, nothing personal:
@@ -55,7 +56,7 @@ export function kindsFor(path) {
 
 let last = { key: '', at: 0 };
 export function trackSite(kind, path = (typeof location !== 'undefined' ? location.pathname : '/')) {
-  if (!supabase || typeof window === 'undefined' || isStaffBrowser()) return;
+  if (!supabase || typeof window === 'undefined' || isStaffBrowser() || !analyticsAllowed()) return;
   const key = `${kind}:${path}`;
   const now = Date.now();
   if (key === last.key && now - last.at < 1500) return;

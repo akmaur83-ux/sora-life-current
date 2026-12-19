@@ -92,7 +92,7 @@ export function CustomerAuthProvider({ children }) {
   // confirmation, no session is returned yet (data.session is null) —
   // the caller should tell the user to confirm via email before logging
   // in. If confirmation is disabled, the user is signed in immediately.
-  async function signUp({ email, password, fullName }) {
+  async function signUp({ email, password, fullName, marketing = false }) {
     // Send the confirmation email's link back to the SAME environment the
     // customer signed up from — production, a Vercel preview, or localhost —
     // by using the live origin. Without this, Supabase falls back to the
@@ -101,7 +101,7 @@ export function CustomerAuthProvider({ children }) {
     // where supabase-js (detectSessionInUrl: true, on by default) picks up the
     // session from the URL and signs the customer in.
     const options = {};
-    if (fullName) options.data = { full_name: fullName };
+    if (fullName || marketing) options.data = { ...(fullName ? { full_name: fullName } : {}), ...(marketing ? { marketing_email_optin: true } : {}) };
     if (typeof window !== 'undefined') options.emailRedirectTo = `${window.location.origin}/account`;
     const { data, error } = await supabase.auth.signUp({
       email,
