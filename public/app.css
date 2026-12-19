@@ -4977,6 +4977,15 @@ a.hc2__link:focus-visible { outline: 2px solid #C9A24B; outline-offset: -6px; }
 .hp__mcard.hp__mcard--gold { aspect-ratio: 1417 / 874; }
 .hp__mcard.hp__mcard--gold .hp__mcard-name, .hp__mcard.hp__mcard--gold .hp__mcard-foot { display: none; }
 
+/* Platinum now carries the same script wordmark as Silver and Gold, in silver (owner, 2026-12-19); the live
+   brand line goes, and "Platinum Member" sits centred under the wordmark's rule like "Silver Member". */
+.mc-card.mc-card--platinum .mc-brand { display: none; }
+.mc-card.mc-card--platinum .mc-tier { left: 33.8%; top: 31.4%; transform: translateX(-50%); white-space: nowrap; font: 500 2.9cqw 'Cormorant Garamond', 'Playfair Display', Georgia, serif; letter-spacing: .3em; color: #E3E7ED; }
+.hp__mcard.hp__mcard--platinum .hp__mcard-name, .hp__mcard.hp__mcard--platinum .hp__mcard-foot { display: none; }
+/* Every word on the three cards in the same serif as the art. */
+.mc-card.mc-card--silver .mc-valid, .mc-card.mc-card--gold .mc-valid, .mc-card.mc-card--platinum .mc-valid { font: 600 2.9cqw 'Cormorant Garamond', 'Playfair Display', Georgia, serif; letter-spacing: .1em; }
+.mc-card.mc-card--silver .mc-valid small, .mc-card.mc-card--gold .mc-valid small, .mc-card.mc-card--platinum .mc-valid small { font-family: 'Cormorant Garamond', Georgia, serif; letter-spacing: .22em; }
+
 /* ═══ src/styles/v2-shop.css ═══ */
 /* ============================================================================
    SORA LIFE V2 — SHOP / PRODUCT LISTING (Phase 2)
