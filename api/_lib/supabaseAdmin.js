@@ -603,13 +603,16 @@ export async function settleOrderHolds(order, lines, cfg) {
       // Written to orders.hold_warnings too, where the admin sees it.
       console.warn('[holds] paid order not fully honoured:', order.order_number, JSON.stringify(out.warnings));
     }
-    return { status: 'settled', ...out };
+    const points = await settleOrderPoints(order, cfg);
+    return { status: 'settled', ...out, points };
   } catch (err) {
     if (isMissingFunction(err)) {
+      await settleOrderPoints(order, cfg);
       const consumed = await consumeCouponForOrder(order, cfg);
       return { status: 'legacy', coupon: consumed.status };
     }
     console.warn('[holds] settle failed:', err?.message);
+    await settleOrderPoints(order, cfg);
     return { status: 'error' };
   }
 }
@@ -620,12 +623,56 @@ export async function settleOrderHolds(order, lines, cfg) {
  */
 export async function releaseOrderHolds(orderId, cfg) {
   if (!orderId) return 0;
+  await releaseOrderPoints(orderId, cfg);
   try {
     const out = await callRpc('release_order_holds', { p_order_id: orderId }, cfg);
     return Number(Array.isArray(out) ? out[0] : out) || 0;
   } catch (err) {
     if (!isMissingFunction(err)) console.warn('[holds] release failed:', err?.message);
     return 0;
+  }
+}
+
+// ------------------------------------------------------------
+// SORA Points at checkout (0064). The server decides how many points an order uses; these only ask the
+// database, which holds, takes and returns them under its own locks. Settle and release are non-fatal by
+// contract (the money has moved, or nothing was charged); quote and hold are asked BEFORE any payment exists.
+// ------------------------------------------------------------
+
+/** { active, available, cap, usable } for a buyer and an order total in rupees; null when it cannot be asked. */
+export async function quoteOrderPoints(userId, total, cfg) {
+  if (!userId) return null;
+  try {
+    return rpcObject(await callRpc('points_quote', { p_user: userId, p_total: total }, cfg), 'points_quote');
+  } catch (err) {
+    console.warn('[points] quote failed:', err?.message);
+    return null;
+  }
+}
+
+/** Hold points on an unpaid online order. { ok, status } or { ok: false, reason }; throws when there is no answer. */
+export async function holdOrderPoints({ orderId, userId, points, holdMinutes }, cfg) {
+  const out = await callRpc('points_hold_for_order', {
+    p_order_id: orderId, p_user: userId, p_points: points, p_hold_minutes: holdMinutes,
+  }, cfg);
+  return rpcObject(out, 'points_hold_for_order') || { ok: false, reason: 'unknown' };
+}
+
+async function settleOrderPoints(order, cfg) {
+  if (!order?.id) return null;
+  try {
+    return rpcObject(await callRpc('points_settle_order', { p_order_id: order.id }, cfg), 'points_settle_order');
+  } catch (err) {
+    if (!isMissingFunction(err)) console.warn('[points] settle failed:', order.order_number, err?.message);
+    return null;
+  }
+}
+
+async function releaseOrderPoints(orderId, cfg) {
+  try {
+    await callRpc('points_release_order', { p_order_id: orderId }, cfg);
+  } catch (err) {
+    if (!isMissingFunction(err)) console.warn('[points] release failed:', err?.message);
   }
 }
 

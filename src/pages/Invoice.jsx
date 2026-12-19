@@ -237,6 +237,12 @@ export default function Invoice() {
             )}
             <div className="inv__rule" />
             <Row label="Grand Total" value={money(grandTotal, currency)} strong />
+            {b?.points?.used > 0 && (
+              <>
+                <Row label={`Paid with SORA Points (${Number(b.points.used).toLocaleString('en-IN')} points)`} value={`-${money(b.points.value, currency)}`} />
+                <Row label="Paid online" value={money(b.amountDue, currency)} strong />
+              </>
+            )}
             {tax?.mode === 'inclusive' && <p className="inv__note">Inclusive of all taxes.</p>}
             {b?.totalSavings > 0 && (
               <p className="inv__save">You saved {money(b.totalSavings, currency)} on this order</p>

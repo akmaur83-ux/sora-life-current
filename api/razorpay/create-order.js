@@ -12,7 +12,7 @@
 // order id, the server-computed amount, and the PUBLIC key id. The key
 // secret never leaves the server.
 // ============================================================
-import { validateCartPayload, computeOrderTotal, generateOrderNumber, DELIVERY_FEES } from '../_lib/pricing.js';
+import { validateCartPayload, computeOrderTotal, generateOrderNumber, DELIVERY_FEES, applyPointsToTotals } from '../_lib/pricing.js';
 import { getTaxConfig } from '../_lib/tax.js';
 import { getRazorpayCredentials, createRazorpayOrder } from '../_lib/razorpay.js';
 import {
@@ -20,6 +20,7 @@ import {
   fetchCouponRowByCode, recordConversion, callRpc,
   findOrderByIdempotencyKey, consumeCouponForOrder, updateOrderById,
   reserveOrderHolds, releaseOrderHolds, deleteUnplacedOrder,
+  quoteOrderPoints, holdOrderPoints,
 } from '../_lib/supabaseAdmin.js';
 import { enforceRateLimit } from '../_lib/rateLimit.js';
 import { computeConversionBase, readVisitorId } from '../_lib/attribution.js';
@@ -177,6 +178,36 @@ async function holdForOrder(order, { commit, couponCode, userId, lines }, res, s
   return { response: res.status(409).json({ error: reasonMessage(reason, null), couponRejected: true, reason }) };
 }
 
+/**
+ * SORA Points (0064): hold the points an unpaid online order uses, after its stock and coupon holds and
+ * before any Razorpay order exists. A refusal (membership no longer active, or the points are already
+ * spent or held elsewhere) removes the never-placed order and lets its other holds go, so the checkout
+ * re-quotes; no answer at all leaves the row for a retry of the same submit, exactly like holdForOrder.
+ */
+async function holdPointsForOrder(order, res, sb) {
+  const points = Number(order?.billing?.points?.used) || 0;
+  if (points <= 0) return null;
+  let verdict;
+  try {
+    verdict = await holdOrderPoints({ orderId: order.id, userId: order.user_id, points, holdMinutes: HOLD_MINUTES }, sb);
+  } catch (err) {
+    console.error('[create-order] points hold failed:', err?.message);
+    return fail(res, 503, 'We could not place your order. Please try again.');
+  }
+  if (verdict?.ok) return null;
+  await releaseOrderHolds(order.id, sb);
+  await deleteUnplacedOrder(order.id, sb).catch((err) => console.error('[create-order] could not remove refused order:', err?.message));
+  return pointsRefusal(res, verdict?.reason);
+}
+
+function pointsRefusal(res, reason) {
+  const error = reason === 'inactive' ? 'SORA Points can be used while your membership is active.'
+    : reason === 'online' ? 'SORA Points can be used with online payment only.'
+    : reason === 'signin' ? 'Please sign in to use your SORA Points.'
+    : 'Your SORA Points balance changed. Your total has been updated — please review it and try again.';
+  return res.status(409).json({ error, pointsRejected: true, reason: reason || 'balance' });
+}
+
 /** A replayed online order whose hold has (nearly) lapsed: it is placed afresh, at today's price. */
 function refuseLapsedReplay(res) {
   return res.status(409).json({
@@ -234,6 +265,9 @@ function replayMatches(order, body) {
     const code = typeof body?.couponCode === 'string' ? body.couponCode.trim().toUpperCase().slice(0, 40) : '';
     if (String(order.coupon_code || '').toUpperCase() !== code) return false;
   }
+
+  // Paying part with SORA Points is part of what was submitted.
+  if ((Number(order?.billing?.points?.used) > 0) !== (body?.usePoints === true)) return false;
 
   const stored = order?.customer || {};
   const given = safeCustomerFrom(body?.customer);
@@ -378,6 +412,10 @@ async function returnExistingOrder(existing, idempotencyKey, sb, rz, res, body) 
     if (held.response) return held.response;
     if (held.verdict && 'reserved_until' in held.verdict) ready = { ...ready, reserved_until: held.verdict.reserved_until };
     if (!isCod && paymentWindowSeconds(ready.reserved_until) === 0) return refuseLapsedReplay(res);
+    if (!isCod) {
+      const pointsRefused = await holdPointsForOrder(ready, res, sb);
+      if (pointsRefused) return pointsRefused;
+    }
   }
   let adopted = false;
   if (ready?.payment_method !== 'cod') {
@@ -549,7 +587,7 @@ export default async function handler(req, res) {
       coupon = row;
     }
 
-    const totals = computeOrderTotal(parsed.items, products, delivery, {
+    let totals = computeOrderTotal(parsed.items, products, delivery, {
       variantRows,
       fashionProductRows,
       fashionVariantRows,
@@ -561,7 +599,7 @@ export default async function handler(req, res) {
       buyerState,
     });
     if (!totals.ok) return fail(res, 400, totals.error);
-    const bd = totals.breakdown;
+    let bd = totals.breakdown;
 
     // The browser may send back the figures it was last quoted. They are
     // never used for anything — the order is priced above regardless — but a
@@ -580,6 +618,26 @@ export default async function handler(req, res) {
       console.error('[create-order] Razorpay env vars missing (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET).');
       return fail(res, 503, 'Online payment is not available right now. Please try again later.');
     }
+
+    // ------------------------------------------------------------
+    // SORA POINTS (0064). The browser only says it wants to use them; how many is decided here, from the
+    // database: an active member, online payment, up to 30% of this order's total and no more than the
+    // points not already held by another checkout. A request that cannot be honoured is refused rather
+    // than silently charged in full, so the customer never pays a figure they were not shown.
+    // ------------------------------------------------------------
+    if (body?.usePoints === true) {
+      if (method === 'cod') return pointsRefusal(res, 'online');
+      if (!userId) return pointsRefusal(res, 'signin');
+      if (!idempotencyKey) return pointsRefusal(res, 'balance');
+      const pq = await quoteOrderPoints(userId, totals.total, sb);
+      if (!pq) return fail(res, 503, 'We could not check your SORA Points. Please try again.');
+      if (!pq.active) return pointsRefusal(res, 'inactive');
+      if (!(Number(pq.usable) > 0)) return pointsRefusal(res, 'balance');
+      totals = applyPointsToTotals(totals, Number(pq.usable));
+      bd = totals.breakdown;
+      if (!bd.points) return pointsRefusal(res, 'balance');
+    }
+
     const orderNumber = generateOrderNumber();
 
     // Only keep the customer/shipping fields we actually need (safeCustomerFrom).
@@ -750,6 +808,9 @@ export default async function handler(req, res) {
       // its coupon use never becomes payable.
       const refused = await holdOnline(rzOrderRow);
       if (refused) return refused;
+      // Its SORA Points too (0064), after the stock and coupon.
+      const pointsRefused = await holdPointsForOrder(rzOrderRow, res, sb);
+      if (pointsRefused) return pointsRefused;
 
       rzOrder = await createRazorpayOrderFromPersisted(rzOrderRow, rz);
       rzOrderRow = await linkRazorpayOrder(rzOrderRow, rzOrder.id, idempotencyKey, sb);
@@ -777,7 +838,8 @@ export default async function handler(req, res) {
       // PUBLIC key id — safe in the browser. The secret is never sent.
       keyId: rz.keyId,
       amountPaise: totals.amountPaise,
-      amount: totals.total,
+      // What is paid online: the total less any SORA Points.
+      amount: totals.amountDue ?? totals.total,
       subtotal: totals.subtotal,
       shipping: totals.shipping,
       breakdown: bd,

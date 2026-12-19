@@ -113,7 +113,7 @@ export function retireKey(held) {
  * Only ids + quantities are sent — never prices or totals.
  */
 export async function createPaymentOrder({
-  items, delivery, customer, paymentMethod, idempotencyKey, supersedesKey, couponCode, quotedTotals,
+  items, delivery, customer, paymentMethod, idempotencyKey, supersedesKey, couponCode, quotedTotals, usePoints,
 }) {
   const authHeaders = await customerAuthHeader();
   return postJson('/api/razorpay/create-order', {
@@ -145,6 +145,8 @@ export async function createPaymentOrder({
     // now, instead of when its hold lapses. Absent on a first attempt, so
     // that body is byte-for-byte what it always was.
     ...(supersedesKey ? { supersedesKey } : {}),
+    // SORA Points (0064): a wish, never a figure. The server decides how many points this order may use.
+    ...(usePoints ? { usePoints: true } : {}),
     // Opaque, self-assigned browser id used ONLY to resolve creator attribution
     // server-side. Carries no internal creator/campaign/link id and no PII.
     visitorId: getVisitorId(),

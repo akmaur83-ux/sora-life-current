@@ -7,7 +7,7 @@ import { TIERS, TIER_ORDER, PERKS, POINTS_CAP, TERM_MONTHS, fmt, pointsSplit, fe
 // card pe proper uska name hoga person ka and serial number and points bhi waha show ho usi card pe, luxury"). The card
 // itself is our Blender render, face on and without words; the member's name, serial, points and validity are set over
 // it in HTML, styled for each metal. It tilts under the finger (transform only) and a sheen runs across it.
-// Spending points at checkout comes later, as its own step.
+// Spending points at checkout (0064, 2026-12-19): an active member turns on “Use SORA Points” when paying online.
 // The SORA Points card (2026-12-18, "wallet normal logo ko bhi dikhe ... ek normal sa card sabko milega"): everyone signed
 // in has one, a forest-green Blender card with their name and points; members see their numbered metal card instead.
 // ============================================================
@@ -212,15 +212,15 @@ export function WalletView({ data, preview = false }) {
       <section className="wl-points" aria-label="Your SORA Points">
         <img className="wl-coin" src={`/public/img/3d/coin-${t.id}.webp`} alt="" width="240" height="231" loading="lazy" />
         <div className="mc-balance__n"><small>SORA Points</small><b>{fmt(points)}</b><span>= ₹{fmt(points)} off your shopping</span></div>
-        <a className="wl-btn" href="#wl-use">Redeem<br />Points <Arrow /></a>
+        <Link className="wl-btn" to="/cart">Redeem<br />Points <Arrow /></Link>
       </section>
 
       <section className="wl-rewards" aria-label="Exclusive rewards">
         <h3 className="wl-rule"><span>Exclusive Rewards</span></h3>
         <ul>{[1000, 2000, 5000].map((o) => { const sp = pointsSplit(o, points); return (
-          <li key={o}><Gift /><span><small>₹{fmt(o)} order</small><b>{fmt(sp.points)} points off</b></span><Link className="wl-use" to="/shop">Shop now <Arrow /></Link></li>
+          <li key={o}><Gift /><span><small>₹{fmt(o)} order</small><b>{fmt(sp.points)} points off</b></span><Link className="wl-use" to="/shop">Use Now <Arrow /></Link></li>
         ); })}</ul>
-        <p className="wl-fine">Points come off at checkout, up to {POINTS_CAP}% of an order, once “Use SORA Points” opens. Your balance is safe here till then.</p>
+        <p className="wl-fine">At checkout, turn on “Use SORA Points” and pay online: up to {POINTS_CAP}% of your order comes off.</p>
       </section>
 
       <section className="mc-panel" aria-label="Your membership">
@@ -244,8 +244,8 @@ export function WalletView({ data, preview = false }) {
         <h3 className="mc-h">How to use them</h3>
         <ol className="mc-how">
           <li><b>Shop as usual</b><small>Anything on SORA LIFESTYLE.</small></li>
-          <li><b>At checkout, choose “Use SORA Points”</b><small>Opening soon. Your balance is safe here till then.</small></li>
-          <li><b>Up to {POINTS_CAP}% comes off</b><small>The rest you pay as usual. Points on a returned order come back to you.</small></li>
+          <li><b>At checkout, turn on “Use SORA Points”</b><small>With online payment (not cash on delivery), while your membership is active.</small></li>
+          <li><b>Up to {POINTS_CAP}% of the order comes off</b><small>The rest you pay online. If the order is cancelled, the points come back to your wallet.</small></li>
         </ol>
       </section>
 
@@ -288,8 +288,8 @@ export function PointsWallet({ data, name, sample = false }) {
         <h3 className="mc-h">How to use them</h3>
         <ol className="mc-how">
           <li><b>Shop as usual</b><small>Anything on SORA LIFESTYLE.</small></li>
-          <li><b>At checkout, choose “Use SORA Points”</b><small>Opening soon. Your balance is safe here till then.</small></li>
-          <li><b>Up to {POINTS_CAP}% comes off</b><small>The rest you pay as usual. Points on a returned order come back to you.</small></li>
+          <li><b>At checkout, turn on “Use SORA Points”</b><small>With online payment (not cash on delivery), while your membership is active.</small></li>
+          <li><b>Up to {POINTS_CAP}% of the order comes off</b><small>The rest you pay online. If the order is cancelled, the points come back to your wallet.</small></li>
         </ol>
       </section>
       <section className="mc-panel wr" aria-label="Points history">

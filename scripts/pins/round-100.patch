@@ -1,0 +1,515 @@
+diff --git a/api/_lib/pricing.js b/api/_lib/pricing.js
+index ed13ff6..82d0aed 100644
+--- a/api/_lib/pricing.js
++++ b/api/_lib/pricing.js
+@@ -654,6 +654,31 @@ export function computeOrderTotal(items, productRows, deliveryMethod, opts = {})
+   };
+ }
+ 
++/** The share of an order SORA Points may pay (owner, 2026-12-19: up to 30% of the whole order). */
++export const POINTS_SHARE = 0.30;
++
++/**
++ * Pay part of a priced order with SORA Points (0064). 1 point = ₹1.
++ *
++ * Points are applied AFTER the order is priced: the coupon, tax and every invoice figure stay exactly as
++ * computed, and grandTotal is still the order's total. The points are a part-payment of it, like a gift
++ * balance: breakdown.points = { used, value } and breakdown.amountDue is what is charged online. The
++ * caller passes a figure the database has already allowed (points_quote); this only enforces the shape:
++ * whole points, never above 30% of the total, and something left to pay.
++ */
++export function applyPointsToTotals(totals, points) {
++  const used = Math.floor(Number(points) || 0);
++  const cap = Math.floor(totals.total * POINTS_SHARE);
++  if (used <= 0 || used > cap || used >= totals.total) return totals;
++  const amountDue = round2(totals.total - used);
++  const breakdown = {
++    ...totals.breakdown,
++    points: { used, value: used },
++    amountDue,
++  };
++  return { ...totals, breakdown, amountDue, amountPaise: Math.round(amountDue * 100) };
++}
++
+ /**
+  * Human-readable order reference: SORA-, the base36 millisecond timestamp,
+  * then a 6-character random suffix.
+diff --git a/api/_lib/supabaseAdmin.js b/api/_lib/supabaseAdmin.js
+index b60a5df..38968d6 100644
+--- a/api/_lib/supabaseAdmin.js
++++ b/api/_lib/supabaseAdmin.js
+@@ -603,13 +603,16 @@ export async function settleOrderHolds(order, lines, cfg) {
+       // Written to orders.hold_warnings too, where the admin sees it.
+       console.warn('[holds] paid order not fully honoured:', order.order_number, JSON.stringify(out.warnings));
+     }
+-    return { status: 'settled', ...out };
++    const points = await settleOrderPoints(order, cfg);
++    return { status: 'settled', ...out, points };
+   } catch (err) {
+     if (isMissingFunction(err)) {
++      await settleOrderPoints(order, cfg);
+       const consumed = await consumeCouponForOrder(order, cfg);
+       return { status: 'legacy', coupon: consumed.status };
+     }
+     console.warn('[holds] settle failed:', err?.message);
++    await settleOrderPoints(order, cfg);
+     return { status: 'error' };
+   }
+ }
+@@ -620,6 +623,7 @@ export async function settleOrderHolds(order, lines, cfg) {
+  */
+ export async function releaseOrderHolds(orderId, cfg) {
+   if (!orderId) return 0;
++  await releaseOrderPoints(orderId, cfg);
+   try {
+     const out = await callRpc('release_order_holds', { p_order_id: orderId }, cfg);
+     return Number(Array.isArray(out) ? out[0] : out) || 0;
+@@ -629,6 +633,49 @@ export async function releaseOrderHolds(orderId, cfg) {
+   }
+ }
+ 
++// ------------------------------------------------------------
++// SORA Points at checkout (0064). The server decides how many points an order uses; these only ask the
++// database, which holds, takes and returns them under its own locks. Settle and release are non-fatal by
++// contract (the money has moved, or nothing was charged); quote and hold are asked BEFORE any payment exists.
++// ------------------------------------------------------------
++
++/** { active, available, cap, usable } for a buyer and an order total in rupees; null when it cannot be asked. */
++export async function quoteOrderPoints(userId, total, cfg) {
++  if (!userId) return null;
++  try {
++    return rpcObject(await callRpc('points_quote', { p_user: userId, p_total: total }, cfg), 'points_quote');
++  } catch (err) {
++    console.warn('[points] quote failed:', err?.message);
++    return null;
++  }
++}
++
++/** Hold points on an unpaid online order. { ok, status } or { ok: false, reason }; throws when there is no answer. */
++export async function holdOrderPoints({ orderId, userId, points, holdMinutes }, cfg) {
++  const out = await callRpc('points_hold_for_order', {
++    p_order_id: orderId, p_user: userId, p_points: points, p_hold_minutes: holdMinutes,
++  }, cfg);
++  return rpcObject(out, 'points_hold_for_order') || { ok: false, reason: 'unknown' };
++}
++
++async function settleOrderPoints(order, cfg) {
++  if (!order?.id) return null;
++  try {
++    return rpcObject(await callRpc('points_settle_order', { p_order_id: order.id }, cfg), 'points_settle_order');
++  } catch (err) {
++    if (!isMissingFunction(err)) console.warn('[points] settle failed:', order.order_number, err?.message);
++    return null;
++  }
++}
++
++async function releaseOrderPoints(orderId, cfg) {
++  try {
++    await callRpc('points_release_order', { p_order_id: orderId }, cfg);
++  } catch (err) {
++    if (!isMissingFunction(err)) console.warn('[points] release failed:', err?.message);
++  }
++}
++
+ /**
+  * Mark a cash-on-delivery order's cash collected AND record which admin did
+  * it, in one transaction (migration 0040's mark_cod_collected). Returns the
+diff --git a/api/razorpay/create-order.js b/api/razorpay/create-order.js
+index 6ed3b94..fa67ae7 100644
+--- a/api/razorpay/create-order.js
++++ b/api/razorpay/create-order.js
+@@ -12,7 +12,7 @@
+ // order id, the server-computed amount, and the PUBLIC key id. The key
+ // secret never leaves the server.
+ // ============================================================
+-import { validateCartPayload, computeOrderTotal, generateOrderNumber, DELIVERY_FEES } from '../_lib/pricing.js';
++import { validateCartPayload, computeOrderTotal, generateOrderNumber, DELIVERY_FEES, applyPointsToTotals } from '../_lib/pricing.js';
+ import { getTaxConfig } from '../_lib/tax.js';
+ import { getRazorpayCredentials, createRazorpayOrder } from '../_lib/razorpay.js';
+ import {
+@@ -20,6 +20,7 @@ import {
+   fetchCouponRowByCode, recordConversion, callRpc,
+   findOrderByIdempotencyKey, consumeCouponForOrder, updateOrderById,
+   reserveOrderHolds, releaseOrderHolds, deleteUnplacedOrder,
++  quoteOrderPoints, holdOrderPoints,
+ } from '../_lib/supabaseAdmin.js';
+ import { enforceRateLimit } from '../_lib/rateLimit.js';
+ import { computeConversionBase, readVisitorId } from '../_lib/attribution.js';
+@@ -177,6 +178,36 @@ async function holdForOrder(order, { commit, couponCode, userId, lines }, res, s
+   return { response: res.status(409).json({ error: reasonMessage(reason, null), couponRejected: true, reason }) };
+ }
+ 
++/**
++ * SORA Points (0064): hold the points an unpaid online order uses, after its stock and coupon holds and
++ * before any Razorpay order exists. A refusal (membership no longer active, or the points are already
++ * spent or held elsewhere) removes the never-placed order and lets its other holds go, so the checkout
++ * re-quotes; no answer at all leaves the row for a retry of the same submit, exactly like holdForOrder.
++ */
++async function holdPointsForOrder(order, res, sb) {
++  const points = Number(order?.billing?.points?.used) || 0;
++  if (points <= 0) return null;
++  let verdict;
++  try {
++    verdict = await holdOrderPoints({ orderId: order.id, userId: order.user_id, points, holdMinutes: HOLD_MINUTES }, sb);
++  } catch (err) {
++    console.error('[create-order] points hold failed:', err?.message);
++    return fail(res, 503, 'We could not place your order. Please try again.');
++  }
++  if (verdict?.ok) return null;
++  await releaseOrderHolds(order.id, sb);
++  await deleteUnplacedOrder(order.id, sb).catch((err) => console.error('[create-order] could not remove refused order:', err?.message));
++  return pointsRefusal(res, verdict?.reason);
++}
++
++function pointsRefusal(res, reason) {
++  const error = reason === 'inactive' ? 'SORA Points can be used while your membership is active.'
++    : reason === 'online' ? 'SORA Points can be used with online payment only.'
++    : reason === 'signin' ? 'Please sign in to use your SORA Points.'
++    : 'Your SORA Points balance changed. Your total has been updated — please review it and try again.';
++  return res.status(409).json({ error, pointsRejected: true, reason: reason || 'balance' });
++}
++
+ /** A replayed online order whose hold has (nearly) lapsed: it is placed afresh, at today's price. */
+ function refuseLapsedReplay(res) {
+   return res.status(409).json({
+@@ -235,6 +266,9 @@ function replayMatches(order, body) {
+     if (String(order.coupon_code || '').toUpperCase() !== code) return false;
+   }
+ 
++  // Paying part with SORA Points is part of what was submitted.
++  if ((Number(order?.billing?.points?.used) > 0) !== (body?.usePoints === true)) return false;
++
+   const stored = order?.customer || {};
+   const given = safeCustomerFrom(body?.customer);
+   if (Object.keys(given).some((k) => (stored[k] ?? '') !== given[k])) return false;
+@@ -378,6 +412,10 @@ async function returnExistingOrder(existing, idempotencyKey, sb, rz, res, body)
+     if (held.response) return held.response;
+     if (held.verdict && 'reserved_until' in held.verdict) ready = { ...ready, reserved_until: held.verdict.reserved_until };
+     if (!isCod && paymentWindowSeconds(ready.reserved_until) === 0) return refuseLapsedReplay(res);
++    if (!isCod) {
++      const pointsRefused = await holdPointsForOrder(ready, res, sb);
++      if (pointsRefused) return pointsRefused;
++    }
+   }
+   let adopted = false;
+   if (ready?.payment_method !== 'cod') {
+@@ -549,7 +587,7 @@ export default async function handler(req, res) {
+       coupon = row;
+     }
+ 
+-    const totals = computeOrderTotal(parsed.items, products, delivery, {
++    let totals = computeOrderTotal(parsed.items, products, delivery, {
+       variantRows,
+       fashionProductRows,
+       fashionVariantRows,
+@@ -561,7 +599,7 @@ export default async function handler(req, res) {
+       buyerState,
+     });
+     if (!totals.ok) return fail(res, 400, totals.error);
+-    const bd = totals.breakdown;
++    let bd = totals.breakdown;
+ 
+     // The browser may send back the figures it was last quoted. They are
+     // never used for anything — the order is priced above regardless — but a
+@@ -580,6 +618,26 @@ export default async function handler(req, res) {
+       console.error('[create-order] Razorpay env vars missing (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET).');
+       return fail(res, 503, 'Online payment is not available right now. Please try again later.');
+     }
++
++    // ------------------------------------------------------------
++    // SORA POINTS (0064). The browser only says it wants to use them; how many is decided here, from the
++    // database: an active member, online payment, up to 30% of this order's total and no more than the
++    // points not already held by another checkout. A request that cannot be honoured is refused rather
++    // than silently charged in full, so the customer never pays a figure they were not shown.
++    // ------------------------------------------------------------
++    if (body?.usePoints === true) {
++      if (method === 'cod') return pointsRefusal(res, 'online');
++      if (!userId) return pointsRefusal(res, 'signin');
++      if (!idempotencyKey) return pointsRefusal(res, 'balance');
++      const pq = await quoteOrderPoints(userId, totals.total, sb);
++      if (!pq) return fail(res, 503, 'We could not check your SORA Points. Please try again.');
++      if (!pq.active) return pointsRefusal(res, 'inactive');
++      if (!(Number(pq.usable) > 0)) return pointsRefusal(res, 'balance');
++      totals = applyPointsToTotals(totals, Number(pq.usable));
++      bd = totals.breakdown;
++      if (!bd.points) return pointsRefusal(res, 'balance');
++    }
++
+     const orderNumber = generateOrderNumber();
+ 
+     // Only keep the customer/shipping fields we actually need (safeCustomerFrom).
+@@ -750,6 +808,9 @@ export default async function handler(req, res) {
+       // its coupon use never becomes payable.
+       const refused = await holdOnline(rzOrderRow);
+       if (refused) return refused;
++      // Its SORA Points too (0064), after the stock and coupon.
++      const pointsRefused = await holdPointsForOrder(rzOrderRow, res, sb);
++      if (pointsRefused) return pointsRefused;
+ 
+       rzOrder = await createRazorpayOrderFromPersisted(rzOrderRow, rz);
+       rzOrderRow = await linkRazorpayOrder(rzOrderRow, rzOrder.id, idempotencyKey, sb);
+@@ -777,7 +838,8 @@ export default async function handler(req, res) {
+       // PUBLIC key id — safe in the browser. The secret is never sent.
+       keyId: rz.keyId,
+       amountPaise: totals.amountPaise,
+-      amount: totals.total,
++      // What is paid online: the total less any SORA Points.
++      amount: totals.amountDue ?? totals.total,
+       subtotal: totals.subtotal,
+       shipping: totals.shipping,
+       breakdown: bd,
+diff --git a/src/components/MemberCard.jsx b/src/components/MemberCard.jsx
+index 58881a5..726a156 100644
+--- a/src/components/MemberCard.jsx
++++ b/src/components/MemberCard.jsx
+@@ -7,7 +7,7 @@ import { TIERS, TIER_ORDER, PERKS, POINTS_CAP, TERM_MONTHS, fmt, pointsSplit, fe
+ // card pe proper uska name hoga person ka and serial number and points bhi waha show ho usi card pe, luxury"). The card
+ // itself is our Blender render, face on and without words; the member's name, serial, points and validity are set over
+ // it in HTML, styled for each metal. It tilts under the finger (transform only) and a sheen runs across it.
+-// Spending points at checkout comes later, as its own step.
++// Spending points at checkout (0064, 2026-12-19): an active member turns on “Use SORA Points” when paying online.
+ // The SORA Points card (2026-12-18, "wallet normal logo ko bhi dikhe ... ek normal sa card sabko milega"): everyone signed
+ // in has one, a forest-green Blender card with their name and points; members see their numbered metal card instead.
+ // ============================================================
+@@ -212,15 +212,15 @@ export function WalletView({ data, preview = false }) {
+       <section className="wl-points" aria-label="Your SORA Points">
+         <img className="wl-coin" src={`/public/img/3d/coin-${t.id}.webp`} alt="" width="240" height="231" loading="lazy" />
+         <div className="mc-balance__n"><small>SORA Points</small><b>{fmt(points)}</b><span>= ₹{fmt(points)} off your shopping</span></div>
+-        <a className="wl-btn" href="#wl-use">Redeem<br />Points <Arrow /></a>
++        <Link className="wl-btn" to="/cart">Redeem<br />Points <Arrow /></Link>
+       </section>
+ 
+       <section className="wl-rewards" aria-label="Exclusive rewards">
+         <h3 className="wl-rule"><span>Exclusive Rewards</span></h3>
+         <ul>{[1000, 2000, 5000].map((o) => { const sp = pointsSplit(o, points); return (
+-          <li key={o}><Gift /><span><small>₹{fmt(o)} order</small><b>{fmt(sp.points)} points off</b></span><Link className="wl-use" to="/shop">Shop now <Arrow /></Link></li>
++          <li key={o}><Gift /><span><small>₹{fmt(o)} order</small><b>{fmt(sp.points)} points off</b></span><Link className="wl-use" to="/shop">Use Now <Arrow /></Link></li>
+         ); })}</ul>
+-        <p className="wl-fine">Points come off at checkout, up to {POINTS_CAP}% of an order, once “Use SORA Points” opens. Your balance is safe here till then.</p>
++        <p className="wl-fine">At checkout, turn on “Use SORA Points” and pay online: up to {POINTS_CAP}% of your order comes off.</p>
+       </section>
+ 
+       <section className="mc-panel" aria-label="Your membership">
+@@ -244,8 +244,8 @@ export function WalletView({ data, preview = false }) {
+         <h3 className="mc-h">How to use them</h3>
+         <ol className="mc-how">
+           <li><b>Shop as usual</b><small>Anything on SORA LIFESTYLE.</small></li>
+-          <li><b>At checkout, choose “Use SORA Points”</b><small>Opening soon. Your balance is safe here till then.</small></li>
+-          <li><b>Up to {POINTS_CAP}% comes off</b><small>The rest you pay as usual. Points on a returned order come back to you.</small></li>
++          <li><b>At checkout, turn on “Use SORA Points”</b><small>With online payment (not cash on delivery), while your membership is active.</small></li>
++          <li><b>Up to {POINTS_CAP}% of the order comes off</b><small>The rest you pay online. If the order is cancelled, the points come back to your wallet.</small></li>
+         </ol>
+       </section>
+ 
+@@ -288,8 +288,8 @@ export function PointsWallet({ data, name, sample = false }) {
+         <h3 className="mc-h">How to use them</h3>
+         <ol className="mc-how">
+           <li><b>Shop as usual</b><small>Anything on SORA LIFESTYLE.</small></li>
+-          <li><b>At checkout, choose “Use SORA Points”</b><small>Opening soon. Your balance is safe here till then.</small></li>
+-          <li><b>Up to {POINTS_CAP}% comes off</b><small>The rest you pay as usual. Points on a returned order come back to you.</small></li>
++          <li><b>At checkout, turn on “Use SORA Points”</b><small>With online payment (not cash on delivery), while your membership is active.</small></li>
++          <li><b>Up to {POINTS_CAP}% of the order comes off</b><small>The rest you pay online. If the order is cancelled, the points come back to your wallet.</small></li>
+         </ol>
+       </section>
+       <section className="mc-panel wr" aria-label="Points history">
+diff --git a/src/components/PriceSummary.jsx b/src/components/PriceSummary.jsx
+index 6545f1f..febf749 100644
+--- a/src/components/PriceSummary.jsx
++++ b/src/components/PriceSummary.jsx
+@@ -109,7 +109,14 @@ export default function PriceSummary({ breakdown, fallback, currency = '₹', co
+       )}
+ 
+       <div className="psum__rule" />
+-      <Row label="Grand Total" value={money(b.grandTotal, currency)} strong />
++      <Row label="Grand Total" value={money(b.grandTotal, currency)} strong={!(b.points?.used > 0)} />
++      {/* SORA Points (0064): a part-payment of the total, so the invoice figures above stay as they are. */}
++      {b.points?.used > 0 && (
++        <>
++          <Row label="Paid with SORA Points" note={` (${b.points.used.toLocaleString('en-IN')} points${b.points.estimate ? ', est.' : ''})`} value={`-${money(b.points.value, currency)}`} tone="save" />
++          <Row label="To pay online" value={money(b.amountDue, currency)} strong />
++        </>
++      )}
+ 
+       {tax?.mode === 'inclusive' && (
+         <p className="psum__hint">Inclusive of all taxes.</p>
+diff --git a/src/lib/payments.js b/src/lib/payments.js
+index 4a13aa9..91d7110 100644
+--- a/src/lib/payments.js
++++ b/src/lib/payments.js
+@@ -113,7 +113,7 @@ export function retireKey(held) {
+  * Only ids + quantities are sent — never prices or totals.
+  */
+ export async function createPaymentOrder({
+-  items, delivery, customer, paymentMethod, idempotencyKey, supersedesKey, couponCode, quotedTotals,
++  items, delivery, customer, paymentMethod, idempotencyKey, supersedesKey, couponCode, quotedTotals, usePoints,
+ }) {
+   const authHeaders = await customerAuthHeader();
+   return postJson('/api/razorpay/create-order', {
+@@ -145,6 +145,8 @@ export async function createPaymentOrder({
+     // now, instead of when its hold lapses. Absent on a first attempt, so
+     // that body is byte-for-byte what it always was.
+     ...(supersedesKey ? { supersedesKey } : {}),
++    // SORA Points (0064): a wish, never a figure. The server decides how many points this order may use.
++    ...(usePoints ? { usePoints: true } : {}),
+     // Opaque, self-assigned browser id used ONLY to resolve creator attribution
+     // server-side. Carries no internal creator/campaign/link id and no PII.
+     visitorId: getVisitorId(),
+diff --git a/src/pages/Checkout.jsx b/src/pages/Checkout.jsx
+index 692a903..a33bd74 100644
+--- a/src/pages/Checkout.jsx
++++ b/src/pages/Checkout.jsx
+@@ -10,6 +10,7 @@ import { getProfile, listAddresses, createAddress, updateAddress, setDefaultAddr
+ import { money } from '../lib/format.js';
+ import { loadRazorpayScript, createPaymentOrder, verifyPayment, keyForSubmission, retireKey } from '../lib/payments.js';
+ import { useCartQuote } from '../lib/cartQuote.js';
++import { fetchMyMembership, POINTS_CAP } from '../lib/membership.js';
+ 
+ // Fields that come from a saved address. Editing any of these by hand clears
+ // the "selected saved address" highlight so the form reads as custom.
+@@ -175,6 +176,19 @@ export default function Checkout() {
+     setPayNotice('');
+   };
+ 
++  // SORA Points (0064, owner 2026-12-19): an active member paying online may pay up to 30% of the order with
++  // points. This only reads the wallet to offer the switch and show an estimate; the server decides the figure.
++  const [wallet, setWallet] = useState(null);
++  const [usePoints, setUsePoints] = useState(false);
++  useEffect(() => {
++    if (!session) { setWallet(null); setUsePoints(false); return undefined; }
++    let on = true;
++    fetchMyMembership().then((w) => { if (on) setWallet(w || null); });
++    return () => { on = false; };
++  }, [session]);
++  const pointsAvailable = Number(wallet?.points) || 0;
++  const canUsePoints = Boolean(wallet?.member?.active) && pointsAvailable > 0;
++
+   // A physical-product store must have complete delivery details. These are
+   // validated before the customer can leave each step, and again defensively
+   // before payment. apartment + landmark stay optional.
+@@ -274,8 +288,21 @@ export default function Checkout() {
+   // before that, and no figure at all until the server has answered. It used
+   // to show the local estimate, which knows nothing of coupons or tax — "Pay
+   // ₹1,000" over a ₹900 charge.
+-  const charged = serverBreakdown?.grandTotal
++  const grand = serverBreakdown?.grandTotal
+     ?? (quote.breakdown && !quote.stale ? quote.breakdown.grandTotal : null);
++  // SORA Points: before the order exists this is an estimate from the wallet (the server's own figure
++  // replaces it the moment create-order answers); the Pay button shows what is paid online.
++  const pointsWanted = usePoints && canUsePoints && pay !== 'cod';
++  const pointsEst = serverBreakdown
++    ? (Number(serverBreakdown.points?.used) || 0)
++    : (pointsWanted && grand != null ? Math.max(0, Math.min(pointsAvailable, Math.floor((grand * POINTS_CAP) / 100))) : 0);
++  const charged = serverBreakdown
++    ? (serverBreakdown.amountDue ?? serverBreakdown.grandTotal)
++    : (grand != null ? grand - pointsEst : null);
++  const shownBreakdown = serverBreakdown
++    || (quote.breakdown && pointsEst > 0
++      ? { ...quote.breakdown, points: { used: pointsEst, value: pointsEst, estimate: true }, amountDue: quote.breakdown.grandTotal - pointsEst }
++      : quote.breakdown);
+ 
+   if (placed) {
+     return (
+@@ -297,6 +324,7 @@ export default function Checkout() {
+           <div className="confirm__card confirm__reveal" style={{ '--d': '620ms' }}>
+             <div className="confirm__row"><span>Estimated delivery</span><strong>{DELIVERY.find((d) => d.id === delivery)?.eta}</strong></div>
+             <div className="confirm__row"><span>{pay === 'cod' ? 'To pay on delivery' : confirming ? 'Amount' : 'Total paid'}</span><strong>{money(orderTotal)}</strong></div>
++            {serverBreakdown?.points?.used > 0 && <div className="confirm__row"><span>SORA Points used</span><strong>{serverBreakdown.points.used.toLocaleString('en-IN')} (−{money(serverBreakdown.points.value)})</strong></div>}
+             <div className="confirm__row"><span>Payment</span><strong>{pay === 'cod' ? 'Cash on delivery' : confirming ? 'Being confirmed' : 'Paid online'}</strong></div>
+           </div>
+           <div className="confirm__actions">
+@@ -376,6 +404,8 @@ export default function Checkout() {
+         // The code only. create-order revalidates it against this buyer and
+         // this basket and computes the discount itself.
+         couponCode,
++        // A wish to pay part with SORA Points; the server decides how many.
++        usePoints: pointsWanted,
+       };
+       const previous = submitKey.current;
+       submitKey.current = keyForSubmission(previous, JSON.stringify(request));
+@@ -485,6 +515,18 @@ export default function Checkout() {
+       // expired, ran out, or the basket changed. Nothing has been charged and
+       // no order exists. Drop the code and say so, rather than leaving the
+       // customer to press Pay again against a total that will not be honoured.
++      // The points could not be used as shown: the balance changed (spent or held by another checkout),
++      // the membership is no longer active, or this is cash on delivery. Nothing was charged; the wallet
++      // is read again and the next press is a new order at the new figure.
++      if (err.data?.pointsRejected) {
++        submitKey.current = retireKey(submitKey.current);
++        setServerBreakdown(null);
++        if (err.data.reason !== 'balance') setUsePoints(false);
++        fetchMyMembership().then((w) => setWallet(w || null));
++        setPayError(err.message);
++        return;
++      }
++
+       if (err.data?.couponRejected) {
+         dispatch({ type: 'CLEAR_COUPON' });
+         // A fresh key: the next attempt is a genuinely different order, priced
+@@ -657,6 +699,20 @@ export default function Checkout() {
+                 ))}
+               </div>
+ 
++              {canUsePoints && (
++                <label className={`pts-opt${pay === 'cod' ? ' is-off' : ''}${pointsWanted ? ' is-on' : ''}`}>
++                  <input type="checkbox" checked={pointsWanted} disabled={processing || pay === 'cod'} onChange={(e) => { setUsePoints(e.target.checked); setServerBreakdown(null); setPayError(''); }} />
++                  <img className="pts-opt__coin" src={`/public/img/3d/coin-${wallet?.member?.tier || 'gold'}.webp`} alt="" width="40" height="38" />
++                  <span className="pts-opt__body">
++                    <strong>Use SORA Points</strong>
++                    <em>{pay === 'cod'
++                      ? 'Points work with online payment only.'
++                      : `You have ${pointsAvailable.toLocaleString('en-IN')} points · up to ${POINTS_CAP}% of this order`}</em>
++                  </span>
++                  {pointsWanted && pointsEst > 0 && <b className="pts-opt__off">−{money(pointsEst)}</b>}
++                </label>
++              )}
++
+               {payError && (
+                 <div className="paystate paystate--error">
+                   <strong>Payment wasn't completed</strong>
+@@ -711,7 +767,7 @@ export default function Checkout() {
+                 delivery method, then the local estimate. The client never
+                 invents tax, and never a discount. */}
+             <PriceSummary
+-              breakdown={serverBreakdown || quote.breakdown}
++              breakdown={shownBreakdown}
+               fallback={{ itemTotal: subtotal, mrpTotal, shipping: shipBase }}
+             />
+             <Link to="/cart" className="summary__continue">Edit cart</Link>
+diff --git a/src/pages/Invoice.jsx b/src/pages/Invoice.jsx
+index 876bcd2..d376b33 100644
+--- a/src/pages/Invoice.jsx
++++ b/src/pages/Invoice.jsx
+@@ -237,6 +237,12 @@ export default function Invoice() {
+             )}
+             <div className="inv__rule" />
+             <Row label="Grand Total" value={money(grandTotal, currency)} strong />
++            {b?.points?.used > 0 && (
++              <>
++                <Row label={`Paid with SORA Points (${Number(b.points.used).toLocaleString('en-IN')} points)`} value={`-${money(b.points.value, currency)}`} />
++                <Row label="Paid online" value={money(b.amountDue, currency)} strong />
++              </>
++            )}
+             {tax?.mode === 'inclusive' && <p className="inv__note">Inclusive of all taxes.</p>}
+             {b?.totalSavings > 0 && (
+               <p className="inv__save">You saved {money(b.totalSavings, currency)} on this order</p>
+diff --git a/src/styles/home-elite.css b/src/styles/home-elite.css
+index fd00f0b..277ae5e 100644
+--- a/src/styles/home-elite.css
++++ b/src/styles/home-elite.css
+@@ -781,3 +781,16 @@ html.sora-hub.sora-wallet[data-hub="silver"] { --hub-bg: #23262B; --hub-ico: #F1
+   .wl-ribbon--top { animation: wl-drift 9s ease-in-out infinite alternate; }
+   @keyframes wl-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-6px, 4px, 0); } }
+ }
++
++/* Checkout: “Use SORA Points” (0064, 2026-12-19) */
++.pts-opt { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 14px; border-radius: 14px;
++  border: 1.5px solid #E2D6C2; background: linear-gradient(180deg, #FFFDF8, #F7F0E3); cursor: pointer; transition: border-color .2s ease, box-shadow .2s ease; }
++.pts-opt input { width: 20px; height: 20px; accent-color: #1C2235; margin: 0; }
++.pts-opt__coin { width: 40px; height: auto; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .25)); }
++.pts-opt__body { display: flex; flex-direction: column; min-width: 0; }
++.pts-opt__body strong { font-size: 15px; color: #1C2235; }
++.pts-opt__body em { font-style: normal; font-size: 12.5px; color: #6B6B6B; }
++.pts-opt__off { font: 600 16px Inter, sans-serif; color: #1F7A3A; white-space: nowrap; }
++.pts-opt.is-on { border-color: #B98A55; box-shadow: 0 6px 16px -10px rgba(120, 80, 30, .5); }
++.pts-opt.is-off { opacity: .65; cursor: not-allowed; }
++.pts-opt:focus-within { outline: 2px solid #B98A55; outline-offset: 2px; }

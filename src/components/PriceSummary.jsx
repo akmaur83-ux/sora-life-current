@@ -109,7 +109,14 @@ export default function PriceSummary({ breakdown, fallback, currency = '₹', co
       )}
 
       <div className="psum__rule" />
-      <Row label="Grand Total" value={money(b.grandTotal, currency)} strong />
+      <Row label="Grand Total" value={money(b.grandTotal, currency)} strong={!(b.points?.used > 0)} />
+      {/* SORA Points (0064): a part-payment of the total, so the invoice figures above stay as they are. */}
+      {b.points?.used > 0 && (
+        <>
+          <Row label="Paid with SORA Points" note={` (${b.points.used.toLocaleString('en-IN')} points${b.points.estimate ? ', est.' : ''})`} value={`-${money(b.points.value, currency)}`} tone="save" />
+          <Row label="To pay online" value={money(b.amountDue, currency)} strong />
+        </>
+      )}
 
       {tax?.mode === 'inclusive' && (
         <p className="psum__hint">Inclusive of all taxes.</p>

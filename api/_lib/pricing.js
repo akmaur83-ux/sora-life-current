@@ -654,6 +654,31 @@ export function computeOrderTotal(items, productRows, deliveryMethod, opts = {})
   };
 }
 
+/** The share of an order SORA Points may pay (owner, 2026-12-19: up to 30% of the whole order). */
+export const POINTS_SHARE = 0.30;
+
+/**
+ * Pay part of a priced order with SORA Points (0064). 1 point = ₹1.
+ *
+ * Points are applied AFTER the order is priced: the coupon, tax and every invoice figure stay exactly as
+ * computed, and grandTotal is still the order's total. The points are a part-payment of it, like a gift
+ * balance: breakdown.points = { used, value } and breakdown.amountDue is what is charged online. The
+ * caller passes a figure the database has already allowed (points_quote); this only enforces the shape:
+ * whole points, never above 30% of the total, and something left to pay.
+ */
+export function applyPointsToTotals(totals, points) {
+  const used = Math.floor(Number(points) || 0);
+  const cap = Math.floor(totals.total * POINTS_SHARE);
+  if (used <= 0 || used > cap || used >= totals.total) return totals;
+  const amountDue = round2(totals.total - used);
+  const breakdown = {
+    ...totals.breakdown,
+    points: { used, value: used },
+    amountDue,
+  };
+  return { ...totals, breakdown, amountDue, amountPaise: Math.round(amountDue * 100) };
+}
+
 /**
  * Human-readable order reference: SORA-, the base36 millisecond timestamp,
  * then a 6-character random suffix.

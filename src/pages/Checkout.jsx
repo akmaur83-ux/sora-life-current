@@ -10,6 +10,7 @@ import { getProfile, listAddresses, createAddress, updateAddress, setDefaultAddr
 import { money } from '../lib/format.js';
 import { loadRazorpayScript, createPaymentOrder, verifyPayment, keyForSubmission, retireKey } from '../lib/payments.js';
 import { useCartQuote } from '../lib/cartQuote.js';
+import { fetchMyMembership, POINTS_CAP } from '../lib/membership.js';
 
 // Fields that come from a saved address. Editing any of these by hand clears
 // the "selected saved address" highlight so the form reads as custom.
@@ -175,6 +176,19 @@ export default function Checkout() {
     setPayNotice('');
   };
 
+  // SORA Points (0064, owner 2026-12-19): an active member paying online may pay up to 30% of the order with
+  // points. This only reads the wallet to offer the switch and show an estimate; the server decides the figure.
+  const [wallet, setWallet] = useState(null);
+  const [usePoints, setUsePoints] = useState(false);
+  useEffect(() => {
+    if (!session) { setWallet(null); setUsePoints(false); return undefined; }
+    let on = true;
+    fetchMyMembership().then((w) => { if (on) setWallet(w || null); });
+    return () => { on = false; };
+  }, [session]);
+  const pointsAvailable = Number(wallet?.points) || 0;
+  const canUsePoints = Boolean(wallet?.member?.active) && pointsAvailable > 0;
+
   // A physical-product store must have complete delivery details. These are
   // validated before the customer can leave each step, and again defensively
   // before payment. apartment + landmark stay optional.
@@ -274,8 +288,21 @@ export default function Checkout() {
   // before that, and no figure at all until the server has answered. It used
   // to show the local estimate, which knows nothing of coupons or tax — "Pay
   // ₹1,000" over a ₹900 charge.
-  const charged = serverBreakdown?.grandTotal
+  const grand = serverBreakdown?.grandTotal
     ?? (quote.breakdown && !quote.stale ? quote.breakdown.grandTotal : null);
+  // SORA Points: before the order exists this is an estimate from the wallet (the server's own figure
+  // replaces it the moment create-order answers); the Pay button shows what is paid online.
+  const pointsWanted = usePoints && canUsePoints && pay !== 'cod';
+  const pointsEst = serverBreakdown
+    ? (Number(serverBreakdown.points?.used) || 0)
+    : (pointsWanted && grand != null ? Math.max(0, Math.min(pointsAvailable, Math.floor((grand * POINTS_CAP) / 100))) : 0);
+  const charged = serverBreakdown
+    ? (serverBreakdown.amountDue ?? serverBreakdown.grandTotal)
+    : (grand != null ? grand - pointsEst : null);
+  const shownBreakdown = serverBreakdown
+    || (quote.breakdown && pointsEst > 0
+      ? { ...quote.breakdown, points: { used: pointsEst, value: pointsEst, estimate: true }, amountDue: quote.breakdown.grandTotal - pointsEst }
+      : quote.breakdown);
 
   if (placed) {
     return (
@@ -297,6 +324,7 @@ export default function Checkout() {
           <div className="confirm__card confirm__reveal" style={{ '--d': '620ms' }}>
             <div className="confirm__row"><span>Estimated delivery</span><strong>{DELIVERY.find((d) => d.id === delivery)?.eta}</strong></div>
             <div className="confirm__row"><span>{pay === 'cod' ? 'To pay on delivery' : confirming ? 'Amount' : 'Total paid'}</span><strong>{money(orderTotal)}</strong></div>
+            {serverBreakdown?.points?.used > 0 && <div className="confirm__row"><span>SORA Points used</span><strong>{serverBreakdown.points.used.toLocaleString('en-IN')} (−{money(serverBreakdown.points.value)})</strong></div>}
             <div className="confirm__row"><span>Payment</span><strong>{pay === 'cod' ? 'Cash on delivery' : confirming ? 'Being confirmed' : 'Paid online'}</strong></div>
           </div>
           <div className="confirm__actions">
@@ -376,6 +404,8 @@ export default function Checkout() {
         // The code only. create-order revalidates it against this buyer and
         // this basket and computes the discount itself.
         couponCode,
+        // A wish to pay part with SORA Points; the server decides how many.
+        usePoints: pointsWanted,
       };
       const previous = submitKey.current;
       submitKey.current = keyForSubmission(previous, JSON.stringify(request));
@@ -485,6 +515,18 @@ export default function Checkout() {
       // expired, ran out, or the basket changed. Nothing has been charged and
       // no order exists. Drop the code and say so, rather than leaving the
       // customer to press Pay again against a total that will not be honoured.
+      // The points could not be used as shown: the balance changed (spent or held by another checkout),
+      // the membership is no longer active, or this is cash on delivery. Nothing was charged; the wallet
+      // is read again and the next press is a new order at the new figure.
+      if (err.data?.pointsRejected) {
+        submitKey.current = retireKey(submitKey.current);
+        setServerBreakdown(null);
+        if (err.data.reason !== 'balance') setUsePoints(false);
+        fetchMyMembership().then((w) => setWallet(w || null));
+        setPayError(err.message);
+        return;
+      }
+
       if (err.data?.couponRejected) {
         dispatch({ type: 'CLEAR_COUPON' });
         // A fresh key: the next attempt is a genuinely different order, priced
@@ -657,6 +699,20 @@ export default function Checkout() {
                 ))}
               </div>
 
+              {canUsePoints && (
+                <label className={`pts-opt${pay === 'cod' ? ' is-off' : ''}${pointsWanted ? ' is-on' : ''}`}>
+                  <input type="checkbox" checked={pointsWanted} disabled={processing || pay === 'cod'} onChange={(e) => { setUsePoints(e.target.checked); setServerBreakdown(null); setPayError(''); }} />
+                  <img className="pts-opt__coin" src={`/public/img/3d/coin-${wallet?.member?.tier || 'gold'}.webp`} alt="" width="40" height="38" />
+                  <span className="pts-opt__body">
+                    <strong>Use SORA Points</strong>
+                    <em>{pay === 'cod'
+                      ? 'Points work with online payment only.'
+                      : `You have ${pointsAvailable.toLocaleString('en-IN')} points · up to ${POINTS_CAP}% of this order`}</em>
+                  </span>
+                  {pointsWanted && pointsEst > 0 && <b className="pts-opt__off">−{money(pointsEst)}</b>}
+                </label>
+              )}
+
               {payError && (
                 <div className="paystate paystate--error">
                   <strong>Payment wasn't completed</strong>
@@ -711,7 +767,7 @@ export default function Checkout() {
                 delivery method, then the local estimate. The client never
                 invents tax, and never a discount. */}
             <PriceSummary
-              breakdown={serverBreakdown || quote.breakdown}
+              breakdown={shownBreakdown}
               fallback={{ itemTotal: subtotal, mrpTotal, shipping: shipBase }}
             />
             <Link to="/cart" className="summary__continue">Edit cart</Link>

@@ -190,7 +190,9 @@ console.log('\n— Checkout tells the truth —');
 const checkout = code('src/pages/Checkout.jsx');
 
 await test('C1 the Pay button shows the server\'s figure — the order\'s, else the live quote\'s — and no figure before the server answers', () => {
-  assert.match(checkout, /const charged = serverBreakdown\?\.grandTotal\n\s+\?\? \(quote\.breakdown && !quote\.stale \? quote\.breakdown\.grandTotal : null\);/);
+  assert.match(checkout, /const grand = serverBreakdown\?\.grandTotal\n\s+\?\? \(quote\.breakdown && !quote\.stale \? quote\.breakdown\.grandTotal : null\);/);
+  // 2026-12-19 (SORA Points): the order's own amount due once priced, else the quote less the points estimate.
+  assert.match(checkout, /const charged = serverBreakdown\n\s+\? \(serverBreakdown\.amountDue \?\? serverBreakdown\.grandTotal\)\n\s+: \(grand != null \? grand - pointsEst : null\);/);
   assert.match(checkout, /Place order\{charged != null && ` · \$\{money\(charged\)\}`\}/);
   assert.match(checkout, /Pay\{charged != null && ` \$\{money\(charged\)\}`\}/);
   assert.doesNotMatch(checkout, /money\(total\)/, 'the local estimate is never on the button');
