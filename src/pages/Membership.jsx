@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import FunNote from '../components/FunNote.jsx';
 import { Link, NavLink } from 'react-router-dom';
 import { TIERS, TIER_ORDER, PERKS, COMPARE, CREATOR_PERKS, POINTS_CAP, TERM_MONTHS, fmt, perkCount, pointsSplit, cleanContact, joinWaitlist, fetchSeats } from '../lib/membership.js';
 import { Coin3D, Render3D } from '../components/Sora3D.jsx';
@@ -172,6 +173,7 @@ export default function Membership() {
       <span className="sc-flash" key={`flash-${tier}`} aria-hidden="true" />
       <div className="sc-wrap">
         <HubSwitch />
+        <FunNote set="wallet" className="fun--inline fun--hub" />
         <section className="sc-hero">
           <div className="sc-hero__text">
             <p className="sc-eyebrow"><span />SORA LIFESTYLE Membership · limited seats</p>

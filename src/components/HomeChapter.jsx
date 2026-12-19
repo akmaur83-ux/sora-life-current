@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import ProductPops from './ProductPops.jsx';
+import FunNote from './FunNote.jsx';
 // ============================================================
 // The homepage, told in chapters (2026-12-19, owner: "different layout with alot of stickers and 2d models ...
 // more creative and look very premium elite"). Each part of the page opens with a chapter plate: a roman
@@ -117,7 +118,15 @@ export default function HomeChapter({ n, title, line, art, props = [], tone = 'l
  * with small 3D models half-tucked behind the page edges and gold sparkles, so the seams between sections carry
  * something to look at. Decorative only: no layout space, no pointer events.
  */
-export function Deco({ left = [], right = [], tone = 'light' }) {
+export function Deco({ left = [], right = [], tone = 'light', say = 0 }) {
+  // With `say`, a little joke sits between the stickers (owner, 2026-12-19: "funny stickers and lines or add kro").
+  if (say) {
+    return (
+      <div className="v2-wrap fun-deco">
+        <FunNote set="home" seed={say} className="fun--inline fun--home" />
+      </div>
+    );
+  }
   return (
     <div className={`hc2-deco hc2-deco--${tone}`} aria-hidden="true">
       {left.map((p, i) => <img key={`l${p}`} className={`hc2-deco__l hc2-deco__l--${i}`} src={ART[p]} alt="" width="600" height="600" loading="lazy" decoding="async" />)}

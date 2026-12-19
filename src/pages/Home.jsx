@@ -109,7 +109,7 @@ export default function Home() {
       <BrandCarousel />
       {/* The new partners, Fohoway and Noorly (2026-12-19), straight under the brand carousel. */}
       <NewTieUps />
-      <Deco left={['jar']} right={['berries']} />
+      <Deco left={['jar']} right={['berries']} say={1} />
       <BrandSpotlight />
 
       <HomeChapter n="III" title="Wellness" line="Everyday rituals, from Biosash and friends." art="bottle" props={['berries', 'jar']} theme="wellness" to="/category/wellness" cta="Shop wellness" chips={['Sea buckthorn juices', 'Face care', 'Supplements']} pops="wellness" />
@@ -129,7 +129,7 @@ export default function Home() {
       <CreatorPromo />
       <HomeChapter n="VI" title="Home & Living" line="Bedsheets and beds, made to be lived in." art="linen" props={['candle', 'plant']} side="left" theme="home" to="/homeliving" cta="Shop home" chips={['Fitted bedsheets', 'Carved king beds']} pops="home" />
       <Bedsheets />
-      <Deco left={['candle']} right={['plant']} />
+      <Deco left={['candle']} right={['plant']} say={2} />
       <LuxuryBeds />
 
       <HomeChapter n="VII" title="Gifting" line="Find the right thing, by occasion or need." art="gift" tone="dark" props={['baubles', 'heart']} theme="gifting" to="/gifts" cta="Find a gift" chips={['Gift boxes', 'By occasion', 'Build a hamper']} pops="gifting" />
@@ -137,7 +137,7 @@ export default function Home() {
       <Deco left={['baubles']} right={['gift']} />
       <ShopByOccasion />
       <ShopByConcerns />
-      <Deco left={['berries']} right={['jar']} />
+      <Deco left={['berries']} right={['jar']} say={3} />
       <ShopByIngredient products={products} />
       <GoldRibbon />
 

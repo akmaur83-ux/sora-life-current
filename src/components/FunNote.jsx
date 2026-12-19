@@ -11,10 +11,10 @@ import { QUOTES, quoteSetFor, pickQuote } from '../lib/funQuotes.js';
 // ============================================================
 const visit = Math.floor(Math.random() * 1000);
 
-export default function FunNote({ set, band = false, className = '' }) {
+export default function FunNote({ set, band = false, seed = 0, className = '' }) {
   const { pathname } = useLocation();
   const which = set || quoteSetFor(pathname);
-  const [line, sticker] = useMemo(() => pickQuote(which, visit + pathname.length + (band ? 1 : 0)), [which, pathname, band]);
+  const [line, sticker] = useMemo(() => pickQuote(which, visit + pathname.length + (band ? 1 : 0) + seed * 3), [which, pathname, band, seed]);
   if (!QUOTES[which]) return null;
   return (
     <aside className={`fun${band ? ' fun--band' : ''} ${className}`.trim()} aria-label="A little note">

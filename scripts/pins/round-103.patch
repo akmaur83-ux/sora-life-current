@@ -1,0 +1,295 @@
+diff --git a/src/components/FunNote.jsx b/src/components/FunNote.jsx
+index 4f52352..14b6d4a 100644
+--- a/src/components/FunNote.jsx
++++ b/src/components/FunNote.jsx
+@@ -11,10 +11,10 @@ import { QUOTES, quoteSetFor, pickQuote } from '../lib/funQuotes.js';
+ // ============================================================
+ const visit = Math.floor(Math.random() * 1000);
+ 
+-export default function FunNote({ set, band = false, className = '' }) {
++export default function FunNote({ set, band = false, seed = 0, className = '' }) {
+   const { pathname } = useLocation();
+   const which = set || quoteSetFor(pathname);
+-  const [line, sticker] = useMemo(() => pickQuote(which, visit + pathname.length + (band ? 1 : 0)), [which, pathname, band]);
++  const [line, sticker] = useMemo(() => pickQuote(which, visit + pathname.length + (band ? 1 : 0) + seed * 3), [which, pathname, band, seed]);
+   if (!QUOTES[which]) return null;
+   return (
+     <aside className={`fun${band ? ' fun--band' : ''} ${className}`.trim()} aria-label="A little note">
+diff --git a/src/components/HomeChapter.jsx b/src/components/HomeChapter.jsx
+index adcb200..8c2736a 100644
+--- a/src/components/HomeChapter.jsx
++++ b/src/components/HomeChapter.jsx
+@@ -1,5 +1,6 @@
+ import { Link } from 'react-router-dom';
+ import ProductPops from './ProductPops.jsx';
++import FunNote from './FunNote.jsx';
+ // ============================================================
+ // The homepage, told in chapters (2026-12-19, owner: "different layout with alot of stickers and 2d models ...
+ // more creative and look very premium elite"). Each part of the page opens with a chapter plate: a roman
+@@ -117,7 +118,15 @@ export default function HomeChapter({ n, title, line, art, props = [], tone = 'l
+  * with small 3D models half-tucked behind the page edges and gold sparkles, so the seams between sections carry
+  * something to look at. Decorative only: no layout space, no pointer events.
+  */
+-export function Deco({ left = [], right = [], tone = 'light' }) {
++export function Deco({ left = [], right = [], tone = 'light', say = 0 }) {
++  // With `say`, a little joke sits between the stickers (owner, 2026-12-19: "funny stickers and lines or add kro").
++  if (say) {
++    return (
++      <div className="v2-wrap fun-deco">
++        <FunNote set="home" seed={say} className="fun--inline fun--home" />
++      </div>
++    );
++  }
+   return (
+     <div className={`hc2-deco hc2-deco--${tone}`} aria-hidden="true">
+       {left.map((p, i) => <img key={`l${p}`} className={`hc2-deco__l hc2-deco__l--${i}`} src={ART[p]} alt="" width="600" height="600" loading="lazy" decoding="async" />)}
+diff --git a/src/lib/funQuotes.js b/src/lib/funQuotes.js
+index 2b01fdc..1d280c2 100644
+--- a/src/lib/funQuotes.js
++++ b/src/lib/funQuotes.js
+@@ -10,46 +10,130 @@ export const QUOTES = {
+     ['Scrolling counts as cardio. We checked. (We did not check.)', 'star'],
+     ['Your future self just said “thank you”.', 'gift'],
+     ['Ghar ki shopping, bina ghar se nikle.', 'plant'],
++    ['Mummy ne bola “kuch kaam ka le aana”. Ye lo, sab kaam ka hai.', 'jar'],
++    ['Chai ready? Scroll ready? Chalo shuru karte hain.', 'candle'],
++    ['Bas dekh rahe the… aur cart bhar gaya. Hota hai.', 'bag'],
++    ['Good vibes only. Bad vibes, please wait outside.', 'sprig'],
++    ['Plants need water. You need a little treat.', 'plant'],
++    ['Life is short. Your wishlist is long. Coincidence?', 'heart'],
++    ['Juice pe juice, deal pe deal. Breathe.', 'juice'],
++    ["POV: you opened the app “just to check”.", 'bag'],
++    ["Very demure. Very mindful. Very much adding to cart.", 'heart'],
++    ["It’s giving… self-care Sunday, every day.", 'candle'],
++    ["Delulu is the solulu. Shopping is the cure-lu.", 'star'],
++    ["Moye moye wala mood? Thoda shopping kar lo.", 'heart'],
++    ["Rasode mein kaun tha? Hum the. Deals rakh ke gaye.", 'jar'],
++    ["So beautiful, so elegant, just looking like a cart.", 'gift'],
++    ["Main character energy unlocked.", 'ring'],
++    ["No cap, ye homepage aaj kaafi cute lag raha hai.", 'sprig'],
++    ["Vibe check: passed. Cart check: pending.", 'bag'],
+   ],
+   shop: [
+     ['Sab kuch mil jayega. Bas thoda scroll, ya search kar lo.', 'star'],
+     ['Just browsing? Same. That’s how it starts.', 'bag'],
+     ['Window shopping, but the window is your phone.', 'sprig'],
+     ['Pick one. Then pick one more. Balance is important.', 'heart'],
++    ['Filters exist. So does impulse. Choose wisely.', 'capsule'],
++    ['Thumb workout in progress. Keep scrolling, champ.', 'star'],
++    ['Har product ek kahani. Kuch kahaniyaan cart mein achhi lagti hain.', 'berries'],
++    ['Compare karo, socho, phir bhi wahi pehla wala lo. Classic.', 'jar'],
++    ['Searching for the one? Shopping is easier than dating.', 'ring'],
++    ["Bro thought he was “just looking”. 💀", 'bag'],
++    ["Filter laga lo, warna aaj raat yahin guzregi.", 'star'],
++    ["Not me scrolling for 20 minutes to pick a soap.", 'capsule'],
++    ["Ate and left no crumbs. (We mean the deals.)", 'berries'],
++    ["Kya scene hai? Scene ye hai ki sab mil raha hai.", 'jar'],
++    ["Understood the assignment: find the good stuff.", 'star'],
++    ["Wait for it… wait for it… add to cart.", 'heart'],
++    ["Ek number product, do number tab mein khula hai. Hum jaante hain.", 'bag'],
+   ],
+   product: [
+     ['Looks good on the shelf. Looks better in your cart.', 'bag'],
+     ['Tap “Add to cart”. It won’t bite. Promise.', 'heart'],
+     ['Overthinking it? That’s what the wishlist is for.', 'star'],
+     ['Plot twist: you deserve this.', 'gift'],
++    ['Isko dekh ke “bas ek baar aur” wali feeling aayi? Same.', 'heart'],
++    ['Read the details. Then pretend you didn’t already decide.', 'capsule'],
++    ['Screenshot bhej ke dost se poochna optional hai.', 'star'],
++    ['This one has main-character energy.', 'earrings'],
++    ["This product said “pick me” and honestly? Valid.", 'heart'],
++    ["Slay in the cart, slay in real life.", 'earrings'],
++    ["Rizz level: this product.", 'ring'],
++    ["Aayein? Haan ji, sahi product pe aaye ho.", 'star'],
++    ["Me: I don’t need it. Also me: but what if I do?", 'bag'],
++    ["Green flag: you read the details.", 'sprig'],
++    ["Bhai kya kar raha hai tu? Add to cart kar na.", 'heart'],
+   ],
+   cart: [
+     ['Main cart hoon. Mujhe khali mat chhodo.', 'bag'],
+     ['Ek aur item? Bas ek. Pakka.', 'heart'],
+     ['Your cart is looking very… decided.', 'star'],
+     ['Good things come to those who checkout.', 'gift'],
++    ['Cart full, heart full. Wallet? We don’t talk about that.', 'heart'],
++    ['Checkout button is shy. Give it a tap.', 'bag'],
++    ['Leaving already? Your cart will wait. Dramatically.', 'sprig'],
++    ["Cart: full. Commitment issues: none.", 'heart'],
++    ["Ye cart dekh ke toh mummy bhi bolegi “thoda kam kar”.", 'bag'],
++    ["Sigma move: actually checking out.", 'star'],
++    ["Your cart is in its villain era. Defeat it with Checkout.", 'gift'],
++    ["Shopping cart says: we’re not the same. You finish what you start.", 'bag'],
++    ["It’s the checkout for me.", 'heart'],
+   ],
+   checkout: [
+     ['Your parcel is already doing its stretches.', 'gift'],
+     ['Almost there. Deep breath. Click pay.', 'heart'],
++    ['Address sahi daalna, warna parcel ghoomta rahega.', 'bag'],
++    ['Pin code check karo. Delivery bhaiya GPS pe bharosa karte hain.', 'star'],
++    ["POV: your parcel just got a main-character entry.", 'gift'],
++    ["Last step. No pressure. (Some pressure.)", 'star'],
++    ["Address bharo aise jaise ex ka number yaad ho. Pura, sahi.", 'bag'],
+   ],
+   account: [
+     ['Welcome back, legend.', 'star'],
+     ['Your orders missed you. Kind of.', 'bag'],
+     ['Self-care is a lifestyle. You’re clearly in.', 'heart'],
++    ['Profile looking sharp. Just like your taste.', 'ring'],
++    ['Logged in and looking fabulous.', 'earrings'],
++    ["Account bana liya? Certified smart shopper.", 'star'],
++    ["Profile picture nahi hai, par vibe toh hai.", 'heart'],
++    ["Your order history is basically your glow-up diary.", 'bag'],
++    ["Login successful. Aura +100.", 'ring'],
++  ],
++  wishlist: [
++    ['Wishlist: where “someday” lives.', 'heart'],
++    ['Saved for later. Later is a very flexible word.', 'star'],
++    ['Dil mein bhi, wishlist mein bhi.', 'heart'],
++    ['These are not wishes. They are plans.', 'gift'],
++    ["Wishlist is just a cart with trust issues.", 'heart'],
++    ["Manifesting these into your cart.", 'star'],
++    ["Saving it for later is my cardio.", 'gift'],
+   ],
+   wallet: [
+     ['Points ka matlab: thoda kam pay, zyada smile.', 'gift'],
+     ['Your wallet, but shinier.', 'star'],
+     ['Saving points like a squirrel saves nuts. Respect.', 'sprig'],
++    ['Membership: VIP treatment without the red rope.', 'ring'],
++    ['Gold, Silver, Platinum. Pick your sparkle.', 'star'],
++    ["Points dekh ke wallet bola: “aaj mera din hai”.", 'gift'],
++    ["Rich auntie energy, but with SORA Points.", 'ring'],
++    ["Very demure, very mindful, very rewarded.", 'star'],
+   ],
+   creator: [
+     ['Share what you love. Get rewarded for good taste.', 'star'],
+     ['Influencer? Nah. Inspirer.', 'heart'],
++    ['Your friends already ask “kahan se liya?”. Ab bata do.', 'bag'],
++    ['Good taste deserves a little reward.', 'gift'],
++    ["Link in bio era, but it actually earns.", 'star'],
++    ["POV: your friends finally ask for your recommendations.", 'heart'],
++    ["Creator mode: on. Excuses: off.", 'bag'],
+   ],
+   lost: [
+     ['Ye page chhutti pe hai. Baaki site kaam pe hai.', 'star'],
+     ['Oops. Even GPS gets lost sometimes.', 'sprig'],
++    ['404: page not found. Good taste: definitely found.', 'heart'],
++    ["Bro took a wrong turn. It happens to the best of us.", 'star'],
++    ["This page is in its disappearing era.", 'sprig'],
++    ["Ye kaha aa gaye hum… chalo, home chalte hain.", 'heart'],
+   ],
+ };
+ 
+@@ -61,6 +145,7 @@ export function quoteSetFor(pathname = '/') {
+   if (/^\/checkout/.test(p)) return 'checkout';
+   if (/^\/(?:product|fashion\/p|homeliving\/p|grocery\/p)\//.test(p)) return 'product';
+   if (/^\/(?:wallet|membership)/.test(p)) return 'wallet';
++  if (/^\/(?:wishlist)/.test(p)) return 'wishlist';
+   if (/^\/(?:account|passport|track)/.test(p)) return 'account';
+   if (/^\/(?:creator|s\/)/.test(p)) return 'creator';
+   return 'shop';
+diff --git a/src/pages/CreatorProgram.jsx b/src/pages/CreatorProgram.jsx
+index 856fd16..71d4d9e 100644
+--- a/src/pages/CreatorProgram.jsx
++++ b/src/pages/CreatorProgram.jsx
+@@ -1,4 +1,5 @@
+ import { useState } from 'react';
++import FunNote from '../components/FunNote.jsx';
+ import { Link } from 'react-router-dom';
+ import { DEFAULT_LADDER } from '../lib/creatorTiers.js';
+ import { Coin3D, Render3D } from '../components/Sora3D.jsx';
+@@ -67,6 +68,7 @@ export default function CreatorProgram() {
+       <Backdrop />
+       <div className="sc-wrap">
+         <HubSwitch />
++        <FunNote set="creator" className="fun--inline fun--hub" />
+         <section className="sc-hero">
+           <div className="sc-hero__text">
+             <p className="sc-eyebrow"><span />SORA Creator · free for everyone</p>
+diff --git a/src/pages/Home.jsx b/src/pages/Home.jsx
+index 18375a4..9daa7cb 100644
+--- a/src/pages/Home.jsx
++++ b/src/pages/Home.jsx
+@@ -109,7 +109,7 @@ export default function Home() {
+       <BrandCarousel />
+       {/* The new partners, Fohoway and Noorly (2026-12-19), straight under the brand carousel. */}
+       <NewTieUps />
+-      <Deco left={['jar']} right={['berries']} />
++      <Deco left={['jar']} right={['berries']} say={1} />
+       <BrandSpotlight />
+ 
+       <HomeChapter n="III" title="Wellness" line="Everyday rituals, from Biosash and friends." art="bottle" props={['berries', 'jar']} theme="wellness" to="/category/wellness" cta="Shop wellness" chips={['Sea buckthorn juices', 'Face care', 'Supplements']} pops="wellness" />
+@@ -129,7 +129,7 @@ export default function Home() {
+       <CreatorPromo />
+       <HomeChapter n="VI" title="Home & Living" line="Bedsheets and beds, made to be lived in." art="linen" props={['candle', 'plant']} side="left" theme="home" to="/homeliving" cta="Shop home" chips={['Fitted bedsheets', 'Carved king beds']} pops="home" />
+       <Bedsheets />
+-      <Deco left={['candle']} right={['plant']} />
++      <Deco left={['candle']} right={['plant']} say={2} />
+       <LuxuryBeds />
+ 
+       <HomeChapter n="VII" title="Gifting" line="Find the right thing, by occasion or need." art="gift" tone="dark" props={['baubles', 'heart']} theme="gifting" to="/gifts" cta="Find a gift" chips={['Gift boxes', 'By occasion', 'Build a hamper']} pops="gifting" />
+@@ -137,7 +137,7 @@ export default function Home() {
+       <Deco left={['baubles']} right={['gift']} />
+       <ShopByOccasion />
+       <ShopByConcerns />
+-      <Deco left={['berries']} right={['jar']} />
++      <Deco left={['berries']} right={['jar']} say={3} />
+       <ShopByIngredient products={products} />
+       <GoldRibbon />
+ 
+diff --git a/src/pages/Membership.jsx b/src/pages/Membership.jsx
+index cb9d95c..5b2c59a 100644
+--- a/src/pages/Membership.jsx
++++ b/src/pages/Membership.jsx
+@@ -1,4 +1,5 @@
+ import { useEffect, useState } from 'react';
++import FunNote from '../components/FunNote.jsx';
+ import { Link, NavLink } from 'react-router-dom';
+ import { TIERS, TIER_ORDER, PERKS, COMPARE, CREATOR_PERKS, POINTS_CAP, TERM_MONTHS, fmt, perkCount, pointsSplit, cleanContact, joinWaitlist, fetchSeats } from '../lib/membership.js';
+ import { Coin3D, Render3D } from '../components/Sora3D.jsx';
+@@ -172,6 +173,7 @@ export default function Membership() {
+       <span className="sc-flash" key={`flash-${tier}`} aria-hidden="true" />
+       <div className="sc-wrap">
+         <HubSwitch />
++        <FunNote set="wallet" className="fun--inline fun--hub" />
+         <section className="sc-hero">
+           <div className="sc-hero__text">
+             <p className="sc-eyebrow"><span />SORA LIFESTYLE Membership · limited seats</p>
+diff --git a/src/pages/Wishlist.jsx b/src/pages/Wishlist.jsx
+index f86d766..ed71933 100644
+--- a/src/pages/Wishlist.jsx
++++ b/src/pages/Wishlist.jsx
+@@ -1,4 +1,5 @@
+ import { Link } from 'react-router-dom';
++import FunNote from '../components/FunNote.jsx';
+ import Icon from '../components/Icon.jsx';
+ import ProductCard from '../components/ProductCard.jsx';
+ import ProductRail from '../components/ProductRail.jsx';
+@@ -21,6 +22,7 @@ export default function Wishlist() {
+         <div className="pagehead"><div className="container">
+           <nav className="crumbs"><Link to="/">Home</Link><Icon name="chevronRight" size={14} /><span>Wishlist</span></nav>
+           <div className="wishhead"><div><h1 className="serif">Your wishlist</h1><p className="muted">Nothing saved yet.</p></div></div>
++          <FunNote set="wishlist" className="fun--inline" />
+         </div></div>
+         <div className="container section-sm">
+           <div className="state">
+@@ -40,7 +42,7 @@ export default function Wishlist() {
+       <div className="pagehead"><div className="container">
+         <nav className="crumbs"><Link to="/">Home</Link><Icon name="chevronRight" size={14} /><span>Wishlist</span></nav>
+         <div className="wishhead">
+-          <div><h1 className="serif">Your wishlist</h1><p className="muted">{items.length} saved {items.length === 1 ? 'item' : 'items'}.</p></div>
++          <div><h1 className="serif">Your wishlist</h1><p className="muted">{items.length} saved {items.length === 1 ? 'item' : 'items'}.</p><FunNote set="wishlist" className="fun--inline" /></div>
+           <button className="btn btn-outline" onClick={() => items.forEach((p) => p.stock > 0 && addToCart(p))}><Icon name="bag" size={18} /> Add all to cart</button>
+         </div>
+       </div></div>
+diff --git a/src/styles/home-elite.css b/src/styles/home-elite.css
+index 78539a5..5bf029c 100644
+--- a/src/styles/home-elite.css
++++ b/src/styles/home-elite.css
+@@ -978,3 +978,8 @@ html.sora-hub.sora-wallet[data-hub="silver"] { --hub-bg: #23262B; --hub-ico: #F1
+ .v2-shop__head .fun, .acct-head .fun { margin-top: 10px; }
+ .state .fun { justify-content: center; }
+ .v2-pdp-root .pdp__info > .fun--pdp, .fs-pdp--mk .fs-pdp__body > .fun--pdp, .hl .hl-pdp__body > .fun--pdp { order: 1; }
++.sc .fun__q, .wl-view .fun__q { color: #4A3A1E; }
++.fun--hub { margin: 4px 0 0; }
++.fun--home { margin: 6px auto; max-width: 560px; }
++.fun-deco { padding-top: 6px; padding-bottom: 6px; }
++.fun--home .fun__q { flex: 1 1 auto; min-width: 0; }

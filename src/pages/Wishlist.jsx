@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import FunNote from '../components/FunNote.jsx';
 import Icon from '../components/Icon.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 import ProductRail from '../components/ProductRail.jsx';
@@ -21,6 +22,7 @@ export default function Wishlist() {
         <div className="pagehead"><div className="container">
           <nav className="crumbs"><Link to="/">Home</Link><Icon name="chevronRight" size={14} /><span>Wishlist</span></nav>
           <div className="wishhead"><div><h1 className="serif">Your wishlist</h1><p className="muted">Nothing saved yet.</p></div></div>
+          <FunNote set="wishlist" className="fun--inline" />
         </div></div>
         <div className="container section-sm">
           <div className="state">
@@ -40,7 +42,7 @@ export default function Wishlist() {
       <div className="pagehead"><div className="container">
         <nav className="crumbs"><Link to="/">Home</Link><Icon name="chevronRight" size={14} /><span>Wishlist</span></nav>
         <div className="wishhead">
-          <div><h1 className="serif">Your wishlist</h1><p className="muted">{items.length} saved {items.length === 1 ? 'item' : 'items'}.</p></div>
+          <div><h1 className="serif">Your wishlist</h1><p className="muted">{items.length} saved {items.length === 1 ? 'item' : 'items'}.</p><FunNote set="wishlist" className="fun--inline" /></div>
           <button className="btn btn-outline" onClick={() => items.forEach((p) => p.stock > 0 && addToCart(p))}><Icon name="bag" size={18} /> Add all to cart</button>
         </div>
       </div></div>

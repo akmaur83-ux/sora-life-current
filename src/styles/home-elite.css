@@ -978,3 +978,8 @@ html.sora-hub.sora-wallet[data-hub="silver"] { --hub-bg: #23262B; --hub-ico: #F1
 .v2-shop__head .fun, .acct-head .fun { margin-top: 10px; }
 .state .fun { justify-content: center; }
 .v2-pdp-root .pdp__info > .fun--pdp, .fs-pdp--mk .fs-pdp__body > .fun--pdp, .hl .hl-pdp__body > .fun--pdp { order: 1; }
+.sc .fun__q, .wl-view .fun__q { color: #4A3A1E; }
+.fun--hub { margin: 4px 0 0; }
+.fun--home { margin: 6px auto; max-width: 560px; }
+.fun-deco { padding-top: 6px; padding-bottom: 6px; }
+.fun--home .fun__q { flex: 1 1 auto; min-width: 0; }

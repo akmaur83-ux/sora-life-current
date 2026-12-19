@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import FunNote from '../components/FunNote.jsx';
 import { Link } from 'react-router-dom';
 import { DEFAULT_LADDER } from '../lib/creatorTiers.js';
 import { Coin3D, Render3D } from '../components/Sora3D.jsx';
@@ -67,6 +68,7 @@ export default function CreatorProgram() {
       <Backdrop />
       <div className="sc-wrap">
         <HubSwitch />
+        <FunNote set="creator" className="fun--inline fun--hub" />
         <section className="sc-hero">
           <div className="sc-hero__text">
             <p className="sc-eyebrow"><span />SORA Creator · free for everyone</p>
