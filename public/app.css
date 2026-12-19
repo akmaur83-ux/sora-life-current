@@ -4875,6 +4875,20 @@ a.hc2__link:focus-visible { outline: 2px solid #C9A24B; outline-offset: -6px; }
 .os-spark { fill: #C9A24B; }
 .os__pic img { box-shadow: 0 18px 30px rgba(150, 70, 90, .3), 0 0 0 8px rgba(255, 255, 255, .6); }
 
+/* 2026-12-19 round 93: the spotlight changes deal every 2 s; Atomy in top deals; Biosash as cards stepping every second; jewellery in golden pink. */
+.os__pic { animation: os-swap-pic .55s cubic-bezier(.2, .9, .3, 1.2) both; }
+.os__copy { animation: os-swap-copy .5s ease both; }
+@keyframes os-swap-pic { from { opacity: 0; transform: scale(.7) rotate(-8deg); } to { opacity: 1; transform: none; } }
+@keyframes os-swap-copy { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.os__name { min-height: 2.5em; display: flex; align-items: center; }
+.hx-deals__pct--brand { background: #1F3B2D !important; color: #F6E3A8 !important; letter-spacing: .06em; }
+.hc2--t-jewellery { background: radial-gradient(70% 100% at 84% 40%, rgba(255, 255, 255, .85), transparent 60%), radial-gradient(60% 80% at 10% 100%, rgba(233, 199, 110, .45), transparent 70%), linear-gradient(135deg, #FBE7E3, #F4D2C8 45%, #EBC49C); border-color: rgba(185, 138, 43, .5); }
+.hc2--t-jewellery .hc2__pattern { opacity: .35; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M18 0L36 18 18 36 0 18z' fill='none' stroke='%23B98A2B' stroke-width='.8'/%3E%3Ccircle cx='18' cy='18' r='1.4' fill='%23C9A24B'/%3E%3C/svg%3E"); }
+.hc2--t-jewellery .hc2__t { background-image: linear-gradient(100deg, #6E2F3A 0%, #6E2F3A 40%, #C9A24B 50%, #6E2F3A 60%, #6E2F3A 100%); }
+.hc2--t-jewellery .hc2__line { color: #7A5A52; }
+.hc2--t-jewellery .hc2__chips li { color: #6E2F3A; border-color: rgba(185, 138, 43, .5); }
+@media (prefers-reduced-motion: reduce) { .os__pic, .os__copy { animation: none !important; } }
+
 /* ═══ src/styles/v2-shop.css ═══ */
 /* ============================================================================
    SORA LIFE V2 — SHOP / PRODUCT LISTING (Phase 2)
