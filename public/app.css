@@ -5389,6 +5389,38 @@ html.sora-hub.sora-wallet[data-hub="silver"] { --hub-bg: #23262B; --hub-ico: #F1
 .cnst__opt small { font-size: 11.5px; }
 .cnst__fine { margin: 6px 0 0; font-size: 11px; }
 
+/* Shorter homepage (owner, 2026-12-19): on a phone, New in Jewellery and the gift shop are one sliding row each. */
+@media (max-width: 899px) {
+  .hx-nj__grid, .hx-gifts__grid { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 4px; }
+  .hx-nj__grid::-webkit-scrollbar, .hx-gifts__grid::-webkit-scrollbar { display: none; }
+  .hx-nj__grid > li, .hx-gifts__grid > li { flex: 0 0 62%; scroll-snap-align: start; }
+  .hx-gifts__grid > li { flex-basis: 44%; }
+  .hx-nj__cell--lead { grid-column: auto; grid-row: auto; }
+  .hx-nj__cell .hx-nj__tile, .hx-nj__cell--lead .hx-nj__tile { aspect-ratio: 3 / 4; }
+  .hx-nj__cell--lead .hx-nj__label { padding: 40px 14px 14px; }
+  .hx.hx-nj .hx-nj__cell--lead .hx-nj__name { font-size: 18px; }
+  .hx-nj__actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+}
+
+/* Chirpy, the mascot (2026-12-19) */
+.fun__chirpy { width: 68px; transform: none; }
+.fun--pdp .fun__chirpy { width: 54px; }
+.fun--band .fun__chirpy { width: 92px; }
+.fun__who { display: block; margin-bottom: 1px; font: 700 10px Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; font-style: normal; color: #1F7A3A; }
+.fpk__st { width: 72px; }
+.cnst__st { width: 44px; }
+.confirm__chirpy { display: block; width: 150px; height: auto; margin: 0 auto 8px; filter: drop-shadow(0 10px 14px rgba(30, 60, 40, .25)); }
+@media (prefers-reduced-motion: no-preference) {
+  .fun__chirpy { animation: chirpy-bob 2.8s ease-in-out infinite; transform-origin: 50% 90%; }
+  .confirm__chirpy { animation: chirpy-dance 1.1s ease-in-out infinite; transform-origin: 50% 95%; }
+  @keyframes chirpy-bob { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-5px) rotate(4deg); } }
+  @keyframes chirpy-dance { 0%, 100% { transform: rotate(-8deg) translateY(0); } 25% { transform: rotate(0) translateY(-10px); } 50% { transform: rotate(8deg) translateY(0); } 75% { transform: rotate(0) translateY(-6px); } }
+}
+.fun__chirpy { width: 86px; }
+.fun--pdp .fun__chirpy { width: 70px; }
+.fun--band .fun__chirpy { width: 110px; }
+.cnst__st { width: 52px; }
+
 /* ═══ src/styles/v2-shop.css ═══ */
 /* ============================================================================
    SORA LIFE V2 — SHOP / PRODUCT LISTING (Phase 2)
