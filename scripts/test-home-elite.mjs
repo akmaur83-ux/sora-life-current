@@ -129,6 +129,7 @@ test('new tie-ups: Fohoway and Noorly, own prices, no discount, no health claims
     assert.ok(Number.isInteger(p.price) && p.price > 0, p.slug);
     assert.ok(statSync(new URL(`..${p.image}`, import.meta.url)).size < 120_000, p.image);
     assert.match(p.slug, /^(fohoway|noorly)-[a-z0-9-]+$/);
+    if (p.net) assert.ok(!p.name.includes(`(${p.net}`) && !/\(\d+ pods\)|g tub\)/.test(p.name), `${p.slug}: the page adds the pack size to the name`);
     assert.doesNotMatch(p.desc, /\bcures?\b|treat|prevent|\bheal(s|ing)?\b|disease|diabet|immun|circulat|boost(?!er beads)|guarantee|% off|(?<!-)\bfree\b|best|no\. ?1/i, `${p.slug}: facts only`);
     assert.match(p.desc, /at (Fohoway|Noorly)’?'?s own price\.$/);
   }

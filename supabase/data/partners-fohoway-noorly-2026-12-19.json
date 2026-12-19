@@ -233,7 +233,7 @@
   {
    "handle": "single-chamber-laundry-pod",
    "slug": "noorly-littlecare-baby-laundry-pods",
-   "name": "Noorly LittleCare Baby Laundry Pods (25 pods)",
+   "name": "Noorly LittleCare Baby Laundry Pods",
    "category": "personal-care",
    "price": 449,
    "net": "25 pods",
@@ -246,7 +246,7 @@
   {
    "handle": "noorly-powerpods",
    "slug": "noorly-teddy-powerpods-5-in-1",
-   "name": "Noorly Teddy PowerPods 5-in-1 (25 pods)",
+   "name": "Noorly Teddy PowerPods 5-in-1",
    "category": "personal-care",
    "price": 649,
    "net": "25 pods",
@@ -259,7 +259,7 @@
   {
    "handle": "noorly-activecare-pods",
    "slug": "noorly-activecare-sportswear-pods",
-   "name": "Noorly ActiveCare Sportswear Pods (25 pods)",
+   "name": "Noorly ActiveCare Sportswear Pods",
    "category": "personal-care",
    "price": 499,
    "net": "25 pods",
@@ -272,7 +272,7 @@
   {
    "handle": "noorly-lacecare",
    "slug": "noorly-lacecare-delicates-pods",
-   "name": "Noorly LaceCare Lingerie & Delicates Pods (25 pods)",
+   "name": "Noorly LaceCare Lingerie & Delicates Pods",
    "category": "personal-care",
    "price": 549,
    "net": "25 pods",
@@ -376,7 +376,7 @@
   {
    "handle": "noorly-oceanfresh-laundry-scent-booster-beads",
    "slug": "noorly-oceanfresh-scent-beads-220g",
-   "name": "Noorly OceanFresh Laundry Scent Beads (220 g tub)",
+   "name": "Noorly OceanFresh Laundry Scent Beads",
    "category": "personal-care",
    "price": 649,
    "net": "220 g",
