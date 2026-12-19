@@ -1,0 +1,119 @@
+diff --git a/src/components/MemberCard.jsx b/src/components/MemberCard.jsx
+index 1d2aedc..58881a5 100644
+--- a/src/components/MemberCard.jsx
++++ b/src/components/MemberCard.jsx
+@@ -194,6 +194,8 @@ export function WalletView({ data, preview = false }) {
+   const earn = (PERKS[m.tier] || []).find(([g]) => g === 'SORA Points')?.[1] || [];
+   return (
+     <div className={`mc-wrap mc-wrap--${t.id} wl-view wl-view--${t.id}`}>
++      <img className="wl-ribbon wl-ribbon--top" src="/public/img/wallet/ribbon-top.webp" alt="" aria-hidden="true" width="780" height="640" />
++      <img className="wl-ribbon wl-ribbon--low" src="/public/img/wallet/ribbon-low.webp" alt="" aria-hidden="true" width="780" height="260" loading="lazy" />
+       <header className="wl-hero">
+         <div className="wl-hero__t">
+           <h2 className="wl-title">Your SORA Wallet</h2>
+@@ -202,6 +204,7 @@ export function WalletView({ data, preview = false }) {
+         <Link className="wl-pill" to="/membership"><Crown /><span className="wl-pill__t">{t.name}<br />Member</span><Arrow /></Link>
+       </header>
+       <MemberCard tier={m.tier} name={m.card_name} serial={m.serial} seats={m.seats} points={points} expiresAt={m.expires_at} />
++      <img className="wl-band" src="/public/img/wallet/ribbon-band.webp" alt="" aria-hidden="true" width="780" height="240" loading="lazy" />
+       {m.suspended && <p className="mc-note mc-note--warn">Your membership is paused for now. Message us on WhatsApp and we’ll sort it out; your points are safe.</p>}
+       {!m.active && !m.suspended && <p className="mc-note mc-note--warn">Your membership ended on {dateLong(m.expires_at)}.</p>}
+       {m.active && daysLeft <= 14 && <p className="mc-note mc-note--soon">Your membership ends in {daysLeft} {daysLeft === 1 ? 'day' : 'days'}. We’ll message you before it does, to renew.</p>}
+diff --git a/src/pages/Account.jsx b/src/pages/Account.jsx
+index 8e630bb..63ed24c 100644
+--- a/src/pages/Account.jsx
++++ b/src/pages/Account.jsx
+@@ -1,10 +1,9 @@
+ import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
+-import { useParams, useNavigate, Link } from 'react-router-dom';
++import { useParams, useNavigate, Link, Navigate } from 'react-router-dom';
+ import Icon from '../components/Icon.jsx';
+ import ProductImage from '../components/ProductImage.jsx';
+ import { useStore } from '../lib/store.jsx';
+ import { useCustomerAuth } from '../lib/customerAuth.jsx';
+-import MembershipTab from '../components/MemberCard.jsx';
+ import { supabase } from '../lib/supabase.js';
+ import { listAddresses, createAddress, updateAddress, deleteAddress, setDefaultAddress } from '../lib/customerData.js';
+ import { enabledOAuthProviders, signInWithProvider, PROVIDER_LABELS } from '../lib/oauth.js';
+@@ -83,7 +82,8 @@ const NAV = [
+   { id: 'wishlist', label: 'Wishlist', icon: 'heart' },
+   { id: 'addresses', label: 'Addresses', icon: 'mapPin' },
+   { id: 'profile', label: 'Profile', icon: 'user' },
+-  { id: 'membership', label: 'Membership & Points', icon: 'crown' },
++  // Opens the full wallet page, not a panel here (owner, 2026-12-19: "waha membership wallet name kro and usko click krte hi pura wallet open hona chahiye").
++  { id: 'membership', label: 'Membership & Wallet', icon: 'crown', to: '/wallet' },
+   { id: 'creator', label: 'Creator Program', icon: 'award' },
+   { id: 'settings', label: 'Settings', icon: 'settings' },
+ ];
+@@ -137,7 +137,7 @@ export default function Account() {
+         <div className="acct">
+           <aside className="acct__nav">
+             {NAV.map((n) => (
+-              <button key={n.id} className={`acct__navitem ${tab === n.id ? 'active' : ''}`} onClick={() => navigate(`/account/${n.id}`)}>
++              <button key={n.id} className={`acct__navitem ${tab === n.id ? 'active' : ''}`} onClick={() => navigate(n.to || `/account/${n.id}`)}>
+                 <Icon name={n.icon} size={19} /> {n.label}
+                 {n.id === 'wishlist' && wishlist.length > 0 && <span className="acct__badge">{wishlist.length}</span>}
+               </button>
+@@ -152,7 +152,7 @@ export default function Account() {
+             {tab === 'wishlist' && <WishTab wishlist={wishlist} />}
+             {tab === 'addresses' && <Addresses />}
+             {tab === 'profile' && <Profile />}
+-            {tab === 'membership' && <MembershipTab name={user?.user_metadata?.full_name?.trim() || firstName} />}
++            {tab === 'membership' && <Navigate to="/wallet" replace />}
+             {tab === 'creator' && <CreatorOnboarding />}
+             {tab === 'settings' && <Settings />}
+           </div>
+diff --git a/src/styles/home-elite.css b/src/styles/home-elite.css
+index a18a63c..fd00f0b 100644
+--- a/src/styles/home-elite.css
++++ b/src/styles/home-elite.css
+@@ -715,7 +715,7 @@ a.hc2__link:focus-visible { outline: 2px solid #C9A24B; outline-offset: -6px; }
+ .wl-view .mc-note--warn, .wl-view .mc-note--soon { color: var(--wl-row-ink); background: #FBF9F6; padding: 10px 12px; border-radius: 12px; }
+ .wl-view .mc-term { background: rgba(0, 0, 0, .08); }
+ .wl-view .mc-term span { background: var(--wl-gold); }
+-.wl-wave { height: 92px; margin: 4px -16px 0; background: var(--wl-wavebg) bottom center / 100% 100% no-repeat; }
++.wl-wave { height: 92px; margin: 64px -16px 0; background: var(--wl-wavebg) bottom center / 100% 100% no-repeat; }
+ 
+ /* the /wallet page: full-bleed wallet on a phone, a column on wider screens; header and bar take the silk colour */
+ .sc.wl-page { background: var(--wl-page, #EFEBE6); }
+@@ -730,9 +730,19 @@ html.sora-hub.sora-wallet[data-hub="gold"] { --hub-bg: #1F1508; }
+ html.sora-hub.sora-wallet[data-hub="silver"] { --hub-bg: #23262B; --hub-ico: #F1F2F4; --hub-ink: linear-gradient(120deg, #FFFFFF 0%, #D5D9DF 50%, #F3D3C8 100%);
+   --hub-bar: linear-gradient(180deg, #2E3137, #17191D); --hub-bar-ico: #AEB4BD; --hub-bar-on: #F3D3C8; --hub-crown: #F3D3C8; }
+ 
+-@media (max-width: 370px) {
+-  .wl-points { grid-template-columns: auto 1fr; } .wl-btn { grid-column: 1 / -1; justify-content: center; } .wl-btn br { display: none; }
+-  .wl-hero { flex-wrap: wrap; } .wl-coin { width: 62px; }
++/* the hub page's own `.sc h2, .sc p { color: inherit }` must not paint over the silver title and tagline */
++.wl-view .wl-title { color: transparent; -webkit-text-fill-color: transparent; }
++.wl-view .wl-tag { color: var(--wl-muted); }
++.wl-view .wl-fine { color: var(--wl-row-sub); }
++@media (max-width: 380px) {
++  .wl-view { padding-left: 12px; padding-right: 12px; }
++  .wl-title { font-size: 26px; } .wl-tag { font-size: 8.5px; letter-spacing: .24em; }
++  .wl-pill { padding: 5px 10px; font-size: 13px; gap: 6px; } .wl-pill .wl-ico { width: 20px; height: 17px; }
++  .wl-points { gap: 8px; padding: 12px 10px 12px 8px; } .wl-coin { width: 52px; padding-right: 8px; }
++  .wl-points .mc-balance__n b { font-size: 29px; } .wl-points .mc-balance__n small { font-size: 10px; letter-spacing: .12em; }
++  .wl-btn { padding: 6px 9px 6px 11px; font-size: 12px; min-height: 46px; }
++  .wl-rewards li { gap: 8px; padding-left: 10px; } .wl-gift { width: 24px; height: 24px; padding-right: 8px; }
++  .wl-rewards li b { font-size: 15px; } .wl-use { padding: 5px 9px 5px 11px; font-size: 12.5px; }
+ }
+ 
+ /* Your full points record (2026-12-19): totals, membership record, filter, month groups, older entries, statement */
+@@ -757,3 +767,17 @@ html.sora-hub.sora-wallet[data-hub="silver"] { --hub-bg: #23262B; --hub-ico: #F1
+ .wr__more:disabled { opacity: .6; cursor: default; }
+ .wr__month h4 { margin: 4px 0 0; font: 600 11px Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #8A7A62; }
+ .wr__chip:focus-visible, .wr__dl:focus-visible, .wr__more:focus-visible { outline: 2px solid #B98A55; outline-offset: 2px; }
++
++/* Wine satin ribbons (2026-12-19, owner: "wine colours ke ribbons add kro wallet mein ... synthetic soft shining cloth"):
++   one sweeps behind the card, one drapes above the foot wave. Pictures only; everything else sits above them. */
++.wl-view > *:not(.wl-ribbon):not(.wl-wave):not(.wl-band) { position: relative; z-index: 1; }
++.wl-band { position: relative; z-index: 0; display: block; width: calc(100% + 32px); max-width: none; height: auto; margin: -64px -16px -40px; pointer-events: none; }
++.wl-view .mc-stage { z-index: 2; }
++.wl-ribbon { position: absolute; left: 0; width: 100%; height: auto; z-index: 0; pointer-events: none; user-select: none; }
++.wl-ribbon--top { top: 46px; opacity: .95; }
++.wl-ribbon--low { bottom: 52px; opacity: .9; }
++.wl-view .wl-wave { position: relative; z-index: 1; }
++@media (prefers-reduced-motion: no-preference) {
++  .wl-ribbon--top { animation: wl-drift 9s ease-in-out infinite alternate; }
++  @keyframes wl-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-6px, 4px, 0); } }
++}

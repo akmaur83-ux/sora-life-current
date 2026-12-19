@@ -194,6 +194,8 @@ export function WalletView({ data, preview = false }) {
   const earn = (PERKS[m.tier] || []).find(([g]) => g === 'SORA Points')?.[1] || [];
   return (
     <div className={`mc-wrap mc-wrap--${t.id} wl-view wl-view--${t.id}`}>
+      <img className="wl-ribbon wl-ribbon--top" src="/public/img/wallet/ribbon-top.webp" alt="" aria-hidden="true" width="780" height="640" />
+      <img className="wl-ribbon wl-ribbon--low" src="/public/img/wallet/ribbon-low.webp" alt="" aria-hidden="true" width="780" height="260" loading="lazy" />
       <header className="wl-hero">
         <div className="wl-hero__t">
           <h2 className="wl-title">Your SORA Wallet</h2>
@@ -202,6 +204,7 @@ export function WalletView({ data, preview = false }) {
         <Link className="wl-pill" to="/membership"><Crown /><span className="wl-pill__t">{t.name}<br />Member</span><Arrow /></Link>
       </header>
       <MemberCard tier={m.tier} name={m.card_name} serial={m.serial} seats={m.seats} points={points} expiresAt={m.expires_at} />
+      <img className="wl-band" src="/public/img/wallet/ribbon-band.webp" alt="" aria-hidden="true" width="780" height="240" loading="lazy" />
       {m.suspended && <p className="mc-note mc-note--warn">Your membership is paused for now. Message us on WhatsApp and we’ll sort it out; your points are safe.</p>}
       {!m.active && !m.suspended && <p className="mc-note mc-note--warn">Your membership ended on {dateLong(m.expires_at)}.</p>}
       {m.active && daysLeft <= 14 && <p className="mc-note mc-note--soon">Your membership ends in {daysLeft} {daysLeft === 1 ? 'day' : 'days'}. We’ll message you before it does, to renew.</p>}

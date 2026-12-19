@@ -142,8 +142,8 @@ test('the member card: our Blender cards, the name, serial, points and validity 
   for (const k of ['className="mc-name">{name}', 'className="mc-serial"', '<small>SORA Points</small><b>{fmt(points)}</b>', 'className="mc-valid"']) assert.ok(c.includes(k), k);
   assert.match(c, /supabase|fetchMyMembership/);
   const acct = read('src/pages/Account.jsx');
-  assert.match(acct, /\{ id: 'membership', label: 'Membership & Points', icon: 'crown' \},/);
-  assert.match(acct, /\{tab === 'membership' && <MembershipTab name=\{user\?.user_metadata\?.full_name\?.trim\(\) \|\| firstName\} \/>\}/);
+  assert.match(acct, /\{ id: 'membership', label: 'Membership & Wallet', icon: 'crown', to: '\/wallet' \},/);
+  assert.match(acct, /\{tab === 'membership' && <Navigate to="\/wallet" replace \/>\}/);
   const admin = read('src/admin/pages/Membership.jsx');
   assert.match(admin, /supabase\.rpc\('membership_activate', \{ p_application_id: row\.id/);
   assert.match(admin, /supabase\.rpc\('sora_points_adjust', \{ p_user: m\.user_id/);

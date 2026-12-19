@@ -715,7 +715,7 @@ a.hc2__link:focus-visible { outline: 2px solid #C9A24B; outline-offset: -6px; }
 .wl-view .mc-note--warn, .wl-view .mc-note--soon { color: var(--wl-row-ink); background: #FBF9F6; padding: 10px 12px; border-radius: 12px; }
 .wl-view .mc-term { background: rgba(0, 0, 0, .08); }
 .wl-view .mc-term span { background: var(--wl-gold); }
-.wl-wave { height: 92px; margin: 4px -16px 0; background: var(--wl-wavebg) bottom center / 100% 100% no-repeat; }
+.wl-wave { height: 92px; margin: 64px -16px 0; background: var(--wl-wavebg) bottom center / 100% 100% no-repeat; }
 
 /* the /wallet page: full-bleed wallet on a phone, a column on wider screens; header and bar take the silk colour */
 .sc.wl-page { background: var(--wl-page, #EFEBE6); }
@@ -730,9 +730,19 @@ html.sora-hub.sora-wallet[data-hub="gold"] { --hub-bg: #1F1508; }
 html.sora-hub.sora-wallet[data-hub="silver"] { --hub-bg: #23262B; --hub-ico: #F1F2F4; --hub-ink: linear-gradient(120deg, #FFFFFF 0%, #D5D9DF 50%, #F3D3C8 100%);
   --hub-bar: linear-gradient(180deg, #2E3137, #17191D); --hub-bar-ico: #AEB4BD; --hub-bar-on: #F3D3C8; --hub-crown: #F3D3C8; }
 
-@media (max-width: 370px) {
-  .wl-points { grid-template-columns: auto 1fr; } .wl-btn { grid-column: 1 / -1; justify-content: center; } .wl-btn br { display: none; }
-  .wl-hero { flex-wrap: wrap; } .wl-coin { width: 62px; }
+/* the hub page's own `.sc h2, .sc p { color: inherit }` must not paint over the silver title and tagline */
+.wl-view .wl-title { color: transparent; -webkit-text-fill-color: transparent; }
+.wl-view .wl-tag { color: var(--wl-muted); }
+.wl-view .wl-fine { color: var(--wl-row-sub); }
+@media (max-width: 380px) {
+  .wl-view { padding-left: 12px; padding-right: 12px; }
+  .wl-title { font-size: 26px; } .wl-tag { font-size: 8.5px; letter-spacing: .24em; }
+  .wl-pill { padding: 5px 10px; font-size: 13px; gap: 6px; } .wl-pill .wl-ico { width: 20px; height: 17px; }
+  .wl-points { gap: 8px; padding: 12px 10px 12px 8px; } .wl-coin { width: 52px; padding-right: 8px; }
+  .wl-points .mc-balance__n b { font-size: 29px; } .wl-points .mc-balance__n small { font-size: 10px; letter-spacing: .12em; }
+  .wl-btn { padding: 6px 9px 6px 11px; font-size: 12px; min-height: 46px; }
+  .wl-rewards li { gap: 8px; padding-left: 10px; } .wl-gift { width: 24px; height: 24px; padding-right: 8px; }
+  .wl-rewards li b { font-size: 15px; } .wl-use { padding: 5px 9px 5px 11px; font-size: 12.5px; }
 }
 
 /* Your full points record (2026-12-19): totals, membership record, filter, month groups, older entries, statement */
@@ -757,3 +767,17 @@ html.sora-hub.sora-wallet[data-hub="silver"] { --hub-bg: #23262B; --hub-ico: #F1
 .wr__more:disabled { opacity: .6; cursor: default; }
 .wr__month h4 { margin: 4px 0 0; font: 600 11px Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #8A7A62; }
 .wr__chip:focus-visible, .wr__dl:focus-visible, .wr__more:focus-visible { outline: 2px solid #B98A55; outline-offset: 2px; }
+
+/* Wine satin ribbons (2026-12-19, owner: "wine colours ke ribbons add kro wallet mein ... synthetic soft shining cloth"):
+   one sweeps behind the card, one drapes above the foot wave. Pictures only; everything else sits above them. */
+.wl-view > *:not(.wl-ribbon):not(.wl-wave):not(.wl-band) { position: relative; z-index: 1; }
+.wl-band { position: relative; z-index: 0; display: block; width: calc(100% + 32px); max-width: none; height: auto; margin: -64px -16px -40px; pointer-events: none; }
+.wl-view .mc-stage { z-index: 2; }
+.wl-ribbon { position: absolute; left: 0; width: 100%; height: auto; z-index: 0; pointer-events: none; user-select: none; }
+.wl-ribbon--top { top: 46px; opacity: .95; }
+.wl-ribbon--low { bottom: 52px; opacity: .9; }
+.wl-view .wl-wave { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .wl-ribbon--top { animation: wl-drift 9s ease-in-out infinite alternate; }
+  @keyframes wl-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-6px, 4px, 0); } }
+}

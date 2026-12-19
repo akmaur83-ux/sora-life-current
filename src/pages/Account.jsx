@@ -1,10 +1,9 @@
 import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, Navigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import ProductImage from '../components/ProductImage.jsx';
 import { useStore } from '../lib/store.jsx';
 import { useCustomerAuth } from '../lib/customerAuth.jsx';
-import MembershipTab from '../components/MemberCard.jsx';
 import { supabase } from '../lib/supabase.js';
 import { listAddresses, createAddress, updateAddress, deleteAddress, setDefaultAddress } from '../lib/customerData.js';
 import { enabledOAuthProviders, signInWithProvider, PROVIDER_LABELS } from '../lib/oauth.js';
@@ -83,7 +82,8 @@ const NAV = [
   { id: 'wishlist', label: 'Wishlist', icon: 'heart' },
   { id: 'addresses', label: 'Addresses', icon: 'mapPin' },
   { id: 'profile', label: 'Profile', icon: 'user' },
-  { id: 'membership', label: 'Membership & Points', icon: 'crown' },
+  // Opens the full wallet page, not a panel here (owner, 2026-12-19: "waha membership wallet name kro and usko click krte hi pura wallet open hona chahiye").
+  { id: 'membership', label: 'Membership & Wallet', icon: 'crown', to: '/wallet' },
   { id: 'creator', label: 'Creator Program', icon: 'award' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ];
@@ -137,7 +137,7 @@ export default function Account() {
         <div className="acct">
           <aside className="acct__nav">
             {NAV.map((n) => (
-              <button key={n.id} className={`acct__navitem ${tab === n.id ? 'active' : ''}`} onClick={() => navigate(`/account/${n.id}`)}>
+              <button key={n.id} className={`acct__navitem ${tab === n.id ? 'active' : ''}`} onClick={() => navigate(n.to || `/account/${n.id}`)}>
                 <Icon name={n.icon} size={19} /> {n.label}
                 {n.id === 'wishlist' && wishlist.length > 0 && <span className="acct__badge">{wishlist.length}</span>}
               </button>
@@ -152,7 +152,7 @@ export default function Account() {
             {tab === 'wishlist' && <WishTab wishlist={wishlist} />}
             {tab === 'addresses' && <Addresses />}
             {tab === 'profile' && <Profile />}
-            {tab === 'membership' && <MembershipTab name={user?.user_metadata?.full_name?.trim() || firstName} />}
+            {tab === 'membership' && <Navigate to="/wallet" replace />}
             {tab === 'creator' && <CreatorOnboarding />}
             {tab === 'settings' && <Settings />}
           </div>
