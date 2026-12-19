@@ -19,17 +19,17 @@ export default function PointsPrice({ total, variant = 'pdp', className = '' }) 
   if (use <= 0) return null;
   const tier = mine ? (w.tier || 'gold') : 'gold';
   return (
-    <div className={`pp pp--${variant}${mine ? ' pp--mine' : ''} ${className}`.trim()}>
-      <span className="pp__coin" aria-hidden="true"><img src={`/public/img/3d/coin-${tier}.webp`} alt="" width="44" height="42" loading="lazy" /></span>
-      <span className="pp__body">
+    <div className={`spp spp--${variant}${mine ? ' spp--mine' : ''} ${className}`.trim()}>
+      <span className="spp__coin" aria-hidden="true"><img src={`/public/img/3d/coin-${tier}.webp`} alt="" width="44" height="42" loading="lazy" /></span>
+      <span className="spp__body">
         <small>{mine ? 'With your SORA Points' : 'SORA members pay'}</small>
-        <b><span className="pp__pay">{money(t - use)}</span> <span className="pp__plus">+</span> <span className="pp__pts">{use.toLocaleString('en-IN')} points</span></b>
+        <b><span className="spp__pay">{money(t - use)}</span> <span className="spp__plus">+</span> <span className="spp__pts">{use.toLocaleString('en-IN')} points</span></b>
         <em>{mine
           ? `You have ${w.points.toLocaleString('en-IN')} points · up to ${POINTS_CAP}% of an order, paying online`
           : `1 point = ₹1 · up to ${POINTS_CAP}% of an order, paying online`}</em>
       </span>
-      {!mine && !w.active && variant !== 'toast' && <Link className="pp__cta" to="/membership">Join <span aria-hidden="true">→</span></Link>}
-      <i className="pp__shine" aria-hidden="true" />
+      {!mine && !w.active && variant !== 'toast' && <Link className="spp__cta" to="/membership">Join <span aria-hidden="true">→</span></Link>}
+      <i className="spp__shine" aria-hidden="true" />
       {variant === 'pdp' && <FlowStickers set="pdp" />}
     </div>
   );

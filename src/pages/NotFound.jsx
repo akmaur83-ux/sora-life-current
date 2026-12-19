@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import FunNote from '../components/FunNote.jsx';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import { products } from '../data/products.js';
@@ -23,6 +24,7 @@ export default function NotFound() {
       <div className="state">
         <span className="state-ic"><Icon name="leaf" size={32} /></span>
         <h3 style={{ fontSize: 'var(--text-4xl)' }}>{m ? 'No longer here' : '404'}</h3>
+        <FunNote set="lost" className="fun--inline" />
         <p>{m ? 'This product is no longer in the shop — it may have sold out or been replaced.' : "We couldn't find that page. It may have moved, or the link is out of date."}</p>
         <form className="sora-nf__search" role="search" onSubmit={go}>
           <label className="sr-only" htmlFor="sora-nf-q">Search the shop</label>

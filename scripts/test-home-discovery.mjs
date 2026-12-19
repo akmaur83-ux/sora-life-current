@@ -520,6 +520,7 @@ const ProductBrowser = ({ baseProducts }) => h('div', { 'data-browser': String(b
   baseProducts.map((p) => h('span', { key: p.slug, 'data-slug': p.slug })));
 const shopPage = (query, deps = {}) => {
   const ShopPage = jsx('../src/pages/Shop.jsx', 'Shop', {
+    FunNote: () => null,
     Link, Icon, ProductBrowser, products, getHomepageSnapshot, subscribeHomepage,
     normalizeDiscovery, findCollectionCard, findConcernCard,
     collectionProducts, concernCardProducts, selectCategoryCards, selectConcernCards,

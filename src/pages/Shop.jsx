@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import FunNote from '../components/FunNote.jsx';
 import { Link, useSearchParams } from 'react-router-dom';
 import ProductBrowser from '../components/ProductBrowser.jsx';
 import Icon from '../components/Icon.jsx';
@@ -88,6 +89,7 @@ export default function Shop() {
           <p className="v2-shop__lede">
             Browse wellness, nutrition, hair, skin, beauty and everyday-care products available through Sora Lifestyle.
           </p>
+          <FunNote set="shop" className="fun--inline" />
         </div>
 
         {params.get('q') && (() => { const fix = wellnessFix(params.get('q')); return fix ? <div className="v2-wrap"><DidYouMean fix={fix} href={`/shop?q=${encodeURIComponent(fix)}`} className="hx-dym--page" /></div> : null; })()}

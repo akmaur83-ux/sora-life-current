@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import FunNote from '../components/FunNote.jsx';
 import PointsPrice from '../components/PointsPrice.jsx';
 import Discoverer from '../components/Discoverer.jsx';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -232,6 +233,7 @@ export default function FashionProductPage() {
             <PdpSaving product={priced} />
           </div>
           <PointsPrice total={st.price} />
+          <FunNote set="product" className="fun--inline fun--pdp" />
           <PdpAssurances />
 
           <VariantPicker view={view} size={st.size} colour={st.colour} onChange={setSel} />

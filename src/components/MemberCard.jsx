@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import FunNote from './FunNote.jsx';
 import { Link } from 'react-router-dom';
 import { TIERS, TIER_ORDER, PERKS, POINTS_CAP, TERM_MONTHS, fmt, pointsSplit, fetchMyMembership, fetchPointsLedger } from '../lib/membership.js';
 
@@ -222,6 +223,7 @@ export function WalletView({ data, preview = false }) {
         ); })}</ul>
         <p className="wl-fine">At checkout, turn on “Use SORA Points” and pay online: up to {POINTS_CAP}% of your order comes off.</p>
       </section>
+      <FunNote set="wallet" className="fun--inline fun--wallet" />
 
       <section className="mc-panel" aria-label="Your membership">
         <h3 className="mc-h">Your membership</h3>

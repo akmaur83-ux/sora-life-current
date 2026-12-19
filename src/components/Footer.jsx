@@ -6,6 +6,8 @@ import { hasContactChannel, socialLinks, telHref } from '../lib/company.js';
 import { useConsumerCare } from '../lib/consumerCare.js';
 import InstallApp from './InstallApp.jsx';
 import { BRANDS } from '../lib/brands.js';
+import FunNote from './FunNote.jsx';
+import FunPeek from './FunPeek.jsx';
 
 // ============================================================
 // Footer.
@@ -28,6 +30,10 @@ export default function Footer() {
   const name = branding?.siteName || 'SORA LIFESTYLE';
 
   return (
+    <>
+    {/* A sticker and a little joke on every page, and one that peeks in while scrolling (2026-12-19). */}
+    <FunNote band />
+    <FunPeek />
     <footer className="ftr">
       <div className="container">
         <div className="ftr__top">
@@ -148,5 +154,6 @@ export default function Footer() {
         </div>
       </div>
     </footer>
+    </>
   );
 }

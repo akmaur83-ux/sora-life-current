@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import FunNote from '../components/FunNote.jsx';
 import PointsPrice from '../components/PointsPrice.jsx';
 import FlowStickers from '../components/FlowStickers.jsx';
 import { Link, useNavigate } from 'react-router-dom';
@@ -19,6 +20,12 @@ import { fetchMyMembership, POINTS_CAP } from '../lib/membership.js';
 const ADDRESS_FIELDS = ['firstName', 'lastName', 'phone', 'address', 'apartment', 'landmark', 'city', 'state', 'pin'];
 
 const STEPS = ['Shipping', 'Delivery', 'Payment'];
+// One light line per step (owner, 2026-12-19: "creative and funny").
+const STEP_QUIPS = [
+  'Where should we send the happiness?',
+  'How it travels to you. (Spoiler: free.)',
+  'Last step. The fun one.',
+];
 const DELIVERY = [
   // Standard only — brands ship standard, and the Shipping Policy documents no
   // other method. api/_lib/pricing.js lists no other fee, so nothing else can
@@ -189,6 +196,19 @@ export default function Checkout() {
     return () => { on = false; };
   }, [session]);
   const pointsAvailable = Number(wallet?.points) || 0;
+
+  // A new step opens at its top (owner, 2026-12-19: "next page bilkul niche se khulta hai"): the step's own
+  // heading comes into view under the header, not the bottom of the page the button was on.
+  const mainRef = useRef(null);
+  const firstStep = useRef(true);
+  useEffect(() => {
+    if (firstStep.current) { firstStep.current = false; return; }
+    const el = mainRef.current; if (!el) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 84), behavior: reduce ? 'auto' : 'smooth' });
+  }, [step]);
+  // On a phone the order summary folds into one line above the steps, so the form is right there.
+  const [sumOpen, setSumOpen] = useState(false);
   const canUsePoints = Boolean(wallet?.member?.active) && pointsAvailable > 0;
 
   // A physical-product store must have complete delivery details. These are
@@ -572,7 +592,14 @@ export default function Checkout() {
       </div>
 
       <div className="v2-wrap checkout__grid">
-        <div className="checkout__main">
+        <div className="checkout__main" ref={mainRef}>
+          {/* A little journey across the steps: the parcel moves on as each is done. */}
+          <div className="co-trip" aria-hidden="true" style={{ '--at': step / (STEPS.length - 1) }}>
+            <span className="co-trip__line"><i /></span>
+            <img className="co-trip__bag" src="/public/img/3d/st-bag.webp" alt="" width="40" height="40" />
+            <img className="co-trip__home" src="/public/img/3d/st-gift.webp" alt="" width="34" height="34" />
+          </div>
+          <p className="co-quip">{STEP_QUIPS[step]}</p>
           <ol className="stepper">
             {STEPS.map((s, i) => (
               <li key={s} className={`stepper__item ${i === step ? 'active' : ''} ${i < step ? 'done' : ''}`}>
@@ -751,7 +778,13 @@ export default function Checkout() {
         </div>
 
         {/* Summary */}
-        <aside className="checkout__aside">
+        <aside className={`checkout__aside${sumOpen ? ' is-open' : ''}`}>
+          <button type="button" className="co-sumbar" aria-expanded={sumOpen} onClick={() => setSumOpen((v) => !v)}>
+            <img src="/public/img/3d/st-bag.webp" alt="" aria-hidden="true" width="30" height="30" />
+            <span>{sumOpen ? 'Hide' : 'Show'} order summary <em>{cartDetailed.length} {cartDetailed.length === 1 ? 'item' : 'items'}</em></span>
+            <b>{money(charged ?? subtotal)}</b>
+            <Icon name="chevronDown" size={16} />
+          </button>
           <div className="summary v2-summary">
             <h3>Order summary</h3>
             <div className="checkout__items">
@@ -778,6 +811,7 @@ export default function Checkout() {
             />
             <Link to="/cart" className="summary__continue">Edit cart</Link>
           </div>
+          <FunNote set="checkout" className="fun--inline" />
         </aside>
       </div>
     </div>

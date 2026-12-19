@@ -1,4 +1,5 @@
 import { useParams, Link } from 'react-router-dom';
+import FunNote from '../components/FunNote.jsx';
 import Icon from '../components/Icon.jsx';
 import ProductBrowser from '../components/ProductBrowser.jsx';
 import CategorySpotlight from '../components/category/CategorySpotlight.jsx';
@@ -39,6 +40,7 @@ export default function Category() {
             at each breakpoint; disabled categories retain this fallback. */}
         <h1 className="v2-shop__title">{cat.name}</h1>
         {hasConfiguredCopy && cat.tagline && <p className="v2-shop__lede">{cat.tagline}</p>}
+        <FunNote set="shop" className="fun--inline" />
       </div>
 
       <CategorySpotlight category={cat} products={items} categoryPage />

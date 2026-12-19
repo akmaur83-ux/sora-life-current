@@ -1,4 +1,5 @@
 import { useState, useEffect, Fragment } from 'react';
+import FunNote from '../components/FunNote.jsx';
 import PointsPrice from '../components/PointsPrice.jsx';
 import Discoverer from '../components/Discoverer.jsx';
 import { useParams, Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
@@ -307,6 +308,7 @@ useEffect(() => {
           </div>
           {/* What it costs with SORA Points (2026-12-19). */}
           {product.priceVerified !== false && <PointsPrice total={priceParts(product, variant).price} />}
+          <FunNote set="product" className="fun--inline fun--pdp" />
 
           {/* Offers on this product, directly under the price. Tickets carry
               the terms and the code — never a discounted price, because what a

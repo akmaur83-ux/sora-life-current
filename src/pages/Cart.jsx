@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import FunNote from '../components/FunNote.jsx';
 import PointsPrice from '../components/PointsPrice.jsx';
 import FlowStickers from '../components/FlowStickers.jsx';
 import Icon from '../components/Icon.jsx';
@@ -88,6 +89,7 @@ export default function Cart() {
               was built around. */}
           <h1 className="state__h">Your cart is empty</h1>
           <p>Looks like you haven't added anything yet. Let's fix that.</p>
+          <FunNote set="cart" className="fun--inline" />
           <Link to="/shop" className="btn">Start shopping <Icon name="arrowRight" size={18} /></Link>
         </div>
         {savedDetailed.length > 0 && <SavedList saved={savedDetailed} dispatch={dispatch} />}
@@ -117,6 +119,7 @@ export default function Cart() {
           <div className="cartlayout__main">
             {/* What this order saves, first thing on a phone (round 35, 2026-11-21). */}
             <CartSavings breakdown={quote.breakdown} fallback={savings} />
+            <FunNote set="cart" className="fun--inline" />
             <div className="cartlist">
               {cartDetailed.map((l) => {
                 // Four "Remove" buttons in a row tell a screen-reader user
@@ -261,6 +264,17 @@ export default function Cart() {
       </div>
 
       <ProductRail eyebrow="Add a little extra" title="Recommended for you" products={getBestsellers()} link="/shop" />
+
+      {/* On a phone the way to checkout stays in reach (owner, 2026-12-19: "kafi scroll krna padta hai"). */}
+      {!blockedCartLines.length && (
+        <div className="cart-go" role="region" aria-label="Checkout">
+          <span className="cart-go__sum">
+            <small>Total</small>
+            <b>{money(quote.breakdown && !quote.stale ? quote.breakdown.grandTotal : subtotal)}</b>
+          </span>
+          <Link to="/checkout" className="cart-go__btn">Checkout <Icon name="arrowRight" size={16} /></Link>
+        </div>
+      )}
 
       {celebration && (
         <CouponCelebration

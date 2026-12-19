@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import FunNote from '../components/FunNote.jsx';
 import PointsPrice from '../components/PointsPrice.jsx';
 import Discoverer from '../components/Discoverer.jsx';
 import { createPortal } from 'react-dom';
@@ -662,6 +663,7 @@ export default function HomeLivingProductPage() {
             {st.hasDiscount && <p className="hl-pdp__save">Save {money(st.saving)} on this item</p>}
           </div>
           <PointsPrice total={st.price} />
+          <FunNote set="product" className="fun--inline fun--pdp" />
 
           <OfferStrip view={view} />
           <Assurances />

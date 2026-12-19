@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
+import FunNote from '../components/FunNote.jsx';
 import { useParams, useNavigate, Link, Navigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import ProductImage from '../components/ProductImage.jsx';
@@ -131,6 +132,7 @@ export default function Account() {
             <p className="muted">Welcome back to your Sora Lifestyle account.</p>
           </div>
         </div>
+        <FunNote set="account" className="fun--inline" />
       </div></div>
 
       <div className="container section-sm" style={{ paddingTop: 'var(--sp-8)' }}>
