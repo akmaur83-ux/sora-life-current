@@ -5154,6 +5154,109 @@ html.sora-hub.sora-wallet[data-hub="silver"] { --hub-bg: #23262B; --hub-ico: #F1
 .pts-opt.is-off { opacity: .65; cursor: not-allowed; }
 .pts-opt:focus-within { outline: 2px solid #B98A55; outline-offset: 2px; }
 
+/* ============================================================
+   The buying pages (2026-12-19, owner: "check out tak jate hain to vo sab pages ache se bnao ... sora tokens kafi
+   jgah dikhao ... effects animation stickers"). PointsPrice (.pp), page-head stickers (.fxs), the add-to-cart
+   note, and spacing on the product, cart and checkout pages. Only transform and opacity animate.
+   ============================================================ */
+
+/* ---- What it costs with SORA Points ---- */
+.pp { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
+  margin: 12px 0 4px; padding: 12px 14px 12px 12px; border-radius: 16px; color: #EEF1F6;
+  background: radial-gradient(120% 140% at 0% 0%, #24365F 0%, rgba(36, 54, 95, 0) 55%), linear-gradient(110deg, #0B1430 0%, #14234A 60%, #0E1A36 100%);
+  border: 1px solid rgba(214, 220, 230, .22); box-shadow: 0 14px 28px -18px rgba(8, 14, 34, .8); }
+.pp--mine { background: radial-gradient(120% 140% at 0% 0%, #5A3E18 0%, rgba(90, 62, 24, 0) 55%), linear-gradient(110deg, #1E1408 0%, #3A2811 60%, #201508 100%); border-color: rgba(233, 196, 111, .35); }
+.pp__coin img { display: block; width: 44px; height: auto; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .45)); }
+.pp__body { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.pp__body small { font: 600 10px Inter, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #C9D1DE; }
+.pp--mine .pp__body small { color: #E9D29A; }
+.pp__body b { font: 500 19px/1.2 'Playfair Display', Georgia, serif; font-variant-numeric: lining-nums; color: #FFFFFF; }
+.pp__plus { color: #C9A04E; margin: 0 2px; }
+.pp__pts { color: #F0D27A; }
+.pp__body em { font-style: normal; font-size: 11.5px; line-height: 1.35; color: #AAB3C4; }
+.pp__cta { align-self: center; display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(240, 210, 122, .6);
+  color: #F0D27A; text-decoration: none; font: 600 12px Inter, sans-serif; white-space: nowrap; }
+.pp__shine { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(105deg, rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, .14) 48%, rgba(255, 255, 255, 0) 60%); transform: translateX(-100%); }
+.pp .fxs { z-index: -1; }
+.pp--cart { margin: 4px 0 12px; }
+.pp--toast { grid-template-columns: auto 1fr; margin: 6px 0 0; padding: 8px 10px; border-radius: 12px; gap: 8px; }
+.pp--toast .pp__coin img { width: 30px; }
+.pp--toast .pp__body b { font-size: 15px; }
+.pp--toast .pp__body em { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .pp__shine { animation: pp-shine 4.5s ease-in-out 1s infinite; }
+  .pp__coin img { animation: pp-coin 3.2s ease-in-out infinite; }
+  @keyframes pp-shine { 0% { transform: translateX(-100%); } 45%, 100% { transform: translateX(100%); } }
+  @keyframes pp-coin { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-3px) rotate(6deg); } }
+}
+
+/* ---- Stickers ---- */
+.fxs { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.fxs__s { position: absolute; height: auto; filter: drop-shadow(0 6px 10px rgba(40, 30, 20, .22)); }
+@media (prefers-reduced-motion: no-preference) {
+  .fxs__s { animation: fxs-bob 4.6s ease-in-out infinite; }
+  .fxs__s--b { animation-delay: -1.2s; } .fxs__s--c { animation-delay: -2.1s; } .fxs__s--d { animation-delay: -3s; } .fxs__s--e { animation-delay: -.6s; }
+  @keyframes fxs-bob { 0%, 100% { transform: translateY(0) rotate(var(--r, -6deg)); } 50% { transform: translateY(-6px) rotate(calc(var(--r, -6deg) * -1)); } }
+}
+.fxs--cart .fxs__s--a, .fxs--checkout .fxs__s--c { width: 74px; right: 4%; top: 18%; --r: -8deg; }
+.fxs--cart .fxs__s--b, .fxs--checkout .fxs__s--a { width: 52px; right: 22%; top: 8%; --r: 7deg; }
+.fxs--cart .fxs__s--c, .fxs--checkout .fxs__s--d { width: 38px; right: 19%; bottom: 10%; --r: -10deg; }
+.fxs--cart .fxs__s--d, .fxs--checkout .fxs__s--b { width: 30px; right: 33%; top: 30%; --r: 12deg; }
+.fxs--cart .fxs__s--e, .fxs--checkout .fxs__s--e { width: 46px; right: 1%; bottom: 2%; --r: 14deg; }
+.fxs--pdp .fxs__s--a { width: 22px; right: 92px; top: 6px; opacity: .9; --r: 10deg; }
+.fxs--pdp .fxs__s--b { width: 30px; right: 70px; bottom: -6px; opacity: .55; --r: -8deg; }
+.fxs--confirm { position: absolute; inset: 0; z-index: 0; }
+.fxs--confirm .fxs__s--a { width: 70px; left: 2%; top: 4%; --r: -10deg; }
+.fxs--confirm .fxs__s--b { width: 48px; right: 4%; top: 8%; --r: 8deg; }
+.fxs--confirm .fxs__s--c { width: 34px; left: 12%; bottom: 14%; --r: 12deg; }
+.fxs--confirm .fxs__s--d { width: 56px; right: 6%; bottom: 10%; --r: -6deg; }
+.fxs--confirm .fxs__s--e { width: 40px; left: 46%; top: 0; --r: 14deg; }
+
+/* ---- Page heads with stickers: cart and checkout ---- */
+.fx-head { position: relative; overflow: hidden; isolation: isolate;
+  background: radial-gradient(90% 140% at 100% 0%, #F9E4E7 0%, rgba(249, 228, 231, 0) 60%), linear-gradient(180deg, #FBF7F0 0%, #F4EBDD 100%) !important; }
+.fx-head > .v2-wrap { position: relative; z-index: 1; }
+.v2-cart-root .v2-cart-head.fx-head { padding-top: 0; }
+.v2-cart-root .v2-cart-head.fx-head > .v2-wrap { padding-top: 16px; padding-bottom: 20px; }
+.v2-cart-root .v2-cart-head.fx-head h1 { max-width: 60%; }
+.v2-checkout-root .checkout__bar.fx-head .checkout__bar-in { min-height: 92px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
+.fx-head__t { margin: 0; font: 400 clamp(26px, 6.6vw, 36px)/1.1 'Playfair Display', Georgia, serif; color: #1C2235; }
+.v2-checkout-confirm-root .confirm { position: relative; isolation: isolate; }
+.v2-checkout-confirm-root .confirm > :not(.fxs) { position: relative; z-index: 1; }
+
+/* ---- The add-to-cart note ---- */
+.toast.toast--cart { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 10px 12px 10px 10px; border-radius: 18px;
+  background: linear-gradient(120deg, #13203F 0%, #0B1430 100%); border: 1px solid rgba(214, 220, 230, .25); box-shadow: 0 18px 40px -16px rgba(6, 10, 28, .7); }
+.toast--cart .toast__st { width: 48px; height: auto; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .4)); }
+.toast--cart .t-body { min-width: 0; }
+.toast--cart .t-body strong { display: block; color: #fff; font-size: 15px; }
+.toast__go { align-self: center; display: inline-flex; align-items: center; gap: 4px; min-height: 38px; padding: 6px 12px; border-radius: 999px; background: #F0D27A; color: #1C2235; text-decoration: none; font: 700 12px Inter, sans-serif; white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .toast--cart { animation: toast-pop .45s cubic-bezier(.2, .9, .3, 1.3) both; }
+  .toast--cart .toast__st { animation: toast-bag .7s ease-out .1s both; }
+  @keyframes toast-pop { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
+  @keyframes toast-bag { 0% { transform: scale(.4) rotate(-20deg); opacity: 0; } 60% { transform: scale(1.12) rotate(6deg); opacity: 1; } 100% { transform: none; } }
+}
+
+/* ---- Checkout polish: steps, form card, summary ---- */
+.v2-checkout-root .checkout__grid { padding-top: 22px; }
+.v2-checkout-root .stepper__item.active .stepper__num { background: #1C2235; border-color: #1C2235; color: #F0D27A; }
+.v2-checkout-root .stepper__item.done .stepper__num { background: #1F7A3A; border-color: #1F7A3A; color: #fff; }
+.v2-checkout-root .stepper__item.active { color: #1C2235; font-weight: 700; }
+.v2-checkout-root .cform { border-radius: 18px; box-shadow: 0 14px 34px -26px rgba(40, 30, 20, .45); }
+.v2-checkout-root .summary.v2-summary, .v2-cart-root .summary.v2-summary { border-radius: 18px; box-shadow: 0 14px 34px -26px rgba(40, 30, 20, .45); }
+@media (max-width: 860px) {
+  .v2-checkout-root .checkout__grid { padding-top: 16px; gap: 18px; }
+  .v2-checkout-root .cform { padding: 20px 16px; }
+}
+/* On phones the product columns are reordered (price first); the SORA Points card goes with the price. */
+.v2-pdp-root .pdp__info > .pp, .fs-pdp--mk .fs-pdp__body > .pp, .hl .hl-pdp__body > .pp { order: 1; }
+.fs-pdp__body > .pp, .hl-pdp__body > .pp { margin-top: 0; }
+/* The WhatsApp question line read as two columns on the wellness product page: one flowing line, like the others. */
+.v2-pdp-root .pdpk-ask:not(.pdpk-ask--bulk) { display: block; }
+.v2-pdp-root .pdpk-ask:not(.pdpk-ask--bulk) svg { display: inline-block; vertical-align: -3px; margin-right: 6px; }
+.v2-pdp-root .pdpk-ask b { display: inline; }
+
 /* ═══ src/styles/v2-shop.css ═══ */
 /* ============================================================================
    SORA LIFE V2 — SHOP / PRODUCT LISTING (Phase 2)
