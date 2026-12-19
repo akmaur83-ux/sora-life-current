@@ -1,0 +1,1510 @@
+diff --git a/src/components/BrandSpotlight.jsx b/src/components/BrandSpotlight.jsx
+new file mode 100644
+index 0000000..f36e497
+--- /dev/null
++++ b/src/components/BrandSpotlight.jsx
+@@ -0,0 +1,33 @@
++import { useState } from 'react';
++import MomsTrust from './MomsTrust.jsx';
++import Luxiyomart from './Luxiyomart.jsx';
++import NewBrands from './NewBrands.jsx';
++
++// ============================================================
++// Brand spotlight (2026-12-19 rearrangement): the partner bands that ran one under another — Mom's Trust,
++// Luxiyomart, SkinInspired + Holy Kitchen — behind three tabs, so the homepage shows one at a time. Tabs, not a
++// swipe row: each band already swipes its own products, and a swipe inside a swipe is hard to use on a phone.
++// ============================================================
++const TABS = [
++  { id: 'mt', label: 'Mom’s Trust', el: <MomsTrust /> },
++  { id: 'lx', label: 'Luxiyomart', el: <Luxiyomart /> },
++  { id: 'nb', label: 'SkinInspired & Holy Kitchen', el: <NewBrands /> },
++];
++
++export default function BrandSpotlight() {
++  const [on, setOn] = useState('mt');
++  const tab = TABS.find((t) => t.id === on) || TABS[0];
++  return (
++    <div className="hx-spot">
++      <div className="hx-wrap">
++        <div className="hx-spot__tabs" role="tablist" aria-label="Brand spotlight">
++          {TABS.map((t) => (
++            <button key={t.id} type="button" role="tab" id={`hx-spot-${t.id}`} aria-selected={on === t.id} aria-controls="hx-spot-panel"
++              className={`hx-spot__tab${on === t.id ? ' is-on' : ''}`} onClick={() => setOn(t.id)}>{t.label}</button>
++          ))}
++        </div>
++      </div>
++      <div className="hx-spot__panel" id="hx-spot-panel" role="tabpanel" aria-labelledby={`hx-spot-${tab.id}`} key={tab.id}>{tab.el}</div>
++    </div>
++  );
++}
+diff --git a/src/components/HomeCategoryRails.jsx b/src/components/HomeCategoryRails.jsx
+index d075434..76f868d 100644
+--- a/src/components/HomeCategoryRails.jsx
++++ b/src/components/HomeCategoryRails.jsx
+@@ -1,7 +1,7 @@
+ import { useEffect, useRef, useState } from 'react';
+ import { Link } from 'react-router-dom';
+ import Icon from './Icon.jsx';
+-import DeferredImage from './DeferredImage.jsx';
++import DeferredImage, { useDeferredMedia } from './DeferredImage.jsx';
+ import { useStorefrontSection } from '../lib/storefrontSections.js';
+ import { useCategoryRail, categoryListing } from '../lib/homeCategoryRail.js';
+ import { money } from '../lib/format.js';
+@@ -77,6 +77,9 @@ export function CategoryRail({ id, store, slug, sectionKey, defaults, label, ite
+  */
+ export function SlidingRail({ id, label, section, defaults, link, items = [], autoplayMs = CATEGORY_RAIL_AUTOPLAY_MS }) {
+   const [index, setIndex] = useState(0);
++  // 2026-12-19: once the rail is near the screen, the next page's pictures load ahead, so a slide never
++  // shows an empty box while its picture is still on the way.
++  const { ref: railRef, ready: railNear } = useDeferredMedia(false, 'rail');
+   const [paused, setPaused] = useState(false);
+   const [per, setPer] = useState(1);
+   const track = useRef(null);
+@@ -112,7 +115,7 @@ export function SlidingRail({ id, label, section, defaults, link, items = [], au
+   const onClickCapture = (e) => { if (swipe.current.moved) { e.preventDefault(); e.stopPropagation(); swipe.current.moved = false; } };
+   const headingId = `hx-${id}-h`;
+   return (
+-    <section className="hx hx-new" aria-labelledby={headingId}>
++    <section className="hx hx-new" ref={railRef} aria-labelledby={headingId}>
+       <div className="hx-wrap" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+         <div className="hx-stores__head">
+           <h2 className="hx-stores__h" id={headingId}>{section.title}</h2>
+@@ -136,7 +139,7 @@ export function SlidingRail({ id, label, section, defaults, link, items = [], au
+                 <li key={p.key} className="hx-new__item" aria-hidden={!inView}>
+                   <Link to={p.href} className="hx-new__card" tabIndex={inView ? undefined : -1}>
+                     <span className={`hx-new__art${p.whole ? ' hx-new__art--whole' : ''}`}>
+-                      {p.image && <DeferredImage src={p.image} alt="" width={600} height={600} className="hx-new__image" />}
++                      {p.image && <DeferredImage src={p.image} alt="" width={600} height={600} className="hx-new__image" loading={railNear && i < index + per * 2 ? 'eager' : undefined} />}
+                     </span>
+                     <span className="hx-new__name">{p.name}</span>
+                     <span className="hx-new__price">{money(p.price)}</span>
+diff --git a/src/components/HomeChapter.jsx b/src/components/HomeChapter.jsx
+new file mode 100644
+index 0000000..adcb200
+--- /dev/null
++++ b/src/components/HomeChapter.jsx
+@@ -0,0 +1,141 @@
++import { Link } from 'react-router-dom';
++import ProductPops from './ProductPops.jsx';
++// ============================================================
++// The homepage, told in chapters (2026-12-19, owner: "different layout with alot of stickers and 2d models ...
++// more creative and look very premium elite"). Each part of the page opens with a chapter plate: a roman
++// numeral, the chapter's name in the display serif with an italic line under it, a gold rule with a diamond,
++// one Blender model (our own renders) and a scatter of gold 2D stickers — sparkles, a laurel, a sprig, a seal.
++// Light plates are ivory; the brands and jewellery plates are forest with gold. No words are baked into any
++// image; every word is live text. Motion is transform/opacity only and stops for reduced motion (v2-home.css).
++// ============================================================
++const ART = {
++  coin: '/public/img/3d/coin.webp', boutique: '/public/img/3d/boutique.webp', bottle: '/public/img/3d/st-bottle.webp',
++  bag: '/public/img/3d/st-bag.webp', ring: '/public/img/3d/st-ring.webp', gift: '/public/img/3d/st-gift.webp',
++  sprig: '/public/img/3d/st-sprig.webp', linen: '/public/img/3d/st-linen.webp',
++  berries: '/public/img/3d/st-berries.webp', jar: '/public/img/3d/st-jar.webp', candle: '/public/img/3d/st-candle.webp',
++  juice: '/public/img/3d/st-juice.webp', capsule: '/public/img/3d/st-capsule.webp', baubles: '/public/img/3d/st-baubles.webp',
++  heart: '/public/img/3d/st-heart.webp', star: '/public/img/3d/st-star.webp', earrings: '/public/img/3d/st-earrings.webp',
++  plant: '/public/img/3d/st-plant.webp', santa: '/public/img/3d/xmas-santa.webp', tree: '/public/img/3d/xmas-tree.webp',
++};
++
++export const Sparkle = ({ className = '', style }) => (
++  <svg className={`hc2-st hc2-st--spark ${className}`} style={style} viewBox="0 0 40 40" aria-hidden="true"><path d="M20 1c1.6 10.6 7.4 16.4 18 18-10.6 1.6-16.4 7.4-18 18-1.6-10.6-7.4-16.4-18-18C12.6 17.4 18.4 11.6 20 1z" /></svg>
++);
++const Laurel = ({ className = '', style }) => (
++  <svg className={`hc2-st hc2-st--laurel ${className}`} style={style} viewBox="0 0 80 60" aria-hidden="true">
++    <path d="M40 56C22 52 10 40 8 18" fill="none" />
++    {[0, 1, 2, 3, 4].map((i) => <ellipse key={`l${i}`} cx={10 + i * 5.5} cy={20 + i * 7.5} rx="3.2" ry="7" transform={`rotate(${-40 + i * 10} ${10 + i * 5.5} ${20 + i * 7.5})`} />)}
++    <path d="M40 56C58 52 70 40 72 18" fill="none" />
++    {[0, 1, 2, 3, 4].map((i) => <ellipse key={`r${i}`} cx={70 - i * 5.5} cy={20 + i * 7.5} rx="3.2" ry="7" transform={`rotate(${40 - i * 10} ${70 - i * 5.5} ${20 + i * 7.5})`} />)}
++  </svg>
++);
++const Crescent = ({ className = '', style }) => (
++  <svg className={`hc2-st hc2-st--moon ${className}`} style={style} viewBox="0 0 40 40" aria-hidden="true"><path d="M27 4a17 17 0 1 0 9 26A14 14 0 1 1 27 4z" /></svg>
++);
++const Diamond = ({ className = '', style }) => (
++  <svg className={`hc2-st hc2-st--gem ${className}`} style={style} viewBox="0 0 40 40" aria-hidden="true"><path d="M8 14l6-8h12l6 8-12 20zM8 14h24M14 6l6 8 6-8M20 14v20" /></svg>
++);
++
++/** A round seal with its words running round the rim (live SVG text). */
++export function Seal({ id, ring, center, sub }) {
++  return (
++    <span className="hc2-seal" aria-label={`${center}${sub ? ` ${sub}` : ''}`}>
++      <svg viewBox="0 0 120 120" aria-hidden="true">
++        <defs><path id={`hc2-arc-${id}`} d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0" /></defs>
++        <circle cx="60" cy="60" r="57" className="hc2-seal__edge" />
++        <circle cx="60" cy="60" r="34" className="hc2-seal__core" />
++        <g className="hc2-seal__spin"><text className="hc2-seal__ring"><textPath href={`#hc2-arc-${id}`} startOffset="0">{ring}</textPath></text></g>
++        <text x="60" y={sub ? 58 : 65} textAnchor="middle" className="hc2-seal__c">{center}</text>
++        {sub && <text x="60" y="74" textAnchor="middle" className="hc2-seal__s">{sub}</text>}
++      </svg>
++    </span>
++  );
++}
++
++/** The four promises as seals (the same facts as the trust strip). */
++export function HomeSeals() {
++  return (
++    <section className="hc2-seals" aria-label="Our promises">
++      <div className="hc2-seals__row">
++        <Seal id="d" ring="FREE STANDARD DELIVERY · ON EVERY ORDER · " center="Free" sub="delivery" />
++        <Seal id="g" ring="GENUINE PRODUCTS · STRAIGHT FROM THE MAKERS · " center="100%" sub="genuine" />
++        <Seal id="r" ring="EASY RETURNS · WITHIN 7 DAYS · EASY RETURNS · " center="7-day" sub="returns" />
++        <Seal id="s" ring="SUPPORT · 9 AM TO 6 PM IST · SUPPORT · " center="Real" sub="support" />
++      </div>
++    </section>
++  );
++}
++
++/**
++ * A chapter plate. n: roman numeral; title: the chapter; line: the italic line under it; art: a model from ART;
++ * tone: 'light' | 'dark'; side: which side the model sits on.
++ */
++/* Where products pop up on a plate: round the model on a phone, in the open middle on a wide screen. [x%, y%, px] */
++const POP_RIGHT = { m: [[55, 5, 46], [85, 4, 42], [84, 70, 48], [56, 70, 44]], d: [[49, 10, 84], [58, 50, 92], [66, 8, 78], [50, 62, 76], [68, 46, 70]] };
++const POP_LEFT = { m: [[2, 5, 46], [32, 4, 42], [2, 70, 48], [33, 70, 44]], d: [[70, 10, 84], [79, 50, 92], [87, 8, 78], [71, 62, 76], [89, 52, 70]] };
++
++/** Gold art-deco corner, used four times round every plate's frame. */
++const Corner = ({ className }) => (
++  <svg className={`hc2-corner ${className}`} viewBox="0 0 48 48" aria-hidden="true"><path d="M2 46V14C2 7 7 2 14 2h32" /><path d="M8 46V18c0-6 4-10 10-10h28" /><circle cx="14" cy="14" r="3" /><path d="M24 2l3 3-3 3-3-3z" /><path d="M2 24l3 3-3 3-3-3z" /></svg>
++);
++
++export default function HomeChapter({ n, title, line, art, props = [], tone = 'light', side = 'right', id, theme = 'plain', to, chips = [], cta, pops }) {
++  const Inner = to ? Link : 'div';
++  return (
++    <header className={`hc2 hc2--${tone} hc2--${side} hc2--t-${theme}`} id={id}>
++      <span className="hc2__pattern" aria-hidden="true" />
++      <span className="hc2__frame" aria-hidden="true"><Corner className="hc2-corner--tl" /><Corner className="hc2-corner--tr" /><Corner className="hc2-corner--bl" /><Corner className="hc2-corner--br" /></span>
++      {pops && <ProductPops pool={pops} tone={tone} slots={side === 'left' ? POP_LEFT : POP_RIGHT} />}
++      <Inner className={`hc2__in${to ? ' hc2__link' : ''}`} {...(to ? { to } : {})}>
++        {tone === 'dark' && <span className="hc2__dust" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ '--x': `${(i * 37) % 100}%`, '--d': `${(i % 7) * 0.9}s`, '--s': `${3 + (i % 4)}px` }} />)}</span>}
++        <Sparkle className="hc2-a" /><Sparkle className="hc2-b" /><Crescent className="hc2-c" /><Diamond className="hc2-d" /><Sparkle className="hc2-e" />
++        <div className="hc2__txt">
++          <span className="hc2__n" aria-hidden="true">{n}</span>
++          <p className="hc2__eyebrow"><span>Chapter {n}</span></p>
++          <h2 className="hc2__t">{title}</h2>
++          {line && <p className="hc2__line">{line}</p>}
++          <span className="hc2__rule" aria-hidden="true"><i /><b /><i /></span>
++          {chips.length > 0 && <ul className="hc2__chips">{chips.map((c) => <li key={c}>{c}</li>)}</ul>}
++          {to && <span className="hc2__cta">{cta || 'Explore'}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg></span>}
++        </div>
++        {art && (
++          <div className="hc2__art" aria-hidden="true">
++            <Laurel className="hc2-laurel" />
++            <span className="hc2__halo" />
++            <img src={ART[art]} alt="" width="600" height="600" loading="lazy" decoding="async" />
++            {art !== 'sprig' && <img className="hc2__sprig" src={ART.sprig} alt="" width="600" height="600" loading="lazy" decoding="async" />}
++            {props.map((p, i) => <img key={p} className={`hc2__prop hc2__prop--${i}`} src={ART[p]} alt="" width="600" height="600" loading="lazy" decoding="async" />)}
++          </div>
++        )}
++      </Inner>
++    </header>
++  );
++}
++
++/**
++ * A sticker peeker row (2026-12-19, "spacing thodi si bhi khali na lge"): a zero-height strip between two sections
++ * with small 3D models half-tucked behind the page edges and gold sparkles, so the seams between sections carry
++ * something to look at. Decorative only: no layout space, no pointer events.
++ */
++export function Deco({ left = [], right = [], tone = 'light' }) {
++  return (
++    <div className={`hc2-deco hc2-deco--${tone}`} aria-hidden="true">
++      {left.map((p, i) => <img key={`l${p}`} className={`hc2-deco__l hc2-deco__l--${i}`} src={ART[p]} alt="" width="600" height="600" loading="lazy" decoding="async" />)}
++      {right.map((p, i) => <img key={`r${p}`} className={`hc2-deco__r hc2-deco__r--${i}`} src={ART[p]} alt="" width="600" height="600" loading="lazy" decoding="async" />)}
++      <Sparkle className="hc2-deco__s1" /><Sparkle className="hc2-deco__s2" />
++    </div>
++  );
++}
++
++/** A running gold ribbon of the promises (live text, the same facts as the seals). */
++export function GoldRibbon() {
++  const items = ['Free standard delivery', 'Genuine products', 'Easy 7-day returns', 'Secure checkout', 'Partner brands at their own prices', 'Support 9 am – 6 pm'];
++  const run = [...items, ...items];
++  return (
++    <div className="hc2-ribbon" role="note" aria-label={items.join(', ')}>
++      <div className="hc2-ribbon__track" aria-hidden="true">
++        {run.map((t, i) => <span key={i}>{t}<Sparkle className="hc2-ribbon__s" /></span>)}
++      </div>
++    </div>
++  );
++}
+diff --git a/src/components/HomePromos.jsx b/src/components/HomePromos.jsx
+new file mode 100644
+index 0000000..0fec31b
+--- /dev/null
++++ b/src/components/HomePromos.jsx
+@@ -0,0 +1,160 @@
++import { useEffect, useRef, useState } from 'react';
++import { Link } from 'react-router-dom';
++import { TIERS, TIER_ORDER, PERKS, TERM_MONTHS, fmt, fetchSeats } from '../lib/membership.js';
++import ProductPops from './ProductPops.jsx';
++import { DEFAULT_LADDER } from '../lib/creatorTiers.js';
++import { EARN_WAYS } from '../lib/earnWays.js';
++import { MARGIN_MIN, STORE_CAP } from '../lib/creatorStore.js';
++
++/*
++ * The two homepage promotions (owner, 2026-12-19: "membership wale ki ache se promotion kro and sora creator ki bhi").
++ * Every figure comes from the same files the Membership and Creators pages use (TIERS, the default ladder,
++ * EARN_WAYS, the store margin bounds), so the banners cannot drift from what those pages promise.
++ * Live text only; the pictures are the Blender renders already in /img/3d.
++ */
++const IMG = '/public/img/3d';
++const Spark = ({ className = '' }) => (
++  <svg className={`hp-spark ${className}`} viewBox="0 0 40 40" aria-hidden="true"><path d="M20 1c1.6 10.6 7.4 16.4 18 18-10.6 1.6-16.4 7.4-18 18-1.6-10.6-7.4-16.4-18-18C12.6 17.4 18.4 11.6 20 1z" /></svg>
++);
++const Arrow = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>;
++
++/* Four highlights per tier, straight from the membership page's own lists: two from SORA Points, two from the next group. */
++const highlights = (id) => {
++  const g = PERKS[id] || [];
++  return [...(g[0]?.[1] || []).slice(0, 2), ...(g[1]?.[1] || []).slice(0, 2)];
++};
++const CREATOR_POPS = { m: [[3, 3, 44], [83, 2, 44], [2, 22, 40], [85, 22, 42]], d: [[3, 6, 78], [36, 4, 74], [4, 70, 80], [35, 72, 82], [19, 84, 66]] };
++const ROTATE_MS = 1500;
++
++function useOnScreen(ref) {
++  const [on, setOn] = useState(false);
++  useEffect(() => {
++    const el = ref.current;
++    if (!el || typeof IntersectionObserver === 'undefined') { setOn(true); return undefined; }
++    const io = new IntersectionObserver(([e]) => setOn(e.isIntersecting), { threshold: 0.2 });
++    io.observe(el);
++    return () => io.disconnect();
++  }, [ref]);
++  return on;
++}
++
++export function MemberPromo() {
++  const ref = useRef(null);
++  const onScreen = useOnScreen(ref);
++  const [active, setActive] = useState(1);
++  const [held, setHeld] = useState(false);
++  const [chosen, setChosen] = useState(false);
++  const [seats, setSeats] = useState(null);
++  const [reduced, setReduced] = useState(false);
++  const [open, setOpen] = useState(false);
++  useEffect(() => {
++    const mq = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
++    setReduced(!!mq?.matches);
++  }, []);
++  useEffect(() => {
++    if (!onScreen || held || chosen || reduced || open) return undefined;
++    const t = window.setInterval(() => setActive((i) => (i + 1) % TIER_ORDER.length), ROTATE_MS);
++    return () => window.clearInterval(t);
++  }, [onScreen, held, chosen, reduced, open]);
++  useEffect(() => {
++    if (!onScreen || seats) return;
++    let live = true;
++    fetchSeats().then((d) => { if (live && d) setSeats(d); });
++    return () => { live = false; };
++  }, [onScreen, seats]);
++
++  const id = TIER_ORDER[active];
++  const t = TIERS[id];
++  const left = seats?.[id]?.left;
++  return (
++    <section ref={ref} className={`hp hp--member hp--m-${id}`} aria-labelledby="hp-member-h"
++      onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
++      <div className="hp__in">
++        {TIER_ORDER.map((k) => <span key={k} className={`hp__bg hp__bg--${k}${k === id ? ' is-on' : ''}`} aria-hidden="true" />)}
++        <Spark className="hp-s1" /><Spark className="hp-s2" /><Spark className="hp-s3" /><Spark className="hp-s4" />
++        <div className="hp__copy">
++          <p className="hp__eyebrow">SORA LIFESTYLE Membership · limited seats</p>
++          <h2 id="hp-member-h" className="hp__h">Pay once. <em>Shop with points.</em></h2>
++          <div className="hp__tabs" role="tablist" aria-label="Membership tiers">
++            {TIER_ORDER.map((k, i) => (
++              <button key={k} type="button" role="tab" aria-selected={k === id} aria-controls="hp-member-panel"
++                className={`hp__tab hp__tab--${k}${k === id ? ' is-on' : ''}`} onClick={() => { setActive(i); setChosen(true); }}>
++                <b>{TIERS[k].name}</b><span>{TIERS[k].price}</span>
++                {k === id && !chosen && !reduced && <i className="hp__timer" style={{ animationDuration: `${ROTATE_MS}ms` }} />}
++              </button>
++            ))}
++          </div>
++          <div id="hp-member-panel" role="tabpanel" className="hp__panel" key={id}>
++            <p className="hp__tag">{t.tag}</p>
++            <div className="hp__nums">
++              <div><b>{t.price}</b><span>once, for {TERM_MONTHS} months</span></div>
++              <div><b>{fmt(t.points)}</b><span>SORA Points</span></div>
++              <div><b>{left != null ? fmt(left) : fmt(t.seats)}</b><span>{left != null ? `of ${fmt(t.seats)} seats left` : 'seats in all'}</span></div>
++            </div>
++            <button type="button" className={`hp__more${open ? ' is-open' : ''}`} aria-expanded={open} aria-controls="hp-member-perks"
++              onClick={() => setOpen((o) => !o)}>
++              {open ? 'Hide benefits' : `See ${t.name} benefits`}
++              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
++            </button>
++            {open && (
++              <ul className="hp__perks" id="hp-member-perks">
++                {highlights(id).map(([benefit, detail]) => <li key={benefit}><b>{benefit}</b><span>{detail}</span></li>)}
++              </ul>
++            )}
++          </div>
++          <Link to="/membership" className="hp__cta">See {t.name} membership <Arrow /></Link>
++          <p className="hp__fine">Applying is free. SORA Points can’t be withdrawn, transferred or exchanged for cash.</p>
++        </div>
++        <Link to="/membership" className="hp__art hp__art--cards" tabIndex={-1} aria-hidden="true">
++          <span className="hp__aura" />
++          {TIER_ORDER.map((k, i) => {
++            const role = (i - active + TIER_ORDER.length) % TIER_ORDER.length;
++            return (
++              <span key={k} className={`hp__mcard hp__mcard--${k} hp__mcard--r${role}`}>
++                <img src={`${IMG}/lux-${k}.webp`} alt="" loading="lazy" decoding="async" />
++                <span className="hp__glint" style={{ WebkitMaskImage: `url(${IMG}/lux-${k}.webp)`, maskImage: `url(${IMG}/lux-${k}.webp)` }} />
++                <span className="hp__mcard-name">{TIERS[k].name}</span>
++                <span className="hp__mcard-foot"><span>SORA LIFESTYLE · Member</span><span>No. — of {fmt(TIERS[k].seats)}</span></span>
++              </span>
++            );
++          })}
++          <img className="hp__coin hp__coin--a" src={`${IMG}/coin.webp`} alt="" loading="lazy" decoding="async" />
++          <img className="hp__coin hp__coin--b" src={`${IMG}/coin.webp`} alt="" loading="lazy" decoding="async" />
++          <img className="hp__mini--crown" src={`${IMG}/rank-crown.webp`} alt="" loading="lazy" decoding="async" />
++        </Link>
++      </div>
++    </section>
++  );
++}
++
++const LOW = DEFAULT_LADDER[0].rate;
++const HIGH = DEFAULT_LADDER[DEFAULT_LADDER.length - 1].rate;
++const MEDALS = ['rank-rise', 'rank-premium', 'rank-elite', 'rank-royale', 'rank-prime', 'rank-supreme', 'rank-crown'];
++
++export function CreatorPromo() {
++  return (
++    <section className="hp hp--creator" aria-labelledby="hp-creator-h">
++      <Link to="/creators" className="hp__in">
++        <span className="hp__glow" aria-hidden="true" />
++        <ProductPops pool="mixed" tone="dark" slots={CREATOR_POPS} />
++        <Spark className="hp-s1" /><Spark className="hp-s2" /><Spark className="hp-s3" /><Spark className="hp-s4" />
++        <div className="hp__copy">
++          <p className="hp__eyebrow">SORA Creator · free to join</p>
++          <h2 id="hp-creator-h" className="hp__h">Share what you love. <em>Earn as you grow.</em></h2>
++          <p className="hp__lede">Recommend products you genuinely use, or open your own SORA store. SORA and its partner brands ship every order.</p>
++          <ul className="hp__facts">
++            <li><b>{LOW}% → {HIGH}%</b><span>commission across {DEFAULT_LADDER.length} levels</span></li>
++            <li><b>Your own store</b><span>{MARGIN_MIN}%+ margin on store sales, up to {STORE_CAP}%</span></li>
++            <li><b>{EARN_WAYS.length} ways</b><span>to earn, from links to corporate orders</span></li>
++          </ul>
++          <span className="hp__cta">Become a creator <Arrow /></span>
++          <p className="hp__fine">Joining is free. You earn on product sales and approved work, never on bringing in other people.</p>
++        </div>
++        <div className="hp__art hp__art--medals" aria-hidden="true">
++          <img className="hp__shop" src={`${IMG}/boutique.webp`} alt="" loading="lazy" decoding="async" />
++          {MEDALS.map((m, i) => <img key={m} className={`hp__medal hp__medal--${i}`} src={`${IMG}/${m}.webp`} alt="" loading="lazy" decoding="async" />)}
++        </div>
++      </Link>
++    </section>
++  );
++}
+diff --git a/src/components/NewArrivals.jsx b/src/components/NewArrivals.jsx
+index d78d285..50c4ac6 100644
+--- a/src/components/NewArrivals.jsx
++++ b/src/components/NewArrivals.jsx
+@@ -1,7 +1,7 @@
+ import { useEffect, useRef, useState } from 'react';
+ import { Link } from 'react-router-dom';
+ import Icon from './Icon.jsx';
+-import DeferredImage from './DeferredImage.jsx';
++import DeferredImage, { useDeferredMedia } from './DeferredImage.jsx';
+ import { useStorefrontSection } from '../lib/storefrontSections.js';
+ import { useNewArrivals } from '../lib/newArrivals.js';
+ import { money } from '../lib/format.js';
+@@ -54,6 +54,9 @@ export function NewArrivals({ items: given, autoplayMs = NEW_ARRIVALS_AUTOPLAY_M
+   const loaded = useNewArrivals();
+   const items = (given ?? loaded) || [];
+   const [index, setIndex] = useState(0);
++  // 2026-12-19: once the rail is near the screen, the next page's pictures load ahead, so a slide never
++  // shows an empty box while its picture is still on the way.
++  const { ref: railRef, ready: railNear } = useDeferredMedia(false, 'rail');
+   const [paused, setPaused] = useState(false);
+   const [per, setPer] = useState(1);
+   const track = useRef(null);
+@@ -88,7 +91,7 @@ export function NewArrivals({ items: given, autoplayMs = NEW_ARRIVALS_AUTOPLAY_M
+   };
+   const onClickCapture = (e) => { if (swipe.current.moved) { e.preventDefault(); e.stopPropagation(); swipe.current.moved = false; } };
+   return (
+-    <section className="hx hx-new" aria-labelledby="hx-new-h">
++    <section className="hx hx-new" ref={railRef} aria-labelledby="hx-new-h">
+       <div className="hx-wrap" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+         <div className="hx-stores__head">
+           <h2 className="hx-stores__h" id="hx-new-h">{section.title}</h2>
+@@ -112,7 +115,7 @@ export function NewArrivals({ items: given, autoplayMs = NEW_ARRIVALS_AUTOPLAY_M
+                 <li key={p.key} className="hx-new__item" aria-hidden={!inView}>
+                   <Link to={p.href} className="hx-new__card" tabIndex={inView ? undefined : -1}>
+                     <span className={`hx-new__art${p.store === 'wellness' ? ' hx-new__art--whole' : ''}`}>
+-                      {p.image && <DeferredImage src={p.image} alt="" width={600} height={600} className="hx-new__image" />}
++                      {p.image && <DeferredImage src={p.image} alt="" width={600} height={600} className="hx-new__image" loading={railNear && i < index + per * 2 ? 'eager' : undefined} />}
+                     </span>
+                     <span className="hx-new__name">{p.name}</span>
+                     <span className="hx-new__price">{money(p.price)}</span>
+diff --git a/src/components/OffersShowcase.jsx b/src/components/OffersShowcase.jsx
+new file mode 100644
+index 0000000..9af4cfe
+--- /dev/null
++++ b/src/components/OffersShowcase.jsx
+@@ -0,0 +1,91 @@
++import { useEffect, useRef, useState } from 'react';
++import { Link } from 'react-router-dom';
++import { useAllPopItems } from '../lib/popProducts.js';
++import { money } from '../lib/format.js';
++import ProductPops, { DealParade } from './ProductPops.jsx';
++
++/*
++ * The homepage offers showcase (owner, 2026-12-19: "preview offer ko more detailed bnao, simple lag rha hai").
++ * Built only from real prices: the deepest saving on the site right now as the poster, the deepest saving in each
++ * store as a tile, and the parade of everything on sale. A saving is MRP above today's price, worked out from the
++ * two, never typed in. Nothing on sale anywhere: no section at all. Offers the admin creates in Promotions still
++ * show below it, in their own block.
++ */
++const PHOTO = '/public/img/home-cats';
++const STORES = [
++  { id: 'wellness', name: 'Wellness', to: '/offers', photo: 'wellness' },
++  { id: 'fashion', name: 'Fashion & jewellery', to: '/fashion', photo: 'clothing' },
++  { id: 'homeliving', name: 'Home & Living', to: '/homeliving', photo: 'home-living' },
++];
++const POSTER_POPS = { m: [[4, 3, 44], [80, 2, 46], [6, 46, 40], [82, 44, 42]], d: [[4, 8, 76], [5, 64, 70], [88, 8, 72], [87, 62, 76]] };
++const off = (it) => Math.round((1 - it.price / it.mrp) * 100);
++const Spark = ({ className = '' }) => (
++  <svg className={`os-spark ${className}`} viewBox="0 0 40 40" aria-hidden="true"><path d="M20 1c1.6 10.6 7.4 16.4 18 18-10.6 1.6-16.4 7.4-18 18-1.6-10.6-7.4-16.4-18-18C12.6 17.4 18.4 11.6 20 1z" /></svg>
++);
++
++export default function OffersShowcase() {
++  const ref = useRef(null);
++  const [near, setNear] = useState(false);
++  useEffect(() => {
++    const el = ref.current;
++    if (!el || typeof IntersectionObserver === 'undefined') { setNear(true); return undefined; }
++    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: '700px 0px' });
++    io.observe(el);
++    return () => io.disconnect();
++  }, []);
++  const all = useAllPopItems(near);
++  const onSale = (all || []).filter((it) => it.href && it.mrp > it.price && it.price > 0);
++  const top = onSale.reduce((best, it) => (!best || off(it) > off(best) ? it : best), null);
++  const tiles = STORES.map((s) => {
++    const mine = onSale.filter((it) => it.store === s.id);
++    return mine.length ? { ...s, best: Math.max(...mine.map(off)) } : null;
++  }).filter(Boolean);
++
++  return (
++    <section ref={ref} className="os" aria-labelledby="os-h">
++      {top && (
++        <div className="os__wrap">
++          <div className="os__head">
++            <p className="os__eyebrow"><span />Offers, worked out from real prices</p>
++            <h2 id="os-h" className="os__h">Current <em>offers</em></h2>
++          </div>
++
++          <Link to={top.href} className="os__poster">
++            <span className="os__rays" aria-hidden="true" />
++            <Spark className="os-s1" /><Spark className="os-s2" /><Spark className="os-s3" /><Spark className="os-s4" />
++            <ProductPops pool="offers" tone="light" slots={POSTER_POPS} />
++            <span className="os__ribbon">Spotlight deal</span>
++            <span className="os__pic"><span className="os__halo" aria-hidden="true" /><img src={top.image} alt="" decoding="async" /></span>
++            <span className="os__copy">
++              {top.brand && <small className="os__brand">{top.brand}</small>}
++              <span className="os__name">{top.name}</span>
++              <span className="os__pct"><b>{off(top)}%</b><i>off</i></span>
++              <span className="os__prices"><b>{money(top.price)}</b><s>MRP {money(top.mrp)}</s><span>You save {money(top.mrp - top.price)}</span></span>
++              <span className="os__cta">Shop this deal <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg></span>
++            </span>
++          </Link>
++
++          {tiles.length > 0 && (
++            <ul className="os__tiles">
++              {tiles.map((t) => (
++                <li key={t.id}>
++                  <Link to={t.to} className={`os__tile os__tile--${t.id}`}>
++                    <img className="os__tile-photo" src={`${PHOTO}/${t.photo}.webp`} alt="" loading="lazy" decoding="async" />
++                    <span className="os__tile-shade" aria-hidden="true" />
++                    <span className="os__tile-up">Up to</span>
++                    <b className="os__tile-pct">{t.best}% off</b>
++                    <span className="os__tile-name">{t.name}</span>
++                    <small>Shop the sale →</small>
++                  </Link>
++                </li>
++              ))}
++            </ul>
++          )}
++
++          <DealParade title="Everything on sale" />
++          <p className="os__fine">Savings are the difference between each product’s MRP and today’s price, as shown on its page.</p>
++        </div>
++      )}
++    </section>
++  );
++}
+diff --git a/src/components/ProductPops.jsx b/src/components/ProductPops.jsx
+new file mode 100644
+index 0000000..92179e5
+--- /dev/null
++++ b/src/components/ProductPops.jsx
+@@ -0,0 +1,139 @@
++import { useEffect, useRef, useState } from 'react';
++import { Link } from 'react-router-dom';
++import { usePopPool } from '../lib/popProducts.js';
++import { money } from '../lib/format.js';
++
++/*
++ * Real products popping up, one after another at random spots, inside a plate or banner (owner, 2026-12-19).
++ * Decorative: the plate or banner around it is the link, so this layer is hidden from assistive technology and
++ * takes no clicks. It loads its pool only when near the screen, runs only while on screen, and under
++ * prefers-reduced-motion shows a few products standing still instead.
++ *
++ * slots: { m: [[x%, y%, sizePx], …], d: [[x%, y%, sizePx], …] } for phones and for 900px and wider;
++ * mirror flips x for plates whose art sits on the left.
++ */
++const DESK = '(min-width: 900px)';
++const LIFE_MS = 3400;
++const EVERY_MS = 950;
++
++function useMedia(query) {
++  const [on, setOn] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(query).matches);
++  useEffect(() => {
++    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
++    const mq = window.matchMedia(query); const sync = () => setOn(mq.matches);
++    sync(); mq.addEventListener?.('change', sync);
++    return () => mq.removeEventListener?.('change', sync);
++  }, [query]);
++  return on;
++}
++
++export default function ProductPops({ pool = 'mixed', slots, mirror = false, tone = 'light', className = '' }) {
++  const ref = useRef(null);
++  const [near, setNear] = useState(false);
++  const [visible, setVisible] = useState(false);
++  const desk = useMedia(DESK);
++  const reduced = useMedia('(prefers-reduced-motion: reduce)');
++  const items = usePopPool(pool, near);
++  const spots = (desk ? slots?.d : slots?.m) || [];
++  const [shown, setShown] = useState([]);
++  const cursor = useRef(0);
++  const last = useRef(-1);
++  const keyN = useRef(0);
++
++  useEffect(() => {
++    const el = ref.current;
++    if (!el || typeof IntersectionObserver === 'undefined') { setNear(true); setVisible(true); return undefined; }
++    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setNear(true); }, { rootMargin: '600px 0px' });
++    const vo = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.05 });
++    io.observe(el); vo.observe(el);
++    return () => { io.disconnect(); vo.disconnect(); };
++  }, []);
++
++  // A fresh slot table (phone ↔ desktop) starts empty.
++  useEffect(() => { setShown([]); }, [spots.length]);
++
++  useEffect(() => {
++    if (!items?.length || !spots.length || reduced || !visible) return undefined;
++    const fire = () => {
++      let s = Math.floor(Math.random() * spots.length);
++      if (s === last.current && spots.length > 1) s = (s + 1) % spots.length;
++      last.current = s;
++      const it = items[cursor.current % items.length]; cursor.current += 1; keyN.current += 1;
++      const k = keyN.current;
++      setShown((cur) => { const next = cur.slice(); next[s] = { it, k }; return next; });
++      window.setTimeout(() => setShown((cur) => { if (cur[s]?.k !== k) return cur; const next = cur.slice(); next[s] = null; return next; }), LIFE_MS + 60);
++    };
++    fire();
++    const t = window.setInterval(fire, EVERY_MS);
++    return () => window.clearInterval(t);
++  }, [items, spots.length, reduced, visible]);
++
++  const still = reduced && items?.length ? spots.map((_, i) => ({ it: items[i % items.length], k: `r${i}` })) : null;
++  const list = still || shown;
++
++  return (
++    <span ref={ref} className={`pp pp--${tone} ${className}`} aria-hidden="true">
++      {spots.map(([x, y, size], i) => {
++        const cell = list[i];
++        if (!cell) return null;
++        const { it, k } = cell;
++        const off = it.mrp > it.price ? Math.round((1 - it.price / it.mrp) * 100) : 0;
++        return (
++          <span key={k} className={`pp__pop${still ? ' is-still' : ''}`}
++            style={{ left: mirror ? `calc(${100 - x}% - ${size}px)` : `${x}%`, top: `${y}%`, '--pp': `${size}px`, '--tilt': `${((i * 7) % 13) - 6}deg` }}>
++            <span className="pp__ring"><img src={it.image} alt="" decoding="async" /></span>
++            {off >= 5 && <i className="pp__off">−{off}%</i>}
++            <b className="pp__price">{money(it.price)}</b>
++          </span>
++        );
++      })}
++    </span>
++  );
++}
++
++/**
++ * A slow parade of real products on sale (MRP above today's price), for the homepage offers block: picture, name,
++ * today's price, the struck MRP and the saving worked out from the two. Each card links to its product. It pauses
++ * on hover and focus, and stands still under prefers-reduced-motion. No products on sale: nothing at all.
++ */
++export function DealParade({ pool = 'offers', title = 'On sale right now' }) {
++  const ref = useRef(null);
++  const [near, setNear] = useState(false);
++  useEffect(() => {
++    const el = ref.current;
++    if (!el || typeof IntersectionObserver === 'undefined') { setNear(true); return undefined; }
++    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: '400px 0px' });
++    io.observe(el);
++    return () => io.disconnect();
++  }, []);
++  const items = (usePopPool(pool, near, 18) || []).filter((it) => it.href && it.mrp > it.price);
++  return (
++    <div ref={ref} className="dp" aria-label={title} role="region">
++      {items.length > 0 && (
++        <>
++          <p className="dp__label"><span className="dp__dot" aria-hidden="true" />{title}</p>
++          <div className="dp__view">
++            <ul className="dp__track" style={{ '--dp-n': items.length }}>
++              {[...items, ...items].map((it, i) => {
++                const off = Math.round((1 - it.price / it.mrp) * 100);
++                const dup = i >= items.length;
++                return (
++                  <li key={`${it.key}-${i}`} aria-hidden={dup || undefined}>
++                    <Link to={it.href} className="dp__card" tabIndex={dup ? -1 : undefined}>
++                      <span className="dp__img"><img src={it.image} alt="" loading="lazy" decoding="async" /><i>−{off}%</i></span>
++                      <span className="dp__txt">
++                        {it.brand && <small>{it.brand}</small>}
++                        <span className="dp__name">{it.name}</span>
++                        <span className="dp__price"><b>{money(it.price)}</b><s>{money(it.mrp)}</s></span>
++                      </span>
++                    </Link>
++                  </li>
++                );
++              })}
++            </ul>
++          </div>
++        </>
++      )}
++    </div>
++  );
++}
+diff --git a/src/lib/popProducts.js b/src/lib/popProducts.js
+new file mode 100644
+index 0000000..8fca6d8
+--- /dev/null
++++ b/src/lib/popProducts.js
+@@ -0,0 +1,109 @@
++import { useEffect, useState } from 'react';
++import { supabase } from './supabase.js';
++import { products as wellnessProducts, isPurchasable } from '../data/products.js';
++import { cataloguePrice } from './newArrivals.js';
++
++// ============================================================
++// Products that pop up inside the homepage chapter plates and banners (owner, 2026-12-19: "har ek banner ke
++// products usi banner mein animations se pop up hote rehne chahiye randomly").
++//
++// Real products only, each with its own picture and its own price: wellness from the catalogue the site already
++// loaded, fashion and Home & Living from one read of catalogue_products, made once and only when the first plate
++// carrying pop-ups comes near the screen. A product with no picture or no payable price is left out; a pool that
++// comes back empty shows nothing (never a stand-in).
++// ============================================================
++const JEWEL = /\b(rings?|necklaces?|bangles?|pendants?|earrings?|bracelets?|mangalsutras?|anklets?|jhumk[ai]s?|chains?|chokers?|nose ?pins?|kadas?|studs?)\b/i;
++const GIFT = /\b(gift|hamper|wallets?|shawls?|stoles?|handbags?|bags?|belts?|box(es)?)\b/i;
++
++const thumb = (src) => {
++  if (!src) return null;
++  const s = String(src);
++  return /^https:\/\/cdn\.shopify\.com\//.test(s)
++    ? (/[?&]width=\d+/.test(s) ? s.replace(/([?&])width=\d+/, '$1width=240') : `${s}${s.includes('?') ? '&' : '?'}width=240`)
++    : s;
++};
++
++let rowsPromise = null;
++/** The fashion and Home & Living rows, read once per page load; a failed read counts as none. */
++export function loadCatalogueRows(client = supabase) {
++  if (!rowsPromise) {
++    rowsPromise = !client ? Promise.resolve([]) : Promise.resolve(
++      client.from('catalogue_products')
++        .select('id, store, name, slug, brand, mrp, sale_price, images')
++        .eq('is_active', true).in('store', ['fashion', 'homeliving'])
++        .limit(500),
++    ).then((r) => (!r?.error && Array.isArray(r?.data) ? r.data : []), () => []);
++  }
++  return rowsPromise;
++}
++
++function shuffle(list) {
++  const a = list.slice();
++  for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
++  return a;
++}
++
++/** Every product as a pop card: { key, store, name, brand, image, price, mrp }. */
++export function popItems(rows = [], wellness = []) {
++  const out = [];
++  for (const p of wellness) {
++    if (!p?.image || !isPurchasable(p)) continue;
++    out.push({ key: `w-${p.id}`, store: 'wellness', href: p.slug ? `/product/${p.slug}` : null, name: p.name, brand: p.brand || '', image: thumb(p.image), price: Number(p.price) || 0, mrp: Number(p.mrp) || 0 });
++  }
++  for (const r of rows) {
++    const price = cataloguePrice(r);
++    const image = Array.isArray(r.images) ? r.images.find(Boolean) : null;
++    if (!(price > 0) || !image || !r.slug) continue;
++    out.push({ key: `${r.store}-${r.id}`, store: r.store, href: `/${r.store}/p/${r.slug}`, name: String(r.name || '').trim(), brand: String(r.brand || '').trim(), image: thumb(image), price, mrp: Number(r.mrp) || 0 });
++  }
++  return out;
++}
++
++/** Picks one interleaved list of up to `n` items, one per brand at a time, so no brand floods a plate. */
++function byBrand(list, n) {
++  const groups = new Map();
++  for (const it of shuffle(list)) { const b = it.brand || it.store; if (!groups.has(b)) groups.set(b, []); groups.get(b).push(it); }
++  const lanes = [...groups.values()]; const out = [];
++  while (out.length < n && lanes.some((l) => l.length)) for (const l of lanes) { if (l.length && out.length < n) out.push(l.shift()); }
++  return out;
++}
++
++export const POOLS = Object.freeze({
++  offers: (all) => all.filter((it) => it.mrp > it.price),
++  makers: (all) => all,
++  wellness: (all) => all.filter((it) => it.store === 'wellness'),
++  fashion: (all) => all.filter((it) => it.store === 'fashion' && !JEWEL.test(it.name)),
++  jewellery: (all) => all.filter((it) => it.store === 'fashion' && JEWEL.test(it.name)),
++  home: (all) => all.filter((it) => it.store === 'homeliving'),
++  gifting: (all) => all.filter((it) => it.store !== 'wellness' && GIFT.test(it.name)),
++  mixed: (all) => all,
++});
++
++/** The pool's items once `ready` (the plate is near the screen); null while loading. */
++export function usePopPool(pool, ready, n = 24) {
++  const [items, setItems] = useState(null);
++  useEffect(() => {
++    if (!ready) return undefined;
++    let live = true;
++    const needsRows = pool !== 'wellness';
++    (needsRows ? loadCatalogueRows() : Promise.resolve([])).then((rows) => {
++      if (!live) return;
++      const pick = POOLS[pool] || POOLS.mixed;
++      setItems(byBrand(pick(popItems(rows, wellnessProducts)), n));
++    });
++    return () => { live = false; };
++  }, [pool, ready, n]);
++  return items;
++}
++
++/** Every pop item across the stores once `ready`, unshuffled; null while loading. For figures worked out from real prices. */
++export function useAllPopItems(ready) {
++  const [items, setItems] = useState(null);
++  useEffect(() => {
++    if (!ready) return undefined;
++    let live = true;
++    loadCatalogueRows().then((rows) => { if (live) setItems(popItems(rows, wellnessProducts)); });
++    return () => { live = false; };
++  }, [ready]);
++  return items;
++}
+diff --git a/src/pages/Home.jsx b/src/pages/Home.jsx
+index a5ad24a..0efdc64 100644
+--- a/src/pages/Home.jsx
++++ b/src/pages/Home.jsx
+@@ -1,6 +1,8 @@
+ import { useEffect, useSyncExternalStore } from 'react';
+ import HomeCategories from '../components/HomeCategories.jsx';
+-import { HomeTrustStrip, ExploreStores, FestivePromo, JewelleryBanner } from '../components/HomeStorefront.jsx';
++import HomeChapter, { HomeSeals, Deco, GoldRibbon } from '../components/HomeChapter.jsx';
++import { MemberPromo, CreatorPromo } from '../components/HomePromos.jsx';
++import OffersShowcase from '../components/OffersShowcase.jsx';
+ import EditorialCard from '../components/EditorialCard.jsx';
+ import StoryBlock from '../components/StoryBlock.jsx';
+ import Newsletter from '../components/Newsletter.jsx';
+@@ -12,12 +14,8 @@ import { BiosashRange } from '../components/BiosashRange.jsx';
+ import { TajLeatherPosters } from '../components/TajLeather.jsx';
+ import { AnsariPosters } from '../components/AnsariFashion.jsx';
+ import NewJewellery from '../components/NewJewellery.jsx';
+-import Luxiyomart from '../components/Luxiyomart.jsx';
+-import MomsTrust from '../components/MomsTrust.jsx';
+-import NewBrands from '../components/NewBrands.jsx';
+-import HomeGroup from '../components/HomeGroup.jsx';
++import BrandSpotlight from '../components/BrandSpotlight.jsx';
+ import { NewArrivals } from '../components/NewArrivals.jsx';
+-import PopularThisWeek from '../components/PopularThisWeek.jsx';
+ import { EditStrips } from '../fashion/FashionEdit.jsx';
+ import ShopByOccasion from '../components/ShopByOccasion.jsx';
+ import ViewedLike from '../components/ViewedLike.jsx';
+@@ -29,14 +27,9 @@ import RecentlyViewedHome from '../components/RecentlyViewedHome.jsx';
+ import OfferBanner from '../components/OfferBanner.jsx';
+ import GiftShop from '../components/GiftShop.jsx';
+ import { TopDeals, WishlistRail, BagReminder } from '../components/HomeExtras.jsx';
+-import {
+-  MarketplaceProductRail, DiscoveryEdit, MomTrustSpotlight,
+-  CuratedCollections, CreatorCommunity, WhySoraLife,
+-} from '../components/HomeMarketplace.jsx';
+-import { ShopByCategory, ShopByConcerns } from '../components/HomeDiscoveryRails.jsx';
++import { WhySoraLife } from '../components/HomeMarketplace.jsx';
++import { ShopByConcerns } from '../components/HomeDiscoveryRails.jsx';
+ import { products } from '../data/products.js';
+-import { categories } from '../data/categories.js';
+-import { selectHomeMerchandising } from '../lib/homeMerchandising.js';
+ import { homepage, getHomepageSnapshot, subscribeHomepage } from '../lib/settings.js';
+ import { sanitizeHomepageVisuals } from '../lib/homepageAppearance.js';
+ import { watchHomepageVisuals } from '../lib/homepageVisualSync.js';
+@@ -65,7 +58,6 @@ export default function Home() {
+   const savedHomepage = useSyncExternalStore(subscribeHomepage, getHomepageSnapshot, getHomepageSnapshot);
+   const visuals = sanitizeHomepageVisuals(savedHomepage.visuals);
+   useEffect(watchHomepageVisuals, []);
+-  const merchandise = selectHomeMerchandising(products, categories);
+   const editorials = configuredEditorials();
+   const story = homepage?.story;
+ 
+@@ -87,85 +79,66 @@ export default function Home() {
+           straight under the header, which turns winter-blue to meet it (Header.jsx). */}
+       {/* December (owner, 2026-12-07, Blinkit/Zepto): Christmas and Winter tabs over the seasonal panel,
+           Christmas first; the rest of the season the winter band alone (SeasonSwitch.jsx). */}
++      {/* 2026-12-19 rearrangement (owner: "site ka layout tumhe unarranged nhi lagta?"). 34 sections became
++          13 in a clear order — deals, categories, brands, then one block per store (wellness, fashion, jewellery,
++          home), gifts, shopping by need, the shopper's own picks, and trust. Categories were on the page four
++          times, brands three ways and gifting three times; each now appears once. Nothing is lost: the dropped
++          rows' products live on their store, brand and category pages. */}
+       <SeasonSwitch />
+-      {/* The three-up hero carousel gave way to the category cards (owner, 2026-12-18). */}
+       <HomeCategories />
+-      <HomeTrustStrip />
+-      {/* Something already in the bag: how many, and the way to it (HomeExtras.jsx). */}
++      {/* The promises as seals (HomeChapter.jsx), in place of the plain trust strip. */}
++      <HomeSeals />
++      <GoldRibbon />
+       <BagReminder phone={false} />
+-      {/* Order again (round 35, 2026-11-21): a signed-in shopper's past wellness buys still on sale (OrderAgain.jsx). */}
+       <OrderAgain />
+-      {/* The three store tiles gave way (2026-11-27): the collage hero opens the stores now. */}
+-      {/* The round quick-nav row stays straight under the hero, above the offers (test-home-discovery D18). */}
+-      <ExploreStores />
+-      {/* Mom's Trust (owner, 2026-12-02: "banner home page pe chahiye alag se uper side"): its own band, above Luxiyomart's (MomsTrust.jsx). */}
+-      <MomsTrust />
+-      {/* Luxiyomart Health Care (owner, 2026-11-30: "homepage pe thoda uper bnner"): under the store circles (Luxiyomart.jsx). */}
+-      <Luxiyomart />
+-      {/* SkinInspired and Holy Kitchen (owner, 2026-12-05: "homepage pe lga do"): one band, two panels, under Luxiyomart's (NewBrands.jsx). */}
+-      <NewBrands />
+-
+-      <HomeGroup eyebrow="Offers" title="Deals worth grabbing" />
+-      {/* The running offer with a live countdown (OfferBanner.jsx); nothing once it ends. */}
++
++      {/* The page in seven chapters (2026-12-19, "premium elite"): a numbered plate with a Blender model and gold
++          stickers opens each part (HomeChapter.jsx). */}
++      <HomeChapter n="I" title="The Offers" line="Real discounts on real prices — nothing inflated." art="coin" props={['star', 'baubles']} theme="offers" to="/offers" cta="See all offers" chips={['Top deals', 'Coupons at checkout', 'New this week']} pops="offers" />
+       <OfferBanner wrap="hx-wrap" />
+-      {/* The products flagged new, across the stores (NewArrivals.jsx; View All opens /new).
+-          Owner, 2026-11-13: New Arrivals and Top deals swapped places. */}
++      <TopDeals />
++      <Deco left={['heart']} right={['star']} />
+       <NewArrivals />
+-      {/* Popular this week (round 9, 2026-11-16): most-opened products, real counts only (PopularThisWeek.jsx). */}
+-      <PopularThisWeek />
+-      <FestivePromo />
+-      {/* The Winter and Leather edits (round 13, 2026-11-20): the Fashion home's strips, here too. */}
+-      <section className="hx sora-homeedits" aria-label="Edits"><div className="hx-wrap"><EditStrips /></div></section>
+-      {/* Owner, 2026-11-13: "festive gifting ke niche shop by brand" — the brands row, then
+-          Taj Leather's and Ansari Fashion's posters as they were ("ache lagte hain"). */}
+-      <HomeGroup eyebrow="Our brands" title="Straight from the makers" />
++      <OffersShowcase /><HomeOffers appearance={visuals.offers} />
++
++      <MemberPromo />
++      <HomeChapter n="II" title="The Makers" line="Brands we know by name, at their own prices." art="boutique" props={['plant', 'heart']} tone="dark" side="left" theme="makers" to="/brands" cta="Meet the brands" chips={['Biosash', 'Taj Leather', 'Kiara Jewels', 'Mom’s Trust']} pops="makers" />
+       <BrandCarousel />
++      <Deco left={['jar']} right={['berries']} />
++      <BrandSpotlight />
++
++      <HomeChapter n="III" title="Wellness" line="Everyday rituals, from Biosash and friends." art="bottle" props={['berries', 'jar']} theme="wellness" to="/category/wellness" cta="Shop wellness" chips={['Sea buckthorn juices', 'Face care', 'Supplements']} pops="wellness" />
++      <BiosashRange />
++      <Deco left={['capsule']} right={['juice']} />
++
++      <HomeChapter n="IV" title="Fashion" line="Leather, Banarasi silk and winter wear." art="bag" props={['heart', 'star']} side="left" theme="fashion" to="/fashion" cta="Shop fashion" chips={['Leather jackets', 'Banarasi silk', 'Shawls & stoles']} pops="fashion" />
++      <LifestyleBanner />
++      <Deco left={['star']} right={['heart']} />
+       <TajLeatherPosters />
+       <AnsariPosters />
+-      {/* New in Jewellery (2026-11-25): Kiara Jewels and Joiya Jewellery in one bento, not two more poster rows. */}
++      <section className="hx sora-homeedits" aria-label="Edits"><div className="hx-wrap"><EditStrips /></div></section>
++
++      <HomeChapter n="V" title="Jewellery" line="Pieces that tell your story." art="ring" props={['earrings', 'star']} tone="dark" theme="jewellery" to="/fashion/jewellery" cta="Shop jewellery" chips={['Rings', 'Necklaces', 'Bangles', 'Pendant sets']} pops="jewellery" />
+       <NewJewellery />
+-      {/* Existing promotions runtime: nothing when no active promotion targets `home`. */}
+-      <HomeOffers appearance={visuals.offers} />
+ 
+-      <HomeGroup eyebrow="Shop by store" title="Wellness, fashion and home" />
+-      {/* The editorial category browse and the need-led one (HomeDiscoveryRails.jsx). */}
+-      <ShopByCategory />
+-      <ShopByConcerns />
+-      {/* Shop by ingredient (round 9, 2026-11-16): ingredients named in 3+ in-stock products (ShopExtras.jsx). */}
+-      <ShopByIngredient products={products} />
+-      {/* Gift-ready categories across Fashion and Home & Living (GiftShop.jsx). */}
+-      {/* Shop by occasion (round 14, 2026-11-20): ways in by what the shopper is shopping for (ShopByOccasion.jsx). */}
+-      <ShopByOccasion />
+-      <GiftShop />
+-      {/* The biggest verified discounts in stock (HomeExtras.jsx), where New Arrivals was. */}
+-      <TopDeals />
+-      {/* Biosash's own range stays here, straight after the row above it (owner, 2026-11-07). */}
+-      <BiosashRange />
+-      {/* Home & Living's Bedsheets, straight under the Biosash range (HomeCategoryRails.jsx). */}
++      <CreatorPromo />
++      <HomeChapter n="VI" title="Home & Living" line="Bedsheets and beds, made to be lived in." art="linen" props={['candle', 'plant']} side="left" theme="home" to="/homeliving" cta="Shop home" chips={['Fitted bedsheets', 'Carved king beds']} pops="home" />
+       <Bedsheets />
+-      <LifestyleBanner />
++      <Deco left={['candle']} right={['plant']} />
++      <LuxuryBeds />
+ 
+-      {/* The doorway to the jewellery page, directly under the fashion category strip. */}
+-      <JewelleryBanner />
++      <HomeChapter n="VII" title="Gifting" line="Find the right thing, by occasion or need." art="gift" tone="dark" props={['baubles', 'heart']} theme="gifting" to="/gifts" cta="Find a gift" chips={['Gift boxes', 'By occasion', 'Build a hamper']} pops="gifting" />
++      <GiftShop />
++      <Deco left={['baubles']} right={['gift']} />
++      <ShopByOccasion />
++      <ShopByConcerns />
++      <Deco left={['berries']} right={['jar']} />
++      <ShopByIngredient products={products} />
++      <GoldRibbon />
+ 
+-      <HomeGroup eyebrow="For you" title="Picked for you" />
+-      {/* This visitor's recently viewed and saved products (this browser only). */}
+       <RecentlyViewedHome />
+-      {/* More like what you viewed (round 15, 2026-11-20): this browser's own history only (ViewedLike.jsx). */}
+       <ViewedLike />
+       <WishlistRail />
+-      {/* selectHomeMerchandising balances this across categories: an entry point, not a popularity claim. */}
+-      <MarketplaceProductRail id="trending" eyebrow="Across the catalogue" title="Start here" products={merchandise.trending} />
+-      <DiscoveryEdit products={merchandise.discover} link={merchandise.discoverLink} />
+-      <MarketplaceProductRail
+-        id="popular"
+-        eyebrow={merchandise.popularEyebrow}
+-        title={merchandise.popularTitle}
+-        products={merchandise.popular}
+-        link={merchandise.popularTitle === 'Bestsellers' ? '/shop?sort=bestselling' : '/shop'}
+-      />
+-      <MomTrustSpotlight category={merchandise.momCategory} products={merchandise.momProducts} />
+-      <CuratedCollections collections={merchandise.collections} />
+ 
+       {/* 7 · THIS WEEK — editorial cards. Hidden entirely when unconfigured. */}
+       {editorials.length > 0 && (
+@@ -193,12 +166,10 @@ export default function Home() {
+         </section>
+       )}
+ 
+-      <CreatorCommunity />
+ 
+       <WhySoraLife />
++      <Deco left={['plant']} right={['candle']} />
+ 
+-      {/* Home & Living's Luxury Beds near the foot of the page, after "Why Sora Life" (owner, 2026-11-07). */}
+-      <LuxuryBeds />
+ 
+       {/* 11 · Newsletter + Footer + tab bar are existing components, unchanged
+              in Phase 1 */}
+diff --git a/src/styles/home-elite.css b/src/styles/home-elite.css
+new file mode 100644
+index 0000000..d307d5e
+--- /dev/null
++++ b/src/styles/home-elite.css
+@@ -0,0 +1,517 @@
++/* ============================================================
++ * The elite homepage (2026-12-19, owner: "premium elite", "dher sare stickers and models", "products pop up"):
++ * chapter plates, garland rows, the gold ribbon, the membership and creator banners, product pop-ups, the offers
++ * showcase and the deal parade. Its own sheet, loaded straight after v2-home.css (build/build-css.mjs), so the
++ * cascade is exactly as if appended there while v2-home.css stays as it was.
++ * ============================================================ */
++/* 2026-12-19 rearrangement: the partner spotlights behind three tabs (BrandSpotlight.jsx). */
++.hx-spot { background: #fff; padding-top: 6px; }
++.hx-spot__tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px 0 12px; }
++.hx-spot__tabs::-webkit-scrollbar { display: none; }
++.hx-spot__tab { all: unset; box-sizing: border-box; flex: none; cursor: pointer; padding: 9px 16px; border-radius: 999px; border: 1px solid #E3DED4; background: #FBF8F2; color: #3A3530; font: 600 13px Inter, sans-serif; white-space: nowrap; transition: background .2s ease, color .2s ease, border-color .2s ease; }
++.hx-spot__tab.is-on { background: #1F3B2D; border-color: #1F3B2D; color: #F4E7C6; }
++.hx-spot__tab:focus-visible { outline: 2px solid #C2500A; outline-offset: 2px; }
++.hx-spot__panel { animation: hx-spot-in .35s ease both; }
++@keyframes hx-spot-in { from { opacity: 0; } to { opacity: 1; } }
++@media (prefers-reduced-motion: reduce) { .hx-spot__panel { animation: none; } }
++
++/* 2026-12-19 rearrangement: one heading voice on the homepage. The fashion strip's capitals and the discovery rails'
++   bold sans now read like every other section title (the display serif, sentence case). */
++.v2-home .fsb-strip h2, .v2-home .hd-title { font-family: var(--slv2-disp); font-weight: 500; text-transform: none; letter-spacing: 0; font-size: clamp(26px, 2.6vw, 34px); line-height: 1.15; color: #1D1D1B; }
++@media (max-width: 760px) { .v2-home .fsb-strip h2, .v2-home .hd-title { font-size: 19px; } }
++
++/* ============================================================
++   2026-12-19 "premium elite" homepage (HomeChapter.jsx): ivory paper, chapter plates with a roman numeral, the
++   display serif, a gold rule with a diamond, a Blender model on a soft halo and gold 2D stickers. Brands and
++   jewellery plates are forest and gold. Motion: transform/opacity only; none for reduced motion.
++   ============================================================ */
++.v2-home { --e-ivory: #FBF7EF; --e-ivory2: #F4EDE0; --e-forest: #10251B; --e-forest2: #183527; --e-gold: #C9A24B; --e-gold2: #E9D29A; --e-ink: #1F1B16;
++  background: var(--e-ivory); }
++.v2-home .hx { --hx-page: var(--e-ivory); }
++.hc2 { position: relative; overflow: hidden; background:
++    radial-gradient(120% 80% at 85% 20%, rgba(233, 210, 154, .28), transparent 60%),
++    linear-gradient(180deg, var(--e-ivory) 0%, var(--e-ivory2) 100%);
++  border-top: 1px solid rgba(201, 162, 75, .35); border-bottom: 1px solid rgba(201, 162, 75, .35); margin-top: 18px; }
++.hc2--dark { background: radial-gradient(110% 90% at 80% 10%, rgba(201, 162, 75, .22), transparent 55%), linear-gradient(160deg, var(--e-forest2), var(--e-forest)); border-color: rgba(201, 162, 75, .5); }
++.hc2__in { position: relative; max-width: 1240px; margin: 0 auto; padding: 34px 22px 30px; display: grid; grid-template-columns: 1fr 150px; align-items: center; gap: 12px; min-height: 190px; }
++.hc2--left .hc2__in { grid-template-columns: 150px 1fr; }
++.hc2--left .hc2__art { order: -1; }
++.hc2__txt { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 6px; }
++.hc2__n { position: absolute; top: -26px; left: -6px; z-index: -1; font: italic 600 120px/1 'Playfair Display', Georgia, serif; color: rgba(201, 162, 75, .16); letter-spacing: -.02em; pointer-events: none; }
++.hc2--dark .hc2__n { color: rgba(233, 210, 154, .12); }
++.hc2__eyebrow { margin: 0; display: flex; align-items: center; gap: 10px; font: 600 10.5px Inter, sans-serif; letter-spacing: .32em; text-transform: uppercase; color: #9A7424; }
++.hc2__eyebrow::before { content: ''; width: 26px; height: 1px; background: linear-gradient(90deg, transparent, var(--e-gold)); }
++.hc2--dark .hc2__eyebrow { color: var(--e-gold2); }
++.hc2__t { margin: 0; font: 500 clamp(34px, 6.5vw, 58px)/1.02 'Playfair Display', Georgia, serif; letter-spacing: -.01em; color: var(--e-ink); }
++.hc2--dark .hc2__t { background: linear-gradient(180deg, #FFF4D2 0%, #E9C76E 52%, #B98A2B 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
++.hc2__line { margin: 2px 0 0; font: italic 500 clamp(16px, 2.2vw, 20px)/1.35 'Cormorant Garamond', Georgia, serif; color: #6A5E50; max-width: 34ch; }
++.hc2--dark .hc2__line { color: #CFC2A6; }
++.hc2__rule { display: flex; align-items: center; gap: 8px; margin-top: 8px; width: min(220px, 70%); }
++.hc2__rule i { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--e-gold), transparent); }
++.hc2__rule b { width: 7px; height: 7px; transform: rotate(45deg); background: var(--e-gold); box-shadow: 0 0 0 3px rgba(201, 162, 75, .18); }
++.hc2__art { position: relative; z-index: 1; width: 150px; height: 150px; justify-self: center; }
++.hc2__art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 16px 18px rgba(40, 28, 10, .28)); animation: hc2-float 6s ease-in-out infinite; }
++.hc2__art .hc2__sprig { inset: auto; width: 62px; height: 62px; right: -14px; bottom: -6px; transform: rotate(28deg); animation: hc2-sway 5s ease-in-out infinite; filter: drop-shadow(0 6px 8px rgba(40, 28, 10, .25)); }
++.hc2__halo { position: absolute; inset: 8%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 246, 220, .95) 0%, rgba(233, 210, 154, .45) 45%, transparent 70%); }
++.hc2--dark .hc2__halo { background: radial-gradient(circle, rgba(233, 210, 154, .35) 0%, rgba(201, 162, 75, .12) 45%, transparent 70%); }
++.hc2-laurel { position: absolute; left: 50%; bottom: -8px; width: 120px; transform: translateX(-50%); }
++.hc2-st { position: absolute; pointer-events: none; }
++.hc2-st--spark { fill: var(--e-gold); width: 18px; height: 18px; animation: hc2-twinkle 3.6s ease-in-out infinite; }
++.hc2-st--moon { fill: none; stroke: var(--e-gold); stroke-width: 1.6; width: 22px; height: 22px; opacity: .7; animation: hc2-float 7s ease-in-out infinite; }
++.hc2-st--gem { fill: none; stroke: var(--e-gold); stroke-width: 1.6; stroke-linejoin: round; width: 22px; height: 22px; opacity: .75; animation: hc2-float 8s ease-in-out infinite; }
++.hc2-st--laurel { fill: rgba(201, 162, 75, .55); stroke: var(--e-gold); stroke-width: 1.2; }
++.hc2-a { top: 14px; right: 44%; width: 14px; height: 14px; animation-delay: -1s; }
++.hc2-b { bottom: 18px; left: 46%; width: 10px; height: 10px; animation-delay: -2.2s; }
++.hc2-c { top: 20px; left: 62%; }
++.hc2-d { bottom: 22px; right: 6%; }
++.hc2-e { top: 46%; left: 3%; width: 9px; height: 9px; animation-delay: -.6s; }
++.hc2--left .hc2-c { left: 30%; } .hc2--left .hc2-d { right: auto; left: 4%; }
++@keyframes hc2-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
++@keyframes hc2-sway { 0%, 100% { transform: rotate(28deg); } 50% { transform: rotate(20deg); } }
++@keyframes hc2-twinkle { 0%, 100% { transform: scale(.7) rotate(0deg); opacity: .45; } 50% { transform: scale(1.1) rotate(45deg); opacity: 1; } }
++@media (min-width: 900px) {
++  .hc2__in { grid-template-columns: 1fr 260px; padding: 46px 28px 40px; min-height: 260px; }
++  .hc2--left .hc2__in { grid-template-columns: 260px 1fr; }
++  .hc2__art { width: 240px; height: 240px; }
++  .hc2__art .hc2__sprig { width: 96px; height: 96px; }
++  .hc2-laurel { width: 190px; }
++  .hc2__n { font-size: 190px; top: -46px; }
++}
++
++/* The promises as seals. */
++.hc2-seals { background: var(--e-ivory); padding: 14px 12px 8px; }
++.hc2-seals__row { max-width: 980px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; justify-items: center; }
++.hc2-seal { display: block; width: min(86px, 100%); aspect-ratio: 1; }
++.hc2-seal svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 10px rgba(60, 42, 12, .18)); }
++.hc2-seal__edge { fill: var(--e-forest); stroke: var(--e-gold); stroke-width: 2; }
++.hc2-seal__core { fill: none; stroke: rgba(233, 210, 154, .7); stroke-width: 1; stroke-dasharray: 2 3; }
++.hc2-seal__ring { fill: var(--e-gold2); font: 600 9.6px Inter, sans-serif; letter-spacing: .18em; }
++.hc2-seal__spin { transform-origin: 60px 60px; animation: hc2-spin 26s linear infinite; }
++.hc2-seal__c { fill: #FFF3D0; font: 600 21px 'Playfair Display', Georgia, serif; }
++.hc2-seal__s { fill: var(--e-gold2); font: italic 500 12px 'Cormorant Garamond', Georgia, serif; letter-spacing: .04em; }
++@keyframes hc2-spin { to { transform: rotate(360deg); } }
++@media (min-width: 900px) { .hc2-seal { width: 118px; } }
++
++@media (prefers-reduced-motion: reduce) {
++  .hc2__art img, .hc2__art .hc2__sprig, .hc2-st, .hc2-seal__spin { animation: none !important; }
++}
++/* The last two blocks in the same voice: serif titles; the creator box in forest and gold, not navy. */
++.v2-home .hm-heading .v2-h2, .v2-home .hm-creator__copy h2 { font-family: 'Playfair Display', Georgia, serif; font-weight: 500; letter-spacing: -.01em; }
++.v2-home .hm-creator { background: radial-gradient(120% 90% at 90% 0%, rgba(201, 162, 75, .22), transparent 55%), linear-gradient(160deg, #183527, #10251B) !important; border: 1px solid rgba(201, 162, 75, .55) !important; }
++.v2-home .hm-creator__copy h2 { background: linear-gradient(180deg, #FFF4D2 0%, #E9C76E 52%, #B98A2B 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
++.v2-home .hm-creator__mark { color: #E9D29A; border-color: rgba(201, 162, 75, .6); }
++.v2-home [data-home-section="creator"] { background: transparent; }
++
++/* ---- 2026-12-19 round 2: more models, no bare seams, more motion ---- */
++.v2-home { overflow-x: clip; }
++/* Two extra props in every chapter plate, small, at the outer corners of the model so neither hides it or the title. */
++.hc2__art .hc2__prop { inset: auto; width: 40%; height: 40%; filter: drop-shadow(0 8px 10px rgba(40, 28, 10, .25)); animation: hc2-bob 5.5s ease-in-out infinite; z-index: 2; }
++.hc2__art .hc2__prop--0 { left: -12%; bottom: -8%; animation-delay: -1.2s; }
++.hc2__art .hc2__prop--1 { right: -10%; top: -12%; width: 32%; height: 32%; animation-delay: -2.6s; }
++.hc2--left .hc2__art .hc2__prop--0 { left: auto; right: -12%; }
++.hc2--left .hc2__art .hc2__prop--1 { right: auto; left: -10%; }
++@keyframes hc2-bob { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-8px) rotate(4deg); } }
++/* A gold shimmer that sweeps across every chapter title. */
++.hc2__t { position: relative; }
++.hc2--light .hc2__t { background: linear-gradient(100deg, #1F1B16 0%, #1F1B16 40%, #B98A2B 50%, #1F1B16 60%, #1F1B16 100%); background-size: 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: hc2-sheen 6s ease-in-out infinite; }
++.hc2--dark .hc2__t { background-size: 100% 100%, 260% 100%; background-image: linear-gradient(180deg, #FFF4D2 0%, #E9C76E 52%, #B98A2B 100%), linear-gradient(100deg, transparent 40%, rgba(255, 255, 255, .7) 50%, transparent 60%); animation: hc2-sheen2 6s ease-in-out infinite; }
++@keyframes hc2-sheen { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
++@keyframes hc2-sheen2 { 0%, 100% { background-position: 0 0, 120% 0; } 50% { background-position: 0 0, -20% 0; } }
++/* Gold dust rising through the dark plates. */
++.hc2__dust { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
++.hc2__dust i { position: absolute; left: var(--x); bottom: -10px; width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(circle, #FFE9A8, rgba(201, 162, 75, 0)); animation: hc2-rise 7s linear infinite; animation-delay: var(--d); opacity: 0; }
++@keyframes hc2-rise { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .9; } 100% { transform: translateY(-260px); opacity: 0; } }
++/* A garland row between sections: two small models at the ends, a gold rule with a diamond and sparkles between. */
++.hc2-deco { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; height: 54px; max-width: 1240px; margin: 0 auto; padding: 0 14px; pointer-events: none; }
++.hc2-deco::before, .hc2-deco::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #C9A24B 30%, #C9A24B 70%, transparent); }
++.hc2-deco img { flex: 0 0 auto; width: 50px; height: 50px; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(40, 28, 10, .22)); }
++.hc2-deco__l--0 { order: -2; animation: hc2-peek-l 6s ease-in-out infinite; }
++.hc2-deco__r--0 { order: 2; animation: hc2-peek-r 6.5s ease-in-out infinite; }
++.hc2-deco::before { order: -1; } .hc2-deco::after { order: 1; }
++.hc2-deco .hc2-deco__s1, .hc2-deco .hc2-deco__s2 { position: static; width: 12px; height: 12px; order: 0; }
++.hc2-deco .hc2-deco__s2 { width: 18px; height: 18px; animation-delay: -1.7s; }
++@keyframes hc2-peek-l { 0%, 100% { transform: translateY(0) rotate(-12deg); } 50% { transform: translateY(-5px) rotate(-2deg); } }
++@keyframes hc2-peek-r { 0%, 100% { transform: translateY(0) rotate(12deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
++@media (min-width: 900px) { .hc2-deco { height: 76px; padding: 0 28px; gap: 16px; } .hc2-deco img { width: 72px; height: 72px; } }
++/* The gold ribbon. */
++.hc2-ribbon { position: relative; overflow: hidden; background: linear-gradient(90deg, #B98A2B, #E9C76E 30%, #F6E3A8 50%, #E9C76E 70%, #B98A2B); border-top: 1px solid #8C6517; border-bottom: 1px solid #8C6517; transform: rotate(-1.2deg); margin: 10px -12px; box-shadow: 0 8px 18px rgba(120, 86, 20, .25); }
++.hc2-ribbon__track { display: flex; width: max-content; animation: hc2-marquee 34s linear infinite; }
++.hc2-ribbon__track span { display: inline-flex; align-items: center; gap: 14px; padding: 9px 14px; font: 700 12px Inter, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #2A1E08; white-space: nowrap; }
++.hc2-ribbon .hc2-ribbon__s { position: static; width: 12px; height: 12px; fill: #10251B; animation: none; }
++@keyframes hc2-marquee { to { transform: translateX(-50%); } }
++/* Cards lift a touch on hover. */
++.v2-home .hx-new__card, .v2-home .hc-card, .v2-home .bc-card { transition: transform .3s ease, box-shadow .3s ease; }
++@media (hover: hover) { .v2-home .hx-new__card:hover { transform: translateY(-4px); box-shadow: 0 14px 26px rgba(60, 42, 12, .14); } }
++@media (prefers-reduced-motion: reduce) {
++  .hc2__prop, .hc2__t, .hc2__dust i, .hc2-deco img, .hc2-ribbon__track { animation: none !important; }
++  .hc2__dust { display: none; }
++}
++/* Creator box heading in the house serif with the gold gradient (beats the marketplace sheet's 800-weight sans). */
++.v2-home .hm-section .hm-creator h2 { font-family: var(--slv2-serif, Georgia, serif); font-weight: 600; letter-spacing: -.01em; line-height: 1.12; background: linear-gradient(180deg, #FFF4D2 0%, #E9C76E 55%, #C9A24B 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
++.v2-home .hm-section .hm-creator .hm-creator__mark { color: #E9C76E; border-color: rgba(233, 199, 110, .45); }
++.v2-home [data-home-section="creator"] { background: transparent; }
++
++/* ---- 2026-12-19 round 3: themed, framed, clickable chapter plates + membership & creator banners ---- */
++.hc2__pattern { position: absolute; inset: 0; pointer-events: none; }
++.hc2__frame { position: absolute; inset: 8px; border: 1px solid rgba(201, 162, 75, .45); border-radius: 4px; pointer-events: none; z-index: 1; }
++.hc2__frame::after { content: ''; position: absolute; inset: 4px; border: 1px solid rgba(201, 162, 75, .18); border-radius: 2px; }
++.hc2-corner { position: absolute; width: 30px; height: 30px; fill: none; stroke: #C9A24B; stroke-width: 1.6; }
++.hc2-corner circle, .hc2-corner path:nth-child(n+4) { fill: #C9A24B; stroke: none; }
++.hc2-corner--tl { top: -3px; left: -3px; } .hc2-corner--tr { top: -3px; right: -3px; transform: scaleX(-1); }
++.hc2-corner--bl { bottom: -3px; left: -3px; transform: scaleY(-1); } .hc2-corner--br { bottom: -3px; right: -3px; transform: scale(-1); }
++.hc2__in { z-index: 2; }
++a.hc2__link { color: inherit; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
++a.hc2__link:focus-visible { outline: 2px solid #C9A24B; outline-offset: -6px; }
++.hc2__chips { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; }
++.hc2__chips li { padding: 4px 9px; border: 1px solid rgba(185, 138, 43, .45); border-radius: 999px; background: rgba(255, 255, 255, .62); font: 600 10.5px/1.2 Inter, sans-serif; color: #5A4520; letter-spacing: .01em; backdrop-filter: blur(2px); }
++.hc2--dark .hc2__chips li { background: rgba(255, 255, 255, .07); border-color: rgba(233, 199, 110, .4); color: #EBDDB8; }
++.hc2__cta { position: relative; overflow: hidden; align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; padding: 9px 16px; border-radius: 999px; background: linear-gradient(180deg, #F1D88E, #D4AA4E 55%, #B98A2B); color: #2A1E08; font: 700 12px Inter, sans-serif; letter-spacing: .04em; box-shadow: 0 6px 14px rgba(120, 86, 20, .3), inset 0 1px 0 rgba(255, 255, 255, .6); }
++.hc2__cta svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; transition: transform .25s ease; }
++.hc2__cta::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .75), transparent); animation: hc2-cta-sheen 3.8s ease-in-out infinite; }
++@keyframes hc2-cta-sheen { 0%, 55% { left: -60%; } 100% { left: 130%; } }
++@media (hover: hover) {
++  a.hc2__link:hover .hc2__cta svg { transform: translateX(4px); }
++  a.hc2__link:hover .hc2__art > img:not(.hc2__prop):not(.hc2__sprig) { transform: scale(1.06); }
++}
++.hc2__art > img { transition: transform .4s ease; }
++
++/* Themes. */
++.hc2--t-offers { background: radial-gradient(70% 90% at 82% 50%, rgba(255, 236, 180, .95), transparent 62%), linear-gradient(135deg, #FBF3E0, #F1DEB4); }
++.hc2--t-offers .hc2__pattern { background: repeating-conic-gradient(from 0deg at 82% 52%, rgba(201, 162, 75, .13) 0deg 5deg, transparent 5deg 12deg); -webkit-mask: radial-gradient(70% 120% at 82% 52%, #000 30%, transparent 75%); mask: radial-gradient(70% 120% at 82% 52%, #000 30%, transparent 75%); animation: hc2-spin-slow 90s linear infinite; }
++@keyframes hc2-spin-slow { to { transform: rotate(360deg); } }
++.hc2--t-offers .hc2__pattern { transform-origin: 82% 52%; }
++.hc2--t-makers { background: radial-gradient(80% 100% at 20% 40%, rgba(201, 162, 75, .25), transparent 60%), linear-gradient(160deg, #163525, #0B1D14); }
++.hc2--t-makers .hc2__pattern { opacity: .22; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M4 56V28a24 24 0 0 1 48 0v28M14 56V30a14 14 0 0 1 28 0v26' fill='none' stroke='%23E9C76E' stroke-width='1'/%3E%3C/svg%3E"); background-size: 56px 56px; }
++.hc2--t-wellness { background: radial-gradient(60% 90% at 84% 50%, rgba(255, 255, 255, .85), transparent 60%), linear-gradient(135deg, #EEF5E9, #D4E6CB); border-color: rgba(120, 150, 90, .4); }
++.hc2--t-wellness .hc2__pattern { opacity: .5; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='70'%3E%3Cpath d='M12 40c8-14 22-16 28-12-6 2-18 4-28 12z' fill='%2387A86E' opacity='.45'/%3E%3Ccircle cx='52' cy='18' r='3.2' fill='%23E07A1F' opacity='.55'/%3E%3Ccircle cx='57' cy='22' r='2.6' fill='%23E07A1F' opacity='.45'/%3E%3C/svg%3E"); background-size: 70px 70px; }
++.hc2--t-wellness .hc2__chips li { color: #2F4A25; border-color: rgba(90, 130, 70, .45); }
++.hc2--t-fashion { background: radial-gradient(60% 90% at 18% 50%, rgba(255, 255, 255, .8), transparent 60%), linear-gradient(135deg, #FBEDEA, #EFD2CA); border-color: rgba(190, 120, 110, .35); }
++.hc2--t-fashion .hc2__pattern { background: repeating-linear-gradient(118deg, rgba(255, 255, 255, .42) 0 2px, transparent 2px 26px), radial-gradient(40% 60% at 70% 30%, rgba(201, 162, 75, .18), transparent 70%); }
++.hc2--t-fashion .hc2__chips li { color: #6A3A33; border-color: rgba(170, 100, 90, .4); }
++.hc2--t-jewellery { background: radial-gradient(70% 100% at 84% 40%, rgba(64, 190, 150, .22), transparent 60%), linear-gradient(160deg, #0B3A2E, #04150F); }
++.hc2--t-jewellery .hc2__pattern { opacity: .2; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M18 0L36 18 18 36 0 18z' fill='none' stroke='%23E9C76E' stroke-width='.8'/%3E%3Ccircle cx='18' cy='18' r='1.4' fill='%23FFF4D2'/%3E%3C/svg%3E"); background-size: 36px 36px; }
++.hc2--t-home { background: radial-gradient(60% 90% at 18% 50%, rgba(255, 252, 244, .95), transparent 60%), linear-gradient(135deg, #F8F0E4, #EADAC1); }
++.hc2--t-home .hc2__pattern { background: repeating-linear-gradient(90deg, rgba(176, 106, 70, .07) 0 1px, transparent 1px 9px, rgba(176, 106, 70, .1) 9px 11px, transparent 11px 40px); }
++.hc2--t-gifting { background: radial-gradient(70% 100% at 84% 45%, rgba(233, 120, 120, .25), transparent 60%), linear-gradient(160deg, #6E1526, #300A12); border-color: rgba(233, 199, 110, .5); }
++.hc2--t-gifting .hc2__pattern { background:
++    linear-gradient(90deg, transparent calc(84% - 7px), rgba(233, 199, 110, .5) calc(84% - 7px) calc(84% + 7px), transparent calc(84% + 7px)),
++    linear-gradient(180deg, transparent calc(50% - 7px), rgba(233, 199, 110, .35) calc(50% - 7px) calc(50% + 7px), transparent calc(50% + 7px)),
++    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Ccircle cx='10' cy='12' r='2' fill='%23E9C76E'/%3E%3Crect x='50' y='30' width='5' height='2.4' rx='1' fill='%23F6E3A8' transform='rotate(30 52 31)'/%3E%3Ccircle cx='66' cy='66' r='1.6' fill='%23FFFFFF' opacity='.7'/%3E%3Crect x='22' y='58' width='5' height='2.4' rx='1' fill='%23E9C76E' transform='rotate(-25 24 59)'/%3E%3C/svg%3E"); background-size: auto, auto, 80px 80px; opacity: .8; }
++.hc2--t-gifting .hc2__halo { background: radial-gradient(circle, rgba(255, 220, 160, .35), transparent 70%); }
++
++/* The two promotion banners. */
++.hp { padding: 22px 14px; }
++.hp__in { position: relative; overflow: hidden; display: grid; gap: 4px; max-width: 1240px; margin: 0 auto; border-radius: 24px; color: inherit; text-decoration: none; isolation: isolate; box-shadow: 0 24px 50px rgba(30, 20, 5, .25); }
++.hp__in::before { content: ''; position: absolute; inset: 9px; border: 1px solid rgba(233, 199, 110, .4); border-radius: 17px; pointer-events: none; z-index: 1; }
++.hp__glow { position: absolute; inset: 0; z-index: -1; }
++.hp__copy { position: relative; z-index: 2; padding: 4px 24px 26px; display: flex; flex-direction: column; gap: 8px; }
++.hp__eyebrow { margin: 0; font: 700 10.5px Inter, sans-serif; letter-spacing: .26em; text-transform: uppercase; color: #E9C76E; }
++.hp__h { margin: 0; font: 500 clamp(30px, 7vw, 52px)/1.05 var(--slv2-serif, Georgia, serif); color: #FFF8EA; letter-spacing: -.01em; }
++.hp__h em { display: block; font-style: italic; background: linear-gradient(100deg, #FFF4D2 0%, #E9C76E 35%, #FFF4D2 50%, #E9C76E 65%, #B98A2B 100%); background-size: 240% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: hc2-sheen 5s ease-in-out infinite; }
++.hp__lede { margin: 0; font: 450 13.5px/1.55 Inter, sans-serif; color: rgba(255, 248, 234, .78); max-width: 46ch; }
++.hp__cta { position: relative; overflow: hidden; align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; padding: 12px 20px; border-radius: 999px; background: linear-gradient(180deg, #F6E3A8, #D9B35A 55%, #B98A2B); color: #22180A; font: 800 13px Inter, sans-serif; letter-spacing: .03em; box-shadow: 0 10px 22px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .7); }
++.hp__cta svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; transition: transform .25s ease; }
++.hp__cta::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .8), transparent); animation: hc2-cta-sheen 3.4s ease-in-out infinite; }
++@media (hover: hover) { .hp__in:hover .hp__cta svg { transform: translateX(4px); } }
++.hp__fine { margin: 2px 0 0; font: 500 11px/1.45 Inter, sans-serif; color: rgba(255, 248, 234, .55); }
++.hp__art { position: relative; z-index: 2; height: 210px; }
++.hp__art img { position: absolute; object-fit: contain; filter: drop-shadow(0 16px 20px rgba(0, 0, 0, .45)); }
++.hp-spark { position: absolute; z-index: 2; width: 14px; height: 14px; fill: #E9C76E; animation: hc2-twinkle 3.4s ease-in-out infinite; pointer-events: none; }
++.hp-s1 { top: 20px; left: 22px; } .hp-s2 { top: 34%; right: 8%; width: 10px; height: 10px; animation-delay: -1.2s; }
++.hp-s3 { bottom: 26px; right: 30%; animation-delay: -2.1s; } .hp-s4 { top: 52%; left: 46%; width: 9px; height: 9px; animation-delay: -.7s; }
++/* Membership: black-and-gold. */
++.hp--member .hp__glow { background: radial-gradient(60% 70% at 50% 18%, rgba(233, 199, 110, .35), transparent 65%), radial-gradient(50% 60% at 0% 100%, rgba(120, 90, 200, .18), transparent 70%), linear-gradient(150deg, #1E1912, #0E0B07 60%, #1A140C); }
++.hp__card { width: 46%; left: 27%; top: 18px; transition: transform .4s ease; }
++.hp__card--1 { transform: translateX(-46%) rotate(-14deg); animation: hp-card1 6s ease-in-out infinite; }
++.hp__card--2 { transform: translateY(-6px); z-index: 2; animation: hp-card2 6s ease-in-out infinite; }
++.hp__card--3 { transform: translateX(46%) rotate(14deg); animation: hp-card3 6s ease-in-out infinite; }
++@keyframes hp-card1 { 0%, 100% { transform: translateX(-46%) rotate(-14deg); } 50% { transform: translateX(-50%) translateY(-6px) rotate(-16deg); } }
++@keyframes hp-card2 { 0%, 100% { transform: translateY(-6px); } 50% { transform: translateY(-14px); } }
++@keyframes hp-card3 { 0%, 100% { transform: translateX(46%) rotate(14deg); } 50% { transform: translateX(50%) translateY(-6px) rotate(16deg); } }
++.hp__coin { width: 54px; height: 54px; z-index: 3; animation: hc2-bob 5s ease-in-out infinite; }
++.hp__coin--a { left: 8%; bottom: 14px; } .hp__coin--b { right: 9%; bottom: 30px; width: 40px; height: 40px; animation-delay: -2s; }
++.hp__mini--crown { width: 52px; height: 52px; left: 50%; top: 0; transform: translateX(-50%); z-index: 3; animation: hc2-float 5s ease-in-out infinite; }
++.hp__tiers { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
++.hp__tier { display: grid; gap: 2px; padding: 10px 10px 9px; border-radius: 12px; text-align: center; border: 1px solid rgba(255, 255, 255, .25); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4); }
++.hp__tier b { font: 600 15px var(--slv2-serif, Georgia, serif); }
++.hp__price { font: 800 15px Inter, sans-serif; }
++.hp__pts { font: 600 11px Inter, sans-serif; }
++.hp__tier small { font: 500 10px Inter, sans-serif; opacity: .75; }
++.hp__tier--silver { background: linear-gradient(160deg, #F4F5F7, #BFC4CC); color: #23262C; }
++.hp__tier--gold { background: linear-gradient(160deg, #FBE7A9, #C9A24B); color: #2A1E08; }
++.hp__tier--platinum { background: linear-gradient(160deg, #3A3D44, #15161A); color: #F1E9D6; border-color: rgba(233, 199, 110, .5); }
++/* Creator: emerald with a crown of medals round the boutique. */
++.hp--creator .hp__glow { background: radial-gradient(60% 70% at 50% 25%, rgba(233, 199, 110, .3), transparent 65%), radial-gradient(50% 60% at 100% 100%, rgba(64, 190, 150, .25), transparent 70%), linear-gradient(150deg, #123826, #061710 70%); }
++.hp__art--medals { height: 230px; }
++.hp__shop { width: 150px; height: 150px; left: 50%; top: 58px; transform: translateX(-50%); animation: hc2-float 6s ease-in-out infinite; }
++.hp__medal { width: 46px; height: 46px; z-index: 3; animation: hc2-bob 5s ease-in-out infinite; }
++.hp__medal--0 { left: calc(50% - 150px); top: 150px; } .hp__medal--1 { left: calc(50% - 140px); top: 82px; animation-delay: -.7s; }
++.hp__medal--2 { left: calc(50% - 98px); top: 24px; animation-delay: -1.4s; } .hp__medal--3 { left: calc(50% - 23px); top: 2px; animation-delay: -2.1s; width: 50px; height: 50px; }
++.hp__medal--4 { left: calc(50% + 52px); top: 24px; animation-delay: -2.8s; } .hp__medal--5 { left: calc(50% + 94px); top: 82px; animation-delay: -3.5s; }
++.hp__medal--6 { left: calc(50% + 104px); top: 150px; animation-delay: -4.2s; width: 52px; height: 52px; }
++.hp__facts { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; }
++.hp__facts li { display: flex; align-items: baseline; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(233, 199, 110, .28); }
++.hp__facts b { flex: 0 0 auto; font: 700 15px var(--slv2-serif, Georgia, serif); color: #F6E3A8; min-width: 92px; }
++.hp__facts span { font: 500 12.5px/1.4 Inter, sans-serif; color: rgba(255, 248, 234, .82); }
++@media (min-width: 900px) {
++  .hp { padding: 34px 28px; }
++  .hp__in { grid-template-columns: 1.1fr .9fr; align-items: center; min-height: 380px; }
++  .hp__copy { padding: 44px 20px 44px 52px; }
++  .hp__art { height: 340px; }
++  .hp--creator .hp__art { order: -1; } .hp--creator .hp__copy { padding: 44px 52px 44px 20px; }
++  .hp__card { width: 50%; left: 25%; top: 60px; }
++  .hp__coin { width: 72px; height: 72px; } .hp__mini--crown { width: 70px; height: 70px; top: 6px; }
++  .hp__art--medals { height: 360px; transform: scale(1.35); transform-origin: 50% 40%; }
++  .hp__facts { grid-template-columns: 1fr; }
++  .hc2__chips li { font-size: 12px; padding: 5px 12px; }
++  .hc2__cta { font-size: 13px; padding: 11px 20px; }
++}
++@media (prefers-reduced-motion: reduce) {
++  .hc2--t-offers .hc2__pattern, .hc2__cta::after, .hp__h em, .hp__cta::after, .hp__card, .hp__coin, .hp__mini--crown, .hp__shop, .hp__medal, .hp-spark { animation: none !important; }
++}
++/* Phone: the banner art sits on top, the copy clears the gold frame. */
++@media (max-width: 899px) {
++  .hp__in { padding-top: 18px; }
++  .hp__art { order: -1; height: 190px; }
++  .hp__art--medals { height: 220px; }
++  .hp__copy { padding: 6px 24px 28px; }
++}
++
++/* ---- 2026-12-19 round 4: products popping up, the rotating membership banner, the deal parade ---- */
++.pp { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
++.pp__pop { position: absolute; width: var(--pp); transform-origin: 50% 100%; animation: pp-life 3.4s cubic-bezier(.3, 1.3, .5, 1) forwards; will-change: transform, opacity; }
++.pp__ring { display: block; width: var(--pp); height: var(--pp); border-radius: 50%; overflow: hidden; background: #FFFFFF; border: 2px solid #E9C76E; box-shadow: 0 10px 20px rgba(30, 20, 5, .28), 0 0 0 4px rgba(233, 199, 110, .22); }
++.pp__ring img { width: 100%; height: 100%; object-fit: cover; display: block; }
++.pp__price { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); padding: 2px 7px; border-radius: 999px; background: #10251B; color: #F6E3A8; font: 700 10px/1.3 Inter, sans-serif; white-space: nowrap; box-shadow: 0 3px 8px rgba(0, 0, 0, .25); }
++.pp--dark .pp__price { background: linear-gradient(180deg, #F6E3A8, #D4AA4E); color: #22180A; }
++.pp__off { position: absolute; top: -5px; right: -7px; padding: 2px 5px; border-radius: 999px; background: #B3261E; color: #FFFFFF; font: 800 9px/1.2 Inter, sans-serif; font-style: normal; box-shadow: 0 3px 6px rgba(0, 0, 0, .25); }
++.pp__pop.is-still { animation: none; opacity: .95; }
++@keyframes pp-life {
++  0% { opacity: 0; transform: translateY(18px) scale(.2) rotate(var(--tilt)); }
++  12% { opacity: 1; transform: translateY(-4px) scale(1.1) rotate(var(--tilt)); }
++  20% { transform: translateY(0) scale(1) rotate(var(--tilt)); }
++  80% { opacity: 1; transform: translateY(-7px) scale(1) rotate(calc(var(--tilt) * -1)); }
++  100% { opacity: 0; transform: translateY(-18px) scale(.55) rotate(0deg); }
++}
++@media (min-width: 900px) { .pp__price { font-size: 12px; padding: 3px 9px; bottom: -11px; } .pp__off { font-size: 10.5px; } }
++
++/* Membership: the theme follows the card in front. */
++.hp--member { --acc: #E9C76E; }
++.hp--m-silver { --acc: #E6EAF0; } .hp--m-platinum { --acc: #C9CEFF; }
++.hp--member .hp__in { background: #0E0B07; }
++.hp__bg { position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .8s ease; }
++.hp__bg.is-on { opacity: 1; }
++.hp__bg--silver { background: radial-gradient(60% 55% at 70% 18%, rgba(235, 240, 248, .38), transparent 65%), radial-gradient(40% 50% at 0% 100%, rgba(160, 180, 210, .2), transparent 70%), linear-gradient(150deg, #39404A, #171A20 60%, #2A2F37); }
++.hp__bg--gold { background: radial-gradient(60% 55% at 70% 18%, rgba(233, 199, 110, .42), transparent 65%), radial-gradient(40% 50% at 0% 100%, rgba(200, 120, 40, .2), transparent 70%), linear-gradient(150deg, #2E2412, #0F0B06 60%, #241A0B); }
++.hp__bg--platinum { background: radial-gradient(60% 55% at 70% 18%, rgba(150, 160, 255, .32), transparent 65%), radial-gradient(45% 55% at 0% 100%, rgba(220, 120, 200, .2), transparent 70%), linear-gradient(150deg, #1A1D3D, #07081A 60%, #17132E); }
++.hp--member .hp__in::before { border-color: color-mix(in srgb, var(--acc) 45%, transparent); transition: border-color .8s ease; }
++.hp--member .hp__eyebrow { color: var(--acc); transition: color .8s ease; }
++.hp--m-silver .hp__h em { background-image: linear-gradient(100deg, #FFFFFF 0%, #C9CFD8 35%, #FFFFFF 50%, #AEB5C0 65%, #8C94A0 100%); }
++.hp--m-platinum .hp__h em { background-image: linear-gradient(100deg, #FFFFFF 0%, #C9CEFF 35%, #FFFFFF 50%, #E3B8F0 65%, #9AA2E8 100%); }
++.hp--member .hp-spark { fill: var(--acc); }
++.hp__tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
++.hp__tab { position: relative; overflow: hidden; display: grid; gap: 1px; padding: 9px 6px 10px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .05); color: rgba(255, 248, 234, .75); cursor: pointer; text-align: center; transition: background .5s ease, color .5s ease, transform .3s ease; }
++.hp__tab b { font: 600 15px var(--slv2-serif, Georgia, serif); } .hp__tab span { font: 700 12px Inter, sans-serif; }
++.hp__tab.is-on { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .5); }
++.hp__tab--silver.is-on { background: linear-gradient(160deg, #F4F5F7, #BFC4CC); color: #23262C; }
++.hp__tab--gold.is-on { background: linear-gradient(160deg, #FBE7A9, #C9A24B); color: #2A1E08; }
++.hp__tab--platinum.is-on { background: linear-gradient(160deg, #4A4E78, #1B1D38); color: #EEF0FF; border-color: rgba(201, 206, 255, .6); }
++.hp__tab:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
++.hp__timer { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: currentColor; opacity: .55; transform-origin: 0 50%; animation: hp-timer linear forwards; }
++@keyframes hp-timer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
++.hp__panel { display: grid; gap: 10px; animation: hp-panel .45s ease both; }
++@keyframes hp-panel { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
++.hp__tag { margin: 4px 0 0; font: italic 500 17px var(--slv2-serif, Georgia, serif); color: var(--acc); }
++.hp__nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
++.hp__nums div { display: grid; gap: 2px; padding: 10px 8px; border-radius: 12px; background: rgba(255, 255, 255, .06); border: 1px solid color-mix(in srgb, var(--acc) 30%, transparent); text-align: center; }
++.hp__nums b { font: 600 19px var(--slv2-serif, Georgia, serif); color: #FFF8EA; }
++.hp__nums span { font: 500 10.5px/1.3 Inter, sans-serif; color: rgba(255, 248, 234, .7); }
++.hp__perks { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
++.hp__perks li { position: relative; display: grid; gap: 1px; padding: 0 0 0 26px; }
++.hp__perks li::before { content: ''; position: absolute; left: 0; top: 2px; width: 17px; height: 17px; border-radius: 50%; background: var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%2315110A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 13px no-repeat; box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 22%, transparent); }
++.hp__perks b { font: 700 13px/1.35 Inter, sans-serif; color: #FFF8EA; }
++.hp__perks span { font: 450 12px/1.4 Inter, sans-serif; color: rgba(255, 248, 234, .66); }
++.hp__art--cards { display: block; perspective: 1000px; text-decoration: none; }
++.hp__aura { position: absolute; left: 50%; top: 50%; width: 80%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--acc) 40%, transparent), transparent 65%); transition: background .8s ease; animation: hp-aura 4s ease-in-out infinite; }
++@keyframes hp-aura { 0%, 100% { transform: translate(-50%, -50%) scale(.92); opacity: .8; } 50% { transform: translate(-50%, -50%) scale(1.05); opacity: 1; } }
++.hp__mcard { position: absolute; left: 50%; top: 50%; width: 64%; aspect-ratio: 1200 / 789; container-type: inline-size; transition: transform .75s cubic-bezier(.2, .8, .2, 1), filter .75s ease; transform-style: preserve-3d; }
++.hp__mcard img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 18px 22px rgba(0, 0, 0, .5)); }
++.hp__mcard--r0 { z-index: 3; transform: translate(-50%, -50%) rotateY(-10deg) rotateX(6deg); filter: none; }
++.hp__mcard--r1 { z-index: 2; transform: translate(-6%, -62%) rotate(12deg) scale(.74); filter: brightness(.62) saturate(.8); }
++.hp__mcard--r2 { z-index: 1; transform: translate(-94%, -62%) rotate(-12deg) scale(.74); filter: brightness(.62) saturate(.8); }
++.hp__glint { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .85) 45%, rgba(255, 255, 255, 0) 60%); background-size: 260% 100%; background-repeat: no-repeat; opacity: 0; transition: opacity .5s ease; mix-blend-mode: soft-light; }
++.hp__mcard--r0 .hp__glint { opacity: 1; animation: hp-glint 1.5s ease-in-out infinite; }
++@keyframes hp-glint { from { background-position: 130% 0; } to { background-position: -40% 0; } }
++.hp__mcard-name { position: absolute; left: 8.5%; top: 9%; font: italic 600 9.5cqw/1 var(--slv2-serif, Georgia, serif); letter-spacing: .01em; }
++.hp__mcard-foot { position: absolute; left: 8.5%; right: 8.5%; bottom: 9%; display: flex; justify-content: space-between; gap: 6px; font: 700 3.3cqw/1.2 Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
++.hp__mcard--silver .hp__mcard-name, .hp__mcard--silver .hp__mcard-foot { color: #4C525C; text-shadow: 0 1px 0 rgba(255, 255, 255, .8); }
++.hp__mcard--gold .hp__mcard-name, .hp__mcard--gold .hp__mcard-foot { color: #5A4210; text-shadow: 0 1px 0 rgba(255, 240, 200, .7); }
++.hp__mcard--gold .hp__mcard-foot { bottom: 24%; color: #F6E3A8; text-shadow: none; left: 12%; right: 12%; }
++.hp__mcard--platinum .hp__mcard-name, .hp__mcard--platinum .hp__mcard-foot { color: #DDE0FF; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
++.hp__art--cards .hp__coin { z-index: 4; }
++.hp__art--cards .hp__mini--crown { position: absolute; z-index: 4; }
++
++/* The deal parade. */
++.dp { margin: 4px 0 18px; }
++.dp__label { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font: 700 11px Inter, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #9A7424; }
++.dp__dot { width: 8px; height: 8px; border-radius: 50%; background: #C9A24B; box-shadow: 0 0 0 0 rgba(201, 162, 75, .6); animation: dp-pulse 1.8s ease-out infinite; }
++@keyframes dp-pulse { to { box-shadow: 0 0 0 9px rgba(201, 162, 75, 0); } }
++.dp__view { overflow: hidden; margin: 0 -14px; padding: 4px 0 10px; -webkit-mask: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
++.dp__track { list-style: none; margin: 0; padding: 0 14px; display: flex; gap: 10px; width: max-content; animation: dp-scroll calc(var(--dp-n) * 3.4s) linear infinite; }
++.dp__view:hover .dp__track, .dp__view:focus-within .dp__track { animation-play-state: paused; }
++@keyframes dp-scroll { to { transform: translateX(-50%); } }
++.dp__card { display: flex; align-items: center; gap: 10px; width: 236px; padding: 8px; border-radius: 14px; background: #FFFFFF; border: 1px solid rgba(201, 162, 75, .38); box-shadow: 0 8px 18px rgba(60, 42, 12, .1); color: #1F1B16; text-decoration: none; transition: transform .25s ease, box-shadow .25s ease; }
++@media (hover: hover) { .dp__card:hover { transform: translateY(-3px); box-shadow: 0 14px 24px rgba(60, 42, 12, .16); } }
++.dp__img { position: relative; flex: 0 0 66px; height: 66px; border-radius: 10px; overflow: hidden; background: #F7F1E6; }
++.dp__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
++.dp__img i { position: absolute; left: 4px; top: 4px; padding: 2px 5px; border-radius: 6px; background: #B3261E; color: #FFFFFF; font: 800 10px/1.2 Inter, sans-serif; font-style: normal; }
++.dp__txt { display: grid; gap: 2px; min-width: 0; }
++.dp__txt small { font: 700 9.5px Inter, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #9A7424; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
++.dp__name { font: 500 12.5px/1.3 Inter, sans-serif; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
++.dp__price { display: flex; align-items: baseline; gap: 6px; } .dp__price b { font: 800 14px Inter, sans-serif; } .dp__price s { font: 500 11px Inter, sans-serif; color: #8A8070; }
++
++/* The offers block itself, dressed for the homepage (admin colours still apply where the admin set them). */
++.v2-home .hp-offers .hp-offers__heading .v2-h2 { font: 500 clamp(30px, 6vw, 46px)/1.05 var(--slv2-serif, Georgia, serif); letter-spacing: -.01em; }
++.v2-home .hp-offers .hp-offers__heading .v2-eyebrow { color: #9A7424; letter-spacing: .3em; }
++.v2-home .hp-offers .hp-offers__frame { position: relative; box-shadow: 0 22px 44px rgba(40, 28, 10, .16), inset 0 0 0 1px rgba(201, 162, 75, .45); }
++.v2-home .hp-offers .promo-poster { position: relative; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(233, 199, 110, .5), inset 0 0 0 6px rgba(0, 0, 0, 0), inset 0 0 0 7px rgba(233, 199, 110, .22); }
++.v2-home .hp-offers .promo-poster::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cpath d='M20 10c.8 5.3 3.7 8.2 9 9-5.3.8-8.2 3.7-9 9-.8-5.3-3.7-8.2-9-9 5.3-.8 8.2-3.7 9-9z' fill='%23E9C76E'/%3E%3Cpath d='M92 70c.5 3.2 2.3 5 5.5 5.5-3.2.5-5 2.3-5.5 5.5-.5-3.2-2.3-5-5.5-5.5 3.2-.5 5-2.3 5.5-5.5z' fill='%23F6E3A8'/%3E%3C/svg%3E") 0 0 / 120px 120px; animation: hp-twinkle-bg 4s ease-in-out infinite; }
++@keyframes hp-twinkle-bg { 0%, 100% { opacity: .35; } 50% { opacity: .7; } }
++.v2-home .hp-offers .promo-poster__callout-val { background: linear-gradient(100deg, #FFF4D2, #E9C76E 40%, #FFF4D2 55%, #C9A24B); background-size: 240% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: hc2-sheen 4s ease-in-out infinite; filter: drop-shadow(0 2px 8px rgba(233, 199, 110, .35)); }
++.v2-home .hp-offers .promo-poster__badge, .v2-home .hp-offers .promo-offer__badge { background: linear-gradient(180deg, #F6E3A8, #D4AA4E); color: #22180A; border: 0; box-shadow: 0 4px 10px rgba(120, 86, 20, .25); }
++.v2-home .hp-offers .promo-offer { position: relative; overflow: hidden; border-top: 4px solid #C9A24B; box-shadow: 0 10px 22px rgba(60, 42, 12, .1), inset 0 0 0 1px rgba(201, 162, 75, .35); }
++.v2-home .hp-offers .promo-offer::after { content: ''; position: absolute; right: -30px; top: -30px; width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle, rgba(233, 199, 110, .35), transparent 70%); pointer-events: none; }
++.v2-home .hp-offers .promo-offer .promo-code__row { position: relative; border: 1.5px dashed #C9A24B !important; background: #FFFBF0 !important; -webkit-mask: radial-gradient(circle 7px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 7px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat; mask: radial-gradient(circle 7px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 7px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat; padding-left: 12px; padding-right: 6px; }
++.v2-home .hp-offers .promo-offer .promo-code__value { color: #5A4210 !important; letter-spacing: .14em; }
++
++@media (min-width: 900px) {
++  .hp__art--cards { height: 420px; }
++  .hp__mcard { width: 70%; }
++  .hp__perks { grid-template-columns: 1fr 1fr; column-gap: 18px; }
++  .hp__nums b { font-size: 24px; }
++  .hp--member .hp__in { min-height: 520px; }
++  .dp__card { width: 260px; }
++  .dp__view { margin: 0; }
++}
++@media (max-width: 899px) {
++  .hp__art--cards { height: 230px; }
++  .hp__mcard { width: 60%; }
++  .hp__mcard--r1 { transform: translate(-18%, -58%) rotate(10deg) scale(.8); }
++  .hp__mcard--r2 { transform: translate(-82%, -58%) rotate(-10deg) scale(.8); }
++}
++@media (prefers-reduced-motion: reduce) {
++  .hp__bg, .hp__mcard, .hp__panel, .hp__aura, .hp__glint, .hp__timer, .dp__track, .dp__dot, .v2-home .hp-offers .promo-poster::after, .v2-home .hp-offers .promo-poster__callout-val { animation: none !important; transition: none !important; }
++  .dp__view { overflow-x: auto; }
++}
++/* Round 4 fixes. */
++.hp__mcard-foot span { white-space: nowrap; }
++.hp__mcard--gold .hp__mcard-foot { bottom: 25%; }
++.v2-home .hp-offers .hp-offers__item { position: relative; }
++.v2-home .hp-offers .promo-poster::after { opacity: .28; background-size: 170px 170px; }
++
++/* The offers showcase (2026-12-19). */
++.os { padding: 26px 14px 8px; }
++.os__wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 16px; }
++.os__eyebrow { margin: 0; display: flex; align-items: center; gap: 10px; font: 700 10.5px Inter, sans-serif; letter-spacing: .28em; text-transform: uppercase; color: #9A7424; }
++.os__eyebrow span { width: 26px; height: 1px; background: linear-gradient(90deg, transparent, #C9A24B); }
++.os__h { margin: 4px 0 0; font: 500 clamp(32px, 6.4vw, 50px)/1.02 var(--slv2-serif, Georgia, serif); color: #1F1B16; letter-spacing: -.01em; }
++.os__h em { font-style: italic; background: linear-gradient(100deg, #8C6517, #D4AA4E 45%, #8C6517); -webkit-background-clip: text; background-clip: text; color: transparent; }
++.os__poster { position: relative; overflow: hidden; isolation: isolate; display: grid; grid-template-columns: 1fr; border-radius: 24px; padding: 54px 22px 24px; color: #FFF8EA; text-decoration: none;
++  background: radial-gradient(70% 60% at 50% 30%, rgba(233, 199, 110, .35), transparent 65%), radial-gradient(50% 50% at 100% 100%, rgba(179, 38, 30, .25), transparent 70%), linear-gradient(155deg, #173A28, #081A11 70%); box-shadow: 0 26px 50px rgba(20, 30, 15, .3); }
++.os__poster::before { content: ''; position: absolute; inset: 9px; border: 1px solid rgba(233, 199, 110, .45); border-radius: 17px; pointer-events: none; z-index: 1; }
++.os__rays { position: absolute; inset: -40%; z-index: -1; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(233, 199, 110, .09) 0deg 6deg, transparent 6deg 14deg); animation: hc2-spin-slow 80s linear infinite; }
++.os__ribbon { position: absolute; z-index: 4; top: 18px; left: 50%; transform: translateX(-50%); padding: 6px 16px; border-radius: 999px; background: linear-gradient(180deg, #F6E3A8, #D4AA4E); color: #22180A; font: 800 10.5px Inter, sans-serif; letter-spacing: .22em; text-transform: uppercase; white-space: nowrap; box-shadow: 0 6px 14px rgba(0, 0, 0, .3); }
++.os__pic { position: relative; z-index: 2; justify-self: center; width: 200px; height: 200px; }
++.os__halo { position: absolute; inset: -14%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 240, 200, .55), transparent 65%); animation: hp-aura 4s ease-in-out infinite; }
++.os__pic img { position: relative; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 3px solid #E9C76E; box-shadow: 0 18px 30px rgba(0, 0, 0, .4), 0 0 0 8px rgba(233, 199, 110, .18); background: #FFFFFF; animation: hc2-float 6s ease-in-out infinite; }
++.os__copy { position: relative; z-index: 2; display: grid; justify-items: center; gap: 6px; text-align: center; margin-top: 14px; }
++.os__brand { font: 700 10.5px Inter, sans-serif; letter-spacing: .22em; text-transform: uppercase; color: #E9C76E; }
++.os__name { font: 500 20px/1.25 var(--slv2-serif, Georgia, serif); max-width: 26ch; }
++.os__pct { display: flex; align-items: baseline; gap: 6px; }
++.os__pct b { font: 600 64px/1 var(--slv2-serif, Georgia, serif); background: linear-gradient(100deg, #FFF4D2, #E9C76E 40%, #FFF4D2 55%, #C9A24B); background-size: 240% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: hc2-sheen 4s ease-in-out infinite; filter: drop-shadow(0 4px 14px rgba(233, 199, 110, .35)); }
++.os__pct i { font: italic 500 24px var(--slv2-serif, Georgia, serif); color: #F6E3A8; }
++.os__prices { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 6px 10px; }
++.os__prices b { font: 800 20px Inter, sans-serif; } .os__prices s { font: 500 13px Inter, sans-serif; color: rgba(255, 248, 234, .6); }
++.os__prices span { padding: 3px 9px; border-radius: 999px; background: rgba(233, 199, 110, .16); border: 1px solid rgba(233, 199, 110, .4); font: 700 11.5px Inter, sans-serif; color: #F6E3A8; }
++.os__cta { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 12px 22px; border-radius: 999px; background: linear-gradient(180deg, #F6E3A8, #D9B35A 55%, #B98A2B); color: #22180A; font: 800 13px Inter, sans-serif; box-shadow: 0 10px 22px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .7); }
++.os__cta svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; transition: transform .25s ease; }
++.os__cta::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .8), transparent); animation: hc2-cta-sheen 3.4s ease-in-out infinite; }
++@media (hover: hover) { .os__poster:hover .os__cta svg { transform: translateX(4px); } .os__poster:hover .os__pic img { transform: scale(1.04); } }
++.os-spark { position: absolute; z-index: 2; width: 14px; height: 14px; fill: #E9C76E; animation: hc2-twinkle 3.4s ease-in-out infinite; pointer-events: none; }
++.os-s1 { top: 22%; left: 12%; } .os-s2 { top: 30%; right: 14%; width: 10px; height: 10px; animation-delay: -1.2s; } .os-s3 { bottom: 16%; left: 20%; animation-delay: -2s; } .os-s4 { bottom: 24%; right: 22%; width: 9px; height: 9px; animation-delay: -.7s; }
++.os__tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
++.os__tile { position: relative; overflow: hidden; display: grid; gap: 2px; padding: 12px 10px 12px; min-height: 150px; border-radius: 16px; text-decoration: none; color: #1F1B16; align-content: end; box-shadow: 0 10px 20px rgba(60, 42, 12, .1), inset 0 0 0 1px rgba(201, 162, 75, .4); transition: transform .25s ease; }
++.os__tile--wellness { background: radial-gradient(80% 60% at 70% 20%, #FFFFFF, transparent 70%), linear-gradient(160deg, #EEF5E9, #CFE2C4); }
++.os__tile--fashion { background: radial-gradient(80% 60% at 70% 20%, #FFFFFF, transparent 70%), linear-gradient(160deg, #FBEDEA, #EBC8BE); }
++.os__tile--homeliving { background: radial-gradient(80% 60% at 70% 20%, #FFFFFF, transparent 70%), linear-gradient(160deg, #F8F0E4, #E5D2B5); }
++.os__tile-art { position: absolute; right: -10px; top: -6px; width: 78px; height: 78px; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(40, 28, 10, .25)); animation: hc2-bob 5s ease-in-out infinite; }
++.os__tile-up { font: 700 9.5px Inter, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #9A7424; }
++.os__tile-pct { font: 600 24px/1.05 var(--slv2-serif, Georgia, serif); color: #1F1B16; }
++.os__tile-name { font: 600 12px/1.3 Inter, sans-serif; }
++.os__tile small { font: 700 10.5px Inter, sans-serif; color: #8C6517; margin-top: 4px; }
++@media (hover: hover) { .os__tile:hover { transform: translateY(-3px); } }
++.os__fine { margin: -8px 0 0; font: 500 11px/1.45 Inter, sans-serif; color: #8A8070; }
++@media (min-width: 900px) {
++  .os { padding: 40px 28px 10px; }
++  .os__poster { grid-template-columns: 1fr 1.1fr; align-items: center; gap: 30px; padding: 60px 60px 44px; min-height: 420px; }
++  .os__pic { width: 300px; height: 300px; }
++  .os__copy { justify-items: start; text-align: left; margin-top: 0; }
++  .os__prices { justify-content: flex-start; }
++  .os__name { font-size: 28px; }
++  .os__pct b { font-size: 96px; }
++  .os__tiles { gap: 16px; }
++  .os__tile { min-height: 190px; padding: 18px; }
++  .os__tile-art { width: 120px; height: 120px; right: 4px; top: 4px; }
++  .os__tile-pct { font-size: 38px; } .os__tile-name { font-size: 14px; }
++}
++@media (prefers-reduced-motion: reduce) { .os__rays, .os__halo, .os__pic img, .os__pct b, .os__cta::after, .os-spark, .os__tile-art { animation: none !important; } }
++.os__wrap { grid-template-columns: minmax(0, 1fr); }
++.os__tiles > li { min-width: 0; }
++.pp__ring img { object-fit: contain; padding: 3px; }
++.os__pic img { object-fit: contain; padding: 10px; }
++
++/* 2026-12-19 round 5: benefits behind a button; photo tiles. */
++.hp__more { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--acc) 55%, transparent); background: rgba(255, 255, 255, .06); color: var(--acc); font: 700 12.5px Inter, sans-serif; cursor: pointer; transition: background .3s ease; }
++.hp__more svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s ease; }
++.hp__more.is-open svg { transform: rotate(180deg); }
++.hp__more:hover { background: rgba(255, 255, 255, .12); }
++.hp__more:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
++.hp__perks { animation: hp-panel .35s ease both; }
++.hp--member .hp__panel { gap: 8px; }
++.hp--member .hp__copy { gap: 7px; }
++@media (max-width: 899px) {
++  .hp__art--cards { height: 200px; }
++  .hp--member .hp__h { font-size: 30px; }
++  .hp__tag { font-size: 15px; margin: 0; }
++  .hp__nums div { padding: 8px 6px; }
++  .hp__nums b { font-size: 17px; }
++}
++@media (min-width: 900px) { .hp--member .hp__in { min-height: 440px; } .hp__art--cards { height: 380px; } }
++.os__tile { background: #1F1B16 !important; color: #FFF8EA; min-height: 168px; }
++.os__tile-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; transition: transform .6s ease; }
++.os__tile-shade { position: absolute; inset: 0; z-index: 0; }
++.os__tile--wellness .os__tile-shade { background: linear-gradient(180deg, rgba(10, 40, 22, 0) 15%, rgba(10, 40, 22, .55) 50%, rgba(8, 30, 16, .94) 100%); }
++.os__tile--fashion .os__tile-shade { background: linear-gradient(180deg, rgba(60, 14, 24, 0) 15%, rgba(60, 14, 24, .55) 50%, rgba(46, 10, 18, .94) 100%); }
++.os__tile--homeliving .os__tile-shade { background: linear-gradient(180deg, rgba(60, 38, 18, 0) 15%, rgba(60, 38, 18, .55) 50%, rgba(44, 28, 12, .94) 100%); }
++.os__tile > :not(.os__tile-photo):not(.os__tile-shade) { position: relative; z-index: 1; }
++.os__tile .os__tile-up { color: #F6E3A8; }
++.os__tile .os__tile-pct { color: #FFFFFF; text-shadow: 0 2px 10px rgba(0, 0, 0, .4); }
++.os__tile .os__tile-name { color: #FFF8EA; }
++.os__tile small { color: #E9C76E; }
++.os__tile { box-shadow: 0 12px 24px rgba(40, 28, 10, .2), inset 0 0 0 1px rgba(233, 199, 110, .5); }
++@media (hover: hover) { .os__tile:hover .os__tile-photo { transform: scale(1.06); } }
++@media (min-width: 900px) { .os__tile { min-height: 240px; } }
++.os__tile--fashion .os__tile-photo { object-position: 50% 12%; } @media (min-width: 900px) { .hp__mcard--r1 { transform: translate(-14%, -60%) rotate(11deg) scale(.74); } }
++/* Spotlight poster in light pink (owner, 2026-12-19: "dark green ki jgah pink krdo light pink"). */
++.os__poster { color: #3A1F24; background: radial-gradient(70% 60% at 50% 30%, rgba(255, 255, 255, .9), transparent 65%), radial-gradient(50% 50% at 100% 100%, rgba(233, 199, 110, .28), transparent 70%), linear-gradient(155deg, #FDEEF0, #F7D3DA 60%, #F2C4CE); box-shadow: 0 26px 50px rgba(150, 70, 90, .22); }
++.os__poster::before { border-color: rgba(185, 138, 43, .55); }
++.os__rays { background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 255, .55) 0deg 6deg, transparent 6deg 14deg); }
++.os__halo { background: radial-gradient(circle, rgba(255, 255, 255, .95), transparent 65%); }
++.os__brand { color: #9A6B1E; }
++.os__name { color: #3A1F24; }
++.os__pct b { background-image: linear-gradient(100deg, #8E2C48, #C2416A 40%, #E07A95 55%, #8E2C48); filter: drop-shadow(0 4px 12px rgba(194, 65, 106, .25)); }
++.os__pct i { color: #8E2C48; }
++.os__prices b { color: #2A1418; } .os__prices s { color: rgba(58, 31, 36, .55); }
++.os__prices span { background: rgba(255, 255, 255, .7); border-color: rgba(194, 65, 106, .35); color: #8E2C48; }
++.os-spark { fill: #C9A24B; }
++.os__pic img { box-shadow: 0 18px 30px rgba(150, 70, 90, .3), 0 0 0 8px rgba(255, 255, 255, .6); }

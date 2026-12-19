@@ -52,7 +52,8 @@ test('popular this week: product pages only, once a day per browser, real counts
   assert.match(sql, /grant insert \(store, slug\) on public\.product_views to anon, authenticated;/);
   assert.match(sql, /having count\(\*\) >= 5/);
   assert.ok(!/user_id|ip_address|session/.test(sql.replace(/^--.*$/gm, '')), 'nothing personal is stored');
-  assert.match(read('src/pages/Home.jsx'), /<PopularThisWeek \/>/);
+  // 2026-12-19 rearrangement (owner-approved): the popular-this-week rail left the homepage; the component and its rules stand.
+  assert.doesNotMatch(read('src/pages/Home.jsx'), /<PopularThisWeek \/>/);
 });
 test('gift receipt: the parcel without money; own orders only; linked from My Orders', () => {
   const g = loadModule('src/pages/GiftReceipt.jsx', { useEffect: () => {}, useState: (v) => [v, () => {}], Link: () => null, useParams: () => ({}), Icon: () => null, supabase: null, useCustomerAuth: () => ({}) });

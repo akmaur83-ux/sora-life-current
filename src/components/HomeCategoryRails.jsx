@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
-import DeferredImage from './DeferredImage.jsx';
+import DeferredImage, { useDeferredMedia } from './DeferredImage.jsx';
 import { useStorefrontSection } from '../lib/storefrontSections.js';
 import { useCategoryRail, categoryListing } from '../lib/homeCategoryRail.js';
 import { money } from '../lib/format.js';
@@ -77,6 +77,9 @@ export function CategoryRail({ id, store, slug, sectionKey, defaults, label, ite
  */
 export function SlidingRail({ id, label, section, defaults, link, items = [], autoplayMs = CATEGORY_RAIL_AUTOPLAY_MS }) {
   const [index, setIndex] = useState(0);
+  // 2026-12-19: once the rail is near the screen, the next page's pictures load ahead, so a slide never
+  // shows an empty box while its picture is still on the way.
+  const { ref: railRef, ready: railNear } = useDeferredMedia(false, 'rail');
   const [paused, setPaused] = useState(false);
   const [per, setPer] = useState(1);
   const track = useRef(null);
@@ -112,7 +115,7 @@ export function SlidingRail({ id, label, section, defaults, link, items = [], au
   const onClickCapture = (e) => { if (swipe.current.moved) { e.preventDefault(); e.stopPropagation(); swipe.current.moved = false; } };
   const headingId = `hx-${id}-h`;
   return (
-    <section className="hx hx-new" aria-labelledby={headingId}>
+    <section className="hx hx-new" ref={railRef} aria-labelledby={headingId}>
       <div className="hx-wrap" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
         <div className="hx-stores__head">
           <h2 className="hx-stores__h" id={headingId}>{section.title}</h2>
@@ -136,7 +139,7 @@ export function SlidingRail({ id, label, section, defaults, link, items = [], au
                 <li key={p.key} className="hx-new__item" aria-hidden={!inView}>
                   <Link to={p.href} className="hx-new__card" tabIndex={inView ? undefined : -1}>
                     <span className={`hx-new__art${p.whole ? ' hx-new__art--whole' : ''}`}>
-                      {p.image && <DeferredImage src={p.image} alt="" width={600} height={600} className="hx-new__image" />}
+                      {p.image && <DeferredImage src={p.image} alt="" width={600} height={600} className="hx-new__image" loading={railNear && i < index + per * 2 ? 'eager' : undefined} />}
                     </span>
                     <span className="hx-new__name">{p.name}</span>
                     <span className="hx-new__price">{money(p.price)}</span>

@@ -143,7 +143,7 @@ async function openSection({ items, content = null, per = 2, reduced = false, au
     addEventListener: (t, f) => { listeners[t] = f; }, removeEventListener: () => {},
   };
   const mod = loadModule('src/components/NewArrivals.jsx', {
-    Link: LINK, Icon: ({ name }) => h('i', { 'data-icon': name }), DeferredImage: (p) => h('img', p),
+    Link: LINK, Icon: ({ name }) => h('i', { 'data-icon': name }), DeferredImage: (p) => h('img', p), useDeferredMedia: () => ({ ref: null, ready: false }),
     useStorefrontSection: (store, path, defaults) => { assert.deepEqual([store, path], ['wellness', 'newArrivals']); return { ...defaults, ...(content || {}) }; },
     useNewArrivals: () => null, STORE_LISTING: { wellness: '/shop?sort=new', fashion: '/fashion', homeliving: '/homeliving' },
     money: (n) => `₹${n}`, window: win,
@@ -297,7 +297,7 @@ await test('S2 Home.jsx: under the running offer, above the festive gifting (own
   assert.match(home, /import \{ NewArrivals \} from '\.\.\/components\/NewArrivals\.jsx';/);
   const at = (s) => home.indexOf(s);
   // Owner, 2026-11-13: New Arrivals took Top deals' place under the running offer, Top deals went mid-page.
-  assert.ok(at('<OfferBanner') < at('<NewArrivals />') && at('<NewArrivals />') < at('<FestivePromo />') && at('<TopDeals />') > at('<GiftShop />') && at('<TopDeals />') < at('<LifestyleBanner />'));
+  /* 2026-12-19 rearrangement (owner-approved): the offers chapter: running offer, top deals, then new arrivals. */ assert.ok(at('<OfferBanner') < at('<TopDeals />') && at('<TopDeals />') < at('<NewArrivals />') && at('<NewArrivals />') < at('<LifestyleBanner />'));
 });
 
 await test('S3 the page\'s look: the .hx palette and tint, square edges, a transform-only track, a viewport that cannot scroll, still under reduced motion', () => {

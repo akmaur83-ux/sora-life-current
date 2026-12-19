@@ -25,7 +25,8 @@ test('catalogue lanes: in stock, with a picture and a price, in the seeds\' cate
   const rows = [{ id: 1, store: 'fashion', slug: 'x', name: 'X', images: ['i'], mrp: 900, stock: 2, category_id: 'c2' }, { id: 2, store: 'fashion', slug: 'y', name: 'Y', images: ['i'], mrp: 900, stock: 0, category_id: 'c1' }, { id: 3, store: 'homeliving', slug: 'z', name: 'Z', images: ['i'], mrp: 500, stock: 1, category_id: 'c1' }];
   const lanes = v.catalogueLanes([{ category_id: 'c1' }, { category_id: 'c2' }], rows);
   assert.deepEqual(lanes.map((l) => l.map((c) => c.href)), [['/homeliving/p/z'], ['/fashion/p/x']]);
-  assert.match(read('src/pages/Home.jsx'), /<RecentlyViewedHome \/>\n.*\n      <ViewedLike \/>/);
+  // 2026-12-19 rearrangement (owner-approved): the catalogue lanes that sat between them left the page.
+  assert.match(read('src/pages/Home.jsx'), /<RecentlyViewedHome \/>\n      <ViewedLike \/>/);
   assert.equal(v.LIKE_MIN, 4);
 });
 test('insights: most viewed counts each row once, most first; links to the right store', () => {

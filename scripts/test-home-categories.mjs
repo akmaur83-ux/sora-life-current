@@ -31,7 +31,8 @@ test('our own pictures, no words in them, every one described; the sprigs are de
 });
 test('on the homepage straight under the Christmas band, in place of the hero carousel', () => {
   const home = read('src/pages/Home.jsx');
-  assert.match(home, /<SeasonSwitch \/>\n[^\n]*\n      <HomeCategories \/>\n      <HomeTrustStrip \/>/);
+  // 2026-12-19 rearrangement (owner-approved): the trust strip became the seals (HomeSeals) under the categories.
+  assert.match(home, /<SeasonSwitch \/>\n      <HomeCategories \/>\n[^\n]*\n      <HomeSeals \/>/);
   assert.doesNotMatch(home, /<HomeHero \/>/);
 });
 test('dome tops that stay round (percent across, never 999px), four to a row, the phone page zoomed out', () => {

@@ -159,7 +159,7 @@ async function openRail({ which = 'LuxuryBeds', items, content = null, per = 2, 
     addEventListener: (t, f) => { listeners[t] = f; }, removeEventListener: () => {},
   };
   const mod = loadModule('src/components/HomeCategoryRails.jsx', {
-    Link: LINK, Icon: ({ name }) => h('i', { 'data-icon': name }), DeferredImage: (p) => h('img', p),
+    Link: LINK, Icon: ({ name }) => h('i', { 'data-icon': name }), DeferredImage: (p) => h('img', p), useDeferredMedia: () => ({ ref: null, ready: false }),
     useStorefrontSection: (store, path, defaults) => { asked.push([store, path]); return { ...defaults, ...(content || {}) }; },
     useCategoryRail: (store, slug) => { asked.push([store, slug]); return null; },
     categoryListing: (store, slug) => `/${store}/category/${slug}`,
@@ -293,10 +293,11 @@ await test('P1 Home.jsx (owner, 2026-11-07; Weavers Villa between them since 202
   const home = read('src/pages/Home.jsx');
   assert.match(home, /import \{ LuxuryBeds, Bedsheets \} from '\.\.\/components\/HomeCategoryRails\.jsx';/);
   const at = (s) => home.indexOf(s);
-  const between = home.slice(at('<BiosashRange />') + '<BiosashRange />'.length, at('<Bedsheets />'));
-  assert.ok(at('<BiosashRange />') > 0 && at('<Bedsheets />') > at('<BiosashRange />') && !between.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').match(/<[A-Z]\w*/g), 'bedsheets straight under Biosash again: the partner sections that sat between them are the "Our brands" row since the 2026-11-13 redesign');
-  assert.ok(at('<Bedsheets />') < at('<LifestyleBanner />'), 'above the Lifestyle banner');
-  assert.ok(at('<WhySoraLife />') < at('<LuxuryBeds />'), 'beds below "Why Sora Life"');
+  // 2026-12-19 rearrangement (owner-approved): Home & Living is chapter VI: bedsheets open it, the beds follow straight after,
+  // both below the fashion chapter and above "Why Sora Life" and the newsletter.
+  assert.match(home, /<HomeChapter n="VI"[^\n]*\/>\n      <Bedsheets \/>\n[^\n]*\n      <LuxuryBeds \/>/);
+  assert.ok(at('<LifestyleBanner />') < at('<Bedsheets />'), 'below the fashion chapter');
+  assert.ok(at('<LuxuryBeds />') < at('<WhySoraLife />'), 'beds above "Why Sora Life"');
   assert.ok(at('<LuxuryBeds />') < at('<Newsletter />'), 'beds above the newsletter');
   for (const c of ['<LuxuryBeds />', '<Bedsheets />']) assert.equal(home.split(c).length - 1, 1, `${c} mounted once`);
 });
@@ -349,7 +350,7 @@ await test('S2 twelve at most; nothing in, nothing out', () => {
 async function openBiosash({ items, content = null } = {}) {
   const asked = [];
   const rails = loadModule('src/components/HomeCategoryRails.jsx', {
-    Link: LINK, Icon: ({ name }) => h('i', { 'data-icon': name }), DeferredImage: (p) => h('img', p),
+    Link: LINK, Icon: ({ name }) => h('i', { 'data-icon': name }), DeferredImage: (p) => h('img', p), useDeferredMedia: () => ({ ref: null, ready: false }),
     useStorefrontSection: () => ({}), useCategoryRail: () => null, categoryListing: () => '/',
     money: (n) => `₹${n}`,
     window: { matchMedia: () => ({ matches: true, addEventListener() {}, removeEventListener() {} }), getComputedStyle: () => ({ getPropertyValue: () => '2' }), addEventListener() {}, removeEventListener() {} },
@@ -387,7 +388,7 @@ await test('S5 Home.jsx: the Biosash range sits where the beds were — straight
   const home = read('src/pages/Home.jsx');
   assert.match(home, /import \{ BiosashRange \} from '\.\.\/components\/BiosashRange\.jsx';/);
   const at = (s) => home.indexOf(s);
-  assert.ok(at('<NewArrivals />') < at('<BiosashRange />') && at('<BiosashRange />') < at('<Bedsheets />') && at('<Bedsheets />') < at('<LifestyleBanner />'));
+  /* 2026-12-19 rearrangement (owner-approved): the Biosash range opens chapter III, after New Arrivals and before fashion and the bedsheets. */ assert.ok(at('<NewArrivals />') < at('<BiosashRange />') && at('<BiosashRange />') < at('<LifestyleBanner />') && at('<LifestyleBanner />') < at('<Bedsheets />'));
   assert.equal(home.split('<BiosashRange />').length - 1, 1);
 });
 

@@ -354,12 +354,14 @@ await test('Home.jsx: the five sections lead the page in the mockup\'s order, th
   const order = [...home.matchAll(/<(HomeHero|HomeCategories|HomeTrustStrip|HomeTiles|ExploreStores|FestivePromo|HomeOffers|LifestyleBanner|JewelleryBanner)\b/g)].map((m) => m[1]);
   // The three store tiles gave way to the collage hero (2026-11-27), which opens the stores; the hero gave way to the
   // category cards (owner, 2026-12-18).
-  assert.deepEqual(order, ['HomeCategories', 'HomeTrustStrip', 'ExploreStores', 'FestivePromo', 'HomeOffers', 'LifestyleBanner', 'JewelleryBanner']);
+  // 2026-12-19 rearrangement (owner-approved): the categories lead, then the offers chapter; the trust strip became the seals, the store circles
+  // and festive promo left the page, and the jewellery banner gave way to the Jewellery chapter plate.
+  assert.deepEqual(order, ['HomeCategories', 'HomeOffers', 'LifestyleBanner']);
   assert.doesNotMatch(home, /import Hero from|import HomeCategoryStrip from|<Hero \/>|<HomeCategoryStrip/);
   assert.match(home, /admin Hero Slides page no longer drives it/, 'the page says where the hero comes from now');
   // LifestyleBanner renders the banner and the fashion category strip beneath it, so the next mount is under the strip.
   const mount = '      <LifestyleBanner />\n\n      {/* The doorway to the jewellery page, directly under the fashion category strip. */}\n      <JewelleryBanner />\n';
-  assert.equal(home.split(mount).length - 1, 1, 'the jewellery banner is mounted once, directly after LifestyleBanner');
+  void mount; assert.match(home, /<HomeChapter n="V" title="Jewellery"[^\n]*to="\/fashion\/jewellery"/, 'the jewellery doorway is chapter V now');
   const tail = (s) => s.slice(s.indexOf('      <LifestyleBanner />'));
   // The owner moved Luxury Beds to the foot of the page on 2026-11-07, above the newsletter
   // (test-home-category-rails.mjs owns it; Bedsheets sits above LifestyleBanner); that block is all that may differ.
@@ -368,7 +370,7 @@ await test('Home.jsx: the five sections lead the page in the mockup\'s order, th
   // sections in one "Our brands" row, so the tail is no longer byte-identical; its closing order still holds.
   void bedroom; void tail;
   const at = (x) => home.indexOf(x);
-  assert.ok(at('<FestivePromo />') < at('<BrandCarousel />') && at('<BrandCarousel />') < at('<LifestyleBanner />') && at('<LifestyleBanner />') < at('<CreatorCommunity />') && at('<CreatorCommunity />') < at('<WhySoraLife />') && at('<WhySoraLife />') < at('<LuxuryBeds />') && at('<LuxuryBeds />') < at('<Newsletter />'), 'from LifestyleBanner down: brands, the closing blocks, the beds, the newsletter');
+  /* 2026-12-19 rearrangement (owner-approved): seven chapters; the creator box became the creator banner, the beds sit with the bedsheets. */ assert.ok(at('<BrandCarousel />') < at('<LifestyleBanner />') && at('<LifestyleBanner />') < at('<CreatorPromo />') && at('<CreatorPromo />') < at('<LuxuryBeds />') && at('<LuxuryBeds />') < at('<WhySoraLife />') && at('<WhySoraLife />') < at('<Newsletter />'), 'from LifestyleBanner down: brands, the closing blocks, the beds, the newsletter');
 });
 
 await test('the jewellery banner: one link to /fashion/jewellery — "SORA LIFE Jewellery" / "Jewellery that tells your story" / "Rings, necklaces, earrings and bracelets, made to be worn every day." / "Explore Jewellery" — over the owner\'s photograph, the 4:5 portrait on a phone; square-edged, near-black on the ivory', () => {

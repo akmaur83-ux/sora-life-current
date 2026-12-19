@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
-import DeferredImage from './DeferredImage.jsx';
+import DeferredImage, { useDeferredMedia } from './DeferredImage.jsx';
 import { useStorefrontSection } from '../lib/storefrontSections.js';
 import { useNewArrivals } from '../lib/newArrivals.js';
 import { money } from '../lib/format.js';
@@ -54,6 +54,9 @@ export function NewArrivals({ items: given, autoplayMs = NEW_ARRIVALS_AUTOPLAY_M
   const loaded = useNewArrivals();
   const items = (given ?? loaded) || [];
   const [index, setIndex] = useState(0);
+  // 2026-12-19: once the rail is near the screen, the next page's pictures load ahead, so a slide never
+  // shows an empty box while its picture is still on the way.
+  const { ref: railRef, ready: railNear } = useDeferredMedia(false, 'rail');
   const [paused, setPaused] = useState(false);
   const [per, setPer] = useState(1);
   const track = useRef(null);
@@ -88,7 +91,7 @@ export function NewArrivals({ items: given, autoplayMs = NEW_ARRIVALS_AUTOPLAY_M
   };
   const onClickCapture = (e) => { if (swipe.current.moved) { e.preventDefault(); e.stopPropagation(); swipe.current.moved = false; } };
   return (
-    <section className="hx hx-new" aria-labelledby="hx-new-h">
+    <section className="hx hx-new" ref={railRef} aria-labelledby="hx-new-h">
       <div className="hx-wrap" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
         <div className="hx-stores__head">
           <h2 className="hx-stores__h" id="hx-new-h">{section.title}</h2>
@@ -112,7 +115,7 @@ export function NewArrivals({ items: given, autoplayMs = NEW_ARRIVALS_AUTOPLAY_M
                 <li key={p.key} className="hx-new__item" aria-hidden={!inView}>
                   <Link to={p.href} className="hx-new__card" tabIndex={inView ? undefined : -1}>
                     <span className={`hx-new__art${p.store === 'wellness' ? ' hx-new__art--whole' : ''}`}>
-                      {p.image && <DeferredImage src={p.image} alt="" width={600} height={600} className="hx-new__image" />}
+                      {p.image && <DeferredImage src={p.image} alt="" width={600} height={600} className="hx-new__image" loading={railNear && i < index + per * 2 ? 'eager' : undefined} />}
                     </span>
                     <span className="hx-new__name">{p.name}</span>
                     <span className="hx-new__price">{money(p.price)}</span>

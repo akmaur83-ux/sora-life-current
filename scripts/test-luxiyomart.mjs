@@ -34,7 +34,10 @@ test('the words name products only: no disease, no promise of what a product doe
 
 test('high on the wellness homepage, under the store circles (Mom’s Trust between them since 2026-12-02); editable in Storefronts → Wellness', () => {
   const home = read('src/pages/Home.jsx');
-  assert.match(home, /<ExploreStores \/>\n(\s*\{\/\*[^\n]*\*\/\}\n\s*<MomsTrust \/>\n)?\s*\{\/\*[^\n]*\*\/\}\n\s*<Luxiyomart \/>\n/);
+  // 2026-12-19 rearrangement (owner-approved): the partner bands sit behind tabs in BrandSpotlight, under the brand carousel,
+  // in the same order: Mom’s Trust, Luxiyomart, then SkinInspired & Holy Kitchen.
+  assert.match(home, /<BrandCarousel \/>\n[^\n]*\n      <BrandSpotlight \/>/);
+  { const spot = readFileSync(new URL('../src/components/BrandSpotlight.jsx', import.meta.url), 'utf8'); const i = (x) => spot.indexOf(x); assert.ok(i('<MomsTrust />') > 0 && i('<MomsTrust />') < i('<Luxiyomart />') && i('<Luxiyomart />') < i('<NewBrands />')); }
   assert.ok(home.indexOf('<Luxiyomart />') < home.indexOf('<NewArrivals />'), 'above New Arrivals');
   assert.deepEqual(Object.keys(sectionSpec('wellness', 'luxiyomart').fields), ['hidden', 'eyebrow', 'title', 'text', 'cta', 'link']);
   assert.match(read('src/admin/storefrontSections.js'), /\{ path: 'luxiyomart', defaults: LUXIYOMART_SECTION \}/);

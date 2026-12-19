@@ -46,7 +46,9 @@ test('the words repeat none of the brands’ offer language, MRPs or material cl
 });
 test('on the wellness homepage under the Ansari Fashion posters, the two poster rows retired, editable in Storefronts → Wellness', () => {
   const home = read('src/pages/Home.jsx');
-  assert.match(home, /<AnsariPosters \/>\n\s*\{\/\*[^\n]*\*\/\}\n\s*<NewJewellery \/>/);
+  // 2026-12-19 rearrangement (owner-approved): new jewellery opens under its own chapter plate (V), after the fashion posters and edits.
+  assert.match(home, /<HomeChapter n="V"[^\n]*\/>\n      <NewJewellery \/>/);
+  assert.ok(home.indexOf('<AnsariPosters />') < home.indexOf('<NewJewellery />'));
   assert.doesNotMatch(home, /KiaraPosters|JoiyaPosters/);
   for (const gone of ['src/components/KiaraJewels.jsx', 'src/components/JoiyaJewellery.jsx', 'src/lib/kiaraJewels.js', 'src/lib/joiyaJewellery.js']) assert.ok(!existsSync(new URL(`../${gone}`, import.meta.url)), gone);
   const reg = read('src/lib/storefrontContent.js');

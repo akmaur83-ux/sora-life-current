@@ -110,8 +110,11 @@ check('Homepage has no placeholder links or fabricated social proof', () => {
   for (const id of ['brands', 'discover', 'mom-trust', 'collections', 'creator', 'why-sora-life']) {
     assert.match(sections, new RegExp(`data-home-section=["']${id}["']`));
   }
-  assert.match(home, /MarketplaceProductRail id="trending"/);
-  assert.match(home, /id="popular"/);
+  // 2026-12-19 rearrangement (owner-approved): the trending and popular lanes left the homepage (their products are on the store pages);
+  // the new banners and the offers showcase hold the same line: no fabricated social proof.
+  const extra = ['HomePromos', 'OffersShowcase', 'HomeChapter', 'ProductPops'].map((f) => readFileSync(new URL(`../src/components/${f}.jsx`, import.meta.url), 'utf8')).join('\n');
+  assert.doesNotMatch(extra, /href=["']#|customers served|five[- ]star|guaranteed delivery|bestseller|only \d+ left|hurry/i);
+  assert.doesNotMatch(home, /MarketplaceProductRail id="trending"/);
 });
 
 check('the default announcement stays marketplace-neutral', () => {

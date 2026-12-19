@@ -55,6 +55,8 @@ const STOREFRONT = [
   'src/styles/v2-header.css',
   'src/styles/v2-card.css',
   'src/styles/v2-home.css',
+  // The elite homepage: chapter plates, banners, pop-ups (2026-12-19). Straight after v2-home on purpose.
+  'src/styles/home-elite.css',
   'src/styles/v2-shop.css',
   'src/styles/v2-pdp.css',
   'src/styles/v2-cart-checkout.css',

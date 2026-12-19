@@ -275,19 +275,20 @@ test('D18 two distinct category experiences, each rendered once', () => {
   assert.doesNotMatch(strip, /ShopByCategory/, 'the editorial rail does not live inside the quick-nav row');
 
   const home = src('../src/pages/Home.jsx');
-  assert.equal((home.match(/<ExploreStores/g) || []).length, 1, 'exactly one quick-nav row');
+  // 2026-12-19 rearrangement (owner-approved): the store circles left the page (HomeCategories is the one quick-nav row), and so did
+  // the editorial category rail: categories were on the page four times. Each now appears once.
+  assert.equal((home.match(/<ExploreStores/g) || []).length, 0, 'the store circles are off the homepage');
+  assert.equal((home.match(/<HomeCategories/g) || []).length, 1, 'exactly one quick-nav row');
   assert.doesNotMatch(home, /<HomeCategoryStrip/, 'the old strip is not on the page beside it');
-  assert.equal((home.match(/<ShopByCategory\s*\/>/g) || []).length, 1, 'exactly one editorial category rail');
+  assert.equal((home.match(/<ShopByCategory\s*\/>/g) || []).length, 0, 'no second category rail');
   assert.equal((home.match(/<ShopByConcerns/g) || []).length, 1, 'exactly one concerns section');
 
   // Order: hero -> quick-nav row ... editorial category -> concerns.
-  const iStrip = home.indexOf('<ExploreStores');
+  const iStrip = home.indexOf('<HomeCategories');
   const iOffers = home.indexOf('<HomeOffers');
-  const iCat = home.indexOf('<ShopByCategory');
   const iCon = home.indexOf('<ShopByConcerns');
   assert.ok(iStrip < iOffers, 'the quick-nav rail sits directly under the hero, above offers');
-  assert.ok(iOffers < iCat, 'the editorial rail sits below offers, not beside the quick-nav rail');
-  assert.ok(iCat < iCon, 'Shop by Category immediately precedes Shop by Concerns');
+  assert.ok(iOffers < iCon, 'shopping by concern comes after the offers');
 });
 
 test('D25 the discovery sections stay compact, with no wasted space', () => {
@@ -932,7 +933,8 @@ test('D67 the round rail under the hero is not part of this system', () => {
   assert.ok(!existsSync(new URL('../src/components/CategoryRail.jsx', import.meta.url)), 'the unused category rail stays deleted');
 
   const home = src('../src/pages/Home.jsx');
-  const order = ['<HomeCategories', '<ExploreStores', '<HomeOffers', '<ShopByCategory', '<ShopByConcerns'];
+  // 2026-12-19 rearrangement (owner-approved): the store circles and the second category rail are off the page.
+  const order = ['<HomeCategories', '<HomeOffers', '<ShopByConcerns'];
   let cursor = -1;
   for (const token of order) {
     const at = home.indexOf(token);

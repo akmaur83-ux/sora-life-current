@@ -39,7 +39,8 @@ test('ways in: the route, the gift shop, the promo, the footer, the sitemap; the
   assert.match(read('src/components/HomeStorefront.jsx'), /cta: 'Shop gifts', link: '\/gifts',/);
   assert.ok(read('api/sitemap.js').includes("'/gifts'"));
   assert.ok(read('src/components/Footer.jsx').includes('to="/gifts"'));
-  assert.match(read('src/pages/Home.jsx'), /<FestivePromo \/>\n.*\n      <section className="hx sora-homeedits" aria-label="Edits"><div className="hx-wrap"><EditStrips \/><\/div><\/section>/);
+  // 2026-12-19 rearrangement (owner-approved): the festive promo left the page; the edits follow the fashion posters.
+  assert.match(read('src/pages/Home.jsx'), /<AnsariPosters \/>\n      <section className="hx sora-homeedits" aria-label="Edits"><div className="hx-wrap"><EditStrips \/><\/div><\/section>/);
 });
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
 console.log('\nall passed');

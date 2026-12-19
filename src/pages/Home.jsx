@@ -1,6 +1,8 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import HomeCategories from '../components/HomeCategories.jsx';
-import { HomeTrustStrip, ExploreStores, FestivePromo, JewelleryBanner } from '../components/HomeStorefront.jsx';
+import HomeChapter, { HomeSeals, Deco, GoldRibbon } from '../components/HomeChapter.jsx';
+import { MemberPromo, CreatorPromo } from '../components/HomePromos.jsx';
+import OffersShowcase from '../components/OffersShowcase.jsx';
 import EditorialCard from '../components/EditorialCard.jsx';
 import StoryBlock from '../components/StoryBlock.jsx';
 import Newsletter from '../components/Newsletter.jsx';
@@ -12,12 +14,8 @@ import { BiosashRange } from '../components/BiosashRange.jsx';
 import { TajLeatherPosters } from '../components/TajLeather.jsx';
 import { AnsariPosters } from '../components/AnsariFashion.jsx';
 import NewJewellery from '../components/NewJewellery.jsx';
-import Luxiyomart from '../components/Luxiyomart.jsx';
-import MomsTrust from '../components/MomsTrust.jsx';
-import NewBrands from '../components/NewBrands.jsx';
-import HomeGroup from '../components/HomeGroup.jsx';
+import BrandSpotlight from '../components/BrandSpotlight.jsx';
 import { NewArrivals } from '../components/NewArrivals.jsx';
-import PopularThisWeek from '../components/PopularThisWeek.jsx';
 import { EditStrips } from '../fashion/FashionEdit.jsx';
 import ShopByOccasion from '../components/ShopByOccasion.jsx';
 import ViewedLike from '../components/ViewedLike.jsx';
@@ -29,14 +27,9 @@ import RecentlyViewedHome from '../components/RecentlyViewedHome.jsx';
 import OfferBanner from '../components/OfferBanner.jsx';
 import GiftShop from '../components/GiftShop.jsx';
 import { TopDeals, WishlistRail, BagReminder } from '../components/HomeExtras.jsx';
-import {
-  MarketplaceProductRail, DiscoveryEdit, MomTrustSpotlight,
-  CuratedCollections, CreatorCommunity, WhySoraLife,
-} from '../components/HomeMarketplace.jsx';
-import { ShopByCategory, ShopByConcerns } from '../components/HomeDiscoveryRails.jsx';
+import { WhySoraLife } from '../components/HomeMarketplace.jsx';
+import { ShopByConcerns } from '../components/HomeDiscoveryRails.jsx';
 import { products } from '../data/products.js';
-import { categories } from '../data/categories.js';
-import { selectHomeMerchandising } from '../lib/homeMerchandising.js';
 import { homepage, getHomepageSnapshot, subscribeHomepage } from '../lib/settings.js';
 import { sanitizeHomepageVisuals } from '../lib/homepageAppearance.js';
 import { watchHomepageVisuals } from '../lib/homepageVisualSync.js';
@@ -65,7 +58,6 @@ export default function Home() {
   const savedHomepage = useSyncExternalStore(subscribeHomepage, getHomepageSnapshot, getHomepageSnapshot);
   const visuals = sanitizeHomepageVisuals(savedHomepage.visuals);
   useEffect(watchHomepageVisuals, []);
-  const merchandise = selectHomeMerchandising(products, categories);
   const editorials = configuredEditorials();
   const story = homepage?.story;
 
@@ -87,85 +79,66 @@ export default function Home() {
           straight under the header, which turns winter-blue to meet it (Header.jsx). */}
       {/* December (owner, 2026-12-07, Blinkit/Zepto): Christmas and Winter tabs over the seasonal panel,
           Christmas first; the rest of the season the winter band alone (SeasonSwitch.jsx). */}
+      {/* 2026-12-19 rearrangement (owner: "site ka layout tumhe unarranged nhi lagta?"). 34 sections became
+          13 in a clear order — deals, categories, brands, then one block per store (wellness, fashion, jewellery,
+          home), gifts, shopping by need, the shopper's own picks, and trust. Categories were on the page four
+          times, brands three ways and gifting three times; each now appears once. Nothing is lost: the dropped
+          rows' products live on their store, brand and category pages. */}
       <SeasonSwitch />
-      {/* The three-up hero carousel gave way to the category cards (owner, 2026-12-18). */}
       <HomeCategories />
-      <HomeTrustStrip />
-      {/* Something already in the bag: how many, and the way to it (HomeExtras.jsx). */}
+      {/* The promises as seals (HomeChapter.jsx), in place of the plain trust strip. */}
+      <HomeSeals />
+      <GoldRibbon />
       <BagReminder phone={false} />
-      {/* Order again (round 35, 2026-11-21): a signed-in shopper's past wellness buys still on sale (OrderAgain.jsx). */}
       <OrderAgain />
-      {/* The three store tiles gave way (2026-11-27): the collage hero opens the stores now. */}
-      {/* The round quick-nav row stays straight under the hero, above the offers (test-home-discovery D18). */}
-      <ExploreStores />
-      {/* Mom's Trust (owner, 2026-12-02: "banner home page pe chahiye alag se uper side"): its own band, above Luxiyomart's (MomsTrust.jsx). */}
-      <MomsTrust />
-      {/* Luxiyomart Health Care (owner, 2026-11-30: "homepage pe thoda uper bnner"): under the store circles (Luxiyomart.jsx). */}
-      <Luxiyomart />
-      {/* SkinInspired and Holy Kitchen (owner, 2026-12-05: "homepage pe lga do"): one band, two panels, under Luxiyomart's (NewBrands.jsx). */}
-      <NewBrands />
 
-      <HomeGroup eyebrow="Offers" title="Deals worth grabbing" />
-      {/* The running offer with a live countdown (OfferBanner.jsx); nothing once it ends. */}
+      {/* The page in seven chapters (2026-12-19, "premium elite"): a numbered plate with a Blender model and gold
+          stickers opens each part (HomeChapter.jsx). */}
+      <HomeChapter n="I" title="The Offers" line="Real discounts on real prices — nothing inflated." art="coin" props={['star', 'baubles']} theme="offers" to="/offers" cta="See all offers" chips={['Top deals', 'Coupons at checkout', 'New this week']} pops="offers" />
       <OfferBanner wrap="hx-wrap" />
-      {/* The products flagged new, across the stores (NewArrivals.jsx; View All opens /new).
-          Owner, 2026-11-13: New Arrivals and Top deals swapped places. */}
+      <TopDeals />
+      <Deco left={['heart']} right={['star']} />
       <NewArrivals />
-      {/* Popular this week (round 9, 2026-11-16): most-opened products, real counts only (PopularThisWeek.jsx). */}
-      <PopularThisWeek />
-      <FestivePromo />
-      {/* The Winter and Leather edits (round 13, 2026-11-20): the Fashion home's strips, here too. */}
-      <section className="hx sora-homeedits" aria-label="Edits"><div className="hx-wrap"><EditStrips /></div></section>
-      {/* Owner, 2026-11-13: "festive gifting ke niche shop by brand" — the brands row, then
-          Taj Leather's and Ansari Fashion's posters as they were ("ache lagte hain"). */}
-      <HomeGroup eyebrow="Our brands" title="Straight from the makers" />
+      <OffersShowcase /><HomeOffers appearance={visuals.offers} />
+
+      <MemberPromo />
+      <HomeChapter n="II" title="The Makers" line="Brands we know by name, at their own prices." art="boutique" props={['plant', 'heart']} tone="dark" side="left" theme="makers" to="/brands" cta="Meet the brands" chips={['Biosash', 'Taj Leather', 'Kiara Jewels', 'Mom’s Trust']} pops="makers" />
       <BrandCarousel />
+      <Deco left={['jar']} right={['berries']} />
+      <BrandSpotlight />
+
+      <HomeChapter n="III" title="Wellness" line="Everyday rituals, from Biosash and friends." art="bottle" props={['berries', 'jar']} theme="wellness" to="/category/wellness" cta="Shop wellness" chips={['Sea buckthorn juices', 'Face care', 'Supplements']} pops="wellness" />
+      <BiosashRange />
+      <Deco left={['capsule']} right={['juice']} />
+
+      <HomeChapter n="IV" title="Fashion" line="Leather, Banarasi silk and winter wear." art="bag" props={['heart', 'star']} side="left" theme="fashion" to="/fashion" cta="Shop fashion" chips={['Leather jackets', 'Banarasi silk', 'Shawls & stoles']} pops="fashion" />
+      <LifestyleBanner />
+      <Deco left={['star']} right={['heart']} />
       <TajLeatherPosters />
       <AnsariPosters />
-      {/* New in Jewellery (2026-11-25): Kiara Jewels and Joiya Jewellery in one bento, not two more poster rows. */}
+      <section className="hx sora-homeedits" aria-label="Edits"><div className="hx-wrap"><EditStrips /></div></section>
+
+      <HomeChapter n="V" title="Jewellery" line="Pieces that tell your story." art="ring" props={['earrings', 'star']} tone="dark" theme="jewellery" to="/fashion/jewellery" cta="Shop jewellery" chips={['Rings', 'Necklaces', 'Bangles', 'Pendant sets']} pops="jewellery" />
       <NewJewellery />
-      {/* Existing promotions runtime: nothing when no active promotion targets `home`. */}
-      <HomeOffers appearance={visuals.offers} />
 
-      <HomeGroup eyebrow="Shop by store" title="Wellness, fashion and home" />
-      {/* The editorial category browse and the need-led one (HomeDiscoveryRails.jsx). */}
-      <ShopByCategory />
-      <ShopByConcerns />
-      {/* Shop by ingredient (round 9, 2026-11-16): ingredients named in 3+ in-stock products (ShopExtras.jsx). */}
-      <ShopByIngredient products={products} />
-      {/* Gift-ready categories across Fashion and Home & Living (GiftShop.jsx). */}
-      {/* Shop by occasion (round 14, 2026-11-20): ways in by what the shopper is shopping for (ShopByOccasion.jsx). */}
-      <ShopByOccasion />
-      <GiftShop />
-      {/* The biggest verified discounts in stock (HomeExtras.jsx), where New Arrivals was. */}
-      <TopDeals />
-      {/* Biosash's own range stays here, straight after the row above it (owner, 2026-11-07). */}
-      <BiosashRange />
-      {/* Home & Living's Bedsheets, straight under the Biosash range (HomeCategoryRails.jsx). */}
+      <CreatorPromo />
+      <HomeChapter n="VI" title="Home & Living" line="Bedsheets and beds, made to be lived in." art="linen" props={['candle', 'plant']} side="left" theme="home" to="/homeliving" cta="Shop home" chips={['Fitted bedsheets', 'Carved king beds']} pops="home" />
       <Bedsheets />
-      <LifestyleBanner />
+      <Deco left={['candle']} right={['plant']} />
+      <LuxuryBeds />
 
-      {/* The doorway to the jewellery page, directly under the fashion category strip. */}
-      <JewelleryBanner />
+      <HomeChapter n="VII" title="Gifting" line="Find the right thing, by occasion or need." art="gift" tone="dark" props={['baubles', 'heart']} theme="gifting" to="/gifts" cta="Find a gift" chips={['Gift boxes', 'By occasion', 'Build a hamper']} pops="gifting" />
+      <GiftShop />
+      <Deco left={['baubles']} right={['gift']} />
+      <ShopByOccasion />
+      <ShopByConcerns />
+      <Deco left={['berries']} right={['jar']} />
+      <ShopByIngredient products={products} />
+      <GoldRibbon />
 
-      <HomeGroup eyebrow="For you" title="Picked for you" />
-      {/* This visitor's recently viewed and saved products (this browser only). */}
       <RecentlyViewedHome />
-      {/* More like what you viewed (round 15, 2026-11-20): this browser's own history only (ViewedLike.jsx). */}
       <ViewedLike />
       <WishlistRail />
-      {/* selectHomeMerchandising balances this across categories: an entry point, not a popularity claim. */}
-      <MarketplaceProductRail id="trending" eyebrow="Across the catalogue" title="Start here" products={merchandise.trending} />
-      <DiscoveryEdit products={merchandise.discover} link={merchandise.discoverLink} />
-      <MarketplaceProductRail
-        id="popular"
-        eyebrow={merchandise.popularEyebrow}
-        title={merchandise.popularTitle}
-        products={merchandise.popular}
-        link={merchandise.popularTitle === 'Bestsellers' ? '/shop?sort=bestselling' : '/shop'}
-      />
-      <MomTrustSpotlight category={merchandise.momCategory} products={merchandise.momProducts} />
-      <CuratedCollections collections={merchandise.collections} />
 
       {/* 7 · THIS WEEK — editorial cards. Hidden entirely when unconfigured. */}
       {editorials.length > 0 && (
@@ -193,12 +166,10 @@ export default function Home() {
         </section>
       )}
 
-      <CreatorCommunity />
 
       <WhySoraLife />
+      <Deco left={['plant']} right={['candle']} />
 
-      {/* Home & Living's Luxury Beds near the foot of the page, after "Why Sora Life" (owner, 2026-11-07). */}
-      <LuxuryBeds />
 
       {/* 11 · Newsletter + Footer + tab bar are existing components, unchanged
              in Phase 1 */}

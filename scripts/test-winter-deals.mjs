@@ -48,7 +48,7 @@ test('links open the winter and leather edit sections that exist', () => {
 });
 test('on the homepage straight under the header; motion stops for reduced-motion; no words in pictures', () => {
   // Since 2026-12-07 through SeasonSwitch, which shows the winter band itself outside December.
-  assert.match(read('src/pages/Home.jsx'), /<SeasonSwitch \/>\n[^\n]*\n      <HomeCategories \/>/);
+  assert.match(read('src/pages/Home.jsx'), /<SeasonSwitch \/>\n      <HomeCategories \/>/);
   assert.match(read('src/components/SeasonSwitch.jsx'), /return <WinterDeals \/>;/);
   const css = read('src/styles/sora-ds.css');
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n  \.sora-winter__snow \{ display: none; \}/);

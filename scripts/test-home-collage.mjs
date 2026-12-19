@@ -26,8 +26,9 @@ test('the admin edits the hero as three slides of three photographs: name, small
 test('the page: the collage hero, the trust strip, the store circles — no store tiles; the brands open with their own band', () => {
   const home = read('src/pages/Home.jsx');
   assert.doesNotMatch(home, /<HomeTiles \/>|HomeTiles,/);
-  assert.match(home, /<HomeGroup eyebrow="Our brands" title="Straight from the makers" \/>\n      <BrandCarousel \/>/);
-  assert.match(home, /<SeasonSwitch \/>\n[^\n]*\n      <HomeCategories \/>\n      <HomeTrustStrip \/>/, 'the seasonal panel (winter band; Christmas tabs in December) stays on top (owner, 2026-11-20, 2026-12-07)');
+  // 2026-12-19 rearrangement (owner-approved): the brands open with chapter II, "The Makers", in place of the group heading.
+  assert.match(home, /<HomeChapter n="II" title="The Makers"[^\n]*\/>\n      <BrandCarousel \/>/);
+  assert.match(home, /<SeasonSwitch \/>\n      <HomeCategories \/>\n[^\n]*\n      <HomeSeals \/>/, 'the seasonal panel (winter band; Christmas tabs in December) stays on top (owner, 2026-11-20, 2026-12-07)');
 });
 
 test('nine brands, symmetrical: one row of nine on a wide screen, three by three on a tablet and a phone; the jewellery brands have their own pages', () => {

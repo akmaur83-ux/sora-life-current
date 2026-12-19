@@ -44,7 +44,8 @@ test('order again: own recent wellness buys still on sale, newest first, no repe
     { items: [{ biosash_id: 1 }, { product_id: 2 }] },
   ];
   assert.deepEqual(o.orderAgainProducts(orders, by).map((p) => p.id), [3, 1]);
-  assert.match(read('src/pages/Home.jsx'), /<BagReminder phone=\{false\} \/>\n.*\n      <OrderAgain \/>/);
+  // 2026-12-19 rearrangement (owner-approved): the bag reminder and order-again now sit together.
+  assert.match(read('src/pages/Home.jsx'), /<BagReminder phone=\{false\} \/>\n      <OrderAgain \/>/);
 });
 test('cart: the saving shown is the quote\'s product + coupon discount; add-ons are small, in stock, not in the bag', () => {
   const x = loadModule('src/components/CartExtras.jsx', { ...R, ProductImage: () => null, useStore: () => ({}), money: String, products: [], isPurchasable: () => true });
