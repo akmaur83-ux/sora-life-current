@@ -131,6 +131,15 @@ export async function joinWaitlist(tier, name, contact) {
 }
 
 /** Your own card, points and history (signed in): { member, points, history } or null. */
+/** Your full points record, a page at a time (0063): { rows, more, totals, applied_at }. Read-only. */
+export async function fetchPointsLedger(before = null) {
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase.rpc('my_points_ledger', { p_before: before, p_limit: 40 });
+    return error ? null : data;
+  } catch { return null; }
+}
+
 export async function fetchMyMembership() {
   if (!supabase) return null;
   try {

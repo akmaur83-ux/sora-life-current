@@ -181,5 +181,15 @@ test('2026-12-18: Account on a phone — every section as a tile at once (no sli
   assert.match(css, /\.acct-head \.crumbs \{ display: none; \}/);
 });
 
+test('2026-12-19: the wallet keeps your full points record, read-only', () => {
+  const sql = read('supabase/migrations/0063_wallet_records.sql');
+  assert.match(sql, /function public\.my_points_ledger\(p_before bigint default null, p_limit int default 40\)/);
+  assert.match(sql, /where user_id = uid/); assert.doesNotMatch(sql, /\b(insert|update|delete)\b/i);
+  assert.match(sql, /grant execute on function public\.my_points_ledger\(bigint, int\) to authenticated;/);
+  const c = read('src/components/MemberCard.jsx');
+  for (const k of ['Earned in all', 'Used on orders', 'Download statement', 'Show older entries', 'Card activated', 'Name on card']) assert.ok(c.includes(k), k);
+  assert.match(read('src/lib/membership.js'), /supabase\.rpc\('my_points_ledger', \{ p_before: before, p_limit: 40 \}\)/);
+});
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

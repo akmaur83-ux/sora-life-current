@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { TIERS, TIER_ORDER, PERKS, POINTS_CAP, TERM_MONTHS, fmt, pointsSplit, fetchMyMembership } from '../lib/membership.js';
+import { TIERS, TIER_ORDER, PERKS, POINTS_CAP, TERM_MONTHS, fmt, pointsSplit, fetchMyMembership, fetchPointsLedger } from '../lib/membership.js';
 
 // ============================================================
 // The member card and SORA Points (owner, 2026-12-18: "jo bhi silver gold platinum lega uska card wala section bhi and
@@ -83,6 +83,102 @@ const DAY = 86400000;
 const dateLong = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 const dateShort = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
+// ============================================================
+// Your full points record (owner, 2026-12-19: "wallet mein sab details ache se add krna sab record vgera sab kuch"):
+// totals for all time, your membership record, every points line month by month with a filter, older lines a page at a
+// time, and a statement you can download. Read-only: it shows the ledger, it never changes it.
+// ============================================================
+const FILTERS = [['all', 'All'], ['in', 'Earned'], ['used', 'Used'], ['other', 'Other']];
+const inFilter = (f, h) => f === 'all' || (f === 'in' ? h.delta > 0 : f === 'used' ? h.kind === 'redeem' : h.delta < 0 && h.kind !== 'redeem');
+const monthOf = (iso) => new Date(iso).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+const csvCell = (v) => { const x = String(v ?? ''); return /[",\n]/.test(x) || /^[=+\-@]/.test(x) ? `"${x.replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"` : x; };
+
+export function WalletRecords({ points, history, member, live = false, empty }) {
+  const [rec, setRec] = useState(null);
+  const [rows, setRows] = useState(() => (Array.isArray(history) ? history : []));
+  const [filter, setFilter] = useState('all');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!live) return undefined;
+    let on = true;
+    fetchPointsLedger().then((r) => { if (on && r && Array.isArray(r.rows)) { setRec(r); setRows(r.rows); } });
+    return () => { on = false; };
+  }, [live]);
+  const more = async () => {
+    const last = rows[rows.length - 1]; if (!last?.id || busy) return;
+    setBusy(true);
+    const r = await fetchPointsLedger(last.id);
+    if (r && Array.isArray(r.rows)) { setRows((v) => [...v, ...r.rows]); setRec((v) => ({ ...v, more: r.more })); }
+    setBusy(false);
+  };
+  // Running balance after each line, newest first, from today's balance.
+  let run = Number(rec?.totals?.balance ?? points) || 0;
+  const all = rows.map((h) => { const after = run; run -= Number(h.delta) || 0; return { ...h, after }; });
+  const tot = rec?.totals || {
+    earned: all.reduce((n, h) => n + (h.delta > 0 ? h.delta : 0), 0),
+    used: all.reduce((n, h) => n + (h.kind === 'redeem' ? -h.delta : 0), 0),
+    expired: all.reduce((n, h) => n + (h.kind === 'expire' ? -h.delta : 0), 0),
+    adjusted: all.reduce((n, h) => n + (h.delta < 0 && h.kind !== 'redeem' && h.kind !== 'expire' ? -h.delta : 0), 0),
+    entries: all.length,
+  };
+  const shown = all.filter((h) => inFilter(filter, h));
+  const groups = [];
+  for (const h of shown) { const k = monthOf(h.created_at); const g = groups[groups.length - 1]; if (g && g.k === k) g.items.push(h); else groups.push({ k, items: [h] }); }
+  const download = () => {
+    const lines = [['Date', 'Type', 'Note', 'Points', 'Balance after'].join(',')]
+      .concat(all.map((h) => [dateShort(h.created_at), KIND[h.kind] || 'Points', h.note || '', h.delta, h.after].map(csvCell).join(',')));
+    const url = URL.createObjectURL(new Blob([`\ufeff${lines.join('\n')}\n`], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'sora-points-statement.csv'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const status = member ? (member.suspended ? 'Paused' : member.active ? 'Active' : 'Ended') : null;
+  return (
+    <div className="wr__body">
+      <dl className="wr__tot">
+        <div><dt>Balance</dt><dd>{fmt(Number(rec?.totals?.balance ?? points) || 0)}</dd></div>
+        <div><dt>Earned in all</dt><dd className="is-plus">+{fmt(tot.earned)}</dd></div>
+        <div><dt>Used on orders</dt><dd>{fmt(tot.used)}</dd></div>
+        <div><dt>Expired or adjusted</dt><dd>{fmt((tot.expired || 0) + (tot.adjusted || 0))}</dd></div>
+      </dl>
+      {member && (
+        <dl className="wr__rec">
+          {rec?.applied_at && <div><dt>Applied on</dt><dd>{dateShort(rec.applied_at)}</dd></div>}
+          <div><dt>Card activated</dt><dd>{dateShort(member.activated_at)}</dd></div>
+          <div><dt>Valid till</dt><dd>{dateShort(member.expires_at)}</dd></div>
+          <div><dt>Status</dt><dd className={`wr__st wr__st--${status.toLowerCase()}`}>{status}</dd></div>
+          <div><dt>Name on card</dt><dd>{member.card_name}</dd></div>
+          <div><dt>Points entries</dt><dd>{fmt(tot.entries ?? all.length)}</dd></div>
+        </dl>
+      )}
+      {all.length === 0 ? <p className="muted">{empty}</p> : (
+        <>
+          <div className="wr__bar">
+            <div className="wr__filters" role="group" aria-label="Show">
+              {FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} className={`wr__chip${filter === id ? ' is-on' : ''}`} onClick={() => setFilter(id)}>{label}</button>)}
+            </div>
+            <button type="button" className="wr__dl" onClick={download}>Download statement</button>
+          </div>
+          {groups.length === 0 ? <p className="muted">Nothing here yet.</p> : groups.map((g) => (
+            <div key={g.k} className="wr__month">
+              <h4>{g.k}</h4>
+              <ul className="mc-history">
+                {g.items.map((h, k) => (
+                  <li key={h.id || `${g.k}-${k}`}>
+                    <i className={`mc-ico mc-ico--${h.kind}`} aria-hidden="true">{ICON[h.kind] || '•'}</i>
+                    <span><b>{KIND[h.kind] || 'Points'}</b>{h.note ? <em>{h.note}</em> : null}<small>{dateShort(h.created_at)} · balance {fmt(h.after)}</small></span>
+                    <b className={h.delta > 0 ? 'is-plus' : 'is-minus'}>{h.delta > 0 ? '+' : '−'}{fmt(Math.abs(h.delta))}</b>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          {rec?.more && <button type="button" className="wr__more" onClick={more} disabled={busy}>{busy ? 'Loading…' : 'Show older entries'}</button>}
+        </>
+      )}
+    </div>
+  );
+}
+
 // Small line icons for the wallet (2026-12-19), drawn in currentColor.
 const Crown = () => <svg className="wl-ico" viewBox="0 0 32 26" aria-hidden="true"><path d="M3 7.5l7 6.5L16 3l6 11 7-6.5-2.6 13.5H5.6L3 7.5z" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" /><rect x="5.6" y="22.5" width="20.8" height="2.6" rx="1" fill="currentColor" /></svg>;
 const Gift = () => <svg className="wl-gift" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><rect x="5.5" y="14" width="21" height="14" rx="1" /><rect x="4" y="9.5" width="24" height="4.5" rx="1" /><path d="M16 9.5V28M16 9.5c-1.5-4.5-7-5.5-7-2.3 0 2.3 4.5 2.3 7 2.3zm0 0c1.5-4.5 7-5.5 7-2.3 0 2.3-4.5 2.3-7 2.3z" /></svg>;
@@ -96,9 +192,6 @@ export function WalletView({ data, preview = false }) {
   const daysLeft = Math.max(0, Math.ceil((end - now) / DAY));
   const used = Math.min(1, Math.max(0, (now - start) / Math.max(1, end - start)));
   const earn = (PERKS[m.tier] || []).find(([g]) => g === 'SORA Points')?.[1] || [];
-  // Running balance after each entry, newest first.
-  let run = points;
-  const history = (Array.isArray(data.history) ? data.history : []).map((h) => { const after = run; run -= Number(h.delta) || 0; return { ...h, after }; });
   return (
     <div className={`mc-wrap mc-wrap--${t.id} wl-view wl-view--${t.id}`}>
       <header className="wl-hero">
@@ -153,19 +246,9 @@ export function WalletView({ data, preview = false }) {
         </ol>
       </section>
 
-      <section className="mc-panel" aria-label="Points history">
+      <section className="mc-panel wr" aria-label="Points history">
         <h3 className="mc-h">Points history</h3>
-        {history.length === 0 ? <p className="muted">Nothing yet.</p> : (
-          <ul className="mc-history">
-            {history.map((h, k) => (
-              <li key={k}>
-                <i className={`mc-ico mc-ico--${h.kind}`} aria-hidden="true">{ICON[h.kind] || '•'}</i>
-                <span><b>{KIND[h.kind] || 'Points'}</b>{h.note ? <em>{h.note}</em> : null}<small>{dateShort(h.created_at)} · balance {fmt(h.after)}</small></span>
-                <b className={h.delta > 0 ? 'is-plus' : 'is-minus'}>{h.delta > 0 ? '+' : '−'}{fmt(Math.abs(h.delta))}</b>
-              </li>
-            ))}
-          </ul>
-        )}
+        <WalletRecords points={points} history={data.history} member={m} live={!preview} empty="Nothing yet." />
       </section>
 
       <p className="mc-note">1 SORA Point = ₹1 off, for up to {POINTS_CAP}% of an order. Points are for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred. They stay valid while your membership does.</p>
@@ -179,8 +262,6 @@ export function WalletView({ data, preview = false }) {
  * history and the rules, and the three memberships. Pure display (data in). */
 export function PointsWallet({ data, name, sample = false }) {
   const points = Number(data?.points) || 0;
-  let run = points;
-  const history = (Array.isArray(data?.history) ? data.history : []).map((h) => { const after = run; run -= Number(h.delta) || 0; return { ...h, after }; });
   return (
     <div className="mc-wrap mc-wrap--classic">
       <div className="mc-head"><h2>Your SORA wallet</h2><span className="mc-chip mc-chip--classic">SORA Points</span></div>
@@ -208,19 +289,9 @@ export function PointsWallet({ data, name, sample = false }) {
           <li><b>Up to {POINTS_CAP}% comes off</b><small>The rest you pay as usual. Points on a returned order come back to you.</small></li>
         </ol>
       </section>
-      <section className="mc-panel" aria-label="Points history">
+      <section className="mc-panel wr" aria-label="Points history">
         <h3 className="mc-h">Points history</h3>
-        {history.length === 0 ? <p className="muted">No points yet. They’ll show here the moment any come in.</p> : (
-          <ul className="mc-history">
-            {history.map((h, k) => (
-              <li key={k}>
-                <i className={`mc-ico mc-ico--${h.kind}`} aria-hidden="true">{ICON[h.kind] || '•'}</i>
-                <span><b>{KIND[h.kind] || 'Points'}</b>{h.note ? <em>{h.note}</em> : null}<small>{dateShort(h.created_at)} · balance {fmt(h.after)}</small></span>
-                <b className={h.delta > 0 ? 'is-plus' : 'is-minus'}>{h.delta > 0 ? '+' : '−'}{fmt(Math.abs(h.delta))}</b>
-              </li>
-            ))}
-          </ul>
-        )}
+        <WalletRecords points={points} history={data?.history} live={!sample} empty="No points yet. They’ll show here the moment any come in." />
       </section>
       <section className="mc-panel mc-upsell" aria-label="Memberships">
         <h3 className="mc-h">Want a numbered metal card?</h3>
