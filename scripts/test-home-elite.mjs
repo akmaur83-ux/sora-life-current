@@ -14,7 +14,7 @@ const css = read('src/styles/home-elite.css');
 // popProducts.js without its imports: the catalogue and the price rule stand in.
 const isPurchasable = (p) => p && p.priceVerified !== false && Number(p.price) > 0;
 const cataloguePrice = (row) => { const mrp = Number(row?.mrp) || 0; const sale = row?.sale_price == null ? null : Number(row.sale_price); return sale != null && sale > 0 && sale < mrp ? sale : mrp; };
-const pop = loadModule('src/lib/popProducts.js', { supabase: null, products: [], isPurchasable, cataloguePrice });
+const pop = loadModule('src/lib/popProducts.js', { supabase: null, products: [], isPurchasable, cataloguePrice, isCatalogHydrated: () => true });
 
 test('seven chapters, each a link to a real page, each with its own theme and its own pool of products', () => {
   const plates = [...home.matchAll(/<HomeChapter n="([IV]+)"[^\n]*?theme="(\w+)" to="([^"]+)"[^\n]*?pops="(\w+)"/g)].map((m) => [m[1], m[2], m[3], m[4]]);
@@ -67,6 +67,12 @@ test('creator banner: the ladder’s own range, the store margins and the ways t
   assert.match(src, /\{MARGIN_MIN\}%\+ margin on store sales, up to \{STORE_CAP\}%/);
   assert.match(src, /\{EARN_WAYS\.length\} ways/);
   assert.match(src, /Joining is free\. You earn on product sales and approved work, never on bringing in other people\./);
+});
+
+test('wellness figures only from the real catalogue, never the bundled seed', () => {
+  const src = read('src/lib/popProducts.js');
+  assert.match(src, /popItems\(rows, real \? wellnessProducts : \[\]\)/);
+  assert.equal((src.match(/catalogueReady\(\)\]/g) || []).length, 2, 'both hooks wait for it');
 });
 
 test('offers showcase: built from real prices only; nothing on sale, no section', () => {

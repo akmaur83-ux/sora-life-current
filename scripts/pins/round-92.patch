@@ -1,0 +1,53 @@
+diff --git a/src/lib/popProducts.js b/src/lib/popProducts.js
+index 8fca6d8..6cc9630 100644
+--- a/src/lib/popProducts.js
++++ b/src/lib/popProducts.js
+@@ -1,6 +1,6 @@
+ import { useEffect, useState } from 'react';
+ import { supabase } from './supabase.js';
+-import { products as wellnessProducts, isPurchasable } from '../data/products.js';
++import { products as wellnessProducts, isPurchasable, isCatalogHydrated } from '../data/products.js';
+ import { cataloguePrice } from './newArrivals.js';
+ 
+ // ============================================================
+@@ -37,6 +37,18 @@ export function loadCatalogueRows(client = supabase) {
+   return rowsPromise;
+ }
+ 
++/**
++ * Resolves true once the real wellness catalogue has replaced the bundled seed (whose prices can be stale), false
++ * after ~8 s without it: then wellness is left out rather than shown with figures that may not be today's.
++ */
++function catalogueReady() {
++  return new Promise((done) => {
++    let n = 0;
++    const tick = () => { if (isCatalogHydrated()) return done(true); n += 1; if (n > 27) return done(false); setTimeout(tick, 300); return undefined; };
++    tick();
++  });
++}
++
+ function shuffle(list) {
+   const a = list.slice();
+   for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+@@ -86,10 +98,10 @@ export function usePopPool(pool, ready, n = 24) {
+     if (!ready) return undefined;
+     let live = true;
+     const needsRows = pool !== 'wellness';
+-    (needsRows ? loadCatalogueRows() : Promise.resolve([])).then((rows) => {
++    Promise.all([needsRows ? loadCatalogueRows() : Promise.resolve([]), catalogueReady()]).then(([rows, real]) => {
+       if (!live) return;
+       const pick = POOLS[pool] || POOLS.mixed;
+-      setItems(byBrand(pick(popItems(rows, wellnessProducts)), n));
++      setItems(byBrand(pick(popItems(rows, real ? wellnessProducts : [])), n));
+     });
+     return () => { live = false; };
+   }, [pool, ready, n]);
+@@ -102,7 +114,7 @@ export function useAllPopItems(ready) {
+   useEffect(() => {
+     if (!ready) return undefined;
+     let live = true;
+-    loadCatalogueRows().then((rows) => { if (live) setItems(popItems(rows, wellnessProducts)); });
++    Promise.all([loadCatalogueRows(), catalogueReady()]).then(([rows, real]) => { if (live) setItems(popItems(rows, real ? wellnessProducts : [])); });
+     return () => { live = false; };
+   }, [ready]);
+   return items;
