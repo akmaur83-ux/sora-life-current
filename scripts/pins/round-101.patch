@@ -1,0 +1,408 @@
+diff --git a/src/components/FlowStickers.jsx b/src/components/FlowStickers.jsx
+new file mode 100644
+index 0000000..3c0ffd1
+--- /dev/null
++++ b/src/components/FlowStickers.jsx
+@@ -0,0 +1,22 @@
++// ============================================================
++// Stickers for the buying pages (owner, 2026-12-19: "add to cart or checkout ke sare pages pe har bhar ke stickers
++// lgao"). Our own sticker art (public/img/3d/st-*.webp), floating in the free side of a page head. Pictures only:
++// hidden from screen readers, never in the way of a tap, and still for anyone who prefers less motion.
++// ============================================================
++const SETS = {
++  cart: [['bag', 'a'], ['gift', 'b'], ['heart', 'c'], ['star', 'd'], ['sprig', 'e']],
++  checkout: [['gift', 'a'], ['star', 'b'], ['bag', 'c'], ['heart', 'd'], ['sprig', 'e']],
++  confirm: [['gift', 'a'], ['heart', 'b'], ['star', 'c'], ['baubles', 'd'], ['sprig', 'e']],
++  pdp: [['star', 'a'], ['gift', 'b']],
++};
++
++export default function FlowStickers({ set = 'cart', className = '' }) {
++  const list = SETS[set] || SETS.cart;
++  return (
++    <span className={`fxs fxs--${set} ${className}`.trim()} aria-hidden="true">
++      {list.map(([name, slot]) => (
++        <img key={slot} className={`fxs__s fxs__s--${slot}`} src={`/public/img/3d/st-${name}.webp`} alt="" loading="lazy" decoding="async" />
++      ))}
++    </span>
++  );
++}
+diff --git a/src/components/PointsPrice.jsx b/src/components/PointsPrice.jsx
+new file mode 100644
+index 0000000..692b115
+--- /dev/null
++++ b/src/components/PointsPrice.jsx
+@@ -0,0 +1,36 @@
++import { Link } from 'react-router-dom';
++import FlowStickers from './FlowStickers.jsx';
++import { money } from '../lib/format.js';
++import { POINTS_CAP } from '../lib/membership.js';
++import { useSoraWallet, pointsFor } from '../lib/soraWallet.js';
++
++// ============================================================
++// "With SORA Points" (owner, 2026-12-19): what this costs when part is paid with SORA Points.
++// An active member with points sees their own figure; anyone else sees what a member pays, with the way in.
++// The rule shown is the checkout's: 1 point = ₹1, up to 30% of an order, online payment. Shown for a whole
++// order of just this item; the checkout works it out on the real basket. Display only.
++// ============================================================
++export default function PointsPrice({ total, variant = 'pdp', className = '' }) {
++  const w = useSoraWallet();
++  const t = Math.round(Number(total) || 0);
++  if (!w.ready || t < 10) return null;
++  const mine = w.active && w.points > 0;
++  const use = mine ? pointsFor(t, w.points) : pointsFor(t);
++  if (use <= 0) return null;
++  const tier = mine ? (w.tier || 'gold') : 'gold';
++  return (
++    <div className={`pp pp--${variant}${mine ? ' pp--mine' : ''} ${className}`.trim()}>
++      <span className="pp__coin" aria-hidden="true"><img src={`/public/img/3d/coin-${tier}.webp`} alt="" width="44" height="42" loading="lazy" /></span>
++      <span className="pp__body">
++        <small>{mine ? 'With your SORA Points' : 'SORA members pay'}</small>
++        <b><span className="pp__pay">{money(t - use)}</span> <span className="pp__plus">+</span> <span className="pp__pts">{use.toLocaleString('en-IN')} points</span></b>
++        <em>{mine
++          ? `You have ${w.points.toLocaleString('en-IN')} points · up to ${POINTS_CAP}% of an order, paying online`
++          : `1 point = ₹1 · up to ${POINTS_CAP}% of an order, paying online`}</em>
++      </span>
++      {!mine && !w.active && variant !== 'toast' && <Link className="pp__cta" to="/membership">Join <span aria-hidden="true">→</span></Link>}
++      <i className="pp__shine" aria-hidden="true" />
++      {variant === 'pdp' && <FlowStickers set="pdp" />}
++    </div>
++  );
++}
+diff --git a/src/components/Toasts.jsx b/src/components/Toasts.jsx
+index 0c70b0f..371e623 100644
+--- a/src/components/Toasts.jsx
++++ b/src/components/Toasts.jsx
+@@ -2,9 +2,11 @@ import { useEffect, useRef } from 'react';
+ import Icon from './Icon.jsx';
+ import { useStore } from '../lib/store.jsx';
+ import { celebrateAdd, trackPresses } from '../lib/feel.js';
++import { Link } from 'react-router-dom';
++import PointsPrice from './PointsPrice.jsx';
+ 
+ export default function Toasts() {
+-  const { toasts } = useStore();
++  const { toasts, subtotal } = useStore();
+   // Something just landed in the bag (round 35, 2026-11-21): a tick on the phone and its
+   // picture flying into the bag icon (lib/feel.js). Each note is celebrated once.
+   const seen = useRef(new Set());
+@@ -19,10 +21,22 @@ export default function Toasts() {
+   return (
+     <div className="toast-wrap" role="status" aria-live="polite">
+       {toasts.map((t) => (
+-        <div key={t.id} className="toast">
+-          <span className="t-ic"><Icon name={t.kind === 'wish' ? 'heart' : 'checkCircle'} size={18} /></span>
+-          <span className="t-body"><strong>{t.message}</strong></span>
+-        </div>
++        t.kind === 'cart' && /^Added to cart/.test(String(t.message)) ? (
++          // The add-to-cart note (2026-12-19): the bag, what the cart costs with SORA Points, the way to the cart.
++          <div key={t.id} className="toast toast--cart">
++            <img className="toast__st" src="/public/img/3d/st-bag.webp" alt="" aria-hidden="true" width="56" height="56" />
++            <span className="t-body">
++              <strong>{t.message}</strong>
++              <PointsPrice total={subtotal} variant="toast" />
++            </span>
++            <Link className="toast__go" to="/cart">View cart <span aria-hidden="true">→</span></Link>
++          </div>
++        ) : (
++          <div key={t.id} className="toast">
++            <span className="t-ic"><Icon name={t.kind === 'wish' ? 'heart' : 'checkCircle'} size={18} /></span>
++            <span className="t-body"><strong>{t.message}</strong></span>
++          </div>
++        )
+       ))}
+     </div>
+   );
+diff --git a/src/fashion/FashionProductPage.jsx b/src/fashion/FashionProductPage.jsx
+index 14831da..896becc 100644
+--- a/src/fashion/FashionProductPage.jsx
++++ b/src/fashion/FashionProductPage.jsx
+@@ -1,4 +1,5 @@
+ import { useEffect, useRef, useState } from 'react';
++import PointsPrice from '../components/PointsPrice.jsx';
+ import Discoverer from '../components/Discoverer.jsx';
+ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+ import Icon from '../components/Icon.jsx';
+@@ -230,6 +231,7 @@ export default function FashionProductPage() {
+             <p className="fs-pdp__tax">Inclusive of all taxes</p>
+             <PdpSaving product={priced} />
+           </div>
++          <PointsPrice total={st.price} />
+           <PdpAssurances />
+ 
+           <VariantPicker view={view} size={st.size} colour={st.colour} onChange={setSel} />
+diff --git a/src/homeliving/HomeLivingProductPage.jsx b/src/homeliving/HomeLivingProductPage.jsx
+index 3050966..ef96a03 100644
+--- a/src/homeliving/HomeLivingProductPage.jsx
++++ b/src/homeliving/HomeLivingProductPage.jsx
+@@ -1,4 +1,5 @@
+ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
++import PointsPrice from '../components/PointsPrice.jsx';
+ import Discoverer from '../components/Discoverer.jsx';
+ import { createPortal } from 'react-dom';
+ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+@@ -660,6 +661,7 @@ export default function HomeLivingProductPage() {
+             </p>
+             {st.hasDiscount && <p className="hl-pdp__save">Save {money(st.saving)} on this item</p>}
+           </div>
++          <PointsPrice total={st.price} />
+ 
+           <OfferStrip view={view} />
+           <Assurances />
+diff --git a/src/lib/soraWallet.js b/src/lib/soraWallet.js
+new file mode 100644
+index 0000000..658e8ca
+--- /dev/null
++++ b/src/lib/soraWallet.js
+@@ -0,0 +1,41 @@
++import { useEffect, useState } from 'react';
++import { fetchMyMembership, POINTS_CAP } from './membership.js';
++import { useCustomerAuth } from './customerAuth.jsx';
++
++// ============================================================
++// The shopper's SORA Points, for showing what an item costs with them (owner, 2026-12-19: "sora tokens kafi
++// jgah dikhao ... pdp mein bhi dikhao ki itne tokens ke sath itne ka pdega"). Read once per signed-in session
++// and shared by every price on the page. Display only: the checkout server decides what an order really uses.
++// ============================================================
++let cache = { key: null, promise: null };
++
++function load(key) {
++  if (cache.key !== key || !cache.promise) cache = { key, promise: fetchMyMembership().catch(() => null) };
++  return cache.promise;
++}
++
++/** Drop the cached wallet (after an order, so the next page reads the new balance). */
++export function refreshSoraWallet() { cache = { key: null, promise: null }; }
++
++/** { ready, active, points, tier } for the signed-in shopper; inactive and 0 points for everyone else. */
++export function useSoraWallet() {
++  const { session } = useCustomerAuth();
++  const key = session?.user?.id || null;
++  const [w, setW] = useState({ ready: !key, active: false, points: 0, tier: null });
++  useEffect(() => {
++    if (!key) { setW({ ready: true, active: false, points: 0, tier: null }); return undefined; }
++    let on = true;
++    load(key).then((d) => {
++      if (!on) return;
++      setW({ ready: true, active: Boolean(d?.member?.active), points: Number(d?.points) || 0, tier: d?.member?.tier || null });
++    });
++    return () => { on = false; };
++  }, [key]);
++  return w;
++}
++
++/** Points that may go towards an order of `total` rupees: up to 30% of it, and no more than `points`. */
++export function pointsFor(total, points = Infinity) {
++  const cap = Math.floor((Math.max(0, Number(total) || 0) * POINTS_CAP) / 100);
++  return Math.max(0, Math.min(cap, Math.floor(Number(points) || 0)));
++}
+diff --git a/src/pages/Cart.jsx b/src/pages/Cart.jsx
+index 5d8c502..f2ae487 100644
+--- a/src/pages/Cart.jsx
++++ b/src/pages/Cart.jsx
+@@ -1,4 +1,6 @@
+ import { Link } from 'react-router-dom';
++import PointsPrice from '../components/PointsPrice.jsx';
++import FlowStickers from '../components/FlowStickers.jsx';
+ import Icon from '../components/Icon.jsx';
+ import ProductImage from '../components/ProductImage.jsx';
+ import ProductRail from '../components/ProductRail.jsx';
+@@ -96,7 +98,7 @@ export default function Cart() {
+ 
+   return (
+     <div className="v2-cart-root">
+-      <div className="pagehead v2-cart-head"><div className="v2-wrap">
++      <div className="pagehead v2-cart-head fx-head"><FlowStickers set="cart" /><div className="v2-wrap">
+         <nav className="crumbs v2-crumbs"><Link to="/">Home</Link><Icon name="chevronRight" size={14} /><span>Cart</span></nav>
+         <h1 className="serif">Your cart</h1>
+         {/* Both numbers, named. This line used to say "3 items" while the
+@@ -242,7 +244,10 @@ export default function Cart() {
+                     </button>
+                   </>
+                 ) : (
+-                  <Link to="/checkout" className="btn btn-lg btn-block">Checkout <Icon name="arrowRight" size={18} /></Link>
++                  <>
++                    <PointsPrice total={quote.breakdown && !quote.stale ? quote.breakdown.grandTotal : subtotal} variant="cart" />
++                    <Link to="/checkout" className="btn btn-lg btn-block">Checkout <Icon name="arrowRight" size={18} /></Link>
++                  </>
+                 )}
+               <Link to="/shop" className="summary__continue">or continue shopping</Link>
+               <div className="summary__badges">
+diff --git a/src/pages/Checkout.jsx b/src/pages/Checkout.jsx
+index a33bd74..a8b2cd0 100644
+--- a/src/pages/Checkout.jsx
++++ b/src/pages/Checkout.jsx
+@@ -1,4 +1,6 @@
+ import { useState, useEffect, useRef } from 'react';
++import PointsPrice from '../components/PointsPrice.jsx';
++import FlowStickers from '../components/FlowStickers.jsx';
+ import { Link, useNavigate } from 'react-router-dom';
+ import Icon from '../components/Icon.jsx';
+ import ProductImage from '../components/ProductImage.jsx';
+@@ -310,6 +312,7 @@ export default function Checkout() {
+       <div className="v2-wrap section">
+         <div className={`confirm confirm__enter ${celebrate ? 'confirm--celebrate' : ''}`}>
+           <OrderCelebration />
++          <FlowStickers set="confirm" />
+           <span className="eyebrow confirm__reveal" style={{ '--d': '400ms' }}>{confirming ? 'Payment received' : 'Order confirmed'}</span>
+           <h1 className="serif confirm__reveal" style={{ '--d': '480ms' }}>
+             {confirming ? 'Thank you — we are confirming your payment.' : 'Thank you — your ritual is on its way.'}
+@@ -560,9 +563,11 @@ export default function Checkout() {
+ 
+   return (
+     <div className="checkout v2-checkout-root">
+-      <div className="checkout__bar">
++      <div className="checkout__bar fx-head">
++        <FlowStickers set="checkout" />
+         <div className="v2-wrap checkout__bar-in">
+           <span className="checkout__secure"><Icon name="lock" size={15} /> Secure checkout</span>
++          <p className="fx-head__t">Almost yours</p>
+         </div>
+       </div>
+ 
+@@ -766,6 +771,7 @@ export default function Checkout() {
+                 was actually priced with, then the live quote for the selected
+                 delivery method, then the local estimate. The client never
+                 invents tax, and never a discount. */}
++            {!canUsePoints && <PointsPrice total={grand ?? subtotal} variant="cart" />}
+             <PriceSummary
+               breakdown={shownBreakdown}
+               fallback={{ itemTotal: subtotal, mrpTotal, shipping: shipBase }}
+diff --git a/src/pages/Product.jsx b/src/pages/Product.jsx
+index fcbc629..64a9f36 100644
+--- a/src/pages/Product.jsx
++++ b/src/pages/Product.jsx
+@@ -1,4 +1,5 @@
+ import { useState, useEffect, Fragment } from 'react';
++import PointsPrice from '../components/PointsPrice.jsx';
+ import Discoverer from '../components/Discoverer.jsx';
+ import { useParams, Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
+ import Icon from '../components/Icon.jsx';
+@@ -30,7 +31,7 @@ import PdpStorySlot from '../components/pdp/PdpStorySlot.jsx';
+ import ProductClaims from '../components/pdp/ProductClaims.jsx';
+ import ProductSpecifications from '../components/pdp/ProductSpecifications.jsx';
+ import PromoRail from '../components/promo/PromoRail.jsx';
+-import { PdpAssuranceStrip, PdpAssurances, PdpSaving, PdpPrice, PdpFactTable, PdpAbout, PdpCompare, PdpService, PdpBrandRail, PdpRecent, PdpCheaper, PdpShare, PdpReviews, useRecentlyViewed, useHoverZoom, aboutBullets, titleParts } from '../components/pdp/PdpOwnerKit.jsx';
++import { PdpAssuranceStrip, PdpAssurances, PdpSaving, PdpPrice, priceParts, PdpFactTable, PdpAbout, PdpCompare, PdpService, PdpBrandRail, PdpRecent, PdpCheaper, PdpShare, PdpReviews, useRecentlyViewed, useHoverZoom, aboutBullets, titleParts } from '../components/pdp/PdpOwnerKit.jsx';
+ import { CompareButton } from '../components/Compare.jsx';
+ import MakerCard from '../components/MakerCard.jsx';
+ import { specificationsFor } from '../data/pdpContent.js';
+@@ -304,6 +305,8 @@ useEffect(() => {
+             <PdpSaving product={product} variant={variant} />
+             <span className="pdp__tax">Incl. of all taxes</span>
+           </div>
++          {/* What it costs with SORA Points (2026-12-19). */}
++          {product.priceVerified !== false && <PointsPrice total={priceParts(product, variant).price} />}
+ 
+           {/* Offers on this product, directly under the price. Tickets carry
+               the terms and the code — never a discounted price, because what a
+diff --git a/src/styles/home-elite.css b/src/styles/home-elite.css
+index 277ae5e..efd4665 100644
+--- a/src/styles/home-elite.css
++++ b/src/styles/home-elite.css
+@@ -794,3 +794,106 @@ html.sora-hub.sora-wallet[data-hub="silver"] { --hub-bg: #23262B; --hub-ico: #F1
+ .pts-opt.is-on { border-color: #B98A55; box-shadow: 0 6px 16px -10px rgba(120, 80, 30, .5); }
+ .pts-opt.is-off { opacity: .65; cursor: not-allowed; }
+ .pts-opt:focus-within { outline: 2px solid #B98A55; outline-offset: 2px; }
++
++/* ============================================================
++   The buying pages (2026-12-19, owner: "check out tak jate hain to vo sab pages ache se bnao ... sora tokens kafi
++   jgah dikhao ... effects animation stickers"). PointsPrice (.pp), page-head stickers (.fxs), the add-to-cart
++   note, and spacing on the product, cart and checkout pages. Only transform and opacity animate.
++   ============================================================ */
++
++/* ---- What it costs with SORA Points ---- */
++.pp { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
++  margin: 12px 0 4px; padding: 12px 14px 12px 12px; border-radius: 16px; color: #EEF1F6;
++  background: radial-gradient(120% 140% at 0% 0%, #24365F 0%, rgba(36, 54, 95, 0) 55%), linear-gradient(110deg, #0B1430 0%, #14234A 60%, #0E1A36 100%);
++  border: 1px solid rgba(214, 220, 230, .22); box-shadow: 0 14px 28px -18px rgba(8, 14, 34, .8); }
++.pp--mine { background: radial-gradient(120% 140% at 0% 0%, #5A3E18 0%, rgba(90, 62, 24, 0) 55%), linear-gradient(110deg, #1E1408 0%, #3A2811 60%, #201508 100%); border-color: rgba(233, 196, 111, .35); }
++.pp__coin img { display: block; width: 44px; height: auto; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .45)); }
++.pp__body { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
++.pp__body small { font: 600 10px Inter, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #C9D1DE; }
++.pp--mine .pp__body small { color: #E9D29A; }
++.pp__body b { font: 500 19px/1.2 'Playfair Display', Georgia, serif; font-variant-numeric: lining-nums; color: #FFFFFF; }
++.pp__plus { color: #C9A04E; margin: 0 2px; }
++.pp__pts { color: #F0D27A; }
++.pp__body em { font-style: normal; font-size: 11.5px; line-height: 1.35; color: #AAB3C4; }
++.pp__cta { align-self: center; display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(240, 210, 122, .6);
++  color: #F0D27A; text-decoration: none; font: 600 12px Inter, sans-serif; white-space: nowrap; }
++.pp__shine { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(105deg, rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, .14) 48%, rgba(255, 255, 255, 0) 60%); transform: translateX(-100%); }
++.pp .fxs { z-index: -1; }
++.pp--cart { margin: 4px 0 12px; }
++.pp--toast { grid-template-columns: auto 1fr; margin: 6px 0 0; padding: 8px 10px; border-radius: 12px; gap: 8px; }
++.pp--toast .pp__coin img { width: 30px; }
++.pp--toast .pp__body b { font-size: 15px; }
++.pp--toast .pp__body em { display: none; }
++@media (prefers-reduced-motion: no-preference) {
++  .pp__shine { animation: pp-shine 4.5s ease-in-out 1s infinite; }
++  .pp__coin img { animation: pp-coin 3.2s ease-in-out infinite; }
++  @keyframes pp-shine { 0% { transform: translateX(-100%); } 45%, 100% { transform: translateX(100%); } }
++  @keyframes pp-coin { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-3px) rotate(6deg); } }
++}
++
++/* ---- Stickers ---- */
++.fxs { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
++.fxs__s { position: absolute; height: auto; filter: drop-shadow(0 6px 10px rgba(40, 30, 20, .22)); }
++@media (prefers-reduced-motion: no-preference) {
++  .fxs__s { animation: fxs-bob 4.6s ease-in-out infinite; }
++  .fxs__s--b { animation-delay: -1.2s; } .fxs__s--c { animation-delay: -2.1s; } .fxs__s--d { animation-delay: -3s; } .fxs__s--e { animation-delay: -.6s; }
++  @keyframes fxs-bob { 0%, 100% { transform: translateY(0) rotate(var(--r, -6deg)); } 50% { transform: translateY(-6px) rotate(calc(var(--r, -6deg) * -1)); } }
++}
++.fxs--cart .fxs__s--a, .fxs--checkout .fxs__s--c { width: 74px; right: 4%; top: 18%; --r: -8deg; }
++.fxs--cart .fxs__s--b, .fxs--checkout .fxs__s--a { width: 52px; right: 22%; top: 8%; --r: 7deg; }
++.fxs--cart .fxs__s--c, .fxs--checkout .fxs__s--d { width: 38px; right: 19%; bottom: 10%; --r: -10deg; }
++.fxs--cart .fxs__s--d, .fxs--checkout .fxs__s--b { width: 30px; right: 33%; top: 30%; --r: 12deg; }
++.fxs--cart .fxs__s--e, .fxs--checkout .fxs__s--e { width: 46px; right: 1%; bottom: 2%; --r: 14deg; }
++.fxs--pdp .fxs__s--a { width: 22px; right: 92px; top: 6px; opacity: .9; --r: 10deg; }
++.fxs--pdp .fxs__s--b { width: 30px; right: 70px; bottom: -6px; opacity: .55; --r: -8deg; }
++.fxs--confirm { position: absolute; inset: 0; z-index: 0; }
++.fxs--confirm .fxs__s--a { width: 70px; left: 2%; top: 4%; --r: -10deg; }
++.fxs--confirm .fxs__s--b { width: 48px; right: 4%; top: 8%; --r: 8deg; }
++.fxs--confirm .fxs__s--c { width: 34px; left: 12%; bottom: 14%; --r: 12deg; }
++.fxs--confirm .fxs__s--d { width: 56px; right: 6%; bottom: 10%; --r: -6deg; }
++.fxs--confirm .fxs__s--e { width: 40px; left: 46%; top: 0; --r: 14deg; }
++
++/* ---- Page heads with stickers: cart and checkout ---- */
++.fx-head { position: relative; overflow: hidden; isolation: isolate;
++  background: radial-gradient(90% 140% at 100% 0%, #F9E4E7 0%, rgba(249, 228, 231, 0) 60%), linear-gradient(180deg, #FBF7F0 0%, #F4EBDD 100%) !important; }
++.fx-head > .v2-wrap { position: relative; z-index: 1; }
++.v2-cart-root .v2-cart-head.fx-head { padding-top: 0; }
++.v2-cart-root .v2-cart-head.fx-head > .v2-wrap { padding-top: 16px; padding-bottom: 20px; }
++.v2-cart-root .v2-cart-head.fx-head h1 { max-width: 60%; }
++.v2-checkout-root .checkout__bar.fx-head .checkout__bar-in { min-height: 92px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
++.fx-head__t { margin: 0; font: 400 clamp(26px, 6.6vw, 36px)/1.1 'Playfair Display', Georgia, serif; color: #1C2235; }
++.v2-checkout-confirm-root .confirm { position: relative; isolation: isolate; }
++.v2-checkout-confirm-root .confirm > :not(.fxs) { position: relative; z-index: 1; }
++
++/* ---- The add-to-cart note ---- */
++.toast.toast--cart { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 10px 12px 10px 10px; border-radius: 18px;
++  background: linear-gradient(120deg, #13203F 0%, #0B1430 100%); border: 1px solid rgba(214, 220, 230, .25); box-shadow: 0 18px 40px -16px rgba(6, 10, 28, .7); }
++.toast--cart .toast__st { width: 48px; height: auto; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .4)); }
++.toast--cart .t-body { min-width: 0; }
++.toast--cart .t-body strong { display: block; color: #fff; font-size: 15px; }
++.toast__go { align-self: center; display: inline-flex; align-items: center; gap: 4px; min-height: 38px; padding: 6px 12px; border-radius: 999px; background: #F0D27A; color: #1C2235; text-decoration: none; font: 700 12px Inter, sans-serif; white-space: nowrap; }
++@media (prefers-reduced-motion: no-preference) {
++  .toast--cart { animation: toast-pop .45s cubic-bezier(.2, .9, .3, 1.3) both; }
++  .toast--cart .toast__st { animation: toast-bag .7s ease-out .1s both; }
++  @keyframes toast-pop { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
++  @keyframes toast-bag { 0% { transform: scale(.4) rotate(-20deg); opacity: 0; } 60% { transform: scale(1.12) rotate(6deg); opacity: 1; } 100% { transform: none; } }
++}
++
++/* ---- Checkout polish: steps, form card, summary ---- */
++.v2-checkout-root .checkout__grid { padding-top: 22px; }
++.v2-checkout-root .stepper__item.active .stepper__num { background: #1C2235; border-color: #1C2235; color: #F0D27A; }
++.v2-checkout-root .stepper__item.done .stepper__num { background: #1F7A3A; border-color: #1F7A3A; color: #fff; }
++.v2-checkout-root .stepper__item.active { color: #1C2235; font-weight: 700; }
++.v2-checkout-root .cform { border-radius: 18px; box-shadow: 0 14px 34px -26px rgba(40, 30, 20, .45); }
++.v2-checkout-root .summary.v2-summary, .v2-cart-root .summary.v2-summary { border-radius: 18px; box-shadow: 0 14px 34px -26px rgba(40, 30, 20, .45); }
++@media (max-width: 860px) {
++  .v2-checkout-root .checkout__grid { padding-top: 16px; gap: 18px; }
++  .v2-checkout-root .cform { padding: 20px 16px; }
++}
++/* On phones the product columns are reordered (price first); the SORA Points card goes with the price. */
++.v2-pdp-root .pdp__info > .pp, .fs-pdp--mk .fs-pdp__body > .pp, .hl .hl-pdp__body > .pp { order: 1; }
++.fs-pdp__body > .pp, .hl-pdp__body > .pp { margin-top: 0; }
++/* The WhatsApp question line read as two columns on the wellness product page: one flowing line, like the others. */
++.v2-pdp-root .pdpk-ask:not(.pdpk-ask--bulk) { display: block; }
++.v2-pdp-root .pdpk-ask:not(.pdpk-ask--bulk) svg { display: inline-block; vertical-align: -3px; margin-right: 6px; }
++.v2-pdp-root .pdpk-ask b { display: inline; }

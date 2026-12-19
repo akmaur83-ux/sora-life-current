@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import PointsPrice from '../components/PointsPrice.jsx';
+import FlowStickers from '../components/FlowStickers.jsx';
 import { Link, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import ProductImage from '../components/ProductImage.jsx';
@@ -310,6 +312,7 @@ export default function Checkout() {
       <div className="v2-wrap section">
         <div className={`confirm confirm__enter ${celebrate ? 'confirm--celebrate' : ''}`}>
           <OrderCelebration />
+          <FlowStickers set="confirm" />
           <span className="eyebrow confirm__reveal" style={{ '--d': '400ms' }}>{confirming ? 'Payment received' : 'Order confirmed'}</span>
           <h1 className="serif confirm__reveal" style={{ '--d': '480ms' }}>
             {confirming ? 'Thank you — we are confirming your payment.' : 'Thank you — your ritual is on its way.'}
@@ -560,9 +563,11 @@ export default function Checkout() {
 
   return (
     <div className="checkout v2-checkout-root">
-      <div className="checkout__bar">
+      <div className="checkout__bar fx-head">
+        <FlowStickers set="checkout" />
         <div className="v2-wrap checkout__bar-in">
           <span className="checkout__secure"><Icon name="lock" size={15} /> Secure checkout</span>
+          <p className="fx-head__t">Almost yours</p>
         </div>
       </div>
 
@@ -766,6 +771,7 @@ export default function Checkout() {
                 was actually priced with, then the live quote for the selected
                 delivery method, then the local estimate. The client never
                 invents tax, and never a discount. */}
+            {!canUsePoints && <PointsPrice total={grand ?? subtotal} variant="cart" />}
             <PriceSummary
               breakdown={shownBreakdown}
               fallback={{ itemTotal: subtotal, mrpTotal, shipping: shipBase }}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import PointsPrice from '../components/PointsPrice.jsx';
 import Discoverer from '../components/Discoverer.jsx';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -660,6 +661,7 @@ export default function HomeLivingProductPage() {
             </p>
             {st.hasDiscount && <p className="hl-pdp__save">Save {money(st.saving)} on this item</p>}
           </div>
+          <PointsPrice total={st.price} />
 
           <OfferStrip view={view} />
           <Assurances />

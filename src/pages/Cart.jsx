@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import PointsPrice from '../components/PointsPrice.jsx';
+import FlowStickers from '../components/FlowStickers.jsx';
 import Icon from '../components/Icon.jsx';
 import ProductImage from '../components/ProductImage.jsx';
 import ProductRail from '../components/ProductRail.jsx';
@@ -96,7 +98,7 @@ export default function Cart() {
 
   return (
     <div className="v2-cart-root">
-      <div className="pagehead v2-cart-head"><div className="v2-wrap">
+      <div className="pagehead v2-cart-head fx-head"><FlowStickers set="cart" /><div className="v2-wrap">
         <nav className="crumbs v2-crumbs"><Link to="/">Home</Link><Icon name="chevronRight" size={14} /><span>Cart</span></nav>
         <h1 className="serif">Your cart</h1>
         {/* Both numbers, named. This line used to say "3 items" while the
@@ -242,7 +244,10 @@ export default function Cart() {
                     </button>
                   </>
                 ) : (
-                  <Link to="/checkout" className="btn btn-lg btn-block">Checkout <Icon name="arrowRight" size={18} /></Link>
+                  <>
+                    <PointsPrice total={quote.breakdown && !quote.stale ? quote.breakdown.grandTotal : subtotal} variant="cart" />
+                    <Link to="/checkout" className="btn btn-lg btn-block">Checkout <Icon name="arrowRight" size={18} /></Link>
+                  </>
                 )}
               <Link to="/shop" className="summary__continue">or continue shopping</Link>
               <div className="summary__badges">

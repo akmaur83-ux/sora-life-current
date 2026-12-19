@@ -1,4 +1,5 @@
 import { useState, useEffect, Fragment } from 'react';
+import PointsPrice from '../components/PointsPrice.jsx';
 import Discoverer from '../components/Discoverer.jsx';
 import { useParams, Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
@@ -30,7 +31,7 @@ import PdpStorySlot from '../components/pdp/PdpStorySlot.jsx';
 import ProductClaims from '../components/pdp/ProductClaims.jsx';
 import ProductSpecifications from '../components/pdp/ProductSpecifications.jsx';
 import PromoRail from '../components/promo/PromoRail.jsx';
-import { PdpAssuranceStrip, PdpAssurances, PdpSaving, PdpPrice, PdpFactTable, PdpAbout, PdpCompare, PdpService, PdpBrandRail, PdpRecent, PdpCheaper, PdpShare, PdpReviews, useRecentlyViewed, useHoverZoom, aboutBullets, titleParts } from '../components/pdp/PdpOwnerKit.jsx';
+import { PdpAssuranceStrip, PdpAssurances, PdpSaving, PdpPrice, priceParts, PdpFactTable, PdpAbout, PdpCompare, PdpService, PdpBrandRail, PdpRecent, PdpCheaper, PdpShare, PdpReviews, useRecentlyViewed, useHoverZoom, aboutBullets, titleParts } from '../components/pdp/PdpOwnerKit.jsx';
 import { CompareButton } from '../components/Compare.jsx';
 import MakerCard from '../components/MakerCard.jsx';
 import { specificationsFor } from '../data/pdpContent.js';
@@ -304,6 +305,8 @@ useEffect(() => {
             <PdpSaving product={product} variant={variant} />
             <span className="pdp__tax">Incl. of all taxes</span>
           </div>
+          {/* What it costs with SORA Points (2026-12-19). */}
+          {product.priceVerified !== false && <PointsPrice total={priceParts(product, variant).price} />}
 
           {/* Offers on this product, directly under the price. Tickets carry
               the terms and the code — never a discounted price, because what a

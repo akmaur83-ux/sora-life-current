@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import PointsPrice from '../components/PointsPrice.jsx';
 import Discoverer from '../components/Discoverer.jsx';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
@@ -230,6 +231,7 @@ export default function FashionProductPage() {
             <p className="fs-pdp__tax">Inclusive of all taxes</p>
             <PdpSaving product={priced} />
           </div>
+          <PointsPrice total={st.price} />
           <PdpAssurances />
 
           <VariantPicker view={view} size={st.size} colour={st.colour} onChange={setSel} />
