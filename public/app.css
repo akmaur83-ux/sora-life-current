@@ -5161,33 +5161,33 @@ html.sora-hub.sora-wallet[data-hub="silver"] { --hub-bg: #23262B; --hub-ico: #F1
    ============================================================ */
 
 /* ---- What it costs with SORA Points ---- */
-.pp { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
+.spp { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
   margin: 12px 0 4px; padding: 12px 14px 12px 12px; border-radius: 16px; color: #EEF1F6;
   background: radial-gradient(120% 140% at 0% 0%, #24365F 0%, rgba(36, 54, 95, 0) 55%), linear-gradient(110deg, #0B1430 0%, #14234A 60%, #0E1A36 100%);
   border: 1px solid rgba(214, 220, 230, .22); box-shadow: 0 14px 28px -18px rgba(8, 14, 34, .8); }
-.pp--mine { background: radial-gradient(120% 140% at 0% 0%, #5A3E18 0%, rgba(90, 62, 24, 0) 55%), linear-gradient(110deg, #1E1408 0%, #3A2811 60%, #201508 100%); border-color: rgba(233, 196, 111, .35); }
-.pp__coin img { display: block; width: 44px; height: auto; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .45)); }
-.pp__body { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
-.pp__body small { font: 600 10px Inter, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #C9D1DE; }
-.pp--mine .pp__body small { color: #E9D29A; }
-.pp__body b { font: 500 19px/1.2 'Playfair Display', Georgia, serif; font-variant-numeric: lining-nums; color: #FFFFFF; }
-.pp__plus { color: #C9A04E; margin: 0 2px; }
-.pp__pts { color: #F0D27A; }
-.pp__body em { font-style: normal; font-size: 11.5px; line-height: 1.35; color: #AAB3C4; }
-.pp__cta { align-self: center; display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(240, 210, 122, .6);
+.spp--mine { background: radial-gradient(120% 140% at 0% 0%, #5A3E18 0%, rgba(90, 62, 24, 0) 55%), linear-gradient(110deg, #1E1408 0%, #3A2811 60%, #201508 100%); border-color: rgba(233, 196, 111, .35); }
+.spp__coin img { display: block; width: 44px; height: auto; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .45)); }
+.spp__body { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.spp__body small { font: 600 10px Inter, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #C9D1DE; }
+.spp--mine .spp__body small { color: #E9D29A; }
+.spp__body b { font: 500 19px/1.2 'Playfair Display', Georgia, serif; font-variant-numeric: lining-nums; color: #FFFFFF; }
+.spp__plus { color: #C9A04E; margin: 0 2px; }
+.spp__pts { color: #F0D27A; }
+.spp__body em { font-style: normal; font-size: 11.5px; line-height: 1.35; color: #AAB3C4; }
+.spp__cta { align-self: center; display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(240, 210, 122, .6);
   color: #F0D27A; text-decoration: none; font: 600 12px Inter, sans-serif; white-space: nowrap; }
-.pp__shine { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(105deg, rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, .14) 48%, rgba(255, 255, 255, 0) 60%); transform: translateX(-100%); }
-.pp .fxs { z-index: -1; }
-.pp--cart { margin: 4px 0 12px; }
-.pp--toast { grid-template-columns: auto 1fr; margin: 6px 0 0; padding: 8px 10px; border-radius: 12px; gap: 8px; }
-.pp--toast .pp__coin img { width: 30px; }
-.pp--toast .pp__body b { font-size: 15px; }
-.pp--toast .pp__body em { display: none; }
+.spp__shine { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(105deg, rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, .14) 48%, rgba(255, 255, 255, 0) 60%); transform: translateX(-100%); }
+.spp .fxs { z-index: -1; }
+.spp--cart { margin: 4px 0 12px; }
+.spp--toast { grid-template-columns: auto 1fr; margin: 6px 0 0; padding: 8px 10px; border-radius: 12px; gap: 8px; }
+.spp--toast .spp__coin img { width: 30px; }
+.spp--toast .spp__body b { font-size: 15px; }
+.spp--toast .spp__body em { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .pp__shine { animation: pp-shine 4.5s ease-in-out 1s infinite; }
-  .pp__coin img { animation: pp-coin 3.2s ease-in-out infinite; }
-  @keyframes pp-shine { 0% { transform: translateX(-100%); } 45%, 100% { transform: translateX(100%); } }
-  @keyframes pp-coin { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-3px) rotate(6deg); } }
+  .spp__shine { animation: spp-shine 4.5s ease-in-out 1s infinite; }
+  .spp__coin img { animation: spp-coin 3.2s ease-in-out infinite; }
+  @keyframes spp-shine { 0% { transform: translateX(-100%); } 45%, 100% { transform: translateX(100%); } }
+  @keyframes spp-coin { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-3px) rotate(6deg); } }
 }
 
 /* ---- Stickers ---- */
@@ -5250,12 +5250,93 @@ html.sora-hub.sora-wallet[data-hub="silver"] { --hub-bg: #23262B; --hub-ico: #F1
   .v2-checkout-root .cform { padding: 20px 16px; }
 }
 /* On phones the product columns are reordered (price first); the SORA Points card goes with the price. */
-.v2-pdp-root .pdp__info > .pp, .fs-pdp--mk .fs-pdp__body > .pp, .hl .hl-pdp__body > .pp { order: 1; }
-.fs-pdp__body > .pp, .hl-pdp__body > .pp { margin-top: 0; }
+.v2-pdp-root .pdp__info > .spp, .fs-pdp--mk .fs-pdp__body > .spp, .hl .hl-pdp__body > .spp { order: 1; }
+.fs-pdp__body > .spp, .hl-pdp__body > .spp { margin-top: 0; }
 /* The WhatsApp question line read as two columns on the wellness product page: one flowing line, like the others. */
 .v2-pdp-root .pdpk-ask:not(.pdpk-ask--bulk) { display: block; }
 .v2-pdp-root .pdpk-ask:not(.pdpk-ask--bulk) svg { display: inline-block; vertical-align: -3px; margin-right: 6px; }
 .v2-pdp-root .pdpk-ask b { display: inline; }
+
+/* ---- Checkout: the step opens at its top; a little parcel journey; a folding summary on phones (2026-12-19) ---- */
+.co-trip { position: relative; height: 46px; margin: 0 4px 2px; }
+.co-trip__line { position: absolute; left: 20px; right: 18px; top: 24px; height: 4px; border-radius: 4px; background: repeating-linear-gradient(90deg, #E2D6C2 0 10px, transparent 10px 16px); }
+.co-trip__line i { position: absolute; inset: 0 auto 0 0; width: calc(var(--at) * 100%); border-radius: 4px; background: linear-gradient(90deg, #C9A04E, #1F7A3A); transition: width .6s cubic-bezier(.3, .8, .3, 1); }
+.co-trip__bag { position: absolute; top: 2px; left: calc(var(--at) * (100% - 58px)); width: 40px; height: auto; filter: drop-shadow(0 4px 6px rgba(40, 30, 20, .3)); transition: left .6s cubic-bezier(.3, .8, .3, 1); }
+.co-trip__home { position: absolute; right: 0; top: 6px; width: 34px; height: auto; }
+.co-quip { margin: 0 0 10px; font: italic 400 15px/1.35 'Playfair Display', Georgia, serif; color: #6B5A40; }
+@media (prefers-reduced-motion: no-preference) {
+  .co-trip__bag { animation: co-hop 1.4s ease-in-out infinite; }
+  @keyframes co-hop { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-5px) rotate(4deg); } }
+}
+.co-sumbar { display: none; }
+@media (max-width: 900px) {
+  .co-sumbar { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border-radius: 16px;
+    border: 1px solid #E2D6C2; background: linear-gradient(180deg, #FFFDF8, #F7F0E3); color: #1C2235; font: 600 14px Inter, sans-serif; text-align: left; cursor: pointer; }
+  .co-sumbar img { width: 30px; height: auto; }
+  .co-sumbar em { display: block; font: 400 12px Inter, sans-serif; color: #6B6B6B; font-style: normal; }
+  .co-sumbar b { font: 600 17px 'Playfair Display', Georgia, serif; }
+  .co-sumbar svg { transition: transform .25s ease; }
+  .checkout__aside.is-open .co-sumbar svg { transform: rotate(180deg); }
+  .v2-checkout-root .checkout__aside:not(.is-open) .summary { display: none; }
+  .v2-checkout-root .checkout__aside.is-open .summary { margin-top: 10px; }
+}
+
+/* ---- Cart: the way to checkout stays in reach on a phone ---- */
+.cart-go { display: none; }
+@media (max-width: 900px) {
+  .cart-go { position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 8px 8px 8px 16px; border-radius: 18px; background: linear-gradient(120deg, #13203F, #0B1430); color: #fff; box-shadow: 0 16px 34px -14px rgba(6, 10, 28, .7); }
+  .cart-go__sum { display: flex; flex-direction: column; }
+  .cart-go__sum small { font: 600 10px Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #AAB3C4; }
+  .cart-go__sum b { font: 500 20px 'Playfair Display', Georgia, serif; }
+  .cart-go__btn { display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 8px 18px; border-radius: 14px; background: #F0D27A; color: #1C2235 !important; text-decoration: none; font: 700 14px Inter, sans-serif; }
+  .v2-cart-root { padding-bottom: 84px; }
+}
+
+/* ============================================================
+   Stickers with a little joke, everywhere (2026-12-19, owner: "site ko funny bnao ... har jgah").
+   .fun = a sticker and a speech bubble; .fun--band = the strip above every footer; .fpk = the sticker that
+   peeks in once while scrolling. Only transform and opacity animate; still under reduced motion.
+   ============================================================ */
+.fun { position: relative; display: flex; align-items: center; gap: 10px; margin: 12px 0; }
+.fun__st { flex: none; width: 54px; height: auto; filter: drop-shadow(0 6px 8px rgba(40, 30, 20, .25)); transform: rotate(-8deg); }
+.fun__q { position: relative; margin: 0; padding: 10px 14px; border-radius: 16px 16px 16px 4px; background: #FFF8E6; border: 1.5px dashed #E2C98E;
+  font: italic 500 14px/1.4 'Playfair Display', Georgia, serif; color: #4A3A1E; }
+.fun__q::before { content: ''; position: absolute; left: -8px; bottom: 8px; width: 12px; height: 12px; background: #FFF8E6; border-left: 1.5px dashed #E2C98E; border-bottom: 1.5px dashed #E2C98E; transform: rotate(45deg); }
+.fun__mark { font-size: 22px; line-height: 0; vertical-align: -6px; margin-right: 3px; color: #C9A04E; }
+.fun--pdp { margin: 4px 0 10px; }
+.fun--pdp .fun__st { width: 44px; }
+.fun--pdp .fun__q { font-size: 13px; padding: 8px 12px; }
+.fun--wallet .fun__q { background: #FBF9F6; }
+.fun--band { justify-content: center; margin: 0; padding: 26px 16px 22px; overflow: hidden;
+  background: radial-gradient(60% 120% at 10% 0%, #FDE8EC 0%, rgba(253, 232, 236, 0) 70%), radial-gradient(60% 120% at 90% 100%, #FFF1CF 0%, rgba(255, 241, 207, 0) 70%), #FBF7F0;
+  border-top: 1px solid #EFE4D2; }
+.fun--band .fun__st { width: 72px; }
+.fun--band .fun__q { max-width: 520px; font-size: clamp(15px, 4vw, 19px); }
+.fun__more img { position: absolute; height: auto; pointer-events: none; }
+.fun__more img:first-child { width: 26px; right: 8%; top: 14px; transform: rotate(12deg); }
+.fun__more img:last-child { width: 30px; left: 6%; bottom: 10px; transform: rotate(-12deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .fun__st { animation: fun-wiggle 3.8s ease-in-out infinite; }
+  .fun__more img { animation: fxs-bob 4.2s ease-in-out infinite; }
+  @keyframes fun-wiggle { 0%, 100% { transform: rotate(-8deg) translateY(0); } 25% { transform: rotate(6deg) translateY(-3px); } 50% { transform: rotate(-4deg) translateY(0); } 75% { transform: rotate(8deg) translateY(-2px); } }
+}
+
+.fpk { position: fixed; left: 10px; bottom: calc(150px + env(safe-area-inset-bottom)); z-index: 70; display: flex; align-items: flex-end; gap: 6px; max-width: min(78vw, 320px);
+  padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.fpk__st { width: 58px; height: auto; filter: drop-shadow(0 8px 10px rgba(30, 20, 10, .35)); }
+.fpk__bubble { padding: 10px 12px; border-radius: 16px 16px 16px 4px; background: #1C2235; color: #FFF6DA; font: italic 500 13.5px/1.35 'Playfair Display', Georgia, serif;
+  box-shadow: 0 12px 26px -12px rgba(6, 10, 28, .7); }
+@media (min-width: 900px) { .fpk { bottom: 28px; left: 24px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .fpk { animation: fpk-in .55s cubic-bezier(.2, .9, .3, 1.3) both, fpk-out .4s ease-in 4.8s both; }
+  .fpk__st { animation: fun-wiggle 1.6s ease-in-out .5s 2; }
+  @keyframes fpk-in { from { opacity: 0; transform: translateX(-120%) rotate(-12deg); } to { opacity: 1; transform: none; } }
+  @keyframes fpk-out { to { opacity: 0; transform: translateX(-30px); } }
+}
+.v2-shop__head .fun, .acct-head .fun { margin-top: 10px; }
+.state .fun { justify-content: center; }
+.v2-pdp-root .pdp__info > .fun--pdp, .fs-pdp--mk .fs-pdp__body > .fun--pdp, .hl .hl-pdp__body > .fun--pdp { order: 1; }
 
 /* ═══ src/styles/v2-shop.css ═══ */
 /* ============================================================================
