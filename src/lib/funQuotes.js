@@ -157,3 +157,50 @@ export function pickQuote(set, seed) {
   const n = Math.abs(Math.floor(Number(seed) || 0)) % list.length;
   return list[n];
 }
+
+/** Chirpy's own lines (2026-12-19): said anywhere, in the mascot's voice. */
+export const CHIRPY_LINES = [
+  "Hi! Main Chirpy hoon. SORA ka sabse chhota employee. 🐦",
+  "Psst… scroll karte raho, achhi cheezein neeche hain.",
+  "Mujhe tap karo, main naachunga! 💃",
+  "Mere pankh chhote hain, par deals badi hain.",
+  "Main 80 baar pankh hilata hoon ek second mein. Tum ek baar “Add to cart” daba do.",
+  "Aaj ka mood: thoda shopping, thoda chill.",
+  "Paani piya? Ab ek achha moisturiser bhi le lo. 💧",
+  "Main hummingbird hoon. Hum ulta bhi ud sakte hain. Tum checkout kar sakte ho.",
+  "Mujhe phool pasand hain. Tumhe deals. Hum dost hain.",
+  "Chhota packet, bada dhamaka. Main bhi aur ye products bhi.",
+  "Thak gaye? Main bhi. Chalo ek ghee ka dabba dekh lete hain.",
+  "Mummy ko gift do, wo bolengi “kitne ka laya?”. Tum bolna “SORA se”. 😌",
+  "Main cute hoon, ye toh pata hai. Tumhari wishlist bhi cute hai?",
+  "Kal ka kaam kal. Aaj ka cart aaj.",
+  "Bas ek aur scroll… mujhe pata hai, main bhi yahi bolta hoon.",
+  "Mera favourite exercise: wing-ups. Tumhara: thumb scroll.",
+  "Agar kuch samajh na aaye, search bar mera dost hai.",
+  "Main yahan baitha hoon, tum shopping karo. Main kuch nahi dekh raha. 👀",
+  "Tweet tweet! (Matlab: kuch achha lo.)",
+  "Good vibes, good skin, good deals. Ye teen cheezein main promise kar sakta hoon… pehli do pakka.",
+  "Free delivery hai, mujhe udna padta hai. Not fair. 🙃",
+  "Mera naam Chirpy hai, aur main bilkul bhi bore nahi karta.",
+  "Mujhe dabaa ke dekho, ek secret dance hai. 🎶",
+  "Aaj tumne smile kiya? Nahi? Mujhe dekh lo. 😊",
+  "Shopping list mein “khud ka khayal” add karo. Baaki main sambhal lunga.",
+  "Main chhota hoon, par mera dil bada hai. Aur tumhara cart bhi.",
+  "Ek hummingbird ka dil ek minute mein 1,000 baar dhadakta hai. Discount dekh ke 2,000.",
+  "Chalo, ek kaam karte hain: tum product dhoondho, main tali bajaata hoon. 👏",
+  "Weekend plans: Netflix, chai aur SORA.",
+  "Mujhe pata hai tum yahan sirf dekhne aaye ho. Sab yahi kehte hain. 😏",
+  "Vibe check: tum 100% shopping mood mein ho.",
+  "Ruk jao! Wo jo dekh rahe the na… wahi le lo.",
+  "Life tip: cute mascot pe tap karna bilkul free hai.",
+  "Main tumhara personal shopping buddy hoon. Salary? Bas ek smile.",
+  "Agar main gira, toh samajhna deal dekh ke behosh ho gaya. 😵",
+  "Bye bolne se pehle wishlist check kar lena. Main wait karunga.",
+  "Ghar baithe shopping, aur main ghar baithe dance. Win-win.",
+  "SORA = Sab Organised, Reasonable, Achha. (Maine abhi banaya.)",
+  "Chirp chirp! Translation: tum aaj bahut achhe lag rahe ho.",
+  "Main yahin hoon. Kahin nahi ja raha. Tum bhi mat jao. 🥺"
+];
+
+/** Chirpy's lines for after an add-to-cart. */
+export const CHIRPY_CART = ["Yay! Cart mein gaya! 🎉", "Ek aur? Main ready hoon! 💃", "Wah, kya choice hai! 😍", "Ding! Cart khush ho gaya. 🛍️"];

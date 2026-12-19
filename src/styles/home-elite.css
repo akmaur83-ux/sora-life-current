@@ -1061,3 +1061,35 @@ html.sora-hub.sora-wallet[data-hub="silver"] { --hub-bg: #23262B; --hub-ico: #F1
 .fun--pdp .fun__chirpy { width: 70px; }
 .fun--band .fun__chirpy { width: 110px; }
 .cnst__st { width: 52px; }
+
+/* ============================================================
+   Chirpy on every page (2026-12-19). Bottom-left, above the bottom bar and any buy bar; the speech bubble opens
+   to the right. Only transform and opacity animate.
+   ============================================================ */
+.chb { position: fixed; left: 6px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 75; display: flex; align-items: flex-end; gap: 4px; pointer-events: none; }
+body:has(.cart-go) .chb { bottom: calc(150px + env(safe-area-inset-bottom)); }
+body:has(.buybar.only-mobile) .chb, body:has(.fs-pdp__bar) .chb, body:has(.hl-pdp__bar) .chb { bottom: calc(92px + env(safe-area-inset-bottom)); }
+@media (min-width: 900px) { .chb { left: 18px; bottom: 22px; } body:has(.cart-go) .chb { bottom: 22px; } }
+.chb__bird { pointer-events: auto; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 8px 10px rgba(20, 40, 30, .28)); -webkit-tap-highlight-color: transparent; }
+.chb__bird img { display: block; width: 78px; height: auto; }
+@media (min-width: 900px) { .chb__bird img { width: 96px; } }
+.chb__say { pointer-events: auto; position: relative; align-self: flex-start; max-width: min(64vw, 280px); margin: 0 0 40px; padding: 9px 26px 9px 12px; border-radius: 16px 16px 16px 4px;
+  background: #fff; border: 1.5px solid #E2C98E; box-shadow: 0 14px 30px -14px rgba(30, 20, 10, .45); font: 500 13px/1.4 Inter, sans-serif; color: #2B2B2B; }
+.chb__say b { display: block; font: 700 10px Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #1F7A3A; }
+.chb__x { position: absolute; top: 2px; right: 4px; width: 22px; height: 22px; padding: 0; border: 0; background: none; color: #8A7A62; font-size: 17px; line-height: 1; cursor: pointer; }
+.chb-tab { position: fixed; left: 0; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 75; padding: 6px 8px 4px 4px; border: 1px solid #E2C98E; border-left: 0; border-radius: 0 14px 14px 0; background: #FFFBF2; cursor: pointer; }
+.chb-tab img { display: block; width: 34px; height: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .chb__bird { animation: chb-float 3.6s ease-in-out infinite; }
+  .chb.is-dancing .chb__bird { animation: chb-boogie .6s ease-in-out infinite; }
+  .chb__say { animation: chb-pop .35s cubic-bezier(.2, .9, .3, 1.4) both; transform-origin: 0 100%; }
+  .chb { animation: chb-in .8s cubic-bezier(.2, .9, .3, 1.2) both; }
+  @keyframes chb-float { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(4px, -6px); } 50% { transform: translate(0, -10px); } 75% { transform: translate(-3px, -5px); } }
+  @keyframes chb-boogie { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-14px) rotate(6deg); } }
+  @keyframes chb-pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+  @keyframes chb-in { from { opacity: 0; transform: translate(-80px, 30px) rotate(-20deg); } to { opacity: 1; transform: none; } }
+}
+/* Chirpy stays in his corner; his bubble floats up beside him, small, so it covers as little as possible. */
+.chb { width: 86px; }
+.chb__say { position: absolute; left: 58px; bottom: 52px; margin: 0; width: max-content; max-width: min(58vw, 220px); font-size: 12.5px; padding: 8px 24px 8px 10px; }
+@media (min-width: 900px) { .chb__say { left: 80px; bottom: 70px; max-width: 260px; } }
