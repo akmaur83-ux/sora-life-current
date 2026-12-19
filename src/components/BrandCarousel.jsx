@@ -37,7 +37,7 @@ export default function BrandCarousel() {
           <Link to="/brands" className="hx-more">All brands <Icon name="arrowRight" size={15} /></Link>
         </div>
         <ul className="sora-bc__row">
-          {BRANDS.map((b) => {
+          {BRANDS.filter((b) => !b.tieUp).map((b) => {
             const img = brandImage(b, products, (p) => brandOf(p).toLowerCase() === b.name.toLowerCase());
             return (
               <li key={b.id}>

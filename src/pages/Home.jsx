@@ -3,6 +3,7 @@ import HomeCategories from '../components/HomeCategories.jsx';
 import HomeChapter, { HomeSeals, Deco, GoldRibbon } from '../components/HomeChapter.jsx';
 import { MemberPromo, CreatorPromo } from '../components/HomePromos.jsx';
 import OffersShowcase from '../components/OffersShowcase.jsx';
+import NewTieUps from '../components/NewTieUps.jsx';
 import EditorialCard from '../components/EditorialCard.jsx';
 import StoryBlock from '../components/StoryBlock.jsx';
 import Newsletter from '../components/Newsletter.jsx';
@@ -106,6 +107,8 @@ export default function Home() {
       <BiosashRail />
       <HomeChapter n="II" title="The Makers" line="Brands we know by name, at their own prices." art="boutique" props={['plant', 'heart']} tone="dark" side="left" theme="makers" to="/brands" cta="Meet the brands" chips={['Biosash', 'Taj Leather', 'Kiara Jewels', 'Mom’s Trust']} pops="makers" />
       <BrandCarousel />
+      {/* The new partners, Fohoway and Noorly (2026-12-19), straight under the brand carousel. */}
+      <NewTieUps />
       <Deco left={['jar']} right={['berries']} />
       <BrandSpotlight />
 

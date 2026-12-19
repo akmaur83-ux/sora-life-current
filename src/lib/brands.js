@@ -11,6 +11,13 @@ export const BRANDS = Object.freeze([
     text: 'Ayurvedic and herbal care: oils, powders, juices and supplements for everyday wellness.' }),
   Object.freeze({ id: 'atomy', page: '/brands/atomy', story: "Atomy is a Korean brand known for its skin care, the HemoHIM wellness range, supplements and personal care. On SORA you'll find their range at Atomy's own prices.", name: 'Atomy', store: 'Wellness', href: '/shop?q=atomy', image: 'https://image.atomy.com/IN/goods/D00190/D00190_00.jpg?w=720&h=720',
     text: 'Korean skin care, HemoHIM, supplements, hair and personal care.' }),
+  // New tie-ups (owner, 2026-12-19). Their products sit in the wellness store, brand "Fohoway" and "Noorly", at
+  // the brands' own prices (supabase/data/partners-fohoway-noorly-2026-12-19.json). tieUp: shown in the homepage's
+  // "New tie-ups" band rather than in the nine-brand carousel.
+  Object.freeze({ id: 'fohoway', page: '/brands/fohoway', tieUp: true, story: 'Fohoway India makes food supplements, personal care and home health equipment. On SORA you’ll find their range at Fohoway’s own prices.', name: 'Fohoway', store: 'Wellness', href: '/shop?q=fohoway', image: '/img/partners/fohoway/fohoway-all-plant-protein.webp',
+    text: 'Supplements, personal care and health equipment.' }),
+  Object.freeze({ id: 'noorly', page: '/brands/noorly', tieUp: true, story: 'Noorly makes laundry pods, laundry sheets and washer care for Indian homes. On SORA you’ll find their range at Noorly’s own prices.', name: 'Noorly', store: 'Wellness', href: '/shop?q=noorly', image: '/img/partners/noorly/noorly-teddy-powerpods-5-in-1.webp',
+    text: 'Laundry pods, laundry sheets and washer care.' }),
   Object.freeze({ id: 'weavers-villa', page: '/brands/weavers-villa', story: 'Weavers Villa brings handwoven shawls, stoles and dupattas, from Kullu weaves to embroidered and Phulkari pieces, plus gift boxes and table covers for the home.', catalogueBrand: 'Weavers Villa', name: 'Weavers Villa', store: 'Fashion · Home', href: '/fashion/c/shawls-stoles', image: '/video/weavers-villa/0e053f13.webp',
     text: 'Handwoven shawls, stoles, dupattas and Kullu weaves, plus table covers for the home.' }),
   Object.freeze({ id: 'leather-factory', page: '/brands/leather-factory', story: 'Leather Factory makes everyday leather goods: handbags and clutches, wallets and card holders, belts, sling bags, pouches and travel bags.', catalogueBrand: 'Leather Factory', name: 'Leather Factory', store: 'Fashion', href: '/fashion/c/leather-goods', image: '/img/partners/leather-factory/handbags.webp',

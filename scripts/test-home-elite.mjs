@@ -120,6 +120,28 @@ test('round 93: Atomy in top deals without a made-up saving; the jewellery plate
   assert.match(css, /\.hc2--t-jewellery \{ background: [^}]*#FBE7E3/);
 });
 
+test('new tie-ups: Fohoway and Noorly, own prices, no discount, no health claims, pictures served from this site', () => {
+  const spec = JSON.parse(read('supabase/data/partners-fohoway-noorly-2026-12-19.json'));
+  const all = [...spec.fohoway, ...spec.noorly];
+  assert.equal(spec.fohoway.length, 19); assert.equal(spec.noorly.length, 15);
+  assert.equal(new Set(all.map((p) => p.slug)).size, all.length, 'slugs unique');
+  for (const p of all) {
+    assert.ok(Number.isInteger(p.price) && p.price > 0, p.slug);
+    assert.ok(statSync(new URL(`..${p.image}`, import.meta.url)).size < 120_000, p.image);
+    assert.match(p.slug, /^(fohoway|noorly)-[a-z0-9-]+$/);
+    assert.doesNotMatch(p.desc, /\bcures?\b|treat|prevent|\bheal(s|ing)?\b|disease|diabet|immun|circulat|boost(?!er beads)|guarantee|% off|(?<!-)\bfree\b|best|no\. ?1/i, `${p.slug}: facts only`);
+    assert.match(p.desc, /at (Fohoway|Noorly)’?'?s own price\.$/);
+  }
+  assert.equal(spec.fohoway.find((p) => p.slug === 'fohoway-diabeat-easy').active, false, 'held back until the owner decides');
+  const brands = read('src/lib/brands.js');
+  for (const id of ['fohoway', 'noorly']) assert.match(brands, new RegExp(`id: '${id}', page: '/brands/${id}', tieUp: true`));
+  assert.match(read('src/components/BrandCarousel.jsx'), /BRANDS\.filter\(\(b\) => !b\.tieUp\)\.map/, 'the carousel stays at nine');
+  assert.match(home, /<NewTieUps \/>\n[^\n]*\n      <BrandSpotlight \/>/);
+  const tu = loadModule('src/components/NewTieUps.jsx', { Link: () => null, products: [], BRANDS: [], money: String });
+  const p = (id, cat, brand = 'Noorly', stock = true) => ({ id, slug: `s${id}`, image: '/x.webp', price: 100, stock, brand, category: cat });
+  assert.deepEqual(tu.tieUpPicks([p(1, 'a'), p(2, 'a'), p(3, 'b'), p(4, 'a', 'Atomy'), p(5, 'c', 'Noorly', false), p(6, 'b')], 'Noorly').map((x) => x.id), [1, 3, 2, 6]);
+});
+
 test('its own sheet, straight after v2-home.css; v2-home.css is left as it was', () => {
   const build = read('build/build-css.mjs');
   assert.match(build, /'src\/styles\/v2-home\.css',\n  \/\/ [^\n]*\n  'src\/styles\/home-elite\.css',/);

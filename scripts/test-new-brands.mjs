@@ -37,7 +37,7 @@ test('under Luxiyomart’s band, above New Arrivals; each panel editable and hid
   const home = read('src/pages/Home.jsx');
   // 2026-12-19 rearrangement (owner-approved): the partner bands sit behind tabs in BrandSpotlight, under the brand carousel,
   // in the same order: Mom’s Trust, Luxiyomart, then SkinInspired & Holy Kitchen.
-  assert.match(home, /<BrandCarousel \/>\n[^\n]*\n      <BrandSpotlight \/>/);
+  assert.match(home, /<BrandCarousel \/>\n(?:[^\n]*\n){1,4}      <BrandSpotlight \/>/); // the new tie-ups band sits between them since 2026-12-19
   { const spot = readFileSync(new URL('../src/components/BrandSpotlight.jsx', import.meta.url), 'utf8'); const i = (x) => spot.indexOf(x); assert.ok(i('<MomsTrust />') > 0 && i('<MomsTrust />') < i('<Luxiyomart />') && i('<Luxiyomart />') < i('<NewBrands />')); }
   assert.ok(home.indexOf('<NewBrands />') < home.indexOf('<NewArrivals />'), 'above New Arrivals');
   for (const key of ['skinInspired', 'holyKitchen']) {
