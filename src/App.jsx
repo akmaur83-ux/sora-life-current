@@ -111,6 +111,7 @@ const AdminInsights = lazy(() => import('./admin/pages/Insights.jsx'));
 const AdminMembership = lazy(() => import('./admin/pages/Membership.jsx'));
 const AdminCreatorStores = lazy(() => import('./admin/pages/CreatorStores.jsx'));
 const AdminEnquiries = lazy(() => import('./admin/pages/Enquiries.jsx'));
+const AdminCustomers = lazy(() => import('./admin/pages/Customers.jsx'));
 const Storefronts = lazy(() => import('./admin/pages/Storefronts.jsx'));
 const StoreCatalogue = lazy(() => import('./admin/pages/StoreCatalogue.jsx'));
 const CategoryExperience = lazy(() => import('./admin/pages/CategoryExperience.jsx'));
@@ -227,6 +228,7 @@ export default function App() {
         <Route path="membership" element={<AdminMembership />} />
         <Route path="creator-stores" element={<AdminCreatorStores />} />
         <Route path="enquiries" element={<AdminEnquiries />} />
+        <Route path="customers" element={<AdminCustomers />} />
         <Route path="storefronts" element={<Storefronts />} />
         <Route path="store-catalogue/:store/:productId?" element={<StoreCatalogue />} />
         <Route path="category-experience" element={<CategoryExperience />} />
