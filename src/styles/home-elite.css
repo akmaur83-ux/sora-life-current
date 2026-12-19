@@ -566,3 +566,54 @@ a.hc2__link:focus-visible { outline: 2px solid #C9A24B; outline-offset: -6px; }
   .tu__pname { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .tu__star { animation: none !important; } }
+
+/* The Platinum card (owner's own artwork, 2026-12-19): brushed blue steel with ruby ribbons and the silver
+   hummingbird. The art is wider than the other tiers (1408 x 860 canvas), so this card takes its own shape, and its
+   words are silver serif capitals placed where the owner's design has them. Doubled class: wins over sora-ds.css. */
+.mc-card.mc-card--platinum { aspect-ratio: 1408 / 860; }
+.mc-card.mc-card--platinum .mc-brand, .mc-card.mc-card--platinum .mc-points b, .mc-card.mc-card--platinum .mc-name, .mc-card.mc-card--platinum .mc-serial { background: linear-gradient(180deg, #FFFFFF 0%, #DCE1E8 48%, #9AA3B0 100%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 .15cqw .2cqw rgba(0, 0, 0, .55)); }
+.mc-card.mc-card--platinum .mc-brand { left: 11.4%; top: 18.6%; font: 500 3.7cqw 'Cormorant Garamond', 'Playfair Display', Georgia, serif; letter-spacing: .14em; }
+.mc-card.mc-card--platinum .mc-tier { left: 11.4%; top: 29.5%; font: 500 2.5cqw 'Cormorant Garamond', 'Playfair Display', Georgia, serif; font-style: normal; letter-spacing: .26em; text-transform: uppercase; color: #D3D8DF; }
+.mc-card.mc-card--platinum .mc-points { right: 7%; top: 47%; gap: .4cqw; }
+.mc-card.mc-card--platinum .mc-points small { color: #D3D8DF; font-family: 'Cormorant Garamond', Georgia, serif; letter-spacing: .24em; }
+.mc-card.mc-card--platinum .mc-points b { font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif; font-weight: 500; }
+.mc-card.mc-card--platinum .mc-valid { left: 11.4%; top: 63%; }
+.mc-card.mc-card--platinum .mc-valid small { color: #B8C0CB; }
+.mc-card.mc-card--platinum .mc-card__face { color: #E6EAF0; }
+.mc-card.mc-card--platinum .mc-name { left: 11.4%; top: 76%; font: 500 3.9cqw 'Cormorant Garamond', 'Playfair Display', Georgia, serif; letter-spacing: .14em; }
+.mc-card.mc-card--platinum .mc-serial { right: 7%; top: 86%; font-size: 2.7cqw; }
+.hp__mcard.hp__mcard--platinum { aspect-ratio: 1408 / 860; }
+.hp__mcard.hp__mcard--platinum .hp__mcard-name, .hp__mcard.hp__mcard--platinum .hp__mcard-foot { color: #E6EAF0; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
+.hp__mcard.hp__mcard--platinum .hp__mcard-name { left: 11%; top: 17%; font-style: normal; font-weight: 500; font-size: 6.5cqw; letter-spacing: .12em; text-transform: uppercase; }
+.hp__mcard.hp__mcard--platinum .hp__mcard-foot { left: 11%; right: 8%; bottom: 7%; }
+
+/* The Silver card (owner's own artwork, 2026-12-19): brushed silver with the script wordmark, "Silver Member" and
+   "SORA Points" as part of the art; only what is the member's own (points, name, number, validity) is set live,
+   in dark engraved serif where the design has it. Same wide shape as Platinum. */
+.mc-card.mc-card--silver { aspect-ratio: 1411 / 864; }
+.mc-card.mc-card--silver .mc-brand, .mc-card.mc-card--silver .mc-tier, .mc-card.mc-card--silver .mc-points small { display: none; }
+.mc-card.mc-card--silver .mc-card__face { color: #2B2F35; text-shadow: 0 .12cqw 0 rgba(255, 255, 255, .7), 0 -.08cqw 0 rgba(0, 0, 0, .25); }
+.mc-card.mc-card--silver .mc-points { right: 6.4%; top: 55.5%; }
+.mc-card.mc-card--silver .mc-points b { font: 500 7.2cqw 'Cormorant Garamond', 'Playfair Display', Georgia, serif; background: none; color: #3A3F46; -webkit-text-fill-color: #3A3F46; }
+.mc-card.mc-card--silver .mc-name { left: 11.4%; top: 75.5%; font: 500 3.9cqw 'Cormorant Garamond', 'Playfair Display', Georgia, serif; letter-spacing: .14em; background: none; color: #24272C; -webkit-text-fill-color: #24272C; }
+.mc-card.mc-card--silver .mc-serial { right: 6.4%; top: 85.6%; font-size: 2.7cqw; background: none; color: #24272C; -webkit-text-fill-color: #24272C; }
+.mc-card.mc-card--silver .mc-valid { left: 11.4%; top: 61%; }
+.mc-card.mc-card--silver .mc-valid small { color: #5A6069; }
+.hp__mcard.hp__mcard--silver { aspect-ratio: 1411 / 864; }
+.hp__mcard.hp__mcard--silver .hp__mcard-name, .hp__mcard.hp__mcard--silver .hp__mcard-foot { display: none; }
+
+/* The Gold card (owner's own artwork, 2026-12-19): champagne-gold brushed metal; the wordmark, "Gold Member" and
+   "SORA Points" are part of the art; the member's own points, name, number and validity are set live in deep
+   engraved gold. Same wide shape as Silver and Platinum. */
+.mc-card.mc-card--gold { aspect-ratio: 1417 / 874; }
+.mc-card.mc-card--gold .mc-brand, .mc-card.mc-card--gold .mc-tier, .mc-card.mc-card--gold .mc-points small { display: none; }
+.mc-card.mc-card--gold .mc-card__face { color: #6B4C10; text-shadow: 0 .12cqw 0 rgba(255, 244, 210, .75), 0 -.08cqw 0 rgba(60, 40, 5, .35); }
+.mc-card.mc-card--gold .mc-points { right: 6.4%; top: 56%; }
+.mc-card.mc-card--gold .mc-points b, .mc-card.mc-card--gold .mc-name, .mc-card.mc-card--gold .mc-serial { background: none; color: #7A5612; -webkit-text-fill-color: #7A5612; }
+.mc-card.mc-card--gold .mc-points b { font: 500 7.2cqw 'Cormorant Garamond', 'Playfair Display', Georgia, serif; }
+.mc-card.mc-card--gold .mc-name { left: 11%; top: 76%; font: 500 3.9cqw 'Cormorant Garamond', 'Playfair Display', Georgia, serif; letter-spacing: .14em; }
+.mc-card.mc-card--gold .mc-serial { right: 6.4%; top: 86%; font-size: 2.7cqw; }
+.mc-card.mc-card--gold .mc-valid { left: 11%; top: 61%; }
+.mc-card.mc-card--gold .mc-valid small { color: #8A6A2A; }
+.hp__mcard.hp__mcard--gold { aspect-ratio: 1417 / 874; }
+.hp__mcard.hp__mcard--gold .hp__mcard-name, .hp__mcard.hp__mcard--gold .hp__mcard-foot { display: none; }
