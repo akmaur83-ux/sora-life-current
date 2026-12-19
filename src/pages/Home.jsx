@@ -26,7 +26,7 @@ import { LuxuryBeds, Bedsheets } from '../components/HomeCategoryRails.jsx';
 import RecentlyViewedHome from '../components/RecentlyViewedHome.jsx';
 import OfferBanner from '../components/OfferBanner.jsx';
 import GiftShop from '../components/GiftShop.jsx';
-import { TopDeals, WishlistRail, BagReminder } from '../components/HomeExtras.jsx';
+import { TopDeals, WishlistRail, BagReminder, BiosashRail } from '../components/HomeExtras.jsx';
 import { WhySoraLife } from '../components/HomeMarketplace.jsx';
 import { ShopByConcerns } from '../components/HomeDiscoveryRails.jsx';
 import { products } from '../data/products.js';
@@ -102,6 +102,8 @@ export default function Home() {
       <OffersShowcase /><HomeOffers appearance={visuals.offers} />
 
       <MemberPromo />
+      {/* Biosash only, a card along every second (owner, 2026-12-19). */}
+      <BiosashRail />
       <HomeChapter n="II" title="The Makers" line="Brands we know by name, at their own prices." art="boutique" props={['plant', 'heart']} tone="dark" side="left" theme="makers" to="/brands" cta="Meet the brands" chips={['Biosash', 'Taj Leather', 'Kiara Jewels', 'Mom’s Trust']} pops="makers" />
       <BrandCarousel />
       <Deco left={['jar']} right={['berries']} />
@@ -118,7 +120,7 @@ export default function Home() {
       <AnsariPosters />
       <section className="hx sora-homeedits" aria-label="Edits"><div className="hx-wrap"><EditStrips /></div></section>
 
-      <HomeChapter n="V" title="Jewellery" line="Pieces that tell your story." art="ring" props={['earrings', 'star']} tone="dark" theme="jewellery" to="/fashion/jewellery" cta="Shop jewellery" chips={['Rings', 'Necklaces', 'Bangles', 'Pendant sets']} pops="jewellery" />
+      <HomeChapter n="V" title="Jewellery" line="Pieces that tell your story." art="ring" props={['earrings', 'star']} theme="jewellery" to="/fashion/jewellery" cta="Shop jewellery" chips={['Rings', 'Necklaces', 'Bangles', 'Pendant sets']} pops="jewellery" />
       <NewJewellery />
 
       <CreatorPromo />

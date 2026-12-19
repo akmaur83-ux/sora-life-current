@@ -96,7 +96,7 @@ export default function ProductPops({ pool = 'mixed', slots, mirror = false, ton
  * today's price, the struck MRP and the saving worked out from the two. Each card links to its product. It pauses
  * on hover and focus, and stands still under prefers-reduced-motion. No products on sale: nothing at all.
  */
-export function DealParade({ pool = 'offers', title = 'On sale right now' }) {
+export function DealParade({ pool = 'offers', title = 'On sale right now', sale = true, n = 18, className = '' }) {
   const ref = useRef(null);
   const [near, setNear] = useState(false);
   useEffect(() => {
@@ -106,25 +106,25 @@ export function DealParade({ pool = 'offers', title = 'On sale right now' }) {
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  const items = (usePopPool(pool, near, 18) || []).filter((it) => it.href && it.mrp > it.price);
+  const items = (usePopPool(pool, near, n) || []).filter((it) => it.href && (!sale || it.mrp > it.price));
   return (
-    <div ref={ref} className="dp" aria-label={title} role="region">
+    <div ref={ref} className={`dp ${className}`} aria-label={title} role="region">
       {items.length > 0 && (
         <>
           <p className="dp__label"><span className="dp__dot" aria-hidden="true" />{title}</p>
           <div className="dp__view">
             <ul className="dp__track" style={{ '--dp-n': items.length }}>
               {[...items, ...items].map((it, i) => {
-                const off = Math.round((1 - it.price / it.mrp) * 100);
+                const off = it.mrp > it.price ? Math.round((1 - it.price / it.mrp) * 100) : 0;
                 const dup = i >= items.length;
                 return (
                   <li key={`${it.key}-${i}`} aria-hidden={dup || undefined}>
                     <Link to={it.href} className="dp__card" tabIndex={dup ? -1 : undefined}>
-                      <span className="dp__img"><img src={it.image} alt="" loading="lazy" decoding="async" /><i>−{off}%</i></span>
+                      <span className="dp__img"><img src={it.image} alt="" loading="lazy" decoding="async" />{off > 0 && <i>−{off}%</i>}</span>
                       <span className="dp__txt">
                         {it.brand && <small>{it.brand}</small>}
                         <span className="dp__name">{it.name}</span>
-                        <span className="dp__price"><b>{money(it.price)}</b><s>{money(it.mrp)}</s></span>
+                        <span className="dp__price"><b>{money(it.price)}</b>{it.mrp > it.price && <s>{money(it.mrp)}</s>}</span>
                       </span>
                     </Link>
                   </li>

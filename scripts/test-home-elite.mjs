@@ -77,7 +77,7 @@ test('wellness figures only from the real catalogue, never the bundled seed', ()
 
 test('offers showcase: built from real prices only; nothing on sale, no section', () => {
   const src = read('src/components/OffersShowcase.jsx');
-  assert.match(src, /const onSale = \(all \|\| \[\]\)\.filter\(\(it\) => it\.href && it\.mrp > it\.price && it\.price > 0\);/);
+  assert.match(src, /const onSale = useMemo\(\(\) => \(all \|\| \[\]\)\.filter\(\(it\) => it\.href && it\.mrp > it\.price && it\.price > 0\), \[all\]\);/);
   assert.match(src, /\{top && \(/);
   assert.doesNotMatch(src, /biggest|best price|lowest price/i, 'no superlative it cannot prove from a partial read');
   assert.match(home, /<OffersShowcase \/><HomeOffers appearance=\{visuals\.offers\} \/>/, 'the admin’s own offers still show, under it');
@@ -87,6 +87,37 @@ test('motion: every animation stops for prefers-reduced-motion; the pop-ups stan
   const reducedBlocks = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]).join('\n');
   for (const sel of ['.hc2__prop', '.hc2-ribbon__track', '.hp__mcard', '.hp__glint', '.dp__track', '.os__rays', '.hc2__cta::after']) assert.ok(reducedBlocks.includes(sel), sel);
   assert.match(read('src/components/ProductPops.jsx'), /const still = reduced && items\?\.length/);
+});
+
+test('round 93: the spotlight changes deal every 2 s, held on hover and off screen, never for reduced motion', () => {
+  const src = read('src/components/OffersShowcase.jsx');
+  assert.match(src, /const SPOT_MS = 2000;/);
+  assert.match(src, /if \(onSale\.length < 2 \|\| reduced \|\| held \|\| !onScreen\) return undefined;/);
+  assert.match(src, /const deal = \(pick && onSale\.find\(\(it\) => it\.key === pick\)\) \|\| top;/);
+  assert.doesNotMatch(src, /\{top\.(name|price|image)\}/, 'the poster shows the deal in the spotlight');
+});
+
+test('round 93: Biosash only, as top-deal cards under the membership banner, a card along every second', () => {
+  assert.match(home, /<MemberPromo \/>\n[^\n]*\n      <BiosashRail \/>/);
+  const ex = loadModule('src/components/HomeExtras.jsx', { Link: () => null, Icon: () => null, money: String, useStore: () => ({}), products: [], productById: {}, useStorefrontSection: (a, b, d) => d });
+  const p = (id, brand, stock = 3) => ({ id, slug: `s${id}`, price: 100, mrp: 120, stock, brand });
+  assert.deepEqual(ex.biosashPicks([p(1, 'Biosash'), p(2, 'Atomy'), p(3, 'Biosash', 0), p(4, 'Biosash')]).map((x) => x.id), [1, 4]);
+  const jsx = read('src/components/HomeExtras.jsx');
+  assert.match(jsx, /autoMs=\{1000\}/);
+  assert.match(jsx, /prefers-reduced-motion: reduce\)'\)\.matches\) return undefined;/);
+  assert.match(jsx, /if \(!onScreen \|\| held\) return;/);
+});
+
+test('round 93: Atomy in top deals without a made-up saving; the jewellery plate in golden pink', () => {
+  const ex = loadModule('src/components/HomeExtras.jsx', { Link: () => null, Icon: () => null, money: String, useStore: () => ({}), products: [], productById: {}, useStorefrontSection: (a, b, d) => d });
+  const deal = (id, pct) => ({ id, slug: `d${id}`, price: 100 - pct, mrp: 100, discountPct: pct, stock: 5, brand: 'Biosash' });
+  const atomy = (id) => ({ id, slug: `a${id}`, price: 300, mrp: 300, discountPct: 0, stock: true, brand: 'Atomy' });
+  assert.deepEqual(ex.dealsWithAtomy([atomy(10), deal(1, 20), atomy(11), deal(2, 40), { ...atomy(12), stock: 0 }]).map((p) => p.id), [2, 10, 1, 11]);
+  assert.equal(ex.TOP_DEALS_SECTION.title, 'Top deals & Atomy picks');
+  const jsx = read('src/components/HomeExtras.jsx');
+  assert.match(jsx, /p\.discountPct > 0 && p\.mrp > p\.price\n\s*\? <b className="hx-deals__pct">/, 'a saving only where MRP is above the price');
+  assert.match(home, /<HomeChapter n="V" title="Jewellery"[^\n]*props=\{\['earrings', 'star'\]\} theme="jewellery"/, 'light-toned now');
+  assert.match(css, /\.hc2--t-jewellery \{ background: [^}]*#FBE7E3/);
 });
 
 test('its own sheet, straight after v2-home.css; v2-home.css is left as it was', () => {

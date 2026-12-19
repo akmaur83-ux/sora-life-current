@@ -1,0 +1,293 @@
+diff --git a/src/components/HomeExtras.jsx b/src/components/HomeExtras.jsx
+index 7273027..7179d72 100644
+--- a/src/components/HomeExtras.jsx
++++ b/src/components/HomeExtras.jsx
+@@ -1,3 +1,4 @@
++import { useEffect, useRef } from 'react';
+ import { Link } from 'react-router-dom';
+ import Icon from './Icon.jsx';
+ import { money } from '../lib/format.js';
+@@ -16,7 +17,9 @@ import { useStorefrontSection } from '../lib/storefrontSections.js';
+ //   * BagReminder — a slim line when the bag already holds something: how many, and
+ //     the way to it. Reads the bag's count only; nothing in the bag changes.
+ // ============================================================
+-export const TOP_DEALS_SECTION = Object.freeze({ hidden: false, title: 'Top deals right now' });
++// 2026-12-19 (owner: "top deals mein na atomy ke products lgao"): Atomy joins the row. Atomy is sold at its own
++// price with no discount, so its cards carry an "Atomy" tag, never a saving, and the heading says so.
++export const TOP_DEALS_SECTION = Object.freeze({ hidden: false, title: 'Top deals & Atomy picks' });
+ export const SAVED_SECTION = Object.freeze({ hidden: false, title: 'From your wishlist' });
+ 
+ /** In-stock products with a real discount, biggest first. Pure. */
+@@ -27,7 +30,56 @@ export function topDeals(list, max = 8) {
+     .slice(0, max);
+ }
+ 
+-function DealRow({ id, title, items, more }) {
++/** The deals and in-stock Atomy products, taking turns (deal, Atomy, deal …), up to `max`. Pure. */
++export function dealsWithAtomy(list, max = 12) {
++  const all = Array.isArray(list) ? list : [];
++  const deals = topDeals(all, max);
++  const atomy = all.filter((p) => p && p.slug && p.price > 0 && Number(p.stock) > 0 && /atomy/i.test(p.brand || '') && !deals.includes(p));
++  const out = [];
++  for (let i = 0; out.length < max && (i < deals.length || i < atomy.length); i += 1) {
++    if (deals[i]) out.push(deals[i]);
++    if (atomy[i] && out.length < max) out.push(atomy[i]);
++  }
++  return out;
++}
++
++/** In-stock Biosash products for the Biosash row, in catalogue order. Pure. */
++export function biosashPicks(list, max = 16) {
++  return (Array.isArray(list) ? list : [])
++    .filter((p) => p && p.slug && p.price > 0 && Number(p.stock) > 0 && /biosash/i.test(p.brand || ''))
++    .slice(0, max);
++}
++
++/**
++ * Steps a row one card along every `ms` (owner, 2026-12-19: "har 1 sec mein product aage badhta rhega"), back to the
++ * start at the end. Only while the row is on screen and not hovered, focused or touched; never for reduced motion.
++ */
++function useAutoStep(ref, ms) {
++  useEffect(() => {
++    const el = ref.current;
++    if (!ms || !el || typeof window === 'undefined') return undefined;
++    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
++    let onScreen = false; let held = false;
++    const io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; }, { threshold: 0.3 }) : null;
++    if (io) io.observe(el); else onScreen = true;
++    const hold = () => { held = true; }; const free = () => { held = false; };
++    const evs = [['mouseenter', hold], ['mouseleave', free], ['focusin', hold], ['focusout', free], ['touchstart', hold], ['touchend', free]];
++    for (const [e, f] of evs) el.addEventListener(e, f, { passive: true });
++    const t = window.setInterval(() => {
++      if (!onScreen || held) return;
++      const card = el.querySelector('li');
++      if (!card) return;
++      const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
++      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 4) el.scrollTo({ left: 0, behavior: 'smooth' });
++      else el.scrollBy({ left: card.offsetWidth + gap, behavior: 'smooth' });
++    }, ms);
++    return () => { window.clearInterval(t); if (io) io.disconnect(); for (const [e, f] of evs) el.removeEventListener(e, f); };
++  }, [ref, ms]);
++}
++
++function DealRow({ id, title, items, more, autoMs = 0 }) {
++  const rowRef = useRef(null);
++  useAutoStep(rowRef, autoMs);
+   return (
+     <section className="hx hx-deals" aria-labelledby={`hx-${id}-h`}>
+       <div className="hx-wrap">
+@@ -35,13 +87,15 @@ function DealRow({ id, title, items, more }) {
+           <h2 className="hx-deals__h" id={`hx-${id}-h`}>{title}</h2>
+           {more && <Link to={more.href} className="hx-more">{more.label} <Icon name="arrowRight" size={15} /></Link>}
+         </div>
+-        <ul className="hx-deals__row">
++        <ul className="hx-deals__row" ref={rowRef}>
+           {items.map((p) => (
+             <li key={p.id}>
+               <Link to={`/product/${p.slug}`} className="hx-deals__card">
+                 <span className="hx-deals__img">
+                   {p.image && <img src={p.image} alt="" width="300" height="300" loading="lazy" decoding="async" />}
+-                  {p.discountPct > 0 && p.mrp > p.price && <b className="hx-deals__pct">−{Math.round(p.discountPct)}%</b>}
++                  {p.discountPct > 0 && p.mrp > p.price
++                    ? <b className="hx-deals__pct">−{Math.round(p.discountPct)}%</b>
++                    : /atomy/i.test(p.brand || '') && <b className="hx-deals__pct hx-deals__pct--brand">Atomy</b>}
+                 </span>
+                 <span className="hx-deals__name">{p.name}</span>
+                 <span className="hx-deals__price"><b>{money(p.price)}</b>{p.mrp > p.price && <s>{money(p.mrp)}</s>}</span>
+@@ -56,11 +110,20 @@ function DealRow({ id, title, items, more }) {
+ 
+ export function TopDeals() {
+   const s = useStorefrontSection('wellness', 'topDeals', TOP_DEALS_SECTION);
+-  const items = topDeals(products);
++  const items = dealsWithAtomy(products);
+   if (s.hidden || items.length < 3) return null;
+   return <DealRow id="deals" title={s.title} items={items} more={{ href: '/shop?sort=discount', label: 'See all deals' }} />;
+ }
+ 
++export const BIOSASH_SECTION = Object.freeze({ title: 'The Biosash range' });
++
++/** The Biosash row under the membership banner, one card along every second. */
++export function BiosashRail() {
++  const items = biosashPicks(products);
++  if (items.length < 3) return null;
++  return <DealRow id="biosash" title={BIOSASH_SECTION.title} items={items} more={{ href: '/brands/biosash', label: 'All of Biosash' }} autoMs={1000} />;
++}
++
+ export function WishlistRail() {
+   const s = useStorefrontSection('wellness', 'savedRail', SAVED_SECTION);
+   const { wishlist } = useStore();
+diff --git a/src/components/OffersShowcase.jsx b/src/components/OffersShowcase.jsx
+index 9af4cfe..2fcc3c0 100644
+--- a/src/components/OffersShowcase.jsx
++++ b/src/components/OffersShowcase.jsx
+@@ -1,4 +1,4 @@
+-import { useEffect, useRef, useState } from 'react';
++import { useEffect, useMemo, useRef, useState } from 'react';
+ import { Link } from 'react-router-dom';
+ import { useAllPopItems } from '../lib/popProducts.js';
+ import { money } from '../lib/format.js';
+@@ -17,6 +17,7 @@ const STORES = [
+   { id: 'fashion', name: 'Fashion & jewellery', to: '/fashion', photo: 'clothing' },
+   { id: 'homeliving', name: 'Home & Living', to: '/homeliving', photo: 'home-living' },
+ ];
++const SPOT_MS = 2000; // a new deal in the spotlight every 2 s (owner, 2026-12-19)
+ const POSTER_POPS = { m: [[4, 3, 44], [80, 2, 46], [6, 46, 40], [82, 44, 42]], d: [[4, 8, 76], [5, 64, 70], [88, 8, 72], [87, 62, 76]] };
+ const off = (it) => Math.round((1 - it.price / it.mrp) * 100);
+ const Spark = ({ className = '' }) => (
+@@ -34,8 +35,33 @@ export default function OffersShowcase() {
+     return () => io.disconnect();
+   }, []);
+   const all = useAllPopItems(near);
+-  const onSale = (all || []).filter((it) => it.href && it.mrp > it.price && it.price > 0);
++  const onSale = useMemo(() => (all || []).filter((it) => it.href && it.mrp > it.price && it.price > 0), [all]);
+   const top = onSale.reduce((best, it) => (!best || off(it) > off(best) ? it : best), null);
++
++  // The spotlight: the deepest saving first, then a different deal on sale, picked at random, every SPOT_MS.
++  // Only while on screen and not hovered or focused; never for prefers-reduced-motion.
++  const [pick, setPick] = useState(null);
++  const [held, setHeld] = useState(false);
++  const [onScreen, setOnScreen] = useState(false);
++  const [reduced, setReduced] = useState(false);
++  useEffect(() => { setReduced(!!(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)); }, []);
++  useEffect(() => {
++    const el = ref.current;
++    if (!el || typeof IntersectionObserver === 'undefined') { setOnScreen(true); return undefined; }
++    const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting), { threshold: 0.25 });
++    io.observe(el);
++    return () => io.disconnect();
++  }, []);
++  useEffect(() => {
++    if (onSale.length < 2 || reduced || held || !onScreen) return undefined;
++    const t = window.setInterval(() => setPick((k) => {
++      let next = onSale[Math.floor(Math.random() * onSale.length)];
++      if (next.key === k) next = onSale[(onSale.indexOf(next) + 1) % onSale.length];
++      return next.key;
++    }), SPOT_MS);
++    return () => window.clearInterval(t);
++  }, [onSale, reduced, held, onScreen]);
++  const deal = (pick && onSale.find((it) => it.key === pick)) || top;
+   const tiles = STORES.map((s) => {
+     const mine = onSale.filter((it) => it.store === s.id);
+     return mine.length ? { ...s, best: Math.max(...mine.map(off)) } : null;
+@@ -50,17 +76,17 @@ export default function OffersShowcase() {
+             <h2 id="os-h" className="os__h">Current <em>offers</em></h2>
+           </div>
+ 
+-          <Link to={top.href} className="os__poster">
++          <Link to={deal.href} className="os__poster" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
+             <span className="os__rays" aria-hidden="true" />
+             <Spark className="os-s1" /><Spark className="os-s2" /><Spark className="os-s3" /><Spark className="os-s4" />
+             <ProductPops pool="offers" tone="light" slots={POSTER_POPS} />
+             <span className="os__ribbon">Spotlight deal</span>
+-            <span className="os__pic"><span className="os__halo" aria-hidden="true" /><img src={top.image} alt="" decoding="async" /></span>
+-            <span className="os__copy">
+-              {top.brand && <small className="os__brand">{top.brand}</small>}
+-              <span className="os__name">{top.name}</span>
+-              <span className="os__pct"><b>{off(top)}%</b><i>off</i></span>
+-              <span className="os__prices"><b>{money(top.price)}</b><s>MRP {money(top.mrp)}</s><span>You save {money(top.mrp - top.price)}</span></span>
++            <span className="os__pic" key={`p-${deal.key}`}><span className="os__halo" aria-hidden="true" /><img src={deal.image} alt="" decoding="async" /></span>
++            <span className="os__copy" key={`c-${deal.key}`}>
++              {deal.brand && <small className="os__brand">{deal.brand}</small>}
++              <span className="os__name">{deal.name}</span>
++              <span className="os__pct"><b>{off(deal)}%</b><i>off</i></span>
++              <span className="os__prices"><b>{money(deal.price)}</b><s>MRP {money(deal.mrp)}</s><span>You save {money(deal.mrp - deal.price)}</span></span>
+               <span className="os__cta">Shop this deal <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg></span>
+             </span>
+           </Link>
+diff --git a/src/components/ProductPops.jsx b/src/components/ProductPops.jsx
+index 92179e5..447a4c4 100644
+--- a/src/components/ProductPops.jsx
++++ b/src/components/ProductPops.jsx
+@@ -96,7 +96,7 @@ export default function ProductPops({ pool = 'mixed', slots, mirror = false, ton
+  * today's price, the struck MRP and the saving worked out from the two. Each card links to its product. It pauses
+  * on hover and focus, and stands still under prefers-reduced-motion. No products on sale: nothing at all.
+  */
+-export function DealParade({ pool = 'offers', title = 'On sale right now' }) {
++export function DealParade({ pool = 'offers', title = 'On sale right now', sale = true, n = 18, className = '' }) {
+   const ref = useRef(null);
+   const [near, setNear] = useState(false);
+   useEffect(() => {
+@@ -106,25 +106,25 @@ export function DealParade({ pool = 'offers', title = 'On sale right now' }) {
+     io.observe(el);
+     return () => io.disconnect();
+   }, []);
+-  const items = (usePopPool(pool, near, 18) || []).filter((it) => it.href && it.mrp > it.price);
++  const items = (usePopPool(pool, near, n) || []).filter((it) => it.href && (!sale || it.mrp > it.price));
+   return (
+-    <div ref={ref} className="dp" aria-label={title} role="region">
++    <div ref={ref} className={`dp ${className}`} aria-label={title} role="region">
+       {items.length > 0 && (
+         <>
+           <p className="dp__label"><span className="dp__dot" aria-hidden="true" />{title}</p>
+           <div className="dp__view">
+             <ul className="dp__track" style={{ '--dp-n': items.length }}>
+               {[...items, ...items].map((it, i) => {
+-                const off = Math.round((1 - it.price / it.mrp) * 100);
++                const off = it.mrp > it.price ? Math.round((1 - it.price / it.mrp) * 100) : 0;
+                 const dup = i >= items.length;
+                 return (
+                   <li key={`${it.key}-${i}`} aria-hidden={dup || undefined}>
+                     <Link to={it.href} className="dp__card" tabIndex={dup ? -1 : undefined}>
+-                      <span className="dp__img"><img src={it.image} alt="" loading="lazy" decoding="async" /><i>−{off}%</i></span>
++                      <span className="dp__img"><img src={it.image} alt="" loading="lazy" decoding="async" />{off > 0 && <i>−{off}%</i>}</span>
+                       <span className="dp__txt">
+                         {it.brand && <small>{it.brand}</small>}
+                         <span className="dp__name">{it.name}</span>
+-                        <span className="dp__price"><b>{money(it.price)}</b><s>{money(it.mrp)}</s></span>
++                        <span className="dp__price"><b>{money(it.price)}</b>{it.mrp > it.price && <s>{money(it.mrp)}</s>}</span>
+                       </span>
+                     </Link>
+                   </li>
+diff --git a/src/pages/Home.jsx b/src/pages/Home.jsx
+index 0efdc64..9abc6f4 100644
+--- a/src/pages/Home.jsx
++++ b/src/pages/Home.jsx
+@@ -26,7 +26,7 @@ import { LuxuryBeds, Bedsheets } from '../components/HomeCategoryRails.jsx';
+ import RecentlyViewedHome from '../components/RecentlyViewedHome.jsx';
+ import OfferBanner from '../components/OfferBanner.jsx';
+ import GiftShop from '../components/GiftShop.jsx';
+-import { TopDeals, WishlistRail, BagReminder } from '../components/HomeExtras.jsx';
++import { TopDeals, WishlistRail, BagReminder, BiosashRail } from '../components/HomeExtras.jsx';
+ import { WhySoraLife } from '../components/HomeMarketplace.jsx';
+ import { ShopByConcerns } from '../components/HomeDiscoveryRails.jsx';
+ import { products } from '../data/products.js';
+@@ -102,6 +102,8 @@ export default function Home() {
+       <OffersShowcase /><HomeOffers appearance={visuals.offers} />
+ 
+       <MemberPromo />
++      {/* Biosash only, a card along every second (owner, 2026-12-19). */}
++      <BiosashRail />
+       <HomeChapter n="II" title="The Makers" line="Brands we know by name, at their own prices." art="boutique" props={['plant', 'heart']} tone="dark" side="left" theme="makers" to="/brands" cta="Meet the brands" chips={['Biosash', 'Taj Leather', 'Kiara Jewels', 'Mom’s Trust']} pops="makers" />
+       <BrandCarousel />
+       <Deco left={['jar']} right={['berries']} />
+@@ -118,7 +120,7 @@ export default function Home() {
+       <AnsariPosters />
+       <section className="hx sora-homeedits" aria-label="Edits"><div className="hx-wrap"><EditStrips /></div></section>
+ 
+-      <HomeChapter n="V" title="Jewellery" line="Pieces that tell your story." art="ring" props={['earrings', 'star']} tone="dark" theme="jewellery" to="/fashion/jewellery" cta="Shop jewellery" chips={['Rings', 'Necklaces', 'Bangles', 'Pendant sets']} pops="jewellery" />
++      <HomeChapter n="V" title="Jewellery" line="Pieces that tell your story." art="ring" props={['earrings', 'star']} theme="jewellery" to="/fashion/jewellery" cta="Shop jewellery" chips={['Rings', 'Necklaces', 'Bangles', 'Pendant sets']} pops="jewellery" />
+       <NewJewellery />
+ 
+       <CreatorPromo />
+diff --git a/src/styles/home-elite.css b/src/styles/home-elite.css
+index d307d5e..830f722 100644
+--- a/src/styles/home-elite.css
++++ b/src/styles/home-elite.css
+@@ -515,3 +515,17 @@ a.hc2__link:focus-visible { outline: 2px solid #C9A24B; outline-offset: -6px; }
+ .os__prices span { background: rgba(255, 255, 255, .7); border-color: rgba(194, 65, 106, .35); color: #8E2C48; }
+ .os-spark { fill: #C9A24B; }
+ .os__pic img { box-shadow: 0 18px 30px rgba(150, 70, 90, .3), 0 0 0 8px rgba(255, 255, 255, .6); }
++
++/* 2026-12-19 round 93: the spotlight changes deal every 2 s; Atomy in top deals; Biosash as cards stepping every second; jewellery in golden pink. */
++.os__pic { animation: os-swap-pic .55s cubic-bezier(.2, .9, .3, 1.2) both; }
++.os__copy { animation: os-swap-copy .5s ease both; }
++@keyframes os-swap-pic { from { opacity: 0; transform: scale(.7) rotate(-8deg); } to { opacity: 1; transform: none; } }
++@keyframes os-swap-copy { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
++.os__name { min-height: 2.5em; display: flex; align-items: center; }
++.hx-deals__pct--brand { background: #1F3B2D !important; color: #F6E3A8 !important; letter-spacing: .06em; }
++.hc2--t-jewellery { background: radial-gradient(70% 100% at 84% 40%, rgba(255, 255, 255, .85), transparent 60%), radial-gradient(60% 80% at 10% 100%, rgba(233, 199, 110, .45), transparent 70%), linear-gradient(135deg, #FBE7E3, #F4D2C8 45%, #EBC49C); border-color: rgba(185, 138, 43, .5); }
++.hc2--t-jewellery .hc2__pattern { opacity: .35; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M18 0L36 18 18 36 0 18z' fill='none' stroke='%23B98A2B' stroke-width='.8'/%3E%3Ccircle cx='18' cy='18' r='1.4' fill='%23C9A24B'/%3E%3C/svg%3E"); }
++.hc2--t-jewellery .hc2__t { background-image: linear-gradient(100deg, #6E2F3A 0%, #6E2F3A 40%, #C9A24B 50%, #6E2F3A 60%, #6E2F3A 100%); }
++.hc2--t-jewellery .hc2__line { color: #7A5A52; }
++.hc2--t-jewellery .hc2__chips li { color: #6E2F3A; border-color: rgba(185, 138, 43, .5); }
++@media (prefers-reduced-motion: reduce) { .os__pic, .os__copy { animation: none !important; } }

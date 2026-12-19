@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAllPopItems } from '../lib/popProducts.js';
 import { money } from '../lib/format.js';
@@ -17,6 +17,7 @@ const STORES = [
   { id: 'fashion', name: 'Fashion & jewellery', to: '/fashion', photo: 'clothing' },
   { id: 'homeliving', name: 'Home & Living', to: '/homeliving', photo: 'home-living' },
 ];
+const SPOT_MS = 2000; // a new deal in the spotlight every 2 s (owner, 2026-12-19)
 const POSTER_POPS = { m: [[4, 3, 44], [80, 2, 46], [6, 46, 40], [82, 44, 42]], d: [[4, 8, 76], [5, 64, 70], [88, 8, 72], [87, 62, 76]] };
 const off = (it) => Math.round((1 - it.price / it.mrp) * 100);
 const Spark = ({ className = '' }) => (
@@ -34,8 +35,33 @@ export default function OffersShowcase() {
     return () => io.disconnect();
   }, []);
   const all = useAllPopItems(near);
-  const onSale = (all || []).filter((it) => it.href && it.mrp > it.price && it.price > 0);
+  const onSale = useMemo(() => (all || []).filter((it) => it.href && it.mrp > it.price && it.price > 0), [all]);
   const top = onSale.reduce((best, it) => (!best || off(it) > off(best) ? it : best), null);
+
+  // The spotlight: the deepest saving first, then a different deal on sale, picked at random, every SPOT_MS.
+  // Only while on screen and not hovered or focused; never for prefers-reduced-motion.
+  const [pick, setPick] = useState(null);
+  const [held, setHeld] = useState(false);
+  const [onScreen, setOnScreen] = useState(false);
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => { setReduced(!!(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)); }, []);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { setOnScreen(true); return undefined; }
+    const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting), { threshold: 0.25 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    if (onSale.length < 2 || reduced || held || !onScreen) return undefined;
+    const t = window.setInterval(() => setPick((k) => {
+      let next = onSale[Math.floor(Math.random() * onSale.length)];
+      if (next.key === k) next = onSale[(onSale.indexOf(next) + 1) % onSale.length];
+      return next.key;
+    }), SPOT_MS);
+    return () => window.clearInterval(t);
+  }, [onSale, reduced, held, onScreen]);
+  const deal = (pick && onSale.find((it) => it.key === pick)) || top;
   const tiles = STORES.map((s) => {
     const mine = onSale.filter((it) => it.store === s.id);
     return mine.length ? { ...s, best: Math.max(...mine.map(off)) } : null;
@@ -50,17 +76,17 @@ export default function OffersShowcase() {
             <h2 id="os-h" className="os__h">Current <em>offers</em></h2>
           </div>
 
-          <Link to={top.href} className="os__poster">
+          <Link to={deal.href} className="os__poster" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
             <span className="os__rays" aria-hidden="true" />
             <Spark className="os-s1" /><Spark className="os-s2" /><Spark className="os-s3" /><Spark className="os-s4" />
             <ProductPops pool="offers" tone="light" slots={POSTER_POPS} />
             <span className="os__ribbon">Spotlight deal</span>
-            <span className="os__pic"><span className="os__halo" aria-hidden="true" /><img src={top.image} alt="" decoding="async" /></span>
-            <span className="os__copy">
-              {top.brand && <small className="os__brand">{top.brand}</small>}
-              <span className="os__name">{top.name}</span>
-              <span className="os__pct"><b>{off(top)}%</b><i>off</i></span>
-              <span className="os__prices"><b>{money(top.price)}</b><s>MRP {money(top.mrp)}</s><span>You save {money(top.mrp - top.price)}</span></span>
+            <span className="os__pic" key={`p-${deal.key}`}><span className="os__halo" aria-hidden="true" /><img src={deal.image} alt="" decoding="async" /></span>
+            <span className="os__copy" key={`c-${deal.key}`}>
+              {deal.brand && <small className="os__brand">{deal.brand}</small>}
+              <span className="os__name">{deal.name}</span>
+              <span className="os__pct"><b>{off(deal)}%</b><i>off</i></span>
+              <span className="os__prices"><b>{money(deal.price)}</b><s>MRP {money(deal.mrp)}</s><span>You save {money(deal.mrp - deal.price)}</span></span>
               <span className="os__cta">Shop this deal <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg></span>
             </span>
           </Link>
