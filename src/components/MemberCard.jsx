@@ -83,6 +83,11 @@ const DAY = 86400000;
 const dateLong = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 const dateShort = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
+// Small line icons for the wallet (2026-12-19), drawn in currentColor.
+const Crown = () => <svg className="wl-ico" viewBox="0 0 32 26" aria-hidden="true"><path d="M3 7.5l7 6.5L16 3l6 11 7-6.5-2.6 13.5H5.6L3 7.5z" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" /><rect x="5.6" y="22.5" width="20.8" height="2.6" rx="1" fill="currentColor" /></svg>;
+const Gift = () => <svg className="wl-gift" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><rect x="5.5" y="14" width="21" height="14" rx="1" /><rect x="4" y="9.5" width="24" height="4.5" rx="1" /><path d="M16 9.5V28M16 9.5c-1.5-4.5-7-5.5-7-2.3 0 2.3 4.5 2.3 7 2.3zm0 0c1.5-4.5 7-5.5 7-2.3 0 2.3-4.5 2.3-7 2.3z" /></svg>;
+const Arrow = () => <svg className="wl-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5" /></svg>;
+
 /** The wallet: card, balance, membership, how points are earned and used, history, rules. Pure display (data in). */
 export function WalletView({ data, preview = false }) {
   const m = data.member; const t = TIERS[m.tier] || TIERS.silver;
@@ -95,20 +100,31 @@ export function WalletView({ data, preview = false }) {
   let run = points;
   const history = (Array.isArray(data.history) ? data.history : []).map((h) => { const after = run; run -= Number(h.delta) || 0; return { ...h, after }; });
   return (
-    <div className={`mc-wrap mc-wrap--${t.id}`}>
-      <div className="mc-head"><h2>Your SORA wallet</h2><span className={`mc-chip mc-chip--${t.id}`}>{t.name} member</span></div>
+    <div className={`mc-wrap mc-wrap--${t.id} wl-view wl-view--${t.id}`}>
+      <header className="wl-hero">
+        <div className="wl-hero__t">
+          <h2 className="wl-title">Your SORA Wallet</h2>
+          <p className="wl-tag">Live better <i aria-hidden="true">•</i> Earn more</p>
+        </div>
+        <Link className="wl-pill" to="/membership"><Crown /><span className="wl-pill__t">{t.name}<br />Member</span><Arrow /></Link>
+      </header>
       <MemberCard tier={m.tier} name={m.card_name} serial={m.serial} seats={m.seats} points={points} expiresAt={m.expires_at} />
       {m.suspended && <p className="mc-note mc-note--warn">Your membership is paused for now. Message us on WhatsApp and we’ll sort it out; your points are safe.</p>}
       {!m.active && !m.suspended && <p className="mc-note mc-note--warn">Your membership ended on {dateLong(m.expires_at)}.</p>}
       {m.active && daysLeft <= 14 && <p className="mc-note mc-note--soon">Your membership ends in {daysLeft} {daysLeft === 1 ? 'day' : 'days'}. We’ll message you before it does, to renew.</p>}
 
-      <section className="mc-panel mc-balance" aria-label="Your SORA Points">
-        <img className="mc-balance__coin" src="/public/img/3d/coin.webp" alt="" width="64" height="64" loading="lazy" />
+      <section className="wl-points" aria-label="Your SORA Points">
+        <img className="wl-coin" src={`/public/img/3d/coin-${t.id}.webp`} alt="" width="240" height="231" loading="lazy" />
         <div className="mc-balance__n"><small>SORA Points</small><b>{fmt(points)}</b><span>= ₹{fmt(points)} off your shopping</span></div>
-        <div className="mc-balance__use">
-          <p>Use them for up to <b>{POINTS_CAP}%</b> of any order:</p>
-          <ul>{[1000, 2000, 5000].map((o) => { const sp = pointsSplit(o, points); return <li key={o}><span>₹{fmt(o)} order</span><b>{fmt(sp.points)} points off</b><small>you pay ₹{fmt(sp.cash)}</small></li>; })}</ul>
-        </div>
+        <a className="wl-btn" href="#wl-use">Redeem<br />Points <Arrow /></a>
+      </section>
+
+      <section className="wl-rewards" aria-label="Exclusive rewards">
+        <h3 className="wl-rule"><span>Exclusive Rewards</span></h3>
+        <ul>{[1000, 2000, 5000].map((o) => { const sp = pointsSplit(o, points); return (
+          <li key={o}><Gift /><span><small>₹{fmt(o)} order</small><b>{fmt(sp.points)} points off</b></span><Link className="wl-use" to="/shop">Shop now <Arrow /></Link></li>
+        ); })}</ul>
+        <p className="wl-fine">Points come off at checkout, up to {POINTS_CAP}% of an order, once “Use SORA Points” opens. Your balance is safe here till then.</p>
       </section>
 
       <section className="mc-panel" aria-label="Your membership">
@@ -128,7 +144,7 @@ export function WalletView({ data, preview = false }) {
         <ul className="mc-earn">{earn.map(([label, detail]) => <li key={label}><b>{label}</b><small>{detail}</small></li>)}</ul>
       </section>
 
-      <section className="mc-panel" aria-label="How to use points">
+      <section className="mc-panel" id="wl-use" aria-label="How to use points">
         <h3 className="mc-h">How to use them</h3>
         <ol className="mc-how">
           <li><b>Shop as usual</b><small>Anything on SORA LIFESTYLE.</small></li>
@@ -154,6 +170,7 @@ export function WalletView({ data, preview = false }) {
 
       <p className="mc-note">1 SORA Point = ₹1 off, for up to {POINTS_CAP}% of an order. Points are for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred. They stay valid while your membership does.</p>
       <p className="mc-links">{preview ? <Link to="/membership">See membership and apply →</Link> : <Link to="/membership">Your {t.name} benefits →</Link>}</p>
+      <div className="wl-wave" aria-hidden="true" />
     </div>
   );
 }

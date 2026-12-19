@@ -160,7 +160,7 @@ test('2026-12-18: membership runs 3 months; the wallet in full; a public preview
   assert.ok(m.COMPARE[0].rows.some(([l]) => l === 'Fee for 3 months'));
   assert.match(read('src/pages/Membership.jsx'), /for \{TERM_MONTHS\} months · pay only if selected/);
   const w = read('src/components/MemberCard.jsx');
-  for (const k of ['Your SORA wallet', 'How you earn points', 'How to use them', 'Points history', 'Card number', 'Valid till']) assert.ok(w.includes(k), k);
+  for (const k of ['Your SORA Wallet', 'How you earn points', 'How to use them', 'Points history', 'Card number', 'Valid till']) assert.ok(w.includes(k), k);
   const pv = read('src/pages/MembershipPreview.jsx');
   assert.match(pv, /<b>Preview<\/b> A sample member, to show how the wallet looks\. Not a real card or balance\./);
   assert.match(pv, /card_name: 'Your Name'/);

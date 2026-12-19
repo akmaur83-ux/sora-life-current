@@ -626,3 +626,111 @@ a.hc2__link:focus-visible { outline: 2px solid #C9A24B; outline-offset: -6px; }
 /* Every word on the three cards in the same serif as the art. */
 .mc-card.mc-card--silver .mc-valid, .mc-card.mc-card--gold .mc-valid, .mc-card.mc-card--platinum .mc-valid { font: 600 2.9cqw 'Cormorant Garamond', 'Playfair Display', Georgia, serif; letter-spacing: .1em; }
 .mc-card.mc-card--silver .mc-valid small, .mc-card.mc-card--gold .mc-valid small, .mc-card.mc-card--platinum .mc-valid small { font-family: 'Cormorant Garamond', Georgia, serif; letter-spacing: .22em; }
+
+/* ============================================================
+   The SORA Wallet (2026-12-19, owner: "wallet ka proper page ho alag and silver gold platinum ka wallet ki theme alag ho";
+   then "jaisa reference beja tha vaisa hi kro"). Platinum follows the owner's mock: a navy satin top that ends in a white
+   satin wave behind the card, an ivory lower half, a navy points bar, ivory reward rows with gold line gifts, a navy wave
+   at the foot. Gold and Silver use the same layout in espresso-champagne and graphite-rose. Each tier sets the --wl-* tokens.
+   ============================================================ */
+.wl-view {
+  --wl-silk: url('/public/img/wallet/silk-platinum.webp'); --wl-wavebg: url('/public/img/wallet/wave-platinum.webp');
+  --wl-cream: #EFEBE6; --wl-ink: #EEF1F6; --wl-muted: #B7C0CF; --wl-title: linear-gradient(180deg, #FFFFFF 0%, #E4E8EE 55%, #AEB6C3 100%);
+  --wl-dark: #0B1430; --wl-bar: linear-gradient(100deg, #0A1330 0%, #14234A 55%, #0B1532 100%); --wl-bar-edge: rgba(200, 210, 228, .22);
+  --wl-edge: rgba(220, 226, 236, .75); --wl-head: #1C2235; --wl-row-ink: #1C2235; --wl-row-sub: #3B4152;
+  --wl-gold: #B98A55; --wl-gold-line: #CDAA80; --wl-pill-bg: rgba(10, 18, 42, .55);
+  position: relative; isolation: isolate; margin: 0 auto; width: 100%; max-width: 560px; gap: 16px;
+  padding: 26px 16px 0; border-radius: 28px; overflow: hidden; color: var(--wl-row-ink);
+  background: var(--wl-silk) top center / 100% auto no-repeat, var(--wl-cream);
+  box-shadow: 0 30px 60px -34px rgba(5, 10, 25, .5);
+}
+.wl-view--gold {
+  --wl-silk: url('/public/img/wallet/silk-gold.webp'); --wl-wavebg: url('/public/img/wallet/wave-gold.webp');
+  --wl-cream: #F5EEE1; --wl-ink: #FBEFD2; --wl-muted: #D9C291; --wl-title: linear-gradient(180deg, #FFF6DA 0%, #EBCB7E 55%, #B88A35 100%);
+  --wl-dark: #24170A; --wl-bar: linear-gradient(100deg, #1E1408 0%, #3A2811 55%, #201508 100%); --wl-bar-edge: rgba(233, 196, 111, .3);
+  --wl-edge: rgba(235, 203, 126, .8); --wl-head: #2B1D0C; --wl-row-ink: #2B1D0C; --wl-row-sub: #5A4630;
+  --wl-gold: #B8862B; --wl-gold-line: #D4B06A; --wl-pill-bg: rgba(30, 20, 8, .55);
+}
+.wl-view--silver {
+  --wl-silk: url('/public/img/wallet/silk-silver.webp'); --wl-wavebg: url('/public/img/wallet/wave-silver.webp');
+  --wl-cream: #F1EFEE; --wl-ink: #F4F5F7; --wl-muted: #C3C8D0; --wl-title: linear-gradient(180deg, #FFFFFF 0%, #E3E6EA 55%, #A9AFB8 100%);
+  --wl-dark: #22252A; --wl-bar: linear-gradient(100deg, #1F2227 0%, #363A42 55%, #212429 100%); --wl-bar-edge: rgba(232, 176, 160, .3);
+  --wl-edge: rgba(240, 200, 188, .8); --wl-head: #24272C; --wl-row-ink: #24272C; --wl-row-sub: #4D525B;
+  --wl-gold: #B76E5E; --wl-gold-line: #D4A193; --wl-pill-bg: rgba(30, 32, 37, .55);
+}
+
+/* the hero: title left, tier pill right */
+.wl-hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px; }
+.wl-hero__t { min-width: 0; }
+.wl-title { margin: 0; max-width: 5.2em; font-family: 'Playfair Display', Georgia, serif; font-weight: 400; font-size: clamp(27px, 7.8vw, 40px); line-height: 1.08; letter-spacing: .005em;
+  background: var(--wl-title); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.wl-title::after { content: ''; display: inline-block; vertical-align: middle; width: 1.6em; height: 1px; margin-left: .35em; background: linear-gradient(90deg, var(--wl-muted), rgba(0, 0, 0, 0)); }
+.wl-tag { margin: 8px 0 0; font: 400 9.5px/1.4 'Playfair Display', Georgia, serif; letter-spacing: .3em; text-transform: uppercase; color: var(--wl-muted); white-space: nowrap; }
+.wl-tag i { font-style: normal; margin: 0 .55em; }
+.wl-pill { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 6px 12px 6px 13px; border-radius: 999px;
+  border: 1.5px solid var(--wl-edge); background: var(--wl-pill-bg); color: var(--wl-ink); text-decoration: none;
+  font: 400 14px/1.15 'Playfair Display', Georgia, serif; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 8px 20px -12px rgba(0, 0, 0, .7); }
+.wl-pill .wl-ico { width: 24px; height: 20px; color: var(--wl-ink); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .5)); }
+.wl-arrow { width: 15px; height: 15px; flex: none; transition: transform .2s ease; }
+.wl-pill:hover .wl-arrow, .wl-btn:hover .wl-arrow, .wl-use:hover .wl-arrow { transform: translateX(3px); }
+.wl-view .mc-stage { margin: 4px 2px 0; }
+
+/* the points bar */
+.wl-points { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin-top: 6px; padding: 14px 12px 14px 10px; border-radius: 20px;
+  background: var(--wl-bar); border: 1px solid var(--wl-bar-edge); color: var(--wl-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 16px 30px -18px rgba(5, 10, 25, .8); }
+.wl-coin { width: 62px; height: auto; padding-right: 10px; border-right: 1px solid rgba(255, 255, 255, .22); box-sizing: content-box; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55)); }
+.wl-points .mc-balance__n { display: flex; flex-direction: column; min-width: 0; }
+.wl-points .mc-balance__n small { font: 400 11px 'Playfair Display', Georgia, serif; letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; color: var(--wl-ink); opacity: .85; }
+.wl-points .mc-balance__n b { font: 500 34px/1.05 'Playfair Display', Georgia, serif; font-variant-numeric: lining-nums; color: var(--wl-ink); }
+.wl-points .mc-balance__n span { font: italic 400 12px/1.3 'Playfair Display', Georgia, serif; color: var(--wl-muted); }
+.wl-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 11px 8px 13px; min-height: 50px; border-radius: 999px; border: 1.5px solid var(--wl-edge);
+  color: var(--wl-ink); text-decoration: none; font: 400 13px/1.15 'Playfair Display', Georgia, serif; text-align: center; background: rgba(255, 255, 255, .03); }
+
+/* rewards */
+.wl-rewards { display: flex; flex-direction: column; gap: 10px; }
+.wl-rule { display: flex; align-items: center; gap: 12px; margin: 8px 0 2px; font: 400 23px 'Playfair Display', Georgia, serif; color: var(--wl-head); }
+.wl-rule::before, .wl-rule::after { content: ''; flex: 1; height: 7px;
+  background: linear-gradient(var(--wl-head), var(--wl-head)) center / 100% 1px no-repeat, radial-gradient(circle, var(--wl-head) 0 2.6px, transparent 3px) right center / 7px 7px no-repeat; }
+.wl-rule::after { background: linear-gradient(var(--wl-head), var(--wl-head)) center / 100% 1px no-repeat, radial-gradient(circle, var(--wl-head) 0 2.6px, transparent 3px) left center / 7px 7px no-repeat; }
+.wl-rule span { white-space: nowrap; }
+.wl-rewards ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.wl-rewards li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 11px; padding: 11px 9px 11px 13px; border-radius: 18px;
+  background: linear-gradient(180deg, #FBF9F6 0%, #F1ECE6 100%); color: var(--wl-row-ink); border: 1px solid rgba(255, 255, 255, .9);
+  box-shadow: 0 6px 14px -8px rgba(40, 30, 20, .28), inset 0 -1px 0 rgba(0, 0, 0, .04); }
+.wl-gift { width: 28px; height: 28px; padding-right: 11px; border-right: 1px solid rgba(0, 0, 0, .1); box-sizing: content-box; color: var(--wl-gold); }
+.wl-rewards li span { display: flex; flex-direction: column; min-width: 0; }
+.wl-rewards li small { font: 400 12.5px 'Playfair Display', Georgia, serif; color: var(--wl-row-sub); }
+.wl-rewards li b { white-space: nowrap; font: 600 16.5px/1.2 'Playfair Display', Georgia, serif; color: var(--wl-row-ink); }
+.wl-use { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 11px 6px 13px; border-radius: 999px; white-space: nowrap;
+  border: 1.5px solid var(--wl-gold-line); background: linear-gradient(180deg, #FFFFFF, #F5EFE7); color: var(--wl-row-ink); text-decoration: none;
+  font: 400 13.5px 'Playfair Display', Georgia, serif; box-shadow: 0 2px 6px -2px rgba(80, 60, 30, .2); }
+.wl-fine { margin: 2px 6px 0; font-size: 11.5px; line-height: 1.5; color: var(--wl-row-sub); text-align: center; opacity: .85; }
+
+/* the rest of the wallet sits on the ivory */
+.wl-view .mc-panel { background: linear-gradient(180deg, #FBF9F6 0%, #F3EFEA 100%); border: 1px solid rgba(255, 255, 255, .9); box-shadow: 0 6px 14px -8px rgba(40, 30, 20, .25); }
+.wl-view .mc-panel, .wl-view .mc-panel h3, .wl-view .mc-panel p, .wl-view .mc-panel li, .wl-view .mc-panel dd { color: var(--wl-row-ink); }
+.wl-view .mc-panel .mc-h { font-family: 'Playfair Display', Georgia, serif; font-weight: 400; font-size: 21px; margin: 0 0 12px; }
+.wl-view > .mc-note { color: var(--wl-row-sub); }
+.wl-view .mc-links a { color: var(--wl-head); }
+.wl-view .mc-note--warn, .wl-view .mc-note--soon { color: var(--wl-row-ink); background: #FBF9F6; padding: 10px 12px; border-radius: 12px; }
+.wl-view .mc-term { background: rgba(0, 0, 0, .08); }
+.wl-view .mc-term span { background: var(--wl-gold); }
+.wl-wave { height: 92px; margin: 4px -16px 0; background: var(--wl-wavebg) bottom center / 100% 100% no-repeat; }
+
+/* the /wallet page: full-bleed wallet on a phone, a column on wider screens; header and bar take the silk colour */
+.sc.wl-page { background: var(--wl-page, #EFEBE6); }
+.sc.wl-page--gold { --wl-page: #F5EEE1; } .sc.wl-page--silver { --wl-page: #F1EFEE; }
+.sc.wl-page .sc-wrap { padding: 0 0 24px; gap: 18px; }
+.sc.wl-page .sw-creator { text-align: center; color: #555; }
+@media (max-width: 599px) { .sc.wl-page .wl-view { border-radius: 0; box-shadow: none; } }
+@media (min-width: 600px) { .sc.wl-page .sc-wrap { padding-top: 28px; } }
+html.sora-hub.sora-wallet[data-hub="platinum"] { --hub-bg: #0A1229; --hub-ink: linear-gradient(120deg, #FFFFFF 0%, #C9CFD9 50%, #F2F4F7 100%);
+  --hub-bar: linear-gradient(180deg, #13203F, #070D1F); --hub-bar-on: #E3C47E; --hub-crown: #E3C47E; }
+html.sora-hub.sora-wallet[data-hub="gold"] { --hub-bg: #1F1508; }
+html.sora-hub.sora-wallet[data-hub="silver"] { --hub-bg: #23262B; --hub-ico: #F1F2F4; --hub-ink: linear-gradient(120deg, #FFFFFF 0%, #D5D9DF 50%, #F3D3C8 100%);
+  --hub-bar: linear-gradient(180deg, #2E3137, #17191D); --hub-bar-ico: #AEB4BD; --hub-bar-on: #F3D3C8; --hub-crown: #F3D3C8; }
+
+@media (max-width: 370px) {
+  .wl-points { grid-template-columns: auto 1fr; } .wl-btn { grid-column: 1 / -1; justify-content: center; } .wl-btn br { display: none; }
+  .wl-hero { flex-wrap: wrap; } .wl-coin { width: 62px; }
+}

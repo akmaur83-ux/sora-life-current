@@ -24,17 +24,19 @@ export default function Wallet() {
     return () => { live = false; };
   }, [session]);
   useHubChrome(d?.member?.tier || 'gold');
+  // The member wallet's own chrome (2026-12-19): header and bar take the wallet's silk colour.
+  useEffect(() => { if (!d?.member) return undefined; const r = document.documentElement; r.classList.add('sora-wallet'); return () => r.classList.remove('sora-wallet'); }, [d?.member]);
   const name = user?.user_metadata?.full_name?.trim() || user?.email?.split('@')[0] || 'SORA Member';
   return (
-    <div className={`sc sc--${d?.member?.tier || 'gold'} sc--wallet`}>
-      <Backdrop />
+    <div className={`sc sc--${d?.member?.tier || 'gold'} sc--wallet${d?.member ? ` wl-page wl-page--${d.member.tier}` : ''}`}>
+      {!d?.member && <Backdrop />}
       <div className="sc-wrap">
-        <HubSwitch />
-        <header className="sw-head">
+        {!d?.member && <HubSwitch />}
+        {!d?.member && <header className="sw-head">
           <p className="sc-eyebrow"><span />SORA Points</p>
           <h1 className="sc-h1">Your <em className="sc-shimmer">wallet</em></h1>
           <p className="sc-lede">Every SORA LIFESTYLE account has a SORA Points card. One point is ₹1 off; use them for up to 30% of any order.</p>
-        </header>
+        </header>}
         {loading || d === undefined ? <p className="sc-fine">Loading your wallet…</p>
           : !session ? (
             <div className="sw-guest">
