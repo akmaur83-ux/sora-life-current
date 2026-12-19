@@ -16,13 +16,12 @@ const isPurchasable = (p) => p && p.priceVerified !== false && Number(p.price) >
 const cataloguePrice = (row) => { const mrp = Number(row?.mrp) || 0; const sale = row?.sale_price == null ? null : Number(row.sale_price); return sale != null && sale > 0 && sale < mrp ? sale : mrp; };
 const pop = loadModule('src/lib/popProducts.js', { supabase: null, products: [], isPurchasable, cataloguePrice, isCatalogHydrated: () => true });
 
-test('seven chapters, each a link to a real page, each with its own theme and its own pool of products', () => {
+test('three chapters (2026-12-19: shorter homepage), each a link to a real page, each with its own theme and its own pool of products', () => {
   const plates = [...home.matchAll(/<HomeChapter n="([IV]+)"[^\n]*?theme="(\w+)" to="([^"]+)"[^\n]*?pops="(\w+)"/g)].map((m) => [m[1], m[2], m[3], m[4]]);
   assert.deepEqual(plates, [
-    ['I', 'offers', '/offers', 'offers'], ['II', 'makers', '/brands', 'makers'], ['III', 'wellness', '/category/wellness', 'wellness'],
-    ['IV', 'fashion', '/fashion', 'fashion'], ['V', 'jewellery', '/fashion/jewellery', 'jewellery'], ['VI', 'home', '/homeliving', 'home'],
-    ['VII', 'gifting', '/gifts', 'gifting'],
+    ['I', 'wellness', '/category/wellness', 'wellness'], ['II', 'fashion', '/fashion', 'fashion'], ['III', 'home', '/homeliving', 'home'],
   ]);
+  assert.doesNotMatch(home, /<CreatorPromo \/>/, 'the creator promo lives on /creators');
   for (const [, , , p] of plates) assert.ok(pop.POOLS[p], p);
   for (const t of ['offers', 'makers', 'wellness', 'fashion', 'jewellery', 'home', 'gifting']) assert.match(css, new RegExp(`\\.hc2--t-${t} \\{`));
 });
@@ -116,7 +115,7 @@ test('round 93: Atomy in top deals without a made-up saving; the jewellery plate
   assert.equal(ex.TOP_DEALS_SECTION.title, 'Top deals & Atomy picks');
   const jsx = read('src/components/HomeExtras.jsx');
   assert.match(jsx, /p\.discountPct > 0 && p\.mrp > p\.price\n\s*\? <b className="hx-deals__pct">/, 'a saving only where MRP is above the price');
-  assert.match(home, /<HomeChapter n="V" title="Jewellery"[^\n]*props=\{\['earrings', 'star'\]\} theme="jewellery"/, 'light-toned now');
+  assert.match(home, /<NewJewellery \/>/, 'jewellery stays, as one sliding row on a phone (2026-12-19)');
   assert.match(css, /\.hc2--t-jewellery \{ background: [^}]*#FBE7E3/);
 });
 

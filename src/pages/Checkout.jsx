@@ -333,6 +333,7 @@ export default function Checkout() {
         <div className={`confirm confirm__enter ${celebrate ? 'confirm--celebrate' : ''}`}>
           <OrderCelebration />
           <FlowStickers set="confirm" />
+          <img className="confirm__chirpy" src="/public/img/mascot/chirpy-happy.webp" alt="" aria-hidden="true" width="160" height="148" />
           <span className="eyebrow confirm__reveal" style={{ '--d': '400ms' }}>{confirming ? 'Payment received' : 'Order confirmed'}</span>
           <h1 className="serif confirm__reveal" style={{ '--d': '480ms' }}>
             {confirming ? 'Thank you — we are confirming your payment.' : 'Thank you — your ritual is on its way.'}

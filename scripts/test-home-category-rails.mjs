@@ -295,7 +295,8 @@ await test('P1 Home.jsx (owner, 2026-11-07; Weavers Villa between them since 202
   const at = (s) => home.indexOf(s);
   // 2026-12-19 rearrangement (owner-approved): Home & Living is chapter VI: bedsheets open it, the beds follow straight after,
   // both below the fashion chapter and above "Why Sora Life" and the newsletter.
-  assert.match(home, /<HomeChapter n="VI"[^\n]*\/>\n      <Bedsheets \/>\n[^\n]*\n      <LuxuryBeds \/>/);
+  // 2026-12-19 (owner): a shorter homepage — four chapter plates, the creator promo and the extra gifting rows are off it.
+  assert.match(home, /<HomeChapter n="III" title="Home & Living"[^\n]*\/>\n      <Bedsheets \/>\n[^\n]*\n      <LuxuryBeds \/>/);
   assert.ok(at('<LifestyleBanner />') < at('<Bedsheets />'), 'below the fashion chapter');
   assert.ok(at('<LuxuryBeds />') < at('<WhySoraLife />'), 'beds above "Why Sora Life"');
   assert.ok(at('<LuxuryBeds />') < at('<Newsletter />'), 'beds above the newsletter');

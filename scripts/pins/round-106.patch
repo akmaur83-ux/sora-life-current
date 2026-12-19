@@ -1,0 +1,203 @@
+diff --git a/src/components/ConsentBanner.jsx b/src/components/ConsentBanner.jsx
+index a1bd4f1..cd41e64 100644
+--- a/src/components/ConsentBanner.jsx
++++ b/src/components/ConsentBanner.jsx
+@@ -41,7 +41,7 @@ export default function ConsentBanner() {
+   };
+   return (
+     <div className="cnst" role="dialog" aria-modal="false" aria-labelledby="cnst-h">
+-      <img className="cnst__st" src="/public/img/3d/st-gift.webp" alt="" aria-hidden="true" width="64" height="64" />
++      <img className="cnst__st" src="/public/img/mascot/chirpy-wave.webp" alt="" aria-hidden="true" width="64" height="47" />
+       <div className="cnst__body">
+         <h2 id="cnst-h" className="cnst__h">Cookies? Only the good kind. 🍪</h2>
+         <p className="cnst__p">
+diff --git a/src/components/FunNote.jsx b/src/components/FunNote.jsx
+index 14b6d4a..d05bcfa 100644
+--- a/src/components/FunNote.jsx
++++ b/src/components/FunNote.jsx
+@@ -1,6 +1,7 @@
+ import { useMemo } from 'react';
+ import { useLocation } from 'react-router-dom';
+ import { QUOTES, quoteSetFor, pickQuote } from '../lib/funQuotes.js';
++import { mascotSrc, POSE_FOR, MASCOT_NAME } from '../lib/mascot.js';
+ 
+ // ============================================================
+ // A sticker with a little joke (owner, 2026-12-19: "funny sticker funny quotes har jgah"). Decoration with words:
+@@ -11,15 +12,16 @@ import { QUOTES, quoteSetFor, pickQuote } from '../lib/funQuotes.js';
+ // ============================================================
+ const visit = Math.floor(Math.random() * 1000);
+ 
+-export default function FunNote({ set, band = false, seed = 0, className = '' }) {
++export default function FunNote({ set, band = false, seed = 0, pose, className = '' }) {
+   const { pathname } = useLocation();
+   const which = set || quoteSetFor(pathname);
+   const [line, sticker] = useMemo(() => pickQuote(which, visit + pathname.length + (band ? 1 : 0) + seed * 3), [which, pathname, band, seed]);
+   if (!QUOTES[which]) return null;
+   return (
+     <aside className={`fun${band ? ' fun--band' : ''} ${className}`.trim()} aria-label="A little note">
+-      <img className="fun__st" src={`/public/img/3d/st-${sticker}.webp`} alt="" aria-hidden="true" width="64" height="64" loading="lazy" decoding="async" />
+-      <p className="fun__q"><span aria-hidden="true" className="fun__mark">“</span>{line}</p>
++      {/* Chirpy says it (the sticker of the line is kept for the band's corners). */}
++      <img className="fun__st fun__chirpy" src={mascotSrc(pose || POSE_FOR[which])} alt="" aria-hidden="true" width="80" height="60" loading="lazy" decoding="async" data-sticker={sticker} />
++      <p className="fun__q"><span className="fun__who">{MASCOT_NAME} says</span><span aria-hidden="true" className="fun__mark">“</span>{line}</p>
+       {band && (
+         <span className="fun__more" aria-hidden="true">
+           <img src="/public/img/3d/st-star.webp" alt="" width="26" height="26" loading="lazy" />
+diff --git a/src/components/FunPeek.jsx b/src/components/FunPeek.jsx
+index d33fdd4..747d008 100644
+--- a/src/components/FunPeek.jsx
++++ b/src/components/FunPeek.jsx
+@@ -1,6 +1,7 @@
+ import { useEffect, useState } from 'react';
+ import { useLocation } from 'react-router-dom';
+ import { QUOTES, quoteSetFor } from '../lib/funQuotes.js';
++import { mascotSrc } from '../lib/mascot.js';
+ 
+ // ============================================================
+ // A sticker that peeks in from the side once a page has been scrolled a while, says one line, and goes
+@@ -32,7 +33,7 @@ export default function FunPeek() {
+   if (!say) return null;
+   return (
+     <button type="button" className="fpk" onClick={() => setSay(null)} aria-label={`${say[0]} (close)`}>
+-      <img className="fpk__st" src={`/public/img/3d/st-${say[1]}.webp`} alt="" aria-hidden="true" width="58" height="58" />
++      <img className="fpk__st" src={mascotSrc('wave')} alt="" aria-hidden="true" width="72" height="52" />
+       <span className="fpk__bubble" aria-hidden="true">{say[0]}</span>
+     </button>
+   );
+diff --git a/src/lib/mascot.js b/src/lib/mascot.js
+new file mode 100644
+index 0000000..aa433fd
+--- /dev/null
++++ b/src/lib/mascot.js
+@@ -0,0 +1,10 @@
++// ============================================================
++// Chirpy, the SORA LIFESTYLE mascot (owner, 2026-12-19: "Ek mascot banao"): a round little hummingbird from the
++// SORA logo, rendered in Blender (r3d/mascot.py). One character says every joke on the site, in the mood of the
++// page: waving hello, shopping, winking at a product, sad at an empty cart, lost on a 404, dancing at an order.
++// ============================================================
++export const MASCOT_NAME = 'Chirpy';
++export const POSES = ['wave', 'happy', 'sad', 'lost', 'shop', 'wink'];
++export const mascotSrc = (pose) => `/public/img/mascot/chirpy-${POSES.includes(pose) ? pose : 'wave'}.webp`;
++/** Chirpy's mood for each kind of page. */
++export const POSE_FOR = { home: 'wave', shop: 'shop', product: 'wink', cart: 'shop', checkout: 'happy', account: 'wave', wishlist: 'wink', wallet: 'happy', creator: 'wave', lost: 'lost' };
+diff --git a/src/pages/Cart.jsx b/src/pages/Cart.jsx
+index 96a05e6..f0db24f 100644
+--- a/src/pages/Cart.jsx
++++ b/src/pages/Cart.jsx
+@@ -89,7 +89,7 @@ export default function Cart() {
+               was built around. */}
+           <h1 className="state__h">Your cart is empty</h1>
+           <p>Looks like you haven't added anything yet. Let's fix that.</p>
+-          <FunNote set="cart" className="fun--inline" />
++          <FunNote set="cart" pose="sad" className="fun--inline" />
+           <Link to="/shop" className="btn">Start shopping <Icon name="arrowRight" size={18} /></Link>
+         </div>
+         {savedDetailed.length > 0 && <SavedList saved={savedDetailed} dispatch={dispatch} />}
+diff --git a/src/pages/Checkout.jsx b/src/pages/Checkout.jsx
+index 55b0f04..0d373a3 100644
+--- a/src/pages/Checkout.jsx
++++ b/src/pages/Checkout.jsx
+@@ -333,6 +333,7 @@ export default function Checkout() {
+         <div className={`confirm confirm__enter ${celebrate ? 'confirm--celebrate' : ''}`}>
+           <OrderCelebration />
+           <FlowStickers set="confirm" />
++          <img className="confirm__chirpy" src="/public/img/mascot/chirpy-happy.webp" alt="" aria-hidden="true" width="160" height="148" />
+           <span className="eyebrow confirm__reveal" style={{ '--d': '400ms' }}>{confirming ? 'Payment received' : 'Order confirmed'}</span>
+           <h1 className="serif confirm__reveal" style={{ '--d': '480ms' }}>
+             {confirming ? 'Thank you — we are confirming your payment.' : 'Thank you — your ritual is on its way.'}
+diff --git a/src/pages/Home.jsx b/src/pages/Home.jsx
+index 9daa7cb..24aed9b 100644
+--- a/src/pages/Home.jsx
++++ b/src/pages/Home.jsx
+@@ -95,7 +95,6 @@ export default function Home() {
+ 
+       {/* The page in seven chapters (2026-12-19, "premium elite"): a numbered plate with a Blender model and gold
+           stickers opens each part (HomeChapter.jsx). */}
+-      <HomeChapter n="I" title="The Offers" line="Real discounts on real prices — nothing inflated." art="coin" props={['star', 'baubles']} theme="offers" to="/offers" cta="See all offers" chips={['Top deals', 'Coupons at checkout', 'New this week']} pops="offers" />
+       <OfferBanner wrap="hx-wrap" />
+       <TopDeals />
+       <Deco left={['heart']} right={['star']} />
+@@ -105,40 +104,32 @@ export default function Home() {
+       <MemberPromo />
+       {/* Biosash only, a card along every second (owner, 2026-12-19). */}
+       <BiosashRail />
+-      <HomeChapter n="II" title="The Makers" line="Brands we know by name, at their own prices." art="boutique" props={['plant', 'heart']} tone="dark" side="left" theme="makers" to="/brands" cta="Meet the brands" chips={['Biosash', 'Taj Leather', 'Kiara Jewels', 'Mom’s Trust']} pops="makers" />
+       <BrandCarousel />
+       {/* The new partners, Fohoway and Noorly (2026-12-19), straight under the brand carousel. */}
+       <NewTieUps />
+       <Deco left={['jar']} right={['berries']} say={1} />
+       <BrandSpotlight />
+ 
+-      <HomeChapter n="III" title="Wellness" line="Everyday rituals, from Biosash and friends." art="bottle" props={['berries', 'jar']} theme="wellness" to="/category/wellness" cta="Shop wellness" chips={['Sea buckthorn juices', 'Face care', 'Supplements']} pops="wellness" />
++      <HomeChapter n="I" title="Wellness" line="Everyday rituals, from Biosash and friends." art="bottle" props={['berries', 'jar']} theme="wellness" to="/category/wellness" cta="Shop wellness" chips={['Sea buckthorn juices', 'Face care', 'Supplements']} pops="wellness" />
+       <BiosashRange />
+       <Deco left={['capsule']} right={['juice']} />
+ 
+-      <HomeChapter n="IV" title="Fashion" line="Leather, Banarasi silk and winter wear." art="bag" props={['heart', 'star']} side="left" theme="fashion" to="/fashion" cta="Shop fashion" chips={['Leather jackets', 'Banarasi silk', 'Shawls & stoles']} pops="fashion" />
++      <HomeChapter n="II" title="Fashion" line="Leather, Banarasi silk and winter wear." art="bag" props={['heart', 'star']} side="left" theme="fashion" to="/fashion" cta="Shop fashion" chips={['Leather jackets', 'Banarasi silk', 'Shawls & stoles']} pops="fashion" />
+       <LifestyleBanner />
+       <Deco left={['star']} right={['heart']} />
+       <TajLeatherPosters />
+       <AnsariPosters />
+       <section className="hx sora-homeedits" aria-label="Edits"><div className="hx-wrap"><EditStrips /></div></section>
+ 
+-      <HomeChapter n="V" title="Jewellery" line="Pieces that tell your story." art="ring" props={['earrings', 'star']} theme="jewellery" to="/fashion/jewellery" cta="Shop jewellery" chips={['Rings', 'Necklaces', 'Bangles', 'Pendant sets']} pops="jewellery" />
+       <NewJewellery />
+ 
+-      <CreatorPromo />
+-      <HomeChapter n="VI" title="Home & Living" line="Bedsheets and beds, made to be lived in." art="linen" props={['candle', 'plant']} side="left" theme="home" to="/homeliving" cta="Shop home" chips={['Fitted bedsheets', 'Carved king beds']} pops="home" />
++      <HomeChapter n="III" title="Home & Living" line="Bedsheets and beds, made to be lived in." art="linen" props={['candle', 'plant']} side="left" theme="home" to="/homeliving" cta="Shop home" chips={['Fitted bedsheets', 'Carved king beds']} pops="home" />
+       <Bedsheets />
+       <Deco left={['candle']} right={['plant']} say={2} />
+       <LuxuryBeds />
+ 
+-      <HomeChapter n="VII" title="Gifting" line="Find the right thing, by occasion or need." art="gift" tone="dark" props={['baubles', 'heart']} theme="gifting" to="/gifts" cta="Find a gift" chips={['Gift boxes', 'By occasion', 'Build a hamper']} pops="gifting" />
+       <GiftShop />
+-      <Deco left={['baubles']} right={['gift']} />
+-      <ShopByOccasion />
+-      <ShopByConcerns />
+       <Deco left={['berries']} right={['jar']} say={3} />
+-      <ShopByIngredient products={products} />
+       <GoldRibbon />
+ 
+       <RecentlyViewedHome />
+diff --git a/src/styles/home-elite.css b/src/styles/home-elite.css
+index 2e4ff9d..512bc63 100644
+--- a/src/styles/home-elite.css
++++ b/src/styles/home-elite.css
+@@ -1029,3 +1029,35 @@ html.sora-hub.sora-wallet[data-hub="silver"] { --hub-bg: #23262B; --hub-ico: #F1
+ .cnst__opt b { font-size: 13px; }
+ .cnst__opt small { font-size: 11.5px; }
+ .cnst__fine { margin: 6px 0 0; font-size: 11px; }
++
++/* Shorter homepage (owner, 2026-12-19): on a phone, New in Jewellery and the gift shop are one sliding row each. */
++@media (max-width: 899px) {
++  .hx-nj__grid, .hx-gifts__grid { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 4px; }
++  .hx-nj__grid::-webkit-scrollbar, .hx-gifts__grid::-webkit-scrollbar { display: none; }
++  .hx-nj__grid > li, .hx-gifts__grid > li { flex: 0 0 62%; scroll-snap-align: start; }
++  .hx-gifts__grid > li { flex-basis: 44%; }
++  .hx-nj__cell--lead { grid-column: auto; grid-row: auto; }
++  .hx-nj__cell .hx-nj__tile, .hx-nj__cell--lead .hx-nj__tile { aspect-ratio: 3 / 4; }
++  .hx-nj__cell--lead .hx-nj__label { padding: 40px 14px 14px; }
++  .hx.hx-nj .hx-nj__cell--lead .hx-nj__name { font-size: 18px; }
++  .hx-nj__actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
++}
++
++/* Chirpy, the mascot (2026-12-19) */
++.fun__chirpy { width: 68px; transform: none; }
++.fun--pdp .fun__chirpy { width: 54px; }
++.fun--band .fun__chirpy { width: 92px; }
++.fun__who { display: block; margin-bottom: 1px; font: 700 10px Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; font-style: normal; color: #1F7A3A; }
++.fpk__st { width: 72px; }
++.cnst__st { width: 44px; }
++.confirm__chirpy { display: block; width: 150px; height: auto; margin: 0 auto 8px; filter: drop-shadow(0 10px 14px rgba(30, 60, 40, .25)); }
++@media (prefers-reduced-motion: no-preference) {
++  .fun__chirpy { animation: chirpy-bob 2.8s ease-in-out infinite; transform-origin: 50% 90%; }
++  .confirm__chirpy { animation: chirpy-dance 1.1s ease-in-out infinite; transform-origin: 50% 95%; }
++  @keyframes chirpy-bob { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-5px) rotate(4deg); } }
++  @keyframes chirpy-dance { 0%, 100% { transform: rotate(-8deg) translateY(0); } 25% { transform: rotate(0) translateY(-10px); } 50% { transform: rotate(8deg) translateY(0); } 75% { transform: rotate(0) translateY(-6px); } }
++}
++.fun__chirpy { width: 86px; }
++.fun--pdp .fun__chirpy { width: 70px; }
++.fun--band .fun__chirpy { width: 110px; }
++.cnst__st { width: 52px; }

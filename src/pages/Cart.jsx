@@ -89,7 +89,7 @@ export default function Cart() {
               was built around. */}
           <h1 className="state__h">Your cart is empty</h1>
           <p>Looks like you haven't added anything yet. Let's fix that.</p>
-          <FunNote set="cart" className="fun--inline" />
+          <FunNote set="cart" pose="sad" className="fun--inline" />
           <Link to="/shop" className="btn">Start shopping <Icon name="arrowRight" size={18} /></Link>
         </div>
         {savedDetailed.length > 0 && <SavedList saved={savedDetailed} dispatch={dispatch} />}

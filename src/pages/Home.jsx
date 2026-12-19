@@ -95,7 +95,6 @@ export default function Home() {
 
       {/* The page in seven chapters (2026-12-19, "premium elite"): a numbered plate with a Blender model and gold
           stickers opens each part (HomeChapter.jsx). */}
-      <HomeChapter n="I" title="The Offers" line="Real discounts on real prices — nothing inflated." art="coin" props={['star', 'baubles']} theme="offers" to="/offers" cta="See all offers" chips={['Top deals', 'Coupons at checkout', 'New this week']} pops="offers" />
       <OfferBanner wrap="hx-wrap" />
       <TopDeals />
       <Deco left={['heart']} right={['star']} />
@@ -105,40 +104,32 @@ export default function Home() {
       <MemberPromo />
       {/* Biosash only, a card along every second (owner, 2026-12-19). */}
       <BiosashRail />
-      <HomeChapter n="II" title="The Makers" line="Brands we know by name, at their own prices." art="boutique" props={['plant', 'heart']} tone="dark" side="left" theme="makers" to="/brands" cta="Meet the brands" chips={['Biosash', 'Taj Leather', 'Kiara Jewels', 'Mom’s Trust']} pops="makers" />
       <BrandCarousel />
       {/* The new partners, Fohoway and Noorly (2026-12-19), straight under the brand carousel. */}
       <NewTieUps />
       <Deco left={['jar']} right={['berries']} say={1} />
       <BrandSpotlight />
 
-      <HomeChapter n="III" title="Wellness" line="Everyday rituals, from Biosash and friends." art="bottle" props={['berries', 'jar']} theme="wellness" to="/category/wellness" cta="Shop wellness" chips={['Sea buckthorn juices', 'Face care', 'Supplements']} pops="wellness" />
+      <HomeChapter n="I" title="Wellness" line="Everyday rituals, from Biosash and friends." art="bottle" props={['berries', 'jar']} theme="wellness" to="/category/wellness" cta="Shop wellness" chips={['Sea buckthorn juices', 'Face care', 'Supplements']} pops="wellness" />
       <BiosashRange />
       <Deco left={['capsule']} right={['juice']} />
 
-      <HomeChapter n="IV" title="Fashion" line="Leather, Banarasi silk and winter wear." art="bag" props={['heart', 'star']} side="left" theme="fashion" to="/fashion" cta="Shop fashion" chips={['Leather jackets', 'Banarasi silk', 'Shawls & stoles']} pops="fashion" />
+      <HomeChapter n="II" title="Fashion" line="Leather, Banarasi silk and winter wear." art="bag" props={['heart', 'star']} side="left" theme="fashion" to="/fashion" cta="Shop fashion" chips={['Leather jackets', 'Banarasi silk', 'Shawls & stoles']} pops="fashion" />
       <LifestyleBanner />
       <Deco left={['star']} right={['heart']} />
       <TajLeatherPosters />
       <AnsariPosters />
       <section className="hx sora-homeedits" aria-label="Edits"><div className="hx-wrap"><EditStrips /></div></section>
 
-      <HomeChapter n="V" title="Jewellery" line="Pieces that tell your story." art="ring" props={['earrings', 'star']} theme="jewellery" to="/fashion/jewellery" cta="Shop jewellery" chips={['Rings', 'Necklaces', 'Bangles', 'Pendant sets']} pops="jewellery" />
       <NewJewellery />
 
-      <CreatorPromo />
-      <HomeChapter n="VI" title="Home & Living" line="Bedsheets and beds, made to be lived in." art="linen" props={['candle', 'plant']} side="left" theme="home" to="/homeliving" cta="Shop home" chips={['Fitted bedsheets', 'Carved king beds']} pops="home" />
+      <HomeChapter n="III" title="Home & Living" line="Bedsheets and beds, made to be lived in." art="linen" props={['candle', 'plant']} side="left" theme="home" to="/homeliving" cta="Shop home" chips={['Fitted bedsheets', 'Carved king beds']} pops="home" />
       <Bedsheets />
       <Deco left={['candle']} right={['plant']} say={2} />
       <LuxuryBeds />
 
-      <HomeChapter n="VII" title="Gifting" line="Find the right thing, by occasion or need." art="gift" tone="dark" props={['baubles', 'heart']} theme="gifting" to="/gifts" cta="Find a gift" chips={['Gift boxes', 'By occasion', 'Build a hamper']} pops="gifting" />
       <GiftShop />
-      <Deco left={['baubles']} right={['gift']} />
-      <ShopByOccasion />
-      <ShopByConcerns />
       <Deco left={['berries']} right={['jar']} say={3} />
-      <ShopByIngredient products={products} />
       <GoldRibbon />
 
       <RecentlyViewedHome />

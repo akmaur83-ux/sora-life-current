@@ -281,14 +281,13 @@ test('D18 two distinct category experiences, each rendered once', () => {
   assert.equal((home.match(/<HomeCategories/g) || []).length, 1, 'exactly one quick-nav row');
   assert.doesNotMatch(home, /<HomeCategoryStrip/, 'the old strip is not on the page beside it');
   assert.equal((home.match(/<ShopByCategory\s*\/>/g) || []).length, 0, 'no second category rail');
-  assert.equal((home.match(/<ShopByConcerns/g) || []).length, 1, 'exactly one concerns section');
+  // 2026-12-19 (owner): a shorter homepage — four chapter plates, the creator promo and the extra gifting rows are off it.
+  assert.equal((home.match(/<ShopByConcerns/g) || []).length, 0, 'shopping by concern lives on its own page now');
 
   // Order: hero -> quick-nav row ... editorial category -> concerns.
   const iStrip = home.indexOf('<HomeCategories');
   const iOffers = home.indexOf('<HomeOffers');
-  const iCon = home.indexOf('<ShopByConcerns');
   assert.ok(iStrip < iOffers, 'the quick-nav rail sits directly under the hero, above offers');
-  assert.ok(iOffers < iCon, 'shopping by concern comes after the offers');
 });
 
 test('D25 the discovery sections stay compact, with no wasted space', () => {
@@ -935,7 +934,7 @@ test('D67 the round rail under the hero is not part of this system', () => {
 
   const home = src('../src/pages/Home.jsx');
   // 2026-12-19 rearrangement (owner-approved): the store circles and the second category rail are off the page.
-  const order = ['<HomeCategories', '<HomeOffers', '<ShopByConcerns'];
+  const order = ['<HomeCategories', '<HomeOffers'];
   let cursor = -1;
   for (const token of order) {
     const at = home.indexOf(token);

@@ -41,7 +41,7 @@ export default function ConsentBanner() {
   };
   return (
     <div className="cnst" role="dialog" aria-modal="false" aria-labelledby="cnst-h">
-      <img className="cnst__st" src="/public/img/3d/st-gift.webp" alt="" aria-hidden="true" width="64" height="64" />
+      <img className="cnst__st" src="/public/img/mascot/chirpy-wave.webp" alt="" aria-hidden="true" width="64" height="47" />
       <div className="cnst__body">
         <h2 id="cnst-h" className="cnst__h">Cookies? Only the good kind. 🍪</h2>
         <p className="cnst__p">

@@ -72,7 +72,8 @@ test('shop by ingredient: names only, three or more in stock, most first', () =>
   assert.deepEqual(c.map((k) => [k.name, k.count]), [['Sea buckthorn', 3], ['Tulsi', 3], ['Honey', 3]]);
   assert.equal(c[0].href, '/shop?q=sea%20buckthorn');
   assert.ok(!c.some((k) => k.name === 'Rose'), 'rosemary is not rose, and one rose is not three');
-  assert.match(read('src/pages/Home.jsx'), /<ShopByIngredient products=\{products\} \/>/);
+  // 2026-12-19 (owner): off the shorter homepage; the component stays for the shop pages.
+  assert.doesNotMatch(read('src/pages/Home.jsx'), /<ShopByIngredient products=\{products\} \/>/);
 });
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
 console.log('\nall passed');

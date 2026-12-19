@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { QUOTES, quoteSetFor } from '../lib/funQuotes.js';
+import { mascotSrc } from '../lib/mascot.js';
 
 // ============================================================
 // A sticker that peeks in from the side once a page has been scrolled a while, says one line, and goes
@@ -32,7 +33,7 @@ export default function FunPeek() {
   if (!say) return null;
   return (
     <button type="button" className="fpk" onClick={() => setSay(null)} aria-label={`${say[0]} (close)`}>
-      <img className="fpk__st" src={`/public/img/3d/st-${say[1]}.webp`} alt="" aria-hidden="true" width="58" height="58" />
+      <img className="fpk__st" src={mascotSrc('wave')} alt="" aria-hidden="true" width="72" height="52" />
       <span className="fpk__bubble" aria-hidden="true">{say[0]}</span>
     </button>
   );

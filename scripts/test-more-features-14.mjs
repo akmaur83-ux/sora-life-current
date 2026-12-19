@@ -30,7 +30,8 @@ test('shop by occasion: existing pages only; a tile needs its own category\'s li
   assert.deepEqual(o.occasionTiles({ 'suits-dress-materials': 'a', handbags: 'b' }).map((t) => t.id), ['wedding', 'leather']);
   assert.equal(o.occasionTiles(null).length, 0);
   // 2026-12-19 rearrangement (owner-approved): the gift shop opens chapter VII, occasions under it.
-  assert.match(read('src/pages/Home.jsx'), /<GiftShop \/>\n.*\n      <ShopByOccasion \/>/);
+  // 2026-12-19 (owner): gifting is one row on the homepage; shopping by occasion lives on /gifts.
+  assert.match(read('src/pages/Home.jsx'), /<GiftShop \/>/); assert.doesNotMatch(read('src/pages/Home.jsx'), /<ShopByOccasion \/>/);
   assert.match(read('src/fashion/FashionEdit.jsx'), /document\.getElementById\(decodeURIComponent\(hash\.slice\(1\)\)\)/, 'a #section link lands on its section');
 });
 test('care: shawl guide and hub; the care link on shawls, stoles, dupattas, mufflers; no promises', () => {

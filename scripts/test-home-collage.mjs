@@ -27,7 +27,8 @@ test('the page: the collage hero, the trust strip, the store circles — no stor
   const home = read('src/pages/Home.jsx');
   assert.doesNotMatch(home, /<HomeTiles \/>|HomeTiles,/);
   // 2026-12-19 rearrangement (owner-approved): the brands open with chapter II, "The Makers", in place of the group heading.
-  assert.match(home, /<HomeChapter n="II" title="The Makers"[^\n]*\/>\n      <BrandCarousel \/>/);
+  // 2026-12-19 (owner): a shorter homepage — four chapter plates, the creator promo and the extra gifting rows are off it.
+  assert.match(home, /<BiosashRail \/>\n      <BrandCarousel \/>/);
   assert.match(home, /<SeasonSwitch \/>\n      <HomeCategories \/>\n[^\n]*\n      <HomeSeals \/>/, 'the seasonal panel (winter band; Christmas tabs in December) stays on top (owner, 2026-11-20, 2026-12-07)');
 });
 
