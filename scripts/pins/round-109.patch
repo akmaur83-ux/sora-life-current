@@ -1,0 +1,685 @@
+diff --git a/api/_lib/emailRoutes.js b/api/_lib/emailRoutes.js
+new file mode 100644
+index 0000000..40da3c8
+--- /dev/null
++++ b/api/_lib/emailRoutes.js
+@@ -0,0 +1,203 @@
++// ============================================================
++// /api/email/<action> — welcome, weekly, order, unsubscribe, test.
++//
++// Served by the existing /api/newsletter/subscribe function (vercel.json rewrites /api/email/:action to it)
++// so the project does not grow another serverless function.
++//
++// Who can trigger what, and why it is safe:
++//   * order / welcome are asked for by database triggers (0067) with just an id. The route re-reads the
++//     order or user with the service key and sends ONLY what is true right now and recent (paid within 3
++//     days, shipped within 3 days, …). email_claim() makes each mail go out at most once. So calling them
++//     by hand can at most deliver a correct mail that was going to be sent anyway — never a false one,
++//     never twice.
++//   * weekly is run by Vercel Cron. It only mails people whose latest choice is yes, and each address can
++//     get at most one mail per ISO week (claim key = week + address), so an extra call sends nothing new.
++//   * unsubscribe needs the signed token from the link. GET shows a confirm button (so link scanners in
++//     mail apps cannot unsubscribe people); POST — the button, or a mail app's one-click — does it.
++//   * test is admin-only, decided by the database as the caller (is_sora_admin()).
++// ============================================================
++import { getSupabaseConfig, callRpc } from './supabaseAdmin.js';
++import { enforceRateLimit } from './rateLimit.js';
++import { sendEmail, emailConfigured, unsubscribeUrl, listUnsubscribeHeaders, checkUnsubscribeToken } from './resend.js';
++import { welcomeEmail, weeklyEmail, orderEmail, isoWeek } from './emailTemplates.js';
++import { SITE, esc } from './emailTheme.js';
++
++const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
++const EMAIL_RE = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/;
++const FRESH_MS = 3 * 24 * 3600 * 1000;
++const WEEKLY_CAP = 90; // Resend's free plan allows 100 emails a day; leave room for order + welcome mail.
++
++const json = (res, status, body) => res.status(status).json(body);
++const bodyOf = (req) => {
++  try { return typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}); } catch { return {}; }
++};
++const recent = (ts, now) => { const t = Date.parse(ts || ''); return Number.isFinite(t) && now - t >= -60000 && now - t <= FRESH_MS; };
++
++/** Send one mail once: claim, send, record — or give the claim back if sending failed. */
++export async function sendOnce({ kind, ref, to, mail, headers }, cfg, deps = {}) {
++  const claim = deps.callRpc || callRpc;
++  const send = deps.sendEmail || sendEmail;
++  const got = await claim('email_claim', { p_kind: kind, p_ref: ref, p_email: to }, cfg);
++  if (got !== true) return { sent: false, reason: 'already' };
++  const r = await send({ to, subject: mail.subject, html: mail.html, text: mail.text, headers });
++  if (!r.ok) {
++    await claim('email_unclaim', { p_kind: kind, p_ref: ref }, cfg).catch(() => {});
++    return { sent: false, reason: r.error };
++  }
++  await claim('email_mark_sent', { p_kind: kind, p_ref: ref, p_provider_id: r.id }, cfg).catch(() => {});
++  return { sent: true };
++}
++
++/** Which order mails are due for this order right now (pure, tested). */
++export function dueOrderKinds(o, now = Date.now()) {
++  if (!o) return [];
++  const due = [];
++  const cancelled = o.status === 'cancelled' || o.fulfillment_status === 'cancelled';
++  const confirmedAt = o.payment_status === 'paid' ? (o.paid_at || o.updated_at) : (o.payment_method === 'cod' ? o.created_at : null);
++  if (!cancelled && confirmedAt && recent(confirmedAt, now)) due.push('confirmed');
++  if (o.fulfillment_status === 'shipped' && recent(o.shipped_at || o.updated_at, now)) due.push('shipped');
++  if (o.fulfillment_status === 'delivered' && recent(o.delivered_at || o.updated_at, now)) due.push('delivered');
++  return due;
++}
++
++async function restGet(path, cfg) {
++  const r = await fetch(`${cfg.url}/rest/v1/${path}`, {
++    headers: { apikey: cfg.serviceKey, Authorization: `Bearer ${cfg.serviceKey}` },
++    signal: AbortSignal.timeout(10000),
++  });
++  if (!r.ok) throw new Error(`rest ${r.status}`);
++  return r.json();
++}
++
++async function handleOrder(req, res, cfg) {
++  const id = String(bodyOf(req).order_id || '');
++  if (!UUID_RE.test(id)) return json(res, 400, { ok: false });
++  const rows = await restGet(`orders?id=eq.${id}&select=id,order_number,status,payment_status,payment_method,fulfillment_status,paid_at,created_at,updated_at,shipped_at,delivered_at,tracking_number,tracking_url,amount_paise,items,customer&limit=1`, cfg);
++  const order = rows?.[0];
++  const to = String(order?.customer?.email || '').trim().toLowerCase();
++  if (!order || !EMAIL_RE.test(to)) return json(res, 200, { ok: true, sent: [] });
++  const sent = [];
++  for (const kind of dueOrderKinds(order)) {
++    const r = await sendOnce({ kind: `order_${kind}`, ref: order.id, to, mail: orderEmail(kind, order) }, cfg);
++    if (r.sent) sent.push(kind);
++  }
++  return json(res, 200, { ok: true, sent });
++}
++
++async function handleWelcome(req, res, cfg) {
++  const id = String(bodyOf(req).user_id || '');
++  if (!UUID_RE.test(id)) return json(res, 400, { ok: false });
++  const r = await fetch(`${cfg.url}/auth/v1/admin/users/${id}`, {
++    headers: { apikey: cfg.serviceKey, Authorization: `Bearer ${cfg.serviceKey}` },
++    signal: AbortSignal.timeout(10000),
++  });
++  if (!r.ok) return json(res, 200, { ok: true, sent: false });
++  const u = await r.json().catch(() => null);
++  const to = String(u?.email || '').trim().toLowerCase();
++  const now = Date.now();
++  if (!u?.email_confirmed_at || !EMAIL_RE.test(to) || !recent(u.created_at, now)) return json(res, 200, { ok: true, sent: false });
++  const name = u.user_metadata?.full_name || u.user_metadata?.name || '';
++  const out = await sendOnce({ kind: 'welcome', ref: u.id, to, mail: welcomeEmail({ name }) }, cfg);
++  return json(res, 200, { ok: true, sent: out.sent });
++}
++
++async function handleWeekly(req, res, cfg) {
++  // Run by Vercel Cron (user agent "vercel-cron/1.0"). Not a secret — the once-a-week-per-address claim is
++  // what makes extra calls harmless — but it keeps casual visits from starting the run early.
++  if (!/vercel-cron/i.test(String(req.headers?.['user-agent'] || ''))) return json(res, 403, { ok: false });
++  const { year, week } = isoWeek(new Date());
++  const issue = `${year}-W${String(week).padStart(2, '0')}`;
++  const list = (await callRpc('weekly_email_recipients', {}, cfg)) || [];
++  let sent = 0; let skipped = 0;
++  for (const row of list) {
++    if (sent >= WEEKLY_CAP) break;
++    const to = String(row?.email || '').trim().toLowerCase();
++    if (!EMAIL_RE.test(to)) continue;
++    const mail = weeklyEmail({ name: row?.name || '', unsubscribeUrl: unsubscribeUrl(to) });
++    const r = await sendOnce({ kind: 'weekly', ref: `${issue}:${to}`, to, mail, headers: listUnsubscribeHeaders(to) }, cfg);
++    if (r.sent) sent += 1; else skipped += 1;
++  }
++  return json(res, 200, { ok: true, issue, sent, skipped, total: list.length });
++}
++
++function page(title, inner) {
++  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)} · SORA LIFESTYLE</title></head>
++<body style="margin:0;background:#F4EFE4;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#22302A">
++<div style="max-width:460px;margin:60px auto;padding:32px 28px;background:#FFFDF8;border:1px solid #E7DFCF;border-radius:22px;text-align:center">
++<img src="${SITE}/public/img/email/chirpy-wave.png" width="110" alt="" style="display:block;margin:0 auto 10px">
++${inner}
++<p style="margin-top:22px;font-size:13px"><a href="${SITE}" style="color:#1E3A2F">Back to soralifestyle.in</a></p></div></body></html>`;
++}
++
++async function handleUnsubscribe(req, res, cfg) {
++  const q = req.query || {};
++  const email = String(q.e || '').trim().toLowerCase();
++  const token = String(q.t || '');
++  res.setHeader('Content-Type', 'text/html; charset=utf-8');
++  res.setHeader('Cache-Control', 'no-store');
++  if (!EMAIL_RE.test(email) || !checkUnsubscribeToken(email, token)) {
++    return res.status(400).send(page('Link not valid', '<h1 style="font-family:Georgia,serif;font-weight:normal">This link is not valid</h1><p>You can always change your email choice from your account settings on the site.</p>'));
++  }
++  if (req.method === 'POST') {
++    await callRpc('unsubscribe_email', { p_email: email }, cfg);
++    return res.status(200).send(page('Unsubscribed', `<h1 style="font-family:Georgia,serif;font-weight:normal">Done — no more weekly emails</h1><p><strong>${esc(email)}</strong> will not get our weekly email any more. Order and account emails still arrive when you need them.</p><p style="font-style:italic;color:#6B746F">“Theek hai, Chirpy samajh gaya. Miss karenge! 🥲”</p>`));
++  }
++  return res.status(200).send(page('Stop weekly emails', `<h1 style="font-family:Georgia,serif;font-weight:normal">Stop the weekly email?</h1><p>We will stop sending our weekly email to <strong>${esc(email)}</strong>.</p>
++<form method="post" action="/api/email/unsubscribe?e=${encodeURIComponent(email)}&t=${encodeURIComponent(token)}"><button type="submit" style="margin-top:10px;padding:13px 28px;border-radius:999px;border:1px solid #C99A3B;background:#1E3A2F;color:#FFFDF8;font-size:15px;font-weight:700;cursor:pointer">Yes, stop these emails</button></form>`));
++}
++
++async function callerIsAdmin(authorization, cfg) {
++  const apikey = cfg.anonKey || cfg.serviceKey;
++  const r = await fetch(`${cfg.url}/rest/v1/rpc/is_sora_admin`, {
++    method: 'POST',
++    headers: { apikey, Authorization: authorization, 'Content-Type': 'application/json', Accept: 'application/json' },
++    body: '{}', signal: AbortSignal.timeout(10000),
++  });
++  return r.ok && (await r.json().catch(() => false)) === true;
++}
++
++async function handleTest(req, res, cfg) {
++  const authorization = String(req.headers?.authorization || '');
++  if (!/^Bearer [A-Za-z0-9._-]{20,}$/.test(authorization)) return json(res, 401, { ok: false, error: 'Admin sign-in required.' });
++  const u = await fetch(`${cfg.url}/auth/v1/user`, { headers: { apikey: cfg.anonKey || cfg.serviceKey, Authorization: authorization }, signal: AbortSignal.timeout(10000) })
++    .then((r) => (r.ok ? r.json() : null)).catch(() => null);
++  if (!u?.email || !(await callerIsAdmin(authorization, cfg))) return json(res, 403, { ok: false, error: 'Admin sign-in required.' });
++  const to = String(u.email).toLowerCase();
++  const sample = {
++    id: 'test', order_number: 'SORA-TEST-0001', payment_method: 'razorpay', amount_paise: 149900,
++    customer: { firstName: 'Test', city: 'Your city' }, items: [{ name: 'Sample product', qty: 1, line_total: 1499 }],
++  };
++  const mails = [
++    welcomeEmail({ name: u.user_metadata?.full_name || '' }),
++    weeklyEmail({ name: u.user_metadata?.full_name || '', unsubscribeUrl: unsubscribeUrl(to) }),
++    orderEmail('confirmed', sample), orderEmail('shipped', sample), orderEmail('delivered', sample),
++  ];
++  let sent = 0;
++  for (const m of mails) {
++    const r = await sendEmail({ to, subject: `[Test] ${m.subject}`, html: m.html, text: m.text });
++    if (r.ok) sent += 1;
++  }
++  return json(res, 200, { ok: sent > 0, sent, to });
++}
++
++export const EMAIL_ACTIONS = ['order', 'welcome', 'weekly', 'unsubscribe', 'test'];
++
++export async function emailRoute(action, req, res) {
++  const cfg = getSupabaseConfig();
++  if (!EMAIL_ACTIONS.includes(action)) return json(res, 404, { ok: false });
++  if (!(await enforceRateLimit(req, res, { name: `email-${action}`, limit: action === 'order' || action === 'welcome' ? 240 : 20, windowSeconds: 60 }, cfg))) return;
++  if (!cfg.configured) return json(res, 503, { ok: false });
++  const methodOk = action === 'weekly' ? req.method === 'GET' : action === 'unsubscribe' ? ['GET', 'POST'].includes(req.method) : req.method === 'POST';
++  if (!methodOk) return json(res, 405, { ok: false });
++  if (action !== 'unsubscribe' && !emailConfigured()) return json(res, 503, { ok: false, error: 'Email sending is not set up yet.' });
++  try {
++    if (action === 'order') return await handleOrder(req, res, cfg);
++    if (action === 'welcome') return await handleWelcome(req, res, cfg);
++    if (action === 'weekly') return await handleWeekly(req, res, cfg);
++    if (action === 'unsubscribe') return await handleUnsubscribe(req, res, cfg);
++    return await handleTest(req, res, cfg);
++  } catch (e) {
++    console.error(`[email:${action}] failed:`, e?.message);
++    return json(res, 500, { ok: false });
++  }
++}
+diff --git a/api/_lib/emailTemplates.js b/api/_lib/emailTemplates.js
+new file mode 100644
+index 0000000..4d7a3cd
+--- /dev/null
++++ b/api/_lib/emailTemplates.js
+@@ -0,0 +1,234 @@
++// ============================================================
++// Every email SORA LIFESTYLE sends, as { subject, html, text }. Site copy is English; only the funny
++// lines (Chirpy's bubble) are Hinglish, as the owner asked for the whole site.
++// No fake urgency, no invented discounts, no health claims — the same rules as the storefront.
++// ============================================================
++import { SITE, layout, button, chirpySays, para, small, heading, esc, textVersion } from './emailTheme.js';
++import { CHIRPY_LINES } from '../../src/lib/funQuotes.js';
++
++const rupees = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
++const firstName = (name) => {
++  const f = String(name || '').trim().split(/\s+/)[0] || '';
++  return f.length > 30 ? '' : f;
++};
++
++// ------------------------------------------------------------------
++// 1. Supabase Auth templates (pasted into Authentication → Emails).
++//    {{ .ConfirmationURL }} etc. are Supabase's own Go-template fields.
++// ------------------------------------------------------------------
++const TRANSACTIONAL_NOTE = 'You got this email because someone used this address on soralifestyle.in. Not you? Just ignore it — nothing happens.';
++
++export function authTemplates() {
++  const url = '{{ .ConfirmationURL }}';
++  const make = ({ subject, preheader, pose, line, title, lines, cta, after }) => ({
++    subject,
++    html: layout({
++      preheader,
++      body: chirpySays(line, pose) + heading(title) + lines.map((l) => para(l)).join('') + button(url, cta)
++        + small(`Button not working? Copy this link into your browser:<br><a href="${url}" style="color:#1E3A2F;word-break:break-all">${url}</a>`)
++        + (after ? small(after) : ''),
++      footerNote: TRANSACTIONAL_NOTE,
++    }),
++  });
++  return {
++    confirmation: make({
++      subject: 'Confirm your email — welcome to SORA LIFESTYLE',
++      preheader: 'One tap and your account is ready.',
++      pose: 'dance', line: 'Bas ek click, aur aap family ka hissa! Chirpy already dance kar raha hai. 💃',
++      title: 'Confirm your email',
++      lines: ['Thanks for joining SORA LIFESTYLE. Tap the button below to confirm this is your email address, and your account is ready to use.'],
++      cta: 'Confirm my email',
++      after: 'This link works once and expires after a while. If it has expired, just sign up or log in again and we will send a fresh one.',
++    }),
++    recovery: make({
++      subject: 'Reset your SORA LIFESTYLE password',
++      preheader: 'A fresh password is one tap away.',
++      pose: 'wink', line: 'Password bhool gaye? Koi baat nahi, Chirpy bhi apna naam bhool jaata hai. 😅',
++      title: 'Reset your password',
++      lines: ['We got a request to reset the password for your SORA LIFESTYLE account. Tap below to choose a new one.'],
++      cta: 'Choose a new password',
++      after: 'Did not ask for this? You can safely ignore this email — your password stays the same.',
++    }),
++    magic_link: make({
++      subject: 'Your SORA LIFESTYLE sign-in link',
++      preheader: 'Tap to sign in — no password needed.',
++      pose: 'wave', line: 'Password ki zaroorat nahi, bas yeh button dabao. Magic! ✨',
++      title: 'Sign in to SORA LIFESTYLE',
++      lines: ['Here is your one-time sign-in link. It works once and expires soon.'],
++      cta: 'Sign me in',
++    }),
++    email_change: make({
++      subject: 'Confirm your new email address',
++      preheader: 'Confirm the change to your SORA LIFESTYLE account.',
++      pose: 'happy', line: 'Naya email, naya swag. Bas confirm kar do! 😎',
++      title: 'Confirm your new email',
++      lines: ['You asked to change the email on your SORA LIFESTYLE account to this address. Tap below to confirm.'],
++      cta: 'Confirm new email',
++      after: 'Did not ask for this? Ignore this email and your account keeps its current address.',
++    }),
++    invite: make({
++      subject: 'You are invited to SORA LIFESTYLE',
++      preheader: 'Accept your invitation and set up your account.',
++      pose: 'love', line: 'Aapko special invite mila hai! Chirpy ne khud card likha. 💌',
++      title: 'You are invited',
++      lines: ['You have been invited to create an account on SORA LIFESTYLE. Tap below to accept and set your password.'],
++      cta: 'Accept invitation',
++    }),
++    reauthentication: {
++      subject: 'Your SORA LIFESTYLE confirmation code',
++      html: layout({
++        preheader: 'Your one-time code is inside.',
++        body: chirpySays('Security check! Chirpy guard duty pe hai. 🛡️', 'wink') + heading('Your confirmation code')
++          + para('Enter this code to confirm it is you:')
++          + `<p style="margin:18px 0;text-align:center;font-family:Georgia,serif;font-size:34px;letter-spacing:8px;color:#14281F"><strong>{{ .Token }}</strong></p>`
++          + small('Did not ask for this? Ignore this email.'),
++        footerNote: TRANSACTIONAL_NOTE,
++      }),
++    },
++  };
++}
++
++// ------------------------------------------------------------------
++// 2. Welcome mail — once per account, after the email is confirmed (or on Google sign-up).
++// ------------------------------------------------------------------
++export function welcomeEmail({ name } = {}) {
++  const hi = firstName(name);
++  const subject = hi ? `Welcome to SORA LIFESTYLE, ${hi}!` : 'Welcome to SORA LIFESTYLE!';
++  const tiles = [
++    ['Wellness', '/shop', 'Everyday care, honestly picked'],
++    ['Fashion', '/fashion', 'Ethnic and easy wear'],
++    ['Home & Living', '/homeliving', 'Cosy, crafted, home-proud'],
++  ];
++  const tileHtml = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 6px"><tr>${tiles.map(([t, href, d]) => `<td width="33%" valign="top" style="padding:4px">
++<a href="${SITE}${href}" target="_blank" style="display:block;text-decoration:none;background:#F4EFE4;border:1px solid #E7DFCF;border-radius:14px;padding:14px 10px;text-align:center">
++<span style="display:block;font-family:Georgia,serif;font-size:15px;color:#14281F">${t}</span>
++<span style="display:block;margin-top:4px;font-family:Arial,sans-serif;font-size:11.5px;line-height:1.4;color:#6B746F">${d}</span></a></td>`).join('')}</tr></table>`;
++  const body = chirpySays('Swagat hai! Main Chirpy hoon — SORA ka sabse chhota employee aur aapka shopping buddy. 🐦', 'dance')
++    + heading(hi ? `Welcome aboard, ${esc(hi)}!` : 'Welcome aboard!')
++    + para('Your SORA LIFESTYLE account is ready. Here is what you can do with it:')
++    + `<ul style="margin:0 0 6px;padding-left:20px;font-family:Arial,sans-serif;font-size:14.5px;line-height:1.75;color:#22302A">
++<li>Track every order from your account page.</li>
++<li>Save favourites to your wishlist for later.</li>
++<li>Collect SORA Points in your wallet as you shop.</li>
++</ul>`
++    + tileHtml
++    + button(SITE, 'Start exploring');
++  return {
++    subject,
++    html: layout({ preheader: 'Your account is ready — here is a quick tour.', body, footerNote: 'You got this one-time email because you created an account on soralifestyle.in.' }),
++    text: textVersion([subject, 'Your SORA LIFESTYLE account is ready. Track orders, save a wishlist and collect SORA Points.', `Start exploring: ${SITE}`]),
++  };
++}
++
++// ------------------------------------------------------------------
++// 3. Weekly funny mail — only to people whose latest choice is "yes" (marketing_consents / newsletter).
++//    Every one carries a one-tap stop link. No prices or offers are invented here.
++// ------------------------------------------------------------------
++const WEEKLY = [
++  { theme: 'Self-care weekend', pose: 'love', path: '/shop', intro: 'A little reminder from us: looking after yourself is not a luxury, it is maintenance. Browse this week’s wellness picks and treat yourself kindly.' },
++  { theme: 'Outfit check', pose: 'wink', path: '/fashion', intro: 'Some new styles are waiting in Fashion. Easy kurtas, festive sets and pieces that work for the office and for dinner after.' },
++  { theme: 'Home glow-up', pose: 'happy', path: '/homeliving', intro: 'Your home deserves a small upgrade too. Fresh bedding, decor and kitchen pieces are in Home & Living.' },
++  { theme: 'Gift ideas', pose: 'shop', path: '/gifts', intro: 'Someone’s birthday coming up? Our gift-friendly picks across wellness, fashion and home make choosing easy.' },
++  { theme: 'Points reminder', pose: 'dance', path: '/wallet', intro: 'Did you know your SORA Points live in your wallet? Peek at your balance and see how points work on your next order.' },
++];
++
++/** Monday-based ISO week number, used to rotate the theme and line so the same week gives the same mail. */
++export function isoWeek(date = new Date()) {
++  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
++  const day = d.getUTCDay() || 7;
++  d.setUTCDate(d.getUTCDate() + 4 - day);
++  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
++  return { year: d.getUTCFullYear(), week: Math.ceil(((d - yearStart) / 86400000 + 1) / 7) };
++}
++
++export function weeklyEmail({ name, unsubscribeUrl, date = new Date() } = {}) {
++  const { year, week } = isoWeek(date);
++  const issue = WEEKLY[(year * 53 + week) % WEEKLY.length];
++  const line = CHIRPY_LINES[(year * 53 + week) % CHIRPY_LINES.length];
++  const hi = firstName(name);
++  const subject = `${issue.theme} — this week at SORA LIFESTYLE`;
++  const body = chirpySays(line, issue.pose)
++    + heading(issue.theme)
++    + para(`${hi ? `Hi ${esc(hi)}! ` : ''}${esc(issue.intro)}`)
++    + button(`${SITE}${issue.path}`, 'Take a look')
++    + small('Thanks for letting us into your inbox. One email a week, no spam — promise from Chirpy.');
++  const footerNote = `You get this weekly email because you said yes to updates from SORA LIFESTYLE. <a href="${esc(unsubscribeUrl)}" style="color:#6B746F;text-decoration:underline">Stop these emails</a>`;
++  return {
++    subject,
++    html: layout({ preheader: line, body, footerNote }),
++    text: textVersion([subject, line, issue.intro, `${SITE}${issue.path}`, `Stop these emails: ${unsubscribeUrl}`]),
++    issue: `${year}-W${String(week).padStart(2, '0')}`,
++  };
++}
++
++// ------------------------------------------------------------------
++// 4. Order mails — confirmed, shipped, delivered.
++// ------------------------------------------------------------------
++function itemsTable(items = []) {
++  const rows = (Array.isArray(items) ? items : []).slice(0, 12).map((it) => `<tr>
++<td style="padding:8px 0;border-bottom:1px solid #E7DFCF;font-family:Arial,sans-serif;font-size:14px;color:#22302A">${esc(it.name || 'Item')}${it.variant ? `<br><span style="font-size:12px;color:#6B746F">${esc(typeof it.variant === 'string' ? it.variant : Object.values(it.variant || {}).join(' · '))}</span>` : ''}</td>
++<td align="center" style="padding:8px 6px;border-bottom:1px solid #E7DFCF;font-family:Arial,sans-serif;font-size:13px;color:#6B746F;white-space:nowrap">× ${Number(it.qty) || 1}</td>
++<td align="right" style="padding:8px 0;border-bottom:1px solid #E7DFCF;font-family:Arial,sans-serif;font-size:14px;color:#22302A;white-space:nowrap">${rupees(it.line_total ?? (Number(it.unit_price) || 0) * (Number(it.qty) || 1))}</td>
++</tr>`).join('');
++  return rows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:10px 0 4px">${rows}</table>` : '';
++}
++
++const ORDER_COPY = {
++  confirmed: {
++    pose: 'dance',
++    line: 'Order mil gaya! Chirpy ne khushi mein teen chakkar laga liye. 🎉',
++    title: 'Thank you — your order is confirmed',
++    intro: (o) => o.payment_method === 'cod'
++      ? 'We have received your order. You will pay in cash when it is delivered. We will email you again when it ships.'
++      : 'We have received your order and your payment. We will email you again when it ships.',
++    subject: (o) => `Order confirmed — ${o.order_number}`,
++    preheader: 'We have your order. Here is a summary.',
++  },
++  shipped: {
++    pose: 'shop',
++    line: 'Aapka parcel nikal pada! Raste mein hai, Chirpy wave kar raha hai. 🚚',
++    title: 'Your order is on its way',
++    intro: () => 'Good news — your order has been handed to our delivery partner.',
++    subject: (o) => `Shipped — ${o.order_number} is on its way`,
++    preheader: 'Your parcel has left us.',
++  },
++  delivered: {
++    pose: 'love',
++    line: 'Parcel pahunch gaya! Unboxing ka maza lo. 📦💚',
++    title: 'Delivered!',
++    intro: () => 'Your order has been delivered. We hope you love it. If anything is not right, our Help page is the quickest way to reach us.',
++    subject: (o) => `Delivered — ${o.order_number}`,
++    preheader: 'Your SORA LIFESTYLE order has arrived.',
++  },
++};
++
++export const ORDER_KINDS = Object.keys(ORDER_COPY);
++
++export function orderEmail(kind, order) {
++  const copy = ORDER_COPY[kind];
++  if (!copy || !order) return null;
++  const c = order.customer || {};
++  const hi = firstName(c.firstName || c.name);
++  const total = Number(order.amount_paise) > 0 ? Number(order.amount_paise) / 100 : null;
++  const track = kind === 'shipped' && /^https:\/\//.test(order.tracking_url || '')
++    ? button(order.tracking_url, 'Track my parcel')
++    : button(`${SITE}/account`, kind === 'delivered' ? 'View my order' : 'See order status');
++  const trackNo = kind === 'shipped' && order.tracking_number ? para(`Tracking number: <strong>${esc(order.tracking_number)}</strong>`) : '';
++  const address = kind === 'confirmed' && (c.address || c.city)
++    ? small(`Delivering to: ${esc([c.firstName, c.lastName].filter(Boolean).join(' '))}, ${esc([c.address, c.apartment, c.city, c.state, c.pin].filter(Boolean).join(', '))}`)
++    : '';
++  const body = chirpySays(copy.line, copy.pose)
++    + heading(copy.title)
++    + para(`${hi ? `Hi ${esc(hi)}! ` : ''}${esc(copy.intro(order))}`)
++    + para(`Order number: <strong>${esc(order.order_number)}</strong>`, 'margin-bottom:4px')
++    + trackNo
++    + (kind === 'confirmed' ? itemsTable(order.items) : '')
++    + (kind === 'confirmed' && total != null ? para(`<strong>Total: ${rupees(total)}</strong>`, 'text-align:right;margin-top:8px') : '')
++    + address
++    + track;
++  return {
++    subject: copy.subject(order),
++    html: layout({ preheader: copy.preheader, body, footerNote: 'You got this email about an order placed on soralifestyle.in.' }),
++    text: textVersion([copy.subject(order), copy.intro(order), `Order number: ${order.order_number}`, `${SITE}/account`]),
++  };
++}
+diff --git a/api/_lib/emailTheme.js b/api/_lib/emailTheme.js
+new file mode 100644
+index 0000000..484b0c6
+--- /dev/null
++++ b/api/_lib/emailTheme.js
+@@ -0,0 +1,92 @@
++// ============================================================
++// SORA LIFESTYLE email look (owner, 2026-12-20: "1 2 3 kro" — branded auth mails, welcome + weekly funny mail,
++// order mails). One layout for every email we send, built for mail apps: tables, inline styles, no web fonts
++// that must load, images only as decoration (every mail still reads fine with images blocked).
++// Pure functions — no network, no secrets — so the same code renders the Supabase auth templates
++// (scripts/build-auth-emails.mjs), the API's mails and the tests.
++// ============================================================
++
++export const SITE = 'https://www.soralifestyle.in';
++const IMG = `${SITE}/public/img/email`;
++
++const C = {
++  page: '#F4EFE4',
++  card: '#FFFDF8',
++  forest: '#1E3A2F',
++  forestDeep: '#14281F',
++  honey: '#C99A3B',
++  honeySoft: '#F3E3BF',
++  ink: '#22302A',
++  muted: '#6B746F',
++  line: '#E7DFCF',
++};
++
++const SERIF = "Georgia,'Times New Roman',serif";
++const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
++
++/** Escape text for HTML. Go-template placeholders ({{ .X }}) pass through untouched. */
++export function esc(s) {
++  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
++}
++
++export const CHIRPY = ['wave', 'happy', 'dance', 'shop', 'love', 'wink'];
++export const chirpySrc = (pose) => `${IMG}/chirpy-${CHIRPY.includes(pose) ? pose : 'wave'}.png`;
++
++export function button(href, label) {
++  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:26px auto 8px"><tr><td align="center" bgcolor="${C.forest}" style="border-radius:999px">
++<a href="${href}" target="_blank" style="display:inline-block;padding:15px 34px;font-family:${SANS};font-size:15px;font-weight:700;letter-spacing:.3px;color:#FFFDF8;text-decoration:none;border-radius:999px;border:1px solid ${C.honey}">${esc(label)}</a>
++</td></tr></table>`;
++}
++
++/** A small cream speech bubble with Chirpy beside it: the funny line of the mail. */
++export function chirpySays(line, pose = 'wave') {
++  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 4px"><tr>
++<td width="84" valign="middle" style="padding-right:10px"><img src="${chirpySrc(pose)}" width="80" alt="" style="display:block;width:80px;height:auto;border:0"></td>
++<td valign="middle"><div style="background:${C.honeySoft};border-radius:16px 16px 16px 4px;padding:12px 16px;font-family:${SERIF};font-style:italic;font-size:16px;line-height:1.45;color:${C.forestDeep}">${esc(line)}</div></td>
++</tr></table>`;
++}
++
++export function para(html, extra = '') {
++  return `<p style="margin:0 0 14px;font-family:${SANS};font-size:15px;line-height:1.65;color:${C.ink};${extra}">${html}</p>`;
++}
++
++export function small(html) {
++  return `<p style="margin:14px 0 0;font-family:${SANS};font-size:12.5px;line-height:1.6;color:${C.muted}">${html}</p>`;
++}
++
++export function heading(text) {
++  return `<h1 style="margin:4px 0 14px;font-family:${SERIF};font-weight:normal;font-size:27px;line-height:1.25;color:${C.forestDeep}">${esc(text)}</h1>`;
++}
++
++/**
++ * The whole mail. `preheader` is the grey line inbox lists show after the subject.
++ * `footerNote` is HTML (e.g. the unsubscribe link for marketing mail); transactional mail passes the reason
++ * the person got it instead.
++ */
++export function layout({ preheader = '', body, footerNote = '' }) {
++  return `<!DOCTYPE html>
++<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>SORA LIFESTYLE</title></head>
++<body style="margin:0;padding:0;background:${C.page}">
++<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${C.page}">${esc(preheader)}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
++<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.page}" style="background:${C.page}"><tr><td align="center" style="padding:28px 12px">
++<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px">
++<tr><td align="center" bgcolor="${C.forest}" style="background:${C.forest};border-radius:22px 22px 0 0;padding:26px 24px 20px;border-bottom:3px solid ${C.honey}">
++<a href="${SITE}" target="_blank" style="text-decoration:none"><img src="${IMG}/logo-light.png" width="180" alt="SORA LIFESTYLE" style="display:block;margin:0 auto;width:180px;height:auto;border:0;font-family:${SERIF};font-size:22px;letter-spacing:2px;color:#FBF8F1"></a>
++</td></tr>
++<tr><td bgcolor="${C.card}" style="background:${C.card};padding:30px 30px 26px;border-left:1px solid ${C.line};border-right:1px solid ${C.line}">
++${body}
++</td></tr>
++<tr><td bgcolor="${C.card}" style="background:${C.card};border:1px solid ${C.line};border-top:0;border-radius:0 0 22px 22px;padding:0 30px 26px">
++<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid ${C.line};padding-top:16px;font-family:${SANS};font-size:12px;line-height:1.6;color:${C.muted};text-align:center">
++<a href="${SITE}" style="color:${C.forest};font-weight:700;text-decoration:none">soralifestyle.in</a> &nbsp;·&nbsp; Wellness · Fashion · Home &amp; Living
++${footerNote ? `<br>${footerNote}` : ''}
++</td></tr></table>
++</td></tr>
++</table>
++</td></tr></table>
++</body></html>`;
++}
++
++export function textVersion(lines) {
++  return lines.filter(Boolean).join('\n\n');
++}
+diff --git a/api/_lib/resend.js b/api/_lib/resend.js
+new file mode 100644
+index 0000000..4713b80
+--- /dev/null
++++ b/api/_lib/resend.js
+@@ -0,0 +1,64 @@
++// ============================================================
++// Sending through Resend (https://resend.com/docs/api-reference/emails/send-email).
++// The key lives only in the server environment (RESEND_API_KEY, added by Resend's Vercel integration);
++// it is never logged and never reaches the browser.
++// ============================================================
++import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
++import { SITE } from './emailTheme.js';
++
++export const FROM = process.env.EMAIL_FROM || 'SORA LIFESTYLE <noreply@soralifestyle.in>';
++
++export function emailConfigured() {
++  return Boolean(process.env.RESEND_API_KEY);
++}
++
++/** Send one email. Returns { ok, id } or { ok:false, error } — never throws. */
++export async function sendEmail({ to, subject, html, text, headers }, { fetchImpl = fetch } = {}) {
++  const key = process.env.RESEND_API_KEY;
++  if (!key) return { ok: false, error: 'not_configured' };
++  try {
++    const r = await fetchImpl('https://api.resend.com/emails', {
++      method: 'POST',
++      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
++      body: JSON.stringify({ from: FROM, to: [to], subject, html, text, headers }),
++      signal: AbortSignal.timeout(10000),
++    });
++    const data = await r.json().catch(() => ({}));
++    if (!r.ok) return { ok: false, error: `resend_${r.status}`, detail: typeof data?.name === 'string' ? data.name : '' };
++    return { ok: true, id: typeof data?.id === 'string' ? data.id : 'sent' };
++  } catch (e) {
++    return { ok: false, error: e?.name === 'TimeoutError' ? 'timeout' : 'network' };
++  }
++}
++
++// ---------- the stop link ----------
++// A signed link per address, so nobody can unsubscribe someone else by guessing. The signing key is
++// derived from the server's own Supabase service key (already a server-only secret), so no new secret
++// is needed; it never leaves the server.
++function unsubKey() {
++  const base = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
++  return createHash('sha256').update(`sora-unsubscribe|${base}`).digest();
++}
++
++export function unsubscribeToken(email, key = unsubKey()) {
++  return createHmac('sha256', key).update(String(email).trim().toLowerCase()).digest('base64url').slice(0, 32);
++}
++
++export function checkUnsubscribeToken(email, token, key = unsubKey()) {
++  const want = Buffer.from(unsubscribeToken(email, key));
++  const got = Buffer.from(String(token || ''));
++  return want.length === got.length && timingSafeEqual(want, got);
++}
++
++export function unsubscribeUrl(email, key) {
++  const e = String(email).trim().toLowerCase();
++  return `${SITE}/api/email/unsubscribe?e=${encodeURIComponent(e)}&t=${unsubscribeToken(e, key)}`;
++}
++
++/** Headers mail apps use to show their own "Unsubscribe" button (RFC 8058 one-click). */
++export function listUnsubscribeHeaders(email, key) {
++  return {
++    'List-Unsubscribe': `<${unsubscribeUrl(email, key)}>`,
++    'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
++  };
++}
+diff --git a/api/newsletter/subscribe.js b/api/newsletter/subscribe.js
+index 7d8d2e6..da609f3 100644
+--- a/api/newsletter/subscribe.js
++++ b/api/newsletter/subscribe.js
+@@ -18,6 +18,7 @@
+ // ============================================================
+ import { getSupabaseConfig } from '../_lib/supabaseAdmin.js';
+ import { enforceRateLimit } from '../_lib/rateLimit.js';
++import { emailRoute } from '../_lib/emailRoutes.js';
+ 
+ // Intentionally conservative: this is the shape of an address we are willing
+ // to store, not an attempt to fully validate RFC 5322.
+@@ -35,6 +36,10 @@ export function isAcceptableEmail(email) {
+ }
+ 
+ export default async function handler(req, res) {
++  // /api/email/<action> is served here too (vercel.json rewrite), so the project keeps its function count.
++  const emailAction = req.query?.email_action;
++  if (emailAction) return emailRoute(String(emailAction), req, res);
++
+   if (req.method !== 'POST') {
+     res.setHeader('Allow', 'POST');
+     return res.status(405).json({ error: 'Method not allowed.' });
+diff --git a/src/admin/pages/Customers.jsx b/src/admin/pages/Customers.jsx
+index 44ecdd4..be96b87 100644
+--- a/src/admin/pages/Customers.jsx
++++ b/src/admin/pages/Customers.jsx
+@@ -86,6 +86,28 @@ function Detail({ row }) {
+   );
+ }
+ 
++/** Admin → Customers → "Send test emails": every customer email design, sent to the signed-in admin only. */
++function TestEmails() {
++  const [state, setState] = useState('');
++  const run = async () => {
++    setState('Sending…');
++    try {
++      const { data } = await supabase.auth.getSession();
++      const token = data?.session?.access_token;
++      if (!token) { setState('Sign in again first.'); return; }
++      const r = await fetch('/api/email/test', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}' });
++      const j = await r.json().catch(() => ({}));
++      setState(r.ok && j.ok ? `Sent ${j.sent} test emails to ${j.to}. Check your inbox.` : (j.error || 'Could not send right now.'));
++    } catch { setState('Could not send right now.'); }
++  };
++  return (
++    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
++      <button type="button" className="btn btn-sm btn-ghost" onClick={run} disabled={state === 'Sending…'}>Send test emails to me</button>
++      {state && <span className="adm-hint" role="status">{state}</span>}
++    </span>
++  );
++}
++
+ export default function Customers() {
+   const [rows, setRows] = useState(null);
+   const [error, setError] = useState('');
+@@ -119,7 +141,10 @@ export default function Customers() {
+     <div>
+       <div className="adm__head">
+         <div><h1>Customers</h1><p>{rows === null ? 'Loading…' : `${all.length} accounts · every account on the site, newest first`}</p></div>
+-        {shown.length > 0 && <button type="button" className="btn btn-sm btn-ghost" onClick={save}>Download CSV</button>}
++        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
++          <TestEmails />
++          {shown.length > 0 && <button type="button" className="btn btn-sm btn-ghost" onClick={save}>Download CSV</button>}
++        </div>
+       </div>
+       {error && <div className="adm-banner error">{error}</div>}
+       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10, margin: '12px 0' }}>

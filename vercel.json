@@ -39,6 +39,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/email/:action",
+      "destination": "/api/newsletter/subscribe?email_action=:action"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },
@@ -178,6 +182,12 @@
           "value": "*"
         }
       ]
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/newsletter/subscribe?email_action=weekly",
+      "schedule": "30 4 * * 6"
     }
   ]
 }

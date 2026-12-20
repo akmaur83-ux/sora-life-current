@@ -86,6 +86,28 @@ function Detail({ row }) {
   );
 }
 
+/** Admin → Customers → "Send test emails": every customer email design, sent to the signed-in admin only. */
+function TestEmails() {
+  const [state, setState] = useState('');
+  const run = async () => {
+    setState('Sending…');
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) { setState('Sign in again first.'); return; }
+      const r = await fetch('/api/email/test', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}' });
+      const j = await r.json().catch(() => ({}));
+      setState(r.ok && j.ok ? `Sent ${j.sent} test emails to ${j.to}. Check your inbox.` : (j.error || 'Could not send right now.'));
+    } catch { setState('Could not send right now.'); }
+  };
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      <button type="button" className="btn btn-sm btn-ghost" onClick={run} disabled={state === 'Sending…'}>Send test emails to me</button>
+      {state && <span className="adm-hint" role="status">{state}</span>}
+    </span>
+  );
+}
+
 export default function Customers() {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
@@ -119,7 +141,10 @@ export default function Customers() {
     <div>
       <div className="adm__head">
         <div><h1>Customers</h1><p>{rows === null ? 'Loading…' : `${all.length} accounts · every account on the site, newest first`}</p></div>
-        {shown.length > 0 && <button type="button" className="btn btn-sm btn-ghost" onClick={save}>Download CSV</button>}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <TestEmails />
+          {shown.length > 0 && <button type="button" className="btn btn-sm btn-ghost" onClick={save}>Download CSV</button>}
+        </div>
       </div>
       {error && <div className="adm-banner error">{error}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10, margin: '12px 0' }}>

@@ -1,0 +1,6 @@
+confirmation: Confirm your email — welcome to SORA LIFESTYLE
+recovery: Reset your SORA LIFESTYLE password
+magic_link: Your SORA LIFESTYLE sign-in link
+email_change: Confirm your new email address
+invite: You are invited to SORA LIFESTYLE
+reauthentication: Your SORA LIFESTYLE confirmation code

@@ -18,6 +18,7 @@
 // ============================================================
 import { getSupabaseConfig } from '../_lib/supabaseAdmin.js';
 import { enforceRateLimit } from '../_lib/rateLimit.js';
+import { emailRoute } from '../_lib/emailRoutes.js';
 
 // Intentionally conservative: this is the shape of an address we are willing
 // to store, not an attempt to fully validate RFC 5322.
@@ -35,6 +36,10 @@ export function isAcceptableEmail(email) {
 }
 
 export default async function handler(req, res) {
+  // /api/email/<action> is served here too (vercel.json rewrite), so the project keeps its function count.
+  const emailAction = req.query?.email_action;
+  if (emailAction) return emailRoute(String(emailAction), req, res);
+
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed.' });
