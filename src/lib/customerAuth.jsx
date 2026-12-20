@@ -109,7 +109,10 @@ export function CustomerAuthProvider({ children }) {
       options: Object.keys(options).length ? options : undefined,
     });
     if (error) return { error, needsConfirmation: false, session: null };
-    return { error: null, needsConfirmation: !data.session, session: data.session ?? null };
+    // An address that already has an account comes back as a user with no identities and no email is sent
+    // (Supabase hides which addresses exist). Say so, instead of "check your email" for a mail that never comes.
+    const existing = Boolean(data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0);
+    return { error: null, needsConfirmation: !data.session && !existing, existing, session: data.session ?? null };
   }
 
   async function signIn({ email, password }) {

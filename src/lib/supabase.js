@@ -7,6 +7,8 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKey);
+/** The project's address and public key, for the auth settings read (authExtras.js). Both are public. */
+export const SUPABASE_PUBLIC = { url: supabaseUrl || '', key: supabasePublishableKey || '' };
 
 if (!isSupabaseConfigured) {
   // Previously this threw, which crashed the very first module import and

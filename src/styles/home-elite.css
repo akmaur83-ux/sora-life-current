@@ -1093,3 +1093,41 @@ body:has(.buybar.only-mobile) .chb, body:has(.fs-pdp__bar) .chb, body:has(.hl-pd
 .chb { width: 86px; }
 .chb__say { position: absolute; left: 58px; bottom: 52px; margin: 0; width: max-content; max-width: min(58vw, 220px); font-size: 12.5px; padding: 8px 24px 8px 10px; }
 @media (min-width: 900px) { .chb__say { left: 80px; bottom: 70px; max-width: 260px; } }
+
+/* ============================================================
+   The account page, friendlier (2026-12-20): Chirpy in the panel, a bubble with a line, show-password, a
+   password mood meter, phone sign-in, resend and "already have an account" notes.
+   ============================================================ */
+.auth--fun .auth__art { background: radial-gradient(90% 70% at 20% 10%, #24365F 0%, rgba(36, 54, 95, 0) 60%), linear-gradient(160deg, #0F3D2A 0%, #0B2A1E 100%); }
+.auth__art-in { position: relative; }
+.auth__chirpy { display: block; width: 150px; height: auto; margin: 0 0 6px; filter: drop-shadow(0 12px 16px rgba(0, 0, 0, .35)); }
+.auth__bubble { position: relative; display: inline-block; margin: 0 0 14px; padding: 10px 14px; border-radius: 16px 16px 16px 4px; background: #FFF8E6; color: #3A2C14;
+  font: italic 500 15px/1.35 'Playfair Display', Georgia, serif; box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .5); }
+.auth__art-h { color: #FBF8F1; font-size: clamp(24px, 5vw, 34px); margin: 4px 0 10px; }
+.auth__pw { position: relative; }
+.auth__pw .input { padding-right: 48px; }
+.auth__eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border: 0; background: none; font-size: 18px; cursor: pointer; }
+.auth__mood { position: relative; margin: 6px 0 0; padding-top: 8px; font-size: 12.5px; color: #5F6D64; }
+.auth__mood i { position: absolute; top: 0; left: 0; height: 4px; border-radius: 4px; transition: width .3s ease; }
+.auth__mood--0 i { background: #C2410C; } .auth__mood--1 i { background: #D97706; } .auth__mood--2 i { background: #65A30D; } .auth__mood--3 i { background: #15803D; }
+.auth__phone { display: flex; align-items: stretch; }
+.auth__phone span { display: flex; align-items: center; padding: 0 12px; border: 1px solid var(--color-border, #D9D9D9); border-right: 0; border-radius: 10px 0 0 10px; background: #F7F5EF; font-weight: 600; }
+.auth__phone .input { border-radius: 0 10px 10px 0; }
+.auth__otp { letter-spacing: .5em; font-size: 20px; text-align: center; }
+.auth__info { margin: 0 0 12px; font-size: 13.5px; color: #14532D; background: #ECF7EF; padding: 10px 12px; border-radius: 12px; }
+.auth__note { margin: 0 0 12px; padding: 12px; border-radius: 12px; background: #FFF8E6; border: 1px dashed #E2C98E; font-size: 13.5px; color: #3A2C14; }
+.auth__note-btns { display: flex; gap: 8px; margin-top: 8px; }
+.auth__note-btns button, .auth__resend { min-height: 38px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid #1C2235; background: #fff; color: #1C2235; font: 600 13px Inter, sans-serif; cursor: pointer; }
+.auth__resend { display: block; width: 100%; margin: 0 0 12px; }
+.auth__resend:disabled { opacity: .55; cursor: default; }
+@media (prefers-reduced-motion: no-preference) {
+  .auth__bubble { animation: chb-pop .45s cubic-bezier(.2, .9, .3, 1.4) .2s both; transform-origin: 0 100%; }
+}
+@media (max-width: 899px) {
+  .auth--fun .auth__art { padding: 18px 16px 14px; }
+  .auth__chirpy { width: 104px; float: left; margin: 0 10px 0 0; }
+  .auth__bubble { font-size: 13.5px; margin-top: 8px; }
+  .auth--fun .auth__perks, .auth--fun .auth__art-h { display: none; }
+  .auth--fun .auth__art-in::after { content: ''; display: block; clear: both; }
+}
+@media (max-width: 860px) { .auth--fun .auth__art { display: block; place-items: initial; } .auth--fun { min-height: 0; } }

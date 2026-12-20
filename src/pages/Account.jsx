@@ -6,6 +6,7 @@ import ProductImage from '../components/ProductImage.jsx';
 import { useStore } from '../lib/store.jsx';
 import { useCustomerAuth } from '../lib/customerAuth.jsx';
 import { readConsent, markEmailPending, fetchMyMarketing, saveMyMarketing, openConsent } from '../lib/consent.js';
+import { useAuthMethods, resendConfirmation, normaliseIndianMobile, sendPhoneCode, verifyPhoneCode } from '../lib/authExtras.js';
 import { supabase } from '../lib/supabase.js';
 import { listAddresses, createAddress, updateAddress, deleteAddress, setDefaultAddress } from '../lib/customerData.js';
 import { enabledOAuthProviders, signInWithProvider, PROVIDER_LABELS } from '../lib/oauth.js';
@@ -286,24 +287,60 @@ function ProviderMark({ provider }) {
   return null;
 }
 
+// A password's strength, in Chirpy's words (2026-12-20). Pure.
+export function passwordMood(pw = '') {
+  const p = String(pw);
+  if (!p) return null;
+  let n = 0;
+  if (p.length >= 8) n += 1;
+  if (p.length >= 12) n += 1;
+  if (/\d/.test(p)) n += 1;
+  if (/[A-Z]/.test(p) && /[a-z]/.test(p)) n += 1;
+  if (/[^A-Za-z0-9]/.test(p)) n += 1;
+  if (p.length < 6) return { level: 0, text: 'Too short. Your password is shy, give it at least 6 characters.' };
+  if (n <= 1) return { level: 1, text: 'Okay-ish. A number or a capital letter would make it braver.' };
+  if (n <= 3) return { level: 2, text: 'Nice! Getting strong.' };
+  return { level: 3, text: 'Super strong. Even Chirpy can’t guess it. 💪' };
+}
+
+const AUTH_LINES = {
+  login: ['Welcome back! Chirpy missed you. 🐦', 'Wapas aa gaye? Cart wait kar raha tha.', 'Login karo, deals tumhara intezaar kar rahi hain.'],
+  signup: ['Join the flock! 🐣', 'Account banao, Chirpy khud dance karega.', 'Ek account, saari wishlist, saare orders. Simple.'],
+  phone: ['Number do, code lo, andar aao. Bas itna.', 'OTP aayega, jaldi aayega. Promise.'],
+  forgot: ['Password bhool gaye? Hota hai. Hum bhi bhool jaate hain.', 'Chill, ek link bhejte hain.'],
+};
+
 function AuthView() {
   const { signIn, signUp, resetPassword, oauthError, clearOauthError } = useCustomerAuth();
-  // 'login' | 'signup' | 'forgot'. The two tabs cover login/signup; the
-  // "Forgot password?" link switches into the forgot sub-view.
+  // 'login' | 'signup' | 'forgot' | 'phone'. Tabs cover login/signup; links open forgot and phone.
   const [mode, setMode] = useState('login');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  const [existing, setExisting] = useState(false);
+  const [sentTo, setSentTo] = useState('');
+  const [cool, setCool] = useState(0);
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [codeSentTo, setCodeSentTo] = useState('');
 
-  // Fixed for the life of the build — no need to recompute per render.
   // Emails from SORA LIFESTYLE: unticked unless this browser already said yes in the choices pop-up.
   const [wantsEmail, setWantsEmail] = useState(() => readConsent()?.marketing === true);
-  const [socialProviders] = useState(() => enabledOAuthProviders());
+  // Buttons only for sign-in methods this build opted into AND the project has switched on (2026-12-20: Google was
+  // in the build but off in Supabase, so the button ended on "provider is not enabled").
+  const methods = useAuthMethods();
+  const [buildProviders] = useState(() => enabledOAuthProviders());
+  const socialProviders = buildProviders.filter((p) => methods[p] === true);
+  const line = AUTH_LINES[mode][(new Date().getMinutes()) % AUTH_LINES[mode].length];
+  const mood = mode === 'signup' ? passwordMood(password) : null;
 
-  const switchMode = (m) => { setMode(m); setError(''); setInfo(''); clearOauthError(); };
+  useEffect(() => { if (cool <= 0) return undefined; const t = window.setTimeout(() => setCool((c) => c - 1), 1000); return () => window.clearTimeout(t); }, [cool]);
+
+  const switchMode = (m) => { setMode(m); setError(''); setInfo(''); setExisting(false); clearOauthError(); };
 
   const startOAuth = async (provider) => {
     if (busy) return;
@@ -314,22 +351,44 @@ function AuthView() {
     if (err) { setError(err.message || 'Could not start that sign-in. Please try again.'); setBusy(false); }
   };
 
+  const resend = async () => {
+    if (!sentTo || cool > 0) return;
+    setCool(60);
+    const { error: err } = await resendConfirmation(sentTo);
+    if (err) setError(/rate|too many|seconds/i.test(err.message || '') ? 'Too many emails in a row. Wait a minute, then try again.' : (err.message || 'Could not send it again.'));
+    else setInfo(`Sent again to ${sentTo}. Check Inbox, Spam and Promotions.`);
+  };
+
   const submit = async (e) => {
     e.preventDefault();
     if (busy) return;
-    setBusy(true); setError(''); setInfo(''); clearOauthError();
+    setBusy(true); setError(''); setInfo(''); setExisting(false); clearOauthError();
     try {
       if (mode === 'login') {
         const { error: err } = await signIn({ email, password });
         // On success the provider's session updates and <Account/>
         // re-renders straight to the panel — nothing more to do here.
-        if (err) setError(err.message || 'Could not log in. Check your details and try again.');
+        if (err) setError(/not confirmed/i.test(err.message || '') ? 'Your email is not confirmed yet. Tap the link we emailed you, or send it again below.' : (err.message || 'Could not log in. Check your details and try again.'));
+        if (err && /not confirmed/i.test(err.message || '')) setSentTo(email);
       } else if (mode === 'signup') {
-        const { error: err, needsConfirmation } = await signUp({ email, password, fullName, marketing: wantsEmail });
+        const r = await signUp({ email, password, fullName, marketing: wantsEmail });
+        const { error: err, needsConfirmation } = r;
         // A yes to emails is saved to the account the first time it is signed in (consent.js, 0066).
         if (!err) markEmailPending(wantsEmail);
         if (err) setError(err.message || 'Could not create your account. Please try again.');
-        else if (needsConfirmation) setInfo('Almost there — check your email to confirm your account, then log in.');
+        else if (r.existing) setExisting(true);
+        else if (needsConfirmation) { setSentTo(email); setCool(60); setInfo(`Almost there! We emailed a link to ${email}. Tap it to confirm, then log in. Can’t see it? Check Spam and Promotions.`); }
+      } else if (mode === 'phone') {
+        const to = normaliseIndianMobile(phone);
+        if (!to) { setError('Enter a 10-digit Indian mobile number.'); return; }
+        if (!codeSentTo) {
+          const { error: err } = await sendPhoneCode(to, fullName.trim() || undefined);
+          if (err) setError(err.message || 'Could not send the code. Please try again.');
+          else { setCodeSentTo(to); setCool(60); setInfo(`Code sent to ${to.replace('+91', '+91 ')}. It may take a few seconds.`); }
+        } else {
+          const { error: err } = await verifyPhoneCode(codeSentTo, code);
+          if (err) setError('That code didn’t match. Check it, or send a new one.');
+        }
       } else {
         const { error: err } = await resetPassword(email);
         // The SAME answer either way. Surfacing Supabase's error here would
@@ -346,34 +405,30 @@ function AuthView() {
     }
   };
 
-  const heading = mode === 'forgot' ? 'Reset your password' : mode === 'signup' ? 'Create account' : 'Log in';
+  const heading = mode === 'forgot' ? 'Reset your password' : mode === 'phone' ? 'Continue with your phone' : mode === 'signup' ? 'Create your account' : 'Log in';
+  const pose = mode === 'signup' ? 'dance' : mode === 'forgot' ? 'lost' : 'wave';
 
   return (
-    <div className="auth">
+    <div className="auth auth--fun">
       <div className="auth__art">
         <div className="auth__art-in">
-          <span className="eyebrow" style={{ color: 'var(--honey-300)' }}>Sora Lifestyle members</span>
-          <h2 className="serif" style={{ color: '#FBF8F1', fontSize: 'var(--text-3xl)', margin: '12px 0' }}>Your rituals, remembered.</h2>
-          {/* Every line here is a feature that exists. "Members-only drops" and
-              "early access to new launches" were neither built nor planned, and
-              a sign-up panel is the worst place to promise something that will
-              not arrive. */}
-          <p style={{ color: 'rgba(251,248,241,0.82)' }}>Keep your orders, addresses and saved products together, and pick up where you left off on any device.</p>
+          <img className="auth__chirpy" src={pose === 'lost' ? '/public/img/mascot/chirpy-lost.webp' : `/public/img/mascot/chirpy-${pose}.webp`} alt="" aria-hidden="true" width="200" height="160" />
+          <p className="auth__bubble">{line}</p>
+          <h2 className="serif auth__art-h">{mode === 'signup' ? 'Your rituals, remembered.' : 'Good to see you again.'}</h2>
+          {/* Every line here is a feature that exists. */}
           <ul className="auth__perks">
             <li><Icon name="check" size={17} /> Saved delivery addresses at checkout</li>
             <li><Icon name="check" size={17} /> Order history &amp; tracking</li>
             <li><Icon name="check" size={17} /> Your wishlist, synced to your account</li>
+            <li><Icon name="check" size={17} /> Your SORA Points wallet, if you’re a member</li>
           </ul>
         </div>
       </div>
 
       <div className="auth__form">
         <div className="auth__card">
-          {/* The page had no heading at all in the login/signup states: the tab
-              buttons carried the hierarchy visually but are controls, not
-              headings, so the document started at h3 or nothing. */}
-          <h1 className="auth__h1">{mode === 'forgot' ? heading : 'Your account'}</h1>
-          {mode !== 'forgot' ? (
+          <h1 className="auth__h1">{heading}</h1>
+          {mode === 'login' || mode === 'signup' ? (
             <div className="auth__tabs">
               <button type="button" className={mode === 'login' ? 'active' : ''} onClick={() => switchMode('login')}>Log in</button>
               <button type="button" className={mode === 'signup' ? 'active' : ''} onClick={() => switchMode('signup')}>Create account</button>
@@ -381,15 +436,32 @@ function AuthView() {
           ) : null}
 
           <form onSubmit={submit}>
-            {mode === 'signup' && (
-              <div className="field"><label className="label" htmlFor="account-full-name">Full name</label>
-                <input id="account-full-name" className="input" placeholder="Your name" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} required /></div>
+            {(mode === 'signup' || (mode === 'phone' && !codeSentTo)) && (
+              <div className="field"><label className="label" htmlFor="account-full-name">Full name{mode === 'phone' ? ' (for a new account)' : ''}</label>
+                <input id="account-full-name" className="input" placeholder="What should Chirpy call you?" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} required={mode === 'signup'} /></div>
             )}
-            <div className="field"><label className="label" htmlFor="account-email">Email</label>
-              <input id="account-email" className="input" type="email" placeholder="you@email.com" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
-            {mode !== 'forgot' && (
+            {mode === 'phone' ? (
+              <>
+                <div className="field"><label className="label" htmlFor="account-phone">Mobile number</label>
+                  <div className="auth__phone"><span>+91</span>
+                    <input id="account-phone" className="input" type="tel" inputMode="numeric" placeholder="98765 43210" autoComplete="tel-national" value={phone} onChange={(e) => { setPhone(e.target.value); setCodeSentTo(''); setCode(''); }} required /></div></div>
+                {codeSentTo && (
+                  <div className="field"><label className="label" htmlFor="account-otp">6-digit code</label>
+                    <input id="account-otp" className="input auth__otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required /></div>
+                )}
+              </>
+            ) : (
+              <div className="field"><label className="label" htmlFor="account-email">Email</label>
+                <input id="account-email" className="input" type="email" placeholder="you@email.com" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
+            )}
+            {(mode === 'login' || mode === 'signup') && (
               <div className="field"><label className="label" htmlFor="account-password">Password</label>
-                <input id="account-password" className="input" type="password" placeholder="••••••••" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} /></div>
+                <div className="auth__pw">
+                  <input id="account-password" className="input" type={showPw ? 'text' : 'password'} placeholder="••••••••" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+                  <button type="button" className="auth__eye" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Hide password' : 'Show password'}>{showPw ? '🙈' : '👀'}</button>
+                </div>
+                {mood && <p className={`auth__mood auth__mood--${mood.level}`}><i style={{ width: `${(mood.level + 1) * 25}%` }} />{mood.text}</p>}
+              </div>
             )}
             {mode === 'signup' && (
               <label className="auth__optin">
@@ -406,25 +478,40 @@ function AuthView() {
             {oauthError && !error && (
               <p className="error-text" role="alert" style={{ marginBottom: 'var(--sp-3)' }}>{oauthError}</p>
             )}
+            {existing && (
+              <div className="auth__note" role="alert">
+                <b>This email already has an account.</b> Log in instead, or reset the password if you’ve forgotten it.
+                <span className="auth__note-btns">
+                  <button type="button" onClick={() => switchMode('login')}>Log in</button>
+                  <button type="button" onClick={() => switchMode('forgot')}>Reset password</button>
+                </span>
+              </div>
+            )}
             {error && <p className="error-text" role="alert" style={{ marginBottom: 'var(--sp-3)' }}>{error}</p>}
-            {info && <p role="status" style={{ marginBottom: 'var(--sp-3)', fontSize: 'var(--text-sm)', color: 'var(--color-success)', background: 'var(--forest-50)', padding: '10px 12px', borderRadius: 'var(--r-md)' }}>{info}</p>}
+            {info && <p role="status" className="auth__info">{info}</p>}
+            {sentTo && (mode === 'signup' || mode === 'login') && (
+              <button type="button" className="auth__resend" onClick={resend} disabled={cool > 0}>
+                {cool > 0 ? `Send the email again in ${cool}s` : 'Send the confirmation email again'}
+              </button>
+            )}
             <button className="btn btn-lg btn-block" type="submit" disabled={busy}>
-              {busy ? 'Please wait…' : (mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create account' : 'Send reset link')}
+              {busy ? 'Please wait…' : (mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create account' : mode === 'phone' ? (codeSentTo ? 'Verify and continue' : 'Send code') : 'Send reset link')}
             </button>
+            {mode === 'phone' && codeSentTo && (
+              <button type="button" className="auth__resend" disabled={cool > 0 || busy} onClick={async () => { setCool(60); const { error: err } = await sendPhoneCode(codeSentTo); if (err) setError(err.message || 'Could not send the code.'); else setInfo('New code sent.'); }}>
+                {cool > 0 ? `Send a new code in ${cool}s` : 'Send a new code'}
+              </button>
+            )}
           </form>
 
-          {mode === 'forgot' ? (
+          {mode === 'forgot' || mode === 'phone' ? (
             <p className="auth__guest">
-              <button type="button" onClick={() => switchMode('login')} style={{ background: 'none', border: 0, cursor: 'pointer', color: 'var(--color-primary)', fontWeight: 600 }}>← Back to log in</button>
+              <button type="button" onClick={() => switchMode('login')} style={{ background: 'none', border: 0, cursor: 'pointer', color: 'var(--color-primary)', fontWeight: 600 }}>← Back to email log in</button>
             </p>
           ) : (
             <>
-              {/* Social buttons render ONLY for providers this build has
-                  opted into (VITE_OAUTH_PROVIDERS), because a provider works
-                  only once it is configured in the Supabase Dashboard. The
-                  previous permanently-disabled "Coming soon" buttons
-                  advertised sign-in methods that did not exist. */}
-              {socialProviders.length > 0 && (
+              {/* Only methods that are switched on in the project and in this build. */}
+              {(socialProviders.length > 0 || methods.phone) && (
                 <>
                   <div className="auth__or"><span>or</span></div>
                   <div className="auth__social">
@@ -435,6 +522,11 @@ function AuthView() {
                         <span>{PROVIDER_LABELS[provider]}</span>
                       </button>
                     ))}
+                    {methods.phone && (
+                      <button type="button" className="btn btn-social btn-block" disabled={busy} onClick={() => switchMode('phone')}>
+                        <span aria-hidden="true">📱</span><span>Continue with phone number</span>
+                      </button>
+                    )}
                   </div>
                 </>
               )}
