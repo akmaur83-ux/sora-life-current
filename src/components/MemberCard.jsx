@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import FunNote from './FunNote.jsx';
+import WalletPointsShop from './WalletPointsShop.jsx';
 import { Link } from 'react-router-dom';
 import { TIERS, TIER_ORDER, PERKS, POINTS_CAP, TERM_MONTHS, fmt, pointsSplit, fetchMyMembership, fetchPointsLedger } from '../lib/membership.js';
 
@@ -215,6 +216,7 @@ export function WalletView({ data, preview = false }) {
         <div className="mc-balance__n"><small>SORA Points</small><b>{fmt(points)}</b><span>= ₹{fmt(points)} off your shopping</span></div>
         <Link className="wl-btn" to="/cart">Redeem<br />Points <Arrow /></Link>
       </section>
+      {!preview && m.active && points > 0 && <WalletPointsShop balance={points} tier={t.id} />}
 
       <section className="wl-rewards" aria-label="Exclusive rewards">
         <h3 className="wl-rule"><span>Exclusive Rewards</span></h3>
