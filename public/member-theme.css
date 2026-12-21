@@ -50,6 +50,7 @@ html.mt-plat .hx-pcard__code b { border: 1px dashed #8C1D3F; color: #8C1D3F; }
 html.mt-plat .hx-pcard__s a { color: #1E3A7A; }
 html.mt-plat .hx.hx-nj .hx-nj__cta { background: #14275C; }
 html.mt-plat .hx-brands__body i { color: #1E3A7A; }
+html.mt-plat .hx-today__body em { color: #962244; }
 html.mt-plat .hx-today__price i { background: #962244; }
 html.mt-plat .hx-today__go { color: #1E3A7A; }
 html.mt-plat .hx-help__search:focus-within { border-color: #1E3A7A; }
@@ -74,7 +75,7 @@ html.mt-plat .fun__who { color: #7A1736; }
 html.mt-plat .chb__say b { color: #7A1736; }
 html.mt-plat .v2-pdp-root { --pk-hl: #8C1D3F; }
 html.mt-plat .pdpk-save { color: #7A1736; }
-html.mt-plat .v2-pdp-root { --az-teal: #1E3A7A; --az-red: #962244; }
+html.mt-plat .v2-pdp-root { --az-teal: #1E3A7A; --az-red: #962244; --az-green: #7A1736; }
 html.mt-plat .v2-pdp-root .pdp__buybox .pdp__buynow { background: #8C1D3F; border-color: #8C1D3F; }
 html.mt-plat .v2-pdp-root .buybar__buy { background: #8C1D3F; border-color: #8C1D3F; }
 html.mt-plat .pdp__bbwish.is-on { color: #8C1D3F; border-color: #8C1D3F; }
@@ -87,14 +88,19 @@ html.mt-plat .pdpk-rail__name { color: #1E3A7A; }
 html.mt-plat .pdpk-rail__price i { color: #962244; }
 html.mt-plat .pdpk-share a, html.mt-plat .pdpk-share button { color: #1E3A7A; }
 html.mt-plat .pdpk-rev__bars { color: #1E3A7A; }
+html.mt-plat .pdpk-rev__note.is-ok { color: #7A1736; }
 html.mt-plat .pdpk-rev__note.is-bad { color: #962244; }
 html.mt-plat .pdpk-eta svg { color: #1E3A7A; }
 html.mt-plat .pdpk-qa__search:focus-within { border-color: #1E3A7A; }
+html.mt-plat .pdpk-notify__h { color: #962244; }
 html.mt-plat .pdpk-notify__row input:focus { border-color: #1E3A7A; }
 html.mt-plat .pdpk-notify__row button { border: 1px solid #8C1D3F; background: #8C1D3F; }
+html.mt-plat .pdpk-notify__ok { color: #7A1736; }
+html.mt-plat .pdpk-notify__bad { color: #962244; }
 html.mt-plat .pdpk-offer { border-left: 3px solid #8C1D3F; }
 html.mt-plat .pdpk-offer svg { color: #8C1D3F; }
 html.mt-plat .pdpk-offer__code { border: 1px dashed #8C1D3F; color: #8C1D3F; }
+html.mt-plat .pdpk-offer em { color: #962244; }
 html.mt-plat .pdpk-ask b { color: #1E3A7A; }
 html.mt-plat .v2-cart-root, html.mt-plat .v2-checkout-root { --v2-ink: var(--slv2-ink, #131B36); --v2-primary: var(--slv2-accent-primary, #14275C); --v2-primary-hover: var(--slv2-cta-primary-hover, #0F1D44); }
 html.mt-plat .v2-cart-root .summary__coupon > button:hover { background: var(--slv2-f50, #F2F4FA); }
@@ -116,6 +122,7 @@ html.mt-plat .cspot__eyebrow { color: var(--cspot-mobile-ink, #131B36); }
 }
 html.mt-plat .page-main .price .was, html.mt-plat .page-main .pdp__price .was, html.mt-plat .page-main .buybar__price .was { color: var(--slv2-price-mrp, #7D6B74); }
 html.mt-plat { --sora-forest: #14275C; --sora-forest-2: #1E3A7A; --sora-warm: #8C1D3F; }
+html.mt-plat .sora-last__left { background: #962244; }
 html.mt-plat .sora-maker { border: 1px solid rgba(20, 39, 92, .12); }
 html.mt-plat .sora-maker__h { color: #14275C; }
 html.mt-plat .sora-maker__cta { color: #1E3A7A; }
@@ -184,6 +191,9 @@ html.mt-plat .sn-empty__h { color: #0A1430; }
 html.mt-plat .sn-panel__grip { background: rgba(20, 39, 92, 0.18); }
 }
 html.mt-plat .fs-pdp--mk { --mk-teal: #1E3A7A; }
+html.mt-plat .fs-buybox__stock { color: #7A1736; }
+html.mt-plat .fs-buybox__stock.is-out, html.mt-plat .fs-buybox__stock.is-missing { color: #962244; }
+html.mt-plat .fs-buybox__stock.is-low { color: #8C1D3F; }
 html.mt-plat .fs-pdp--mk .fs-buybox .fs-btn--buy { background: #8C1D3F; border-color: #8C1D3F; }
 html.mt-plat .fs-pdp--mk .pdpk-price__off { color: #962244; }
 html.mt-plat .fs-pdp__bar .fs-btn--buy { background: #8C1D3F; border-color: #8C1D3F; }
@@ -197,8 +207,12 @@ html.mt-plat .hl-pdp { --pdp-hl: #8C1D3F; }
 html.mt-plat .hl-pdp__save { color: #7A1736; }
 html.mt-plat .hl-pdp__stock { color: #7A1736; }
 html.mt-plat .hl-love li svg { color: #7A1736; }
-html.mt-plat .hl-pdp { --az-teal: #1E3A7A; --az-red: #962244; }
+html.mt-plat .hl-pdp { --az-teal: #1E3A7A; --az-red: #962244; --az-green: #7A1736; }
+html.mt-plat .hl-gallery__badge { background: #8C1D3F; }
+html.mt-plat .hl-offer > svg:first-child { color: #8C1D3F; }
+html.mt-plat .hl-buybox .hl-pdp__stock.is-low { color: #8C1D3F; }
 html.mt-plat .hl-buy { background: #8C1D3F; border-color: #8C1D3F; }
+html.mt-plat .hl-tabs__bar button.is-on { border-bottom-color: #8C1D3F; }
 html.mt-plat .hl .pdp__bbwish.is-on { color: #8C1D3F; border-color: #8C1D3F; }
 html.mt-plat .hl .pdp__bbsecure { color: #1E3A7A; }
 html.mt-plat .hl .pdpk-cmp__item { color: #1E3A7A; }
@@ -208,8 +222,10 @@ html.mt-plat .hl .pdpk-svc a { color: #1E3A7A; }
 html.mt-plat .hl .pdpk-rail__name { color: #1E3A7A; }
 html.mt-plat .hl .pdpk-rail__price i { color: #962244; }
 html.mt-plat .hl .pdpk-share a, html.mt-plat .hl .pdpk-share button { color: #1E3A7A; }
+html.mt-plat .hl .hl-buybox .pdp-deliver__pinmsg.is-ok { color: #7A1736; }
 html.mt-plat .hl .hl-buybox .pdp-deliver__pinmsg.is-bad { color: #962244; }
 html.mt-plat .hl .pdpk-rev__bars { color: #1E3A7A; }
+html.mt-plat .hl .pdpk-rev__note.is-ok { color: #7A1736; }
 html.mt-plat .hl .pdpk-rev__note.is-bad { color: #962244; }
 html.mt-plat .hl .hl-card__heart:focus-visible, html.mt-plat .hl .hl-gallery__heart:focus-visible { outline: 2px solid #1E3A7A; }
 html.mt-plat .hl .hl-catbanner { background: #14275C; }
