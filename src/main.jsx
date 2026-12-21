@@ -17,6 +17,7 @@ import { applyBranding, applyAnnouncement, applyHomepage, applyContact, applySto
 import { applyPromotions } from './lib/promotions.js';
 import { BootstrapReadyContext } from './lib/bootstrapReady.js';
 import { scheduleDeferredStyles } from './lib/deferredStyles.js';
+import { startSystemBarColor } from './lib/systemBarColor.js';
 import {
   fetchPublicCatalog, fetchPublicCategories, fetchPublicSettings,
   fetchPublicVariants, fetchPublicProductMedia, fetchPublicPromotions, fetchStorefrontDraftsForPreview,
@@ -25,6 +26,8 @@ import {
 // Admin / passport / creator styles are no longer linked from index.html.
 // See src/lib/deferredStyles.js for what this loads and when.
 scheduleDeferredStyles();
+// The phone's status bar takes the colour at the top of the page (src/lib/systemBarColor.js, 2026-12-21).
+startSystemBarColor();
 
 class ErrorBoundary extends React.Component {
   constructor(p) { super(p); this.state = { err: null }; }
