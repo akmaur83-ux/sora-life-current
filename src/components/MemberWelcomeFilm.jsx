@@ -20,9 +20,10 @@ import { lockScroll, unlockScroll } from '../lib/scrollLock.js';
 //   0.3 s  shot 1: the card turns on its side, a light sweeps the metal, the camera drifts in; a laser writes the name
 //   2.55 s cut: shot 2, a low angle from the other side; the points count up on the card and settle with a chime
 //   4.6 s  the card settles face on; its number and dates etch in; "Welcome to the private circle"
-//   6.75 s the room fades, /wallet opens behind it, and the same card flies into its place on the wallet page
-// About thirteen seconds in all. No Skip button (owner); Esc still closes it, for keyboards.
-// Sound (member-welcome-platinum.mp3, made by scripts/member-welcome/make_sfx.py) runs on the same clock. A browser
+//   6.2 s  everything is on screen, and stays for 3 s so it can be read (owner: "3 sec tak to rakho")
+//   9.25 s the room fades, /wallet opens behind it, and the same card flies into its place on the wallet page
+// About fifteen seconds in all. No Skip button (owner); Esc still closes it, for keyboards.
+// Sound (SOUND, made by scripts/member-welcome/make_sfx.py) runs on the same clock. A browser
 // may refuse sound before the visitor has touched the page: the film then plays silent with a small "Tap for sound"
 // at the bottom, and a tap anywhere starts the sound where the film is. A sound that fails to load never stops the
 // film. If the film can't play, the room is shown as a still with the card, and the steps follow at once. Under reduced
@@ -30,12 +31,15 @@ import { lockScroll, unlockScroll } from '../lib/scrollLock.js';
 // Silver and Gold have no film yet: MemberWelcome only plays the tiers in WELCOME_TIERS (lib/notifications.js).
 // ============================================================
 const SRC = '/video/member-welcome-platinum-v2'; // v2: new file names, so a week-old cached copy of the first film is never paired with these timings
+// The sound has its own name: its timing changed after the first v2 went out (the 3 s hold), and a cached copy must not play.
+const SOUND = `${SRC}-sound2.mp3`;
 const START_TIMEOUT_MS = 4500;
 const HERO_T = 5.84;         // seconds into the video when the hero frame is on screen (its end is that frame, held)
 const HERO_SOUND_T = 5.85;   // where the hero sits in the sound track
 const HERO_FALLBACK_MS = 9000;
 // From the hero (or from the still): when the points count, and when the card flies.
-const TIMES = { hero: { count: 3050, fly: 6750 }, still: { count: 1500, fly: 4200 } };
+// The finished card and the words stay on screen a full 3 s before the flight, so they can be read (owner, 2026-12-21).
+const TIMES = { hero: { count: 3050, fly: 9250 }, still: { count: 1500, fly: 4700 } };
 const COUNT_MS = 1100;
 const pad = (n, w) => String(n).padStart(String(w).length, '0');
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -226,7 +230,7 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
     <div ref={rootRef} tabIndex={-1} onClick={tapForSound}
       className={`mw mw--${t.id} is-${phase}${flying ? ' is-flying' : ''}${leaving ? ' is-leaving' : ''}`}
       role="dialog" aria-modal="true" aria-labelledby="mw-title" aria-describedby="mw-line">
-      {!still && <audio ref={audioRef} src={`${SRC}.mp3`} preload="auto" aria-hidden="true" />}
+      {!still && <audio ref={audioRef} src={SOUND} preload="auto" aria-hidden="true" />}
 
       <div className="mwv">
         <div className="mwv__bg">

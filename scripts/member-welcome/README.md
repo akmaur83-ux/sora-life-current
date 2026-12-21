@@ -23,7 +23,7 @@ Owner: the name and points must land on the same card that came out of the box, 
 - The film is frames 1-121 of the box film, then shot C, then its last frame held: 150 frames, 6.25 s.
   The hero frame is on screen from 5.84 s (`HERO_T` in MemberWelcomeFilm.jsx).
 - The two card shots, the laser, the count and the light are CSS 3D (`mw-shots` and friends in member-welcome.css).
-- `make_sfx.py OUT.wav` synthesises the sound (nothing sampled); encode to `-v2.mp3` (libmp3lame 128k).
+- `make_sfx.py OUT.wav` synthesises the sound (nothing sampled); encode to `-v2-sound2.mp3` (libmp3lame 128k).
   Its hero is at 5.85 s; the component re-syncs to that at the hand-off.
 - `preview_sim.py OUT.mp4` rebuilds the whole film as one video with sound for review (not a screen recording).
 - The files are named `-v2` so a browser holding the first film for a week never pairs it with these timings.

@@ -74,8 +74,8 @@ test('the Platinum film: one card, no Skip, sound that can never stop it', () =>
   assert.doesNotMatch(src, />\s*Skip\s*</, 'no Skip button (owner)');
   assert.doesNotMatch(css, /\.mw__skip/);
   const base = src.match(/const SRC = '\/video\/([^']+)'/)[1];
-  for (const ext of ['.mp4', '.webm', '.mp3', '-start.jpg', '-plate.jpg']) assert.ok(existsSync(new URL(`../video/${base}${ext}`, import.meta.url)), `video/${base}${ext}`);
-  assert.match(src, /<audio ref=\{audioRef\} src=\{`\$\{SRC\}\.mp3`\}/);
+  for (const ext of ['.mp4', '.webm', '-sound2.mp3', '-start.jpg', '-plate.jpg']) assert.ok(existsSync(new URL(`../video/${base}${ext}`, import.meta.url)), `video/${base}${ext}`);
+  assert.match(src, /const SOUND = `\$\{SRC\}-sound2\.mp3`;/); assert.match(src, /<audio ref=\{audioRef\} src=\{SOUND\}/);
   assert.match(src, /p\.then\(\(\) => setMuted\(false\), \(\) => setMuted\(true\)\)/, 'refused sound only shows Tap for sound');
   assert.match(src, /className="mwv__plate"/, 'the room without the card sits behind their card');
   assert.equal((src.match(/<MemberCard /g) || []).length, 1, 'exactly one card');

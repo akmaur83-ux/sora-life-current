@@ -3,7 +3,7 @@ film: 0-5 s the box opens and the card rises, 5-5.85 s the camera swings in, the
 name engraved by laser, points counting up, the words, and the flight into the wallet. Usage: python3 make_sfx.py OUT.wav
 """
 import sys, numpy as np, wave
-SR = 44100; H = 5.85; DUR = H + 8.2
+SR = 44100; H = 5.85; FLY = 9.25; DUR = H + FLY + 1.45
 N = int(SR * DUR); L = np.zeros(N); R = np.zeros(N)
 rng = np.random.default_rng(7)
 def t_(n): return np.arange(n) / SR
@@ -44,7 +44,7 @@ def click(sec=.03, tone=2400):
 # ambience: a warm low bed under everything, swelling slightly for the card
 tt = t_(N)
 bed = (np.sin(2 * np.pi * 55 * tt) * .5 + np.sin(2 * np.pi * 82.4 * tt) * .3 + np.sin(2 * np.pi * 110 * tt + np.sin(tt * .7)) * .2)
-bedenv = np.interp(tt, [0, 1.2, 3.0, H, H + 4.8, H + 6.6, DUR], [0, .5, .6, .7, .7, .45, 0])
+bedenv = np.interp(tt, [0, 1.2, 3.0, H, H + 4.8, H + FLY - .15, DUR], [0, .5, .6, .7, .7, .5, 0])
 add(bed * bedenv * .10, 0)
 air = lp(noise(DUR), .02); air = air / np.abs(air).max()
 add(air[:N] * bedenv * .05, 0)
@@ -91,8 +91,8 @@ add(bell(1568, 2.4, 1.4) * .16, c0 + cd + .02); add(bell(2093, 2.0, 1.6) * .08, 
 tc = t_(int(3.0 * SR)); chord = sum(np.sin(2 * np.pi * f * tc) * a for f, a in ((220, .5), (277.2, .35), (329.6, .35), (440, .2)))
 add(chord * env(len(tc), 1.0, 1.6) * .07, H + 4.4)
 # into the wallet: a long whoosh and a soft landing
-add(whoosh(1.1, 300, 3000, .55) * .6, H + 6.75, -.2)
-add(bell(1318.5, 1.6, 2.4) * .12, H + 7.7); add(click(.05, 900) * .3, H + 7.7)
+add(whoosh(1.1, 300, 3000, .55) * .6, H + FLY, -.2)
+add(bell(1318.5, 1.6, 2.4) * .12, H + FLY + .95); add(click(.05, 900) * .3, H + FLY + .95)
 
 mix = np.stack([L, R], 1)
 mix = np.tanh(mix / np.abs(mix).max() * 1.4) * .7

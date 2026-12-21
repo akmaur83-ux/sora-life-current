@@ -10623,7 +10623,7 @@ html.sora-hub .v2-hdr__link:hover, html.sora-hub .v2-hdr__nav a:hover { opacity:
 .mw.is-hero .mw__title em { animation: mw-shim 5s linear 5.2s infinite; }
 .mw.is-hero .mw__line { animation: mw-up 0.9s ease 5.4s forwards; }
 .mw.is-hero .mw__points { animation: mw-pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 5.6s forwards; }
-.mw.is-hero .mw__next { animation: mw-fade 0.6s ease 6.2s forwards; }
+.mw.is-hero .mw__next { animation: mw-fade 0.6s ease 8.4s forwards; }
 
 /* The film couldn't play: the room as a still, their card on it, and the same steps, sooner, without the shots. */
 .mw.is-still .mwv__plate { opacity: 1; }
@@ -10637,7 +10637,7 @@ html.sora-hub .v2-hdr__link:hover, html.sora-hub .v2-hdr__nav a:hover { opacity:
 .mw.is-still .mw__title { animation: mw-up 0.7s ease 0.5s forwards; }
 .mw.is-still .mw__line { animation: mw-up 0.6s ease 0.8s forwards; }
 .mw.is-still .mw__points { animation: mw-pop 0.6s ease 1.1s forwards; }
-.mw.is-still .mw__next { animation: mw-fade 0.6s ease 2.6s forwards; }
+.mw.is-still .mw__next { animation: mw-fade 0.6s ease 3.9s forwards; }
 
 /* ---------- Into the wallet: the room fades, the same card flies (MemberWelcomeFilm.jsx moves it) ---------- */
 .mw { transition: background-color 0.6s ease; }

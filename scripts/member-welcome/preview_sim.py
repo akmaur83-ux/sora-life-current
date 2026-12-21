@@ -214,7 +214,7 @@ def draw_words(fr, h):
         d.text((x0 + 16 * PX, y + 7 * PX), s1, font=f1, fill=(232, 176, 75, int(255 * k)))
         d.text((x0 + 16 * PX + d.textlength(s1, font=f1), y + 12 * PX), s2, font=f2, fill=(182, 191, 205, int(255 * k)))
     y += 38 * PX + gap + 10 * PX
-    k = prog(h, 6.2, .6)
+    k = prog(h, 8.4, .6)
     if k > 0: spaced(d, (W / 2, y), 'OPENING YOUR WALLET…', inter(12 * PX), (232, 176, 75, int(204 * k)), .22 * 12 * PX, center=True)
     fr = fr.convert('RGBA'); fr.alpha_composite(over); return fr.convert('RGB')
 
@@ -231,7 +231,7 @@ def bg_at(h):
     if br < .999: img = ImageEnhance.Brightness(img).enhance(br)
     return img
 
-FLY = 6.75; END = FLY + 2.2
+FLY = 9.25; END = FLY + 2.2
 frames = int((HERO_T + END) * FPS)
 ONLY = [float(x) for x in os.environ.get('TIMES', '').split(',') if x]
 os.makedirs('/home/user/box/preview/fr', exist_ok=True)
