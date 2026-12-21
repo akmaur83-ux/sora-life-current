@@ -13,7 +13,7 @@ const m = loadModule('src/lib/membership.js', { supabase: null, useEffect: () =>
 const isPurchasable = (p) => p && p.priceVerified !== false && Number(p.price) > 0;
 const shop = loadModule('src/components/WalletPointsShop.jsx', {
   pointsSplit: m.pointsSplit, fmt: m.fmt, POINTS_CAP: m.POINTS_CAP, isPurchasable,
-  getBestsellers: () => [], getCatalogVersion: () => 0, useMemo: (f) => f(), Link: () => null,
+  products: [], getCatalogVersion: () => 0, useMemo: (f) => f(), useRef: () => ({ current: null }), useEffect: () => {}, Link: () => null,
 });
 
 // points_quote (0064) in exact integer arithmetic, as Postgres numeric does it: least(available, floor(total * 0.30)).
@@ -68,9 +68,22 @@ test('left out: sizes, out of stock, no price, no picture, no page, nothing to t
   assert.deepEqual(shop.walletShopItems(list, 4000).map((t) => t.key), ['g']);
   assert.equal(shop.walletShopItems([product()], 0).length, 0);
 });
-test('ten tiles at most', () => {
+test('sixteen tiles at most', () => {
   const list = Array.from({ length: 30 }, (_, i) => product({ id: `p${i}`, slug: `p${i}` }));
-  assert.equal(shop.walletShopItems(list, 4000).length, 10);
+  assert.equal(shop.walletShopItems(list, 4000).length, 16);
+});
+test('the shuffle keeps every product, is fixed for one page load, and changes between loads', () => {
+  const list = Array.from({ length: 60 }, (_, i) => ({ id: `p${i}` }));
+  const a = shop.shuffled(list, 42).map((p) => p.id);
+  assert.deepEqual([...a].sort(), list.map((p) => p.id).sort());
+  assert.deepEqual(shop.shuffled([...list].reverse(), 42).map((p) => p.id), a, 'same seed, same order, whatever order the catalogue arrives in');
+  assert.notDeepEqual(shop.shuffled(list, 43).map((p) => p.id), a);
+});
+test('it slides every 1.5 s and stands still for touch, hover, focus, off screen and reduced motion', () => {
+  assert.equal(shop.WALLET_SHOP_SLIDE_MS, 1500);
+  const src = read('src/components/WalletPointsShop.jsx');
+  for (const s of ['prefers-reduced-motion: reduce', "'touchstart', hold", "'pointerdown', hold", "'focusin', hold", 'IntersectionObserver', 'document.hidden', 'shuffled(products)'])
+    assert.ok(src.includes(s), s);
 });
 test('only an active member with points sees the row, and never on the sample preview', () => {
   const src = read('src/components/MemberCard.jsx');
