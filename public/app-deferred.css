@@ -10454,17 +10454,25 @@ html.sora-hub .v2-hdr__link:hover, html.sora-hub .v2-hdr__nav a:hover { opacity:
 
 /* ═══ src/styles/member-welcome.css ═══ */
 /* ============================================================
-   The member's welcome film (MemberWelcomeFilm.jsx, 2026-12-21). Platinum: night navy and platinum, burgundy in
-   the type only (as .sc--platinum). Namespaced .mw*. Every moving thing animates transform or opacity, nothing
-   else, so it stays smooth on a mid-range phone. Times are in the component's header comment.
+   The member's welcome film (MemberWelcomeFilm.jsx, 2026-12-21). Platinum: night navy and platinum, a burgundy
+   satin ribbon, pearl silk inside the box. Namespaced .mw* / .mwb*. Every moving thing animates transform or
+   opacity, nothing else, so it stays smooth on a mid-range phone. The times are in the component's header.
+
+   The box scene (.mwb) is one fixed-shape frame, 1 wide by 1.55 tall; every part sits at a percentage of it:
+     lid top 39–50%, lid band 50–56%, inside of the box 44–53.5%, box front 53–86%,
+     the card 8–39.5% when out (it starts lower and smaller, hidden behind the box front), the words from 45%.
    ============================================================ */
 .mw {
   --mw-bg: #060A13; --mw-ink: #EEF2F8; --mw-muted: #A6B2C6; --mw-plat: #C6D1DF;
   --mw-shim: linear-gradient(90deg, #8E1F3A 0%, #D46A85 22%, #F6D4DD 42%, #B23A55 62%, #E9A2B3 82%, #8E1F3A 100%);
   --mw-metal: linear-gradient(135deg, #F4F7FB 0%, #C6D1DF 40%, #8A99AE 72%, #E8EEF6 100%);
+  --mw-satin-v: linear-gradient(180deg, #C24A66 0%, #8E1F3A 38%, #5E0D22 70%, #A3304C 100%);
+  --mw-satin-h: linear-gradient(90deg, #5E0D22 0%, #9E2643 30%, #E9A2B3 50%, #9E2643 70%, #5E0D22 100%);
+  --mw-silk: linear-gradient(105deg, #E4DED3 0%, #FFFFFF 16%, #D8D0C2 30%, #F8F5EF 46%, #CBC2B2 60%, #FFFDF9 76%, #DDD5C8 100%);
+  --mw-lacquer: linear-gradient(180deg, #1B2539 0%, #0E1626 48%, #070B14 100%);
   position: fixed; inset: 0; z-index: 2000; overflow: hidden; color: var(--mw-ink); background: var(--mw-bg);
   font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
-  display: grid; place-items: center; padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+  display: grid; place-items: center; padding: max(14px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom));
   animation: mw-in 0.6s ease both;
 }
 .mw *, .mw *::before, .mw *::after { box-sizing: border-box; }
@@ -10472,89 +10480,158 @@ html.sora-hub .v2-hdr__link:hover, html.sora-hub .v2-hdr__nav a:hover { opacity:
 
 /* The room */
 .mw__bg { position: absolute; inset: 0; pointer-events: none; }
-.mw__glow { position: absolute; left: 50%; top: 42%; width: 140vmax; height: 140vmax; margin: -70vmax 0 0 -70vmax; border-radius: 50%;
+.mw__glow { position: absolute; left: 50%; top: 45%; width: 140vmax; height: 140vmax; margin: -70vmax 0 0 -70vmax; border-radius: 50%;
   background: radial-gradient(circle, rgba(150, 175, 215, 0.26) 0%, rgba(40, 58, 96, 0.18) 22%, rgba(6, 10, 19, 0) 46%);
   animation: mw-breathe 6s ease-in-out 0.2s infinite both; }
-.mw__rays { position: absolute; left: 50%; top: 42%; width: 160vmax; height: 160vmax; margin: -80vmax 0 0 -80vmax; opacity: 0;
+.mw__rays { position: absolute; left: 50%; top: 45%; width: 160vmax; height: 160vmax; margin: -80vmax 0 0 -80vmax; opacity: 0;
   background: repeating-conic-gradient(from 0deg, rgba(210, 225, 245, 0.07) 0deg 4deg, rgba(210, 225, 245, 0) 4deg 18deg);
   -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.6) 22%, transparent 48%); mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.6) 22%, transparent 48%);
   animation: mw-fade 1.6s ease 0.4s forwards, mw-spin 60s linear infinite; }
-.mw__ring { position: absolute; left: 50%; top: 42%; width: min(120vmin, 760px); height: min(120vmin, 760px); transform: translate(-50%, -50%); overflow: visible; }
-.mw__ring circle { fill: none; stroke: rgba(198, 209, 223, 0.5); stroke-width: 0.5; stroke-dasharray: 580; stroke-dashoffset: 580; animation: mw-draw 2.2s cubic-bezier(0.6, 0, 0.2, 1) 0.2s forwards; }
-.mw__ring .mw__ring-in { stroke: rgba(226, 154, 174, 0.35); stroke-width: 0.3; stroke-dasharray: 2 4; stroke-dashoffset: 0; opacity: 0; animation: mw-fade 1.2s ease 1s forwards; }
 .mw__dust { position: absolute; inset: 0; }
 .mw__dust i { position: absolute; bottom: -10px; border-radius: 50%; background: #E8EEF6; box-shadow: 0 0 6px rgba(232, 238, 246, 0.8);
   animation-name: mw-rise; animation-timing-function: linear; animation-iteration-count: infinite; }
 
 .mw__skip {
-  position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; z-index: 3; min-height: 40px; padding: 0 18px; border-radius: 999px; cursor: pointer;
+  position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; z-index: 5; min-height: 40px; padding: 0 18px; border-radius: 999px; cursor: pointer;
   background: rgba(14, 21, 36, 0.55); color: var(--mw-muted); border: 1px solid rgba(198, 209, 223, 0.28);
   font: 600 12px/1 Inter, system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase;
 }
 .mw__skip:focus-visible, .mw__btn:focus-visible { outline: 2px solid #E9A2B3; outline-offset: 3px; }
 
-/* The stage */
-.mw__stage { position: relative; z-index: 2; width: min(520px, 100%); display: flex; flex-direction: column; align-items: center; text-align: center; gap: clamp(10px, 2.4vh, 22px); }
-.mw__brand { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.mw__bird { height: clamp(30px, 5vh, 44px); width: auto; opacity: 0; animation: mw-up 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s forwards; }
-.mw__eyebrow { display: inline-flex; font: 500 11px/1 Inter, system-ui, sans-serif; letter-spacing: 0.42em; color: var(--mw-plat); padding-left: 0.42em; }
-.mw__eyebrow span { display: inline-block; opacity: 0; animation: mw-letter 0.7s ease forwards; }
+.mw__stage { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.6vh, 14px); }
+.mw__bird { height: clamp(26px, 4.4vh, 40px); width: auto; opacity: 0; animation: mw-up 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s forwards; }
 
-.mw__cardwrap { position: relative; width: min(400px, 82vw, 52vh * 1.64); perspective: 1200px; }
-.mw__card { position: relative; opacity: 0; transform-origin: 50% 60%;
-  animation: mw-card 2.1s cubic-bezier(0.16, 0.84, 0.24, 1) 1.6s forwards; }
-.mw__card .mc-stage { padding: 0; animation: none; }
-.mw__card .mc-card { box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(198, 209, 223, 0.12); }
+/* ---------- The box scene ---------- */
+.mwb {
+  --w: min(360px, 88vw, calc((100vh - 96px) / 1.55));
+  --w: min(360px, 88vw, calc((100dvh - 96px) / 1.55));
+  position: relative; width: var(--w); aspect-ratio: 1 / 1.55; container-type: inline-size;
+  animation: mwb-enter 1.2s cubic-bezier(0.16, 0.84, 0.24, 1) 0.3s backwards;
+}
+.mwb > * { position: absolute; }
+
+/* Light pouring out of the open box, behind everything. */
+.mwb__beam { left: 10%; width: 80%; top: 0; height: 53%; transform-origin: 50% 100%; transform: scaleY(0); opacity: 0;
+  background: linear-gradient(0deg, rgba(244, 247, 251, 0.6) 0%, rgba(198, 209, 223, 0.16) 55%, rgba(198, 209, 223, 0) 100%);
+  clip-path: polygon(8% 100%, 92% 100%, 100% 0, 0 0);
+  animation: mwb-beam 1.1s ease-out 2.8s forwards, mwb-fade-out 0.8s ease 5.3s forwards; }
+
+/* The inside of the box: the back wall in shadow, then pearl silk. */
+.mwb__inside { left: 0; width: 100%; top: 44%; height: 9.5%;
+  clip-path: polygon(9% 0, 91% 0, 94% 100%, 6% 100%);
+  background: linear-gradient(180deg, #1C2537 0%, #3E4557 14%, #BDB6AA 26%, #EFE9DF 40%, #FFFFFF 58%, #E3DCCF 80%, #CBC2B2 100%); }
+
+.mwb__burst { left: 50%; top: 24%; width: 140%; aspect-ratio: 1; border-radius: 50%; opacity: 0; transform: translate(-50%, -50%) scale(0.2);
+  background: radial-gradient(circle, rgba(244, 247, 251, 0.7) 0%, rgba(198, 209, 223, 0.22) 26%, rgba(6, 10, 19, 0) 60%);
+  animation: mw-burst 1.4s ease-out 4.9s forwards; }
+
+/* The card: from low and small behind the box front, up out of the silk, to face them. */
+.mwb__card { left: 10%; width: 80%; top: 8%; transform: translateY(145%) scale(0.86); transform-origin: 50% 50%;
+  animation: mwb-card 1.7s cubic-bezier(0.2, 0.75, 0.2, 1) 3.8s both; }
+.mwb__card .mc-stage { padding: 0; animation: none; }
+.mwb__card .mc-card { box-shadow: 0 30px 70px -24px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(198, 209, 223, 0.14); }
 .mw__sheen { position: absolute; inset: 0; border-radius: 4.6%; overflow: hidden; pointer-events: none; }
 .mw__sheen::before { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 40%;
   background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.55) 50%, rgba(255, 255, 255, 0) 100%);
-  transform: translateX(-160%) skewX(-12deg); animation: mw-sheen 1.3s ease-in-out 3.4s forwards; }
-.mw__burst { position: absolute; left: 50%; top: 50%; width: 150%; aspect-ratio: 1; transform: translate(-50%, -50%) scale(0.2); opacity: 0; border-radius: 50%;
-  background: radial-gradient(circle, rgba(244, 247, 251, 0.75) 0%, rgba(198, 209, 223, 0.25) 26%, rgba(6, 10, 19, 0) 60%);
-  animation: mw-burst 1.4s ease-out 3.05s forwards; }
+  transform: translateX(-160%) skewX(-12deg); animation: mw-sheen 1.3s ease-in-out 5.2s forwards; }
 
-.mw__words { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.mw__kicker { margin: 0; font: 600 11px/1 Inter, system-ui, sans-serif; letter-spacing: 0.3em; text-transform: uppercase; color: #E29AAE; opacity: 0; animation: mw-up 0.8s ease 3.9s forwards; }
-.mw__title { margin: 0; font: 500 clamp(30px, 7.4vw, 46px)/1.05 'Cormorant Garamond', 'Playfair Display', Georgia, serif; color: var(--mw-ink); opacity: 0; animation: mw-up 1s cubic-bezier(0.2, 0.8, 0.2, 1) 4.1s forwards; }
+/* The silk folded over the card, parting when the lid is off. */
+.mwb__silk { top: 41.5%; height: 13.5%; width: 46%; background: var(--mw-silk);
+  border-radius: 60% 40% 10% 10% / 85% 70% 12% 12%;
+  box-shadow: inset 0 -0.6cqw 1.4cqw rgba(120, 110, 95, 0.35), inset 0 0.6cqw 1cqw rgba(255, 255, 255, 0.9); }
+.mwb__silk--l { left: 7%; transform-origin: 0% 100%; animation: mwb-silk-l 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) 3.25s forwards, mwb-fade-out 0.6s ease 5.3s forwards; }
+.mwb__silk--r { left: 47%; border-radius: 40% 60% 10% 10% / 70% 85% 12% 12%; transform-origin: 100% 100%;
+  animation: mwb-silk-r 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) 3.3s forwards, mwb-fade-out 0.6s ease 5.3s forwards; }
+
+/* The lacquered box front, with its platinum inlay and the SORA foil. */
+.mwb__front { left: 6%; width: 88%; top: 53%; height: 33%; border-radius: 0 0 2.4cqw 2.4cqw; background: var(--mw-lacquer);
+  box-shadow: 0 7cqw 12cqw -5cqw rgba(0, 0, 0, 0.85), inset 0 0.4cqw 0 rgba(198, 209, 223, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 6%;
+  animation: mwb-out 0.8s ease-in 5.3s forwards; }
+.mwb__front::before { content: ""; position: absolute; inset: 7% 4.5%; border: 1px solid rgba(198, 209, 223, 0.38); border-radius: 0 0 1.6cqw 1.6cqw; pointer-events: none; }
+.mwb__mark { font: 500 11.5cqw/1 'Cormorant Garamond', 'Playfair Display', Georgia, serif; letter-spacing: 0.3em; padding-left: 0.3em;
+  background: var(--mw-metal); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+.mwb__sub { margin-top: 2.2cqw; font: 600 2.3cqw/1 Inter, system-ui, sans-serif; letter-spacing: 0.36em; padding-left: 0.36em; color: var(--mw-muted); }
+.mwb__inside { animation: mwb-out 0.8s ease-in 5.3s forwards; }
+
+/* The ribbon: round the box and over the lid, slipping off once the bow is undone. */
+.mwb__band { top: 59.5%; height: 5.5%; width: 44%; background: var(--mw-satin-v); box-shadow: 0 0.4cqw 0.8cqw rgba(0, 0, 0, 0.45); }
+.mwb__band--l { left: 6%; animation: mwb-band-l 0.8s cubic-bezier(0.5, 0, 0.75, 0) 2s forwards; }
+.mwb__band--r { left: 50%; animation: mwb-band-r 0.8s cubic-bezier(0.5, 0, 0.75, 0) 2s forwards; }
+.mwb__vband { left: 45.5%; width: 9%; top: 56%; height: 30%; background: var(--mw-satin-h); transform-origin: 50% 100%;
+  box-shadow: 0.4cqw 0 0.8cqw rgba(0, 0, 0, 0.4); animation: mwb-pull-down 0.7s cubic-bezier(0.5, 0, 0.75, 0) 2.05s forwards; }
+
+/* The lid: top, band, ribbon and bow, lifting off. */
+.mwb__lid { inset: 0; pointer-events: none; animation: mwb-lid 1s cubic-bezier(0.5, 0, 0.3, 1) 2.7s forwards; }
+.mwb__lid > * { position: absolute; }
+.mwb__lidtop { left: 0; width: 100%; top: 39%; height: 11%; clip-path: polygon(9% 0, 91% 0, 96% 100%, 4% 100%);
+  background: linear-gradient(180deg, #2A3650 0%, #172036 55%, #0D1422 100%); }
+.mwb__lidskirt { left: 4%; width: 92%; top: 50%; height: 6%; border-radius: 0.5cqw; background: linear-gradient(180deg, #202B42 0%, #0A0F1A 100%);
+  box-shadow: inset 0 0.35cqw 0 rgba(198, 209, 223, 0.6), 0 1.8cqw 3cqw rgba(0, 0, 0, 0.6); }
+.mwb__lidband { left: 45.5%; width: 9%; top: 39%; height: 17%; background: var(--mw-satin-h); clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
+  transform-origin: 50% 0%; animation: mwb-pull-up 0.6s cubic-bezier(0.5, 0, 0.75, 0) 2.1s forwards; }
+.mwb__bow { left: 30%; width: 40%; top: 35%; overflow: visible; filter: drop-shadow(0 0.8cqw 1cqw rgba(0, 0, 0, 0.5)); }
+.mwb__bow g { transform-box: fill-box; }
+.mwb__loop--l { transform-origin: 100% 60%; animation: mwb-loop-l 0.8s cubic-bezier(0.4, 0, 0.6, 1) 1.7s forwards; }
+.mwb__loop--r { transform-origin: 0% 60%; animation: mwb-loop-r 0.8s cubic-bezier(0.4, 0, 0.6, 1) 1.75s forwards; }
+.mwb__knot { transform-origin: 50% 50%; animation: mwb-knot 0.5s ease-in 2.05s forwards; }
+.mwb__tail { transform-origin: 50% 0%; animation: mwb-tail 0.6s ease-in 1.95s forwards; }
+
+/* ---------- The words, where the box was ---------- */
+.mw__words { left: 0; right: 0; top: 45%; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.mw__kicker { margin: 0; font: 600 11px/1 Inter, system-ui, sans-serif; letter-spacing: 0.3em; text-transform: uppercase; color: #E29AAE; opacity: 0; animation: mw-up 0.8s ease 5.6s forwards; }
+.mw__title { margin: 0; font: 500 clamp(28px, 8.6cqw, 44px)/1.05 'Cormorant Garamond', 'Playfair Display', Georgia, serif; color: var(--mw-ink); opacity: 0; animation: mw-up 1s cubic-bezier(0.2, 0.8, 0.2, 1) 5.8s forwards; }
 .mw__title em { display: block; font-style: italic; font-weight: 600; background: var(--mw-shim); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
-  animation: mw-shim 5s linear 4.2s infinite; }
-.mw__line { margin: 4px 0 0; max-width: 34ch; font: 400 15px/1.5 Inter, system-ui, sans-serif; color: var(--mw-muted); opacity: 0; animation: mw-up 0.9s ease 4.7s forwards; }
+  animation: mw-shim 5s linear 5.9s infinite; }
+.mw__line { margin: 2px 0 0; max-width: 34ch; font: 400 15px/1.5 Inter, system-ui, sans-serif; color: var(--mw-muted); opacity: 0; animation: mw-up 0.9s ease 6.3s forwards; }
 .mw__line b { font-weight: 600; color: var(--mw-ink); }
-.mw__points { margin: 6px 0 0; display: inline-flex; align-items: baseline; gap: 8px; padding: 9px 16px; border-radius: 999px; font: 500 13px/1.2 Inter, system-ui, sans-serif; color: var(--mw-muted);
-  background: rgba(14, 21, 36, 0.7); border: 1px solid rgba(198, 209, 223, 0.22); opacity: 0; animation: mw-pop 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) 5.4s forwards; }
+.mw__points { margin: 4px 0 0; display: inline-flex; align-items: baseline; gap: 8px; padding: 9px 16px; border-radius: 999px; font: 500 13px/1.2 Inter, system-ui, sans-serif; color: var(--mw-muted);
+  background: rgba(14, 21, 36, 0.7); border: 1px solid rgba(198, 209, 223, 0.22); opacity: 0; animation: mw-pop 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) 6.8s forwards; }
 .mw__points span { font: 600 20px/1 'Cormorant Garamond', 'Playfair Display', Georgia, serif; background: var(--mw-metal); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
-.mw__acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; opacity: 0; animation: mw-up 0.8s ease 6.4s forwards; }
-.mw__btn { min-height: 46px; padding: 0 22px; border-radius: 999px; cursor: pointer; font: 600 14px/1 Inter, system-ui, sans-serif; letter-spacing: 0.02em;
+.mw__acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 10px; opacity: 0; animation: mw-up 0.8s ease 7.2s forwards; }
+.mw__btn { min-height: 46px; padding: 0 20px; border-radius: 999px; cursor: pointer; font: 600 14px/1 Inter, system-ui, sans-serif; letter-spacing: 0.02em;
   background: transparent; color: var(--mw-ink); border: 1px solid rgba(198, 209, 223, 0.4); }
 .mw__btn--main { background: var(--mw-metal); color: #0B111C; border-color: transparent; box-shadow: 0 10px 30px -10px rgba(198, 209, 223, 0.55); }
 
+/* ---------- Keyframes ---------- */
 @keyframes mw-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes mw-out { to { opacity: 0; transform: scale(1.02); } }
 @keyframes mw-fade { to { opacity: 1; } }
 @keyframes mw-spin { to { transform: rotate(360deg); } }
 @keyframes mw-breathe { 0%, 100% { transform: scale(1); opacity: 0.85; } 50% { transform: scale(1.06); opacity: 1; } }
-@keyframes mw-draw { to { stroke-dashoffset: 0; } }
 @keyframes mw-rise { from { transform: translateY(0); } to { transform: translateY(-110vh); } }
 @keyframes mw-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes mw-letter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes mw-pop { from { opacity: 0; transform: scale(0.86); } to { opacity: 1; transform: none; } }
-@keyframes mw-card {
-  0% { opacity: 0; transform: translateY(46vh) rotateX(64deg) rotateZ(-6deg) scale(0.72); }
-  35% { opacity: 1; }
-  70% { transform: translateY(-2vh) rotateX(-6deg) rotateZ(1deg) scale(1.02); }
-  100% { opacity: 1; transform: none; }
-}
 @keyframes mw-burst { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.15); } }
 @keyframes mw-sheen { to { transform: translateX(380%) skewX(-12deg); } }
 @keyframes mw-shim { to { background-position: -200% center; } }
 
-/* Short screens (a phone held flat, small laptops): a smaller card so the words still fit. */
-@media (max-height: 640px) { .mw__cardwrap { width: min(300px, 70vw); } .mw__bird { display: none; } .mw__line { font-size: 14px; } }
+@keyframes mwb-enter { from { opacity: 0; transform: translateY(24%) scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes mwb-loop-l { to { opacity: 0; transform: translate(-40%, -30%) rotate(-55deg) scale(0.3); } }
+@keyframes mwb-loop-r { to { opacity: 0; transform: translate(40%, -30%) rotate(55deg) scale(0.3); } }
+@keyframes mwb-knot { to { opacity: 0; transform: scale(0.2); } }
+@keyframes mwb-tail { to { opacity: 0; transform: translateY(60%) scaleY(0.4); } }
+@keyframes mwb-pull-up { to { transform: scaleY(0); } }
+@keyframes mwb-pull-down { to { transform: scaleY(0); } }
+@keyframes mwb-band-l { to { opacity: 0; transform: translateX(-70%); } }
+@keyframes mwb-band-r { to { opacity: 0; transform: translateX(70%); } }
+@keyframes mwb-lid { 0% { transform: none; } 35% { transform: translateY(-4%); opacity: 1; } 100% { transform: translateY(-62%) rotate(-5deg); opacity: 0; } }
+@keyframes mwb-beam { from { opacity: 0; transform: scaleY(0); } to { opacity: 1; transform: scaleY(1); } }
+@keyframes mwb-silk-l { to { transform: translate(-30%, 8%) rotate(-26deg); } }
+@keyframes mwb-silk-r { to { transform: translate(30%, 8%) rotate(26deg); } }
+@keyframes mwb-card {
+  0% { transform: translateY(145%) scale(0.86); }
+  45% { transform: translateY(40%) scale(0.92) rotate(-1.5deg); }
+  78% { transform: translateY(-4%) scale(1.03) rotate(0.6deg); }
+  100% { transform: none; }
+}
+@keyframes mwb-out { to { opacity: 0; transform: translateY(10%); } }
+@keyframes mwb-fade-out { to { opacity: 0; } }
 
-/* Reduced motion: the last frame, still. */
+/* Reduced motion: the last frame, still — the card, the words, no box. */
 @media (prefers-reduced-motion: reduce) {
   .mw, .mw *, .mw *::before { animation: none !important; transition: none !important; }
-  .mw__bird, .mw__eyebrow span, .mw__card, .mw__kicker, .mw__title, .mw__line, .mw__points, .mw__acts, .mw__rays, .mw__ring .mw__ring-in { opacity: 1 !important; transform: none !important; }
-  .mw__ring circle { stroke-dashoffset: 0 !important; }
-  .mw__burst, .mw__dust { display: none; }
+  .mw__bird, .mw__rays, .mw__kicker, .mw__title, .mw__line, .mw__points, .mw__acts { opacity: 1 !important; transform: none !important; }
+  .mwb__card { transform: none !important; }
+  .mwb__beam, .mwb__inside, .mwb__burst, .mwb__silk, .mwb__front, .mwb__band, .mwb__vband, .mwb__lid, .mw__dust { display: none !important; }
 }
