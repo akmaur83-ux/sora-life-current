@@ -1,0 +1,72 @@
+// SORA notifications and the member welcome film (owner, 2026-12-21).
+//   node scripts/test-notifications.mjs
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { loadModule } from './catalogue-admin-harness.mjs';
+let failed = 0;
+const test = (name, fn) => { try { fn(); console.log(`  PASS  ${name}`); } catch (e) { console.log(`  FAIL  ${name}\n        ${e.message.split('\n')[0]}`); failed++; } };
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const n = loadModule('src/lib/notifications.js', { supabase: null, useEffect: () => {}, useState: (v) => [v, () => {}] });
+
+test('kinds map to the four pictures', () => {
+  assert.equal(n.noticeGroup('order_shipped'), 'order');
+  assert.equal(n.noticeGroup('points_added'), 'points');
+  assert.equal(n.noticeGroup('member_approved'), 'member');
+  assert.equal(n.noticeGroup('application_selected'), 'member');
+  assert.equal(n.noticeGroup('announcement'), 'news');
+});
+test('times read like a person would say them', () => {
+  const now = Date.parse('2026-12-21T12:00:00Z');
+  assert.equal(n.noticeTime('2026-12-21T11:59:40Z', now), 'Just now');
+  assert.equal(n.noticeTime('2026-12-21T11:55:00Z', now), '5 min ago');
+  assert.equal(n.noticeTime('2026-12-21T09:00:00Z', now), '3 h ago');
+  assert.equal(n.noticeTime('2026-12-20T09:00:00Z', now), 'Yesterday');
+  assert.equal(n.noticeTime('nope', now), '');
+});
+test('a notice can only open a page on our own site', () => {
+  assert.equal(n.safeNoticeLink('/wallet'), '/wallet');
+  assert.equal(n.safeNoticeLink('/'), '/');
+  for (const bad of ['//evil.com', 'https://evil.com', '/\\evil.com', 'javascript:alert(1)', null, 42]) assert.equal(n.safeNoticeLink(bad), null, String(bad));
+  const sql = read('supabase/migrations/0068_notifications.sql');
+  assert.equal((sql.match(/link ~ '\^\/\(\[\^\/\\\\\]\.\*\)\?\$'/g) || []).length, 2, 'both tables check links on the server too');
+});
+test('the welcome film is Platinum only for now, in the app and on the server', () => {
+  assert.deepEqual([...n.WELCOME_TIERS], ['platinum']);
+  assert.match(read('supabase/migrations/0068_notifications.sql'), /returns text\[\] language sql immutable as \$\$ select array\['platinum'\]::text\[\] \$\$;/);
+});
+test('notices are private: own rows only, no writes from the browser', () => {
+  const sql = read('supabase/migrations/0068_notifications.sql');
+  assert.match(sql, /create policy "own notifications" on public\.user_notifications for select to authenticated using \(user_id = auth\.uid\(\)\);/);
+  assert.match(sql, /revoke all on public\.user_notifications from anon, authenticated;\ngrant select on public\.user_notifications to authenticated;/);
+  assert.match(sql, /revoke all on function public\.notify_user\(uuid, text, text, text, text, text, bigint\) from public, anon, authenticated;/);
+});
+test('0069 triggers never stop an order, a membership or a points line', () => {
+  const sql = read('supabase/migrations/0069_notification_triggers.sql');
+  const bodies = sql.split('create or replace function').slice(1);
+  assert.equal(bodies.length, 4);
+  for (const b of bodies) {
+    assert.match(b, /exception when others then null;/, b.slice(0, 60));
+    assert.match(b, /returns trigger/);
+    assert.ok(!/update public\.(orders|membership_members|sora_points_ledger)|delete from public\.(orders|membership_members|sora_points_ledger)/.test(b), 'adds notices only');
+  }
+  assert.match(sql, /create trigger notify_order_change after insert or update of payment_status, fulfillment_status on public\.orders/);
+});
+test('the bell sits in every storefront header and the film is mounted once', () => {
+  for (const f of ['src/components/Header.jsx', 'src/fashion/FashionLayout.jsx', 'src/homeliving/HomeLivingLayout.jsx', 'src/grocery/GroceryLayout.jsx', 'src/lifestyle/LifestyleLayout.jsx']) {
+    assert.match(read(f), /<NotificationBell /, f);
+  }
+  assert.equal((read('src/main.jsx').match(/<MemberWelcome \/>/g) || []).length, 1);
+  assert.match(read('src/components/MemberWelcome.jsx'), /lazy\(\(\) => import\('\.\/MemberWelcomeFilm\.jsx'\)\)/, 'the film is its own chunk');
+  assert.match(read('src/styles/member-welcome.css'), /@media \(prefers-reduced-motion: reduce\)/);
+});
+
+test('demo mode never runs on the live domain', () => {
+  const src = read('src/lib/notifications.js');
+  assert.match(src, /const LIVE_HOST = \/\(\^\|\\\.\)soralifestyle\\\.in\$\|\(\^\|\\\.\)soralife\\\.shop\$\/;/);
+  const L = /(^|\.)soralifestyle\.in$|(^|\.)soralife\.shop$/;
+  for (const h of ['www.soralifestyle.in', 'soralifestyle.in', 'soralife.shop']) assert.ok(L.test(h), h);
+  for (const h of ['sora-life-current-git-x.vercel.app', 'localhost']) assert.ok(!L.test(h), h);
+});
+
+console.log(failed ? `\n${failed} failed` : '\nAll notification tests passed.');
+process.exit(failed ? 1 : 0);

@@ -7,6 +7,7 @@ import Motion from './components/Motion.jsx';
 import SiteAssist from './components/SiteAssist.jsx';
 import AppShell from './components/AppShell.jsx';
 import StoreBar from './components/StoreBar.jsx';
+import MemberWelcome from './components/MemberWelcome.jsx';
 import { StoreProvider } from './lib/store.jsx';
 import { AdminAuthProvider } from './lib/adminAuth.jsx';
 import { CustomerAuthProvider } from './lib/customerAuth.jsx';
@@ -126,6 +127,8 @@ function Root() {
             </AdminAuthProvider>
             {/* The installed app: offline worker, new-version notice, Back button, icon badge (AppShell.jsx). */}
             <AppShell />
+            {/* A newly approved member's welcome film, once, on their next visit (MemberWelcome.jsx, 2026-12-21). */}
+            <MemberWelcome />
           </StoreProvider>
         </CustomerAuthProvider>
         {/* Chat on WhatsApp and back to top on every storefront page (SiteAssist.jsx). */}

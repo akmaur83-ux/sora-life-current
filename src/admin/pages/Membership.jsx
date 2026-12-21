@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
+import { WELCOME_TIERS } from '../../lib/notifications.js';
 
 // ============================================================
 // Admin → Membership (owner, 2026-12-18: "admin mein vo system kaha hai jiss se main approve krunga ki kisko member bnana
@@ -110,6 +111,13 @@ function MemberPanel({ m, onChanged }) {
     if (e || !data?.ok) { setMsg(['err', DECIDE_MSG[data?.reason] || 'Couldn’t change the points.']); return; }
     setV({ ...v, delta: '', pnote: '' }); setMsg(['ok', `${data.balance} SORA Points now.`]); onChanged();
   }
+  async function replay() {
+    setBusy('film'); setMsg(null);
+    const { data, error: e } = await supabase.rpc('admin_membership_welcome_replay', { p_user: m.user_id });
+    setBusy('');
+    if (e || !data?.ok) { setMsg(['err', 'Couldn’t queue the welcome film. Try again.']); return; }
+    setMsg(['ok', 'Done: the welcome film plays the next time they open the site.']);
+  }
   const live = m.status !== 'cancelled';
   const row = { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', padding: '10px 0', borderTop: '1px solid #EEF0EA' };
   const lab = { width: 150, fontWeight: 600, fontSize: 13 };
@@ -158,6 +166,12 @@ function MemberPanel({ m, onChanged }) {
             <button type="button" className="btn btn-sm" disabled={!v.delta || busy === 'points'} onClick={points}>Save points</button>
           </div>
         </>
+      )}
+      {m.status === 'active' && WELCOME_TIERS.includes(m.tier) && (
+        <div style={row}><span style={lab}>Welcome film</span>
+          <span className="adm-hint" style={{ margin: 0 }}>Plays once when they next open the site (also after you approve or move them up).</span>
+          <button type="button" className="btn btn-sm btn-light" disabled={busy === 'film'} onClick={replay}>Play it again on their next visit</button>
+        </div>
       )}
       <div style={row}><span style={lab}>Private note</span>
         <input className="input" style={{ width: 320 }} maxLength={500} placeholder="Only admins see this" value={v.note} onChange={set('note')} aria-label="Private note" />

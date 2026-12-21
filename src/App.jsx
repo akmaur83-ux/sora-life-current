@@ -109,6 +109,7 @@ const HomepageSettings = lazy(() => import('./admin/pages/Homepage.jsx'));
 const AdminReviews = lazy(() => import('./admin/pages/Reviews.jsx'));
 const AdminInsights = lazy(() => import('./admin/pages/Insights.jsx'));
 const AdminMembership = lazy(() => import('./admin/pages/Membership.jsx'));
+const AdminNotifications = lazy(() => import('./admin/pages/Notifications.jsx'));
 const AdminCreatorStores = lazy(() => import('./admin/pages/CreatorStores.jsx'));
 const AdminEnquiries = lazy(() => import('./admin/pages/Enquiries.jsx'));
 const AdminCustomers = lazy(() => import('./admin/pages/Customers.jsx'));
@@ -226,6 +227,7 @@ export default function App() {
         <Route path="reviews" element={<AdminReviews />} />
         <Route path="insights" element={<AdminInsights />} />
         <Route path="membership" element={<AdminMembership />} />
+        <Route path="notifications" element={<AdminNotifications />} />
         <Route path="creator-stores" element={<AdminCreatorStores />} />
         <Route path="enquiries" element={<AdminEnquiries />} />
         <Route path="customers" element={<AdminCustomers />} />

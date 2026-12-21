@@ -80,6 +80,8 @@ const STOREFRONT = [
   'src/styles/fashion-choice.css',
   // The SORA design system (2026-11-13 redesign): headings, breadcrumbs, skeletons, the reveal.
   'src/styles/sora-ds.css',
+  // The notification bell and its panel in every storefront header (2026-12-21), namespaced .sn-*.
+  'src/styles/notifications.css',
   // Last: what an admin sets on an editable section (text position, a photograph's colour).
   // It matches only those settings' attributes, so with nothing published it changes nothing.
   'src/styles/storefront-sections.css',
@@ -108,6 +110,8 @@ const DEFERRED = [
   'src/styles/lifestyle.css',
   // SORA LIFE membership (/membership) and SORA Creator (/creators), 2026-12-18: namespaced .sc-*.
   'src/styles/circle.css',
+  // The member's welcome film (2026-12-21), namespaced .mw*: loaded before it plays (MemberWelcome.jsx).
+  'src/styles/member-welcome.css',
 ];
 
 function bundle(files, outFile, label) {

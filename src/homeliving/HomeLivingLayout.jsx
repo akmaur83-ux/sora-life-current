@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BrandMark } from '../components/Logo.jsx';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
+import NotificationBell from '../components/NotificationBell.jsx';
 import Footer from '../components/Footer.jsx';
 import Toasts from '../components/Toasts.jsx';
 import { useStore } from '../lib/store.jsx';
@@ -171,6 +172,7 @@ export function HomeLivingHeader({ onMenu, over = false }) {
             <Link to="/grocery" className="hl-hdr__store">Grocery <Icon name="chevronRight" size={15} /></Link>
             <Link to="/lifestyle" className="hl-hdr__store">Lifestyle <Icon name="chevronRight" size={15} /></Link>
           </span>
+          <NotificationBell className="hl-hdr__act" size={24} />
           <WishLink />
           <Link to="/cart" className="hl-hdr__act" aria-label={`Cart${cartCount ? `, ${cartCount} items` : ''}`}>
             <Icon name="bag" size={24} />{cartCount > 0 && <span className="hl-hdr__count">{cartCount}</span>}

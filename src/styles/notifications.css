@@ -1,0 +1,98 @@
+/* ============================================================
+   SORA notifications (2026-12-21): the bell in every storefront header and its panel.
+   Namespaced .sn-*. Cream surface, forest ink, a gold hairline; a sheet from the bottom on a phone.
+   Movement is transform/opacity only and is switched off under reduced motion.
+   ============================================================ */
+.sn-bell { position: relative; background: none; border: 0; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; }
+.sn-bell:focus-visible { outline: 2px solid #D08E2C; outline-offset: 2px; border-radius: 8px; }
+/* The fashion pages whose header icons are bare links (women, jewellery, sarees). */
+.sn-bell--plain { color: inherit; display: grid; place-items: center; width: 38px; height: 44px; padding: 0; }
+/* Headers whose icons carry padding: keep the count on the corner of the icon. */
+.fs-hdr__act.sn-bell .sn-bell__count, .gs-hdr__act.sn-bell .sn-bell__count, .hl-hdr__act.sn-bell .sn-bell__count, .ls-hdr__act.sn-bell .sn-bell__count { top: 1px; right: 0; }
+.sn-bell__count {
+  position: absolute; top: -6px; right: -8px; min-width: 16px; height: 16px; padding: 0 4px;
+  display: inline-grid; place-items: center; border-radius: 999px;
+  background: linear-gradient(180deg, #F0C169 0%, #D08E2C 100%); color: #14261C;
+  font: 700 10px/1 Inter, system-ui, sans-serif; letter-spacing: 0; box-shadow: 0 0 0 2px #FBF8F1;
+  pointer-events: none;
+}
+.sn-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.sn-layer { position: fixed; inset: 0; z-index: 1100; pointer-events: none; }
+.sn-scrim { position: absolute; inset: 0; background: rgba(12, 22, 17, 0.38); opacity: 0; pointer-events: none; }
+.sn-panel {
+  position: absolute; top: var(--sn-top, 72px); right: var(--sn-right, 16px); width: min(392px, calc(100vw - 24px));
+  max-height: min(560px, calc(100vh - var(--sn-top, 72px) - 16px)); display: flex; flex-direction: column;
+  background: #FBF8F1; color: #14261C; border-radius: 18px; pointer-events: auto; outline: none; overflow: hidden;
+  border: 1px solid rgba(208, 142, 44, 0.28);
+  box-shadow: 0 24px 60px -18px rgba(20, 38, 28, 0.42), 0 2px 8px rgba(20, 38, 28, 0.08);
+  transform-origin: top right; animation: sn-pop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.sn-panel__grip { display: none; }
+.sn-panel__head {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 18px 18px 14px;
+  border-bottom: 1px solid rgba(30, 58, 47, 0.1);
+  background: linear-gradient(180deg, #FFFDF8 0%, #FBF8F1 100%);
+}
+.sn-panel__eyebrow { display: block; font: 600 10px/1 Inter, system-ui, sans-serif; letter-spacing: 0.24em; color: #B4761F; margin-bottom: 6px; }
+.sn-panel__title { margin: 0; font: 600 22px/1.1 'Playfair Display', Georgia, serif; color: #14261C; }
+.sn-panel__tools { display: flex; align-items: center; gap: 8px; }
+.sn-link {
+  background: none; border: 0; padding: 6px 2px; cursor: pointer; color: #1E3A2F;
+  font: 600 13px/1.2 Inter, system-ui, sans-serif; text-decoration: underline; text-decoration-color: rgba(208, 142, 44, 0.6); text-underline-offset: 3px;
+}
+.sn-close {
+  width: 34px; height: 34px; display: inline-grid; place-items: center; border-radius: 999px; cursor: pointer;
+  background: rgba(30, 58, 47, 0.06); border: 0; color: #1E3A2F;
+}
+.sn-panel__body { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.sn-list { list-style: none; margin: 0; padding: 6px 0; }
+.sn-item {
+  position: relative; width: 100%; display: flex; align-items: flex-start; gap: 12px; padding: 13px 18px 13px 16px;
+  background: none; border: 0; text-align: left; cursor: pointer; color: inherit; font: inherit;
+  border-left: 2px solid transparent;
+}
+.sn-item:hover, .sn-item:focus-visible { background: rgba(30, 58, 47, 0.04); outline: none; }
+.sn-item.is-unread { background: linear-gradient(90deg, rgba(232, 176, 75, 0.1) 0%, rgba(232, 176, 75, 0) 70%); border-left-color: #D08E2C; }
+.sn-ico {
+  flex: none; width: 36px; height: 36px; border-radius: 12px; display: inline-grid; place-items: center;
+  background: #E1EEE7; color: #1E3A2F;
+}
+.sn-ico--points { background: #FDF4E4; color: #B4761F; }
+.sn-ico--member { background: linear-gradient(140deg, #1E3A2F 0%, #14261C 100%); color: #F6D79A; }
+.sn-ico--news { background: #F0F6F2; color: #2C5341; }
+.sn-item__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.sn-item__title { font: 600 14px/1.35 Inter, system-ui, sans-serif; color: #14261C; }
+.sn-item.is-unread .sn-item__title { font-weight: 700; }
+.sn-item__body { font: 400 13px/1.45 Inter, system-ui, sans-serif; color: #4A5A51; }
+.sn-item__time { font: 500 11.5px/1.2 Inter, system-ui, sans-serif; color: #7A877F; margin-top: 2px; }
+.sn-dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: #D08E2C; box-shadow: 0 0 0 3px rgba(208, 142, 44, 0.18); }
+.sn-item--skel { cursor: default; }
+.sn-skel { flex: 1; height: 34px; border-radius: 8px; background: linear-gradient(90deg, #EFEAE0 0%, #F7F3EA 50%, #EFEAE0 100%); background-size: 200% 100%; animation: sn-shine 1.2s linear infinite; }
+.sn-empty { padding: 34px 24px 38px; text-align: center; color: #4A5A51; font: 400 13.5px/1.5 Inter, system-ui, sans-serif; }
+.sn-empty p { margin: 0 0 6px; }
+.sn-empty__ico { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; margin-bottom: 12px; background: #FDF4E4; color: #B4761F; }
+.sn-empty__h { font: 600 18px/1.25 'Playfair Display', Georgia, serif !important; color: #14261C; }
+.sn-more { padding: 6px 0 14px; text-align: center; }
+
+@keyframes sn-pop { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes sn-sheet { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sn-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sn-shine { to { background-position: -200% 0; } }
+
+/* Phone: a sheet from the bottom, over a soft scrim. */
+@media (max-width: 640px) {
+  .sn-scrim { opacity: 1; pointer-events: auto; animation: sn-fade 0.2s ease both; }
+  .sn-panel {
+    top: auto; right: 0; left: 0; bottom: 0; width: 100%; max-height: 82vh; max-height: 82dvh;
+    border-radius: 22px 22px 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px);
+    animation: sn-sheet 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .sn-panel__grip { display: block; width: 40px; height: 4px; margin: 8px auto 0; border-radius: 4px; background: rgba(30, 58, 47, 0.18); }
+  .sn-panel__head { padding-top: 12px; }
+  .sn-item { padding: 14px 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sn-panel, .sn-scrim, .sn-skel { animation: none !important; }
+}

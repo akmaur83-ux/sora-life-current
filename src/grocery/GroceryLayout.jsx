@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BrandMark } from '../components/Logo.jsx';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
+import NotificationBell from '../components/NotificationBell.jsx';
 import Footer from '../components/Footer.jsx';
 import Toasts from '../components/Toasts.jsx';
 import { useStore } from '../lib/store.jsx';
@@ -55,6 +56,7 @@ export function GroceryHeader({ onMenu }) {
             <Link to="/homeliving" className="gs-hdr__store">Home &amp; Living <Icon name="chevronRight" size={15} /></Link>
             <Link to="/lifestyle" className="gs-hdr__store">Lifestyle <Icon name="chevronRight" size={15} /></Link>
           </span>
+          <NotificationBell className="gs-hdr__act" size={24} />
           <button type="button" className="gs-hdr__act" aria-label="Wishlist" aria-disabled="true"><Icon name="heart" size={24} /></button>
           <Link to="/cart" className="gs-hdr__act" aria-label={`Cart${cartCount ? `, ${cartCount} items` : ''}`}>
             <Icon name="bag" size={24} />{cartCount > 0 && <span className="gs-hdr__count">{cartCount}</span>}

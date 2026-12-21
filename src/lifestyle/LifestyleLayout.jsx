@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BrandMark } from '../components/Logo.jsx';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
+import NotificationBell from '../components/NotificationBell.jsx';
 import Footer from '../components/Footer.jsx';
 import Toasts from '../components/Toasts.jsx';
 import { useStore } from '../lib/store.jsx';
@@ -61,6 +62,7 @@ export function LifestyleHeader({ onMenu }) {
               </Link>
             ))}
           </span>
+          <NotificationBell className="ls-hdr__act" size={24} />
           <button type="button" className="ls-hdr__act" aria-label="Search (coming soon)" aria-disabled="true"><Icon name="search" size={24} /></button>
           <button type="button" className="ls-hdr__act" aria-label="Wishlist (coming soon)" aria-disabled="true"><Icon name="heart" size={24} /></button>
           <Link to="/cart" className="ls-hdr__act" aria-label={`Cart${cartCount ? `, ${cartCount} items` : ''}`}>

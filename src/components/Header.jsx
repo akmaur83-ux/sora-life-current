@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import Icon from './Icon.jsx';
+import NotificationBell from './NotificationBell.jsx';
 import Logo, { BrandMark } from './Logo.jsx';
 import { isWinterSeason } from '../lib/winterDeals.js';
 import { useSeasonTab } from '../lib/seasonTab.js';
@@ -217,6 +218,7 @@ export default function Header() {
               <Link to="/homeliving" className="v2-hdr__store">Home &amp; Living <Icon name="chevronRight" size={14} stroke={1.8} /></Link>
               <Link to="/lifestyle" className="v2-hdr__store">Lifestyle <Icon name="chevronRight" size={14} stroke={1.8} /></Link>
             </nav>
+            <NotificationBell className="v2-hdr__act" />
             <Link to="/account" className="v2-hdr__act v2-hide-mobile" aria-label="Account"><Icon name="user" size={19} stroke={1.5} /></Link>
             <Link to="/wishlist" className="v2-hdr__act" aria-label={`Wishlist${wishCount > 0 ? `, ${wishCount} items` : ''}`}>
               <Icon name="heart" size={19} stroke={1.5} />

@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
+import NotificationBell from '../components/NotificationBell.jsx';
 import { BrandMark } from '../components/Logo.jsx';
 import Footer from '../components/Footer.jsx';
 import MobileTabBar from '../components/MobileTabBar.jsx';
@@ -80,6 +81,7 @@ export function FashionHeader({ onMenu }) {
       <FashionLogo light />
       <nav className="wm-header__actions" aria-label="Search, account, wishlist and cart">
         <Link to="/fashion/search" aria-label="Search fashion"><Icon name="search" size={20} /></Link>
+        <NotificationBell className="sn-bell--plain" size={20} />
         <Link to="/account" aria-label="Account"><Icon name="user" size={20} /></Link>
         <Link to="/fashion/wishlist" aria-label={`Wishlist${wish.count ? `, ${wish.count} items` : ''}`}><Icon name="heart" size={20} />{wish.count > 0 && <span>{wish.count}</span>}</Link>
         <Link to="/cart" aria-label={`Cart${cartCount ? `, ${cartCount} items` : ''}`}><Icon name="bag" size={20} />{cartCount > 0 && <span>{cartCount}</span>}</Link>
@@ -95,6 +97,7 @@ export function FashionHeader({ onMenu }) {
         <nav className="jw-header__nav" aria-label="Jewellery"><Link to="/fashion/jewellery">Home</Link><a href="#jw-products">Shop</a><a href="#jw-categories">Collections</a><Link to="/fashion/women">Women</Link><Link to="/about">About</Link><Link to="/contact">Contact</Link></nav>
         <nav className="jw-header__actions" aria-label="Search, account, wishlist and cart">
           <Link to="/fashion/search" aria-label="Search fashion"><Icon name="search" size={19} /></Link>
+          <NotificationBell className="sn-bell--plain" />
           <Link to="/account" aria-label="Account"><Icon name="user" size={19} /></Link>
           <Link to="/fashion/wishlist" aria-label={`Wishlist${wish.count ? `, ${wish.count} items` : ''}`}><Icon name="heart" size={19} />{wish.count > 0 && <span>{wish.count}</span>}</Link>
           <Link to="/cart" aria-label={`Cart${cartCount ? `, ${cartCount} items` : ''}`}><Icon name="bag" size={19} />{cartCount > 0 && <span>{cartCount}</span>}</Link>
@@ -109,6 +112,7 @@ export function FashionHeader({ onMenu }) {
       <nav className="sw-header__nav" aria-label="Saree store"><Link to="/fashion/women/sarees">Home</Link><a href="#fd-products">Shop</a><a href="#sw-collections">Collections <Icon name="chevronDown" size={12} /></a><Link to="/about">About</Link><Link to="/contact">Contact</Link></nav>
       <nav className="sw-header__actions" aria-label="Search, account, wishlist and cart">
         <Link to="/fashion/search" aria-label="Search fashion"><Icon name="search" size={19} /></Link>
+        <NotificationBell className="sn-bell--plain" />
         <Link to="/account" aria-label="Account"><Icon name="user" size={19} /></Link>
         <Link to="/fashion/wishlist" aria-label={`Wishlist${wish.count ? `, ${wish.count} items` : ''}`}><Icon name="heart" size={19} /></Link>
         <Link to="/cart" aria-label={`Cart${cartCount ? `, ${cartCount} items` : ''}`}><Icon name="bag" size={19} />{cartCount > 0 && <span>{cartCount}</span>}</Link>
@@ -121,6 +125,7 @@ export function FashionHeader({ onMenu }) {
         <button type="button" className="fs-hdr__menu" aria-label="Open menu" onClick={onMenu}><Icon name="menu" size={24} /></button>
         <FashionLogo />
         <nav className="fs-hdr__acts" aria-label="Account, wishlist and cart">
+          <NotificationBell className="fs-hdr__act" size={24} />
           <Link to="/account" className="fs-hdr__act" aria-label="Account"><Icon name="user" size={24} /></Link>
           <Link to="/fashion/wishlist" className="fs-hdr__act" aria-label={`Wishlist${wish.count ? `, ${wish.count} items` : ''}`}>
             <Icon name="heart" size={24} />{wish.count > 0 && <span className="fs-hdr__count">{wish.count}</span>}
