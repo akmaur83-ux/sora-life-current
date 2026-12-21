@@ -7,6 +7,7 @@ import StorefrontMotion from './StorefrontMotion.jsx';
 import StorefrontBackground from './StorefrontBackground.jsx';
 import { useBootstrapReady } from '../lib/bootstrapReady.js';
 import StickyCats from './StickyCats.jsx';
+import PlatinumSlot from './Platinum.jsx';
 import { categories } from '../data/categories.js';
 
 export default function Layout() {
@@ -23,6 +24,8 @@ export default function Layout() {
       <StorefrontMotion />
       <StorefrontBackground />
       <Header />
+      {/* A Platinum member's ribbon bar: name, points, a small menu (Platinum.jsx, 2026-12-21). Null for everyone else. */}
+      <PlatinumSlot part="bar" />
       {/* The phone's sticky category strip (StickyCats.jsx, 2026-11-13). */}
       <StickyCats store="wellness" items={categories.map((c) => ({ name: c.name, href: `/category/${c.slug}` }))} />
       <main

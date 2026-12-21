@@ -20,6 +20,7 @@ import { NewArrivals } from '../components/NewArrivals.jsx';
 import { EditStrips } from '../fashion/FashionEdit.jsx';
 import ShopByOccasion from '../components/ShopByOccasion.jsx';
 import ViewedLike from '../components/ViewedLike.jsx';
+import PlatinumSlot from '../components/Platinum.jsx';
 import SeasonSwitch from '../components/SeasonSwitch.jsx';
 import OrderAgain from '../components/OrderAgain.jsx';
 import { ShopByIngredient } from '../components/ShopExtras.jsx';
@@ -85,11 +86,14 @@ export default function Home() {
           home), gifts, shopping by need, the shopper's own picks, and trust. Categories were on the page four
           times, brands three ways and gifting three times; each now appears once. Nothing is lost: the dropped
           rows' products live on their store, brand and category pages. */}
+      {/* A Platinum member's lounge and private collection (Platinum.jsx, 2026-12-21). Null for everyone else. */}
+      <PlatinumSlot part="welcome" />
       <SeasonSwitch />
       <HomeCategories />
       {/* The promises as seals (HomeChapter.jsx), in place of the plain trust strip. */}
       <HomeSeals />
       <GoldRibbon />
+      <PlatinumSlot part="picks" />
       <BagReminder phone={false} />
       <OrderAgain />
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import PlatinumSlot from '../components/Platinum.jsx';
 import { BrandMark } from '../components/Logo.jsx';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
@@ -241,6 +242,7 @@ export default function HomeLivingLayout() {
   return (
     <div className={`hl${over ? ' hl--over' : ''}`}>
       <HomeLivingHeader onMenu={() => setMenu(true)} over={over} />
+      {!over && <PlatinumSlot part="bar" />}
       {/* Fixed to the bottom of a phone; a static strip under the header on a wide
           screen. The homepage mounts it under the hero instead (nothing sits above
           the photograph), so it is the page's there. */}

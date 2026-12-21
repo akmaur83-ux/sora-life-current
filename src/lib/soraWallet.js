@@ -27,7 +27,8 @@ export function useSoraWallet() {
     let on = true;
     load(key).then((d) => {
       if (!on) return;
-      setW({ ready: true, active: Boolean(d?.member?.active), points: Number(d?.points) || 0, tier: d?.member?.tier || null, key, failed: d == null });
+      setW({ ready: true, active: Boolean(d?.member?.active), points: Number(d?.points) || 0, tier: d?.member?.tier || null, key, failed: d == null,
+        name: d?.member?.card_name || '', expires: d?.member?.expires_at || null });
     });
     return () => { on = false; };
   }, [key]);

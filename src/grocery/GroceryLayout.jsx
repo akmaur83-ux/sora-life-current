@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import PlatinumSlot from '../components/Platinum.jsx';
 import { BrandMark } from '../components/Logo.jsx';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
@@ -125,6 +126,7 @@ export default function GroceryLayout() {
   return (
     <div className="gs">
       <GroceryHeader onMenu={() => setMenu(true)} />
+      <PlatinumSlot part="bar" />
       {/* Fixed to the bottom of a phone; a static strip under the header on a wide screen. */}
       <BottomNav />
       <Drawer open={menu} onClose={() => setMenu(false)} />

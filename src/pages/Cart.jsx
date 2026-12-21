@@ -3,6 +3,7 @@ import FunNote from '../components/FunNote.jsx';
 import PointsPrice from '../components/PointsPrice.jsx';
 import FlowStickers from '../components/FlowStickers.jsx';
 import Icon from '../components/Icon.jsx';
+import PlatinumSlot from '../components/Platinum.jsx';
 import ProductImage from '../components/ProductImage.jsx';
 import ProductRail from '../components/ProductRail.jsx';
 import { useStore } from '../lib/store.jsx';
@@ -90,6 +91,7 @@ export default function Cart() {
           <h1 className="state__h">Your cart is empty</h1>
           <p>Looks like you haven't added anything yet. Let's fix that.</p>
           <FunNote set="cart" pose="sad" className="fun--inline" />
+          <PlatinumSlot part="cart" />
           <Link to="/shop" className="btn">Start shopping <Icon name="arrowRight" size={18} /></Link>
         </div>
         {savedDetailed.length > 0 && <SavedList saved={savedDetailed} dispatch={dispatch} />}

@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import PlatinumSlot from '../components/Platinum.jsx';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import NotificationBell from '../components/NotificationBell.jsx';
@@ -281,6 +282,7 @@ function Shell() {
   return (
     <div className={`fs${/^\/fashion\/(men|women|women\/sarees)\/?$/.test(pathname) ? ' fs--department' : ''}${/^\/fashion\/women\/sarees\/?$/.test(pathname) ? ' fs--saree' : ''}${/^\/fashion\/women\/?$/.test(pathname) ? ' fs--women' : ''}${/^\/fashion\/jewellery\/?$/.test(pathname) ? ' fs--jewellery' : ''}`}>
       <FashionHeader onMenu={() => setMenu(true)} />
+      <PlatinumSlot part="bar" />
       <Drawer open={menu} onClose={() => setMenu(false)} />
       <FashionStickyCats />
       <main className="fs-main"><Outlet /></main>

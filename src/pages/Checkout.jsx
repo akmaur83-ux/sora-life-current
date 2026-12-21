@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import PlatinumSlot from '../components/Platinum.jsx';
 import FunNote from '../components/FunNote.jsx';
 import PointsPrice from '../components/PointsPrice.jsx';
 import FlowStickers from '../components/FlowStickers.jsx';
@@ -345,6 +346,8 @@ export default function Checkout() {
               ? <>Razorpay has your payment and we are confirming it with your bank. This usually takes a few minutes and happens on its own — please do not pay again. Your order number is <strong>#{orderNo}</strong>.</>
               : <>Your order number is <strong>#{orderNo}</strong>. Keep it to track your order.</>}
           </p>
+          {/* A Platinum member's thank-you (Platinum.jsx, 2026-12-21): looks only. Null for everyone else. */}
+          <PlatinumSlot part="order" />
           <div className="confirm__card confirm__reveal" style={{ '--d': '620ms' }}>
             <div className="confirm__row"><span>Estimated delivery</span><strong>{DELIVERY.find((d) => d.id === delivery)?.eta}</strong></div>
             <div className="confirm__row"><span>{pay === 'cod' ? 'To pay on delivery' : confirming ? 'Amount' : 'Total paid'}</span><strong>{money(orderTotal)}</strong></div>
