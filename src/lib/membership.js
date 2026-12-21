@@ -14,7 +14,7 @@ export const POINTS_CAP = 30;
 export const TERM_MONTHS = 3;
 export const TIERS = Object.freeze({
   silver: { id: 'silver', i: 0, name: 'Silver', fee: 499, price: '₹499', seats: 1000, points: 700, h1a: 'Your daily ritual,', h1b: 'refined.', tag: 'The way in',
-    intro: 'Pay ₹499, get 700 SORA Points to shop with, early access to every sale and launch, and a numbered Silver card.' },
+    intro: 'Pay ₹499, get 700 SORA Points to shop with, early access to every sale and launch, and your own Silver card.' },
   gold: { id: 'gold', i: 1, name: 'Gold', fee: 999, price: '₹999', seats: 300, points: 2000, h1a: 'Wellness,', h1b: 'elevated.', tag: 'Most loved',
     intro: 'Pay ₹999, get 2,000 SORA Points, points back on big orders and every month, Gold-only drops and a priority line to us.' },
   platinum: { id: 'platinum', i: 2, name: 'Platinum', fee: 1999, price: '₹1,999', seats: 50, points: 4000, h1a: 'The private', h1b: 'circle.', tag: 'Fifty seats only',

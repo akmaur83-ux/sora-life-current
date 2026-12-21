@@ -11,7 +11,7 @@ import { TIERS, TIER_ORDER, PERKS, POINTS_CAP, TERM_MONTHS, fmt, pointsSplit, fe
 // it in HTML, styled for each metal. It tilts under the finger (transform only) and a sheen runs across it.
 // Spending points at checkout (0064, 2026-12-19): an active member turns on “Use SORA Points” when paying online.
 // The SORA Points card (2026-12-18, "wallet normal logo ko bhi dikhe ... ek normal sa card sabko milega"): everyone signed
-// in has one, a forest-green Blender card with their name and points; members see their numbered metal card instead.
+// in has one, a forest-green Blender card with their name and points; members see their metal card instead.
 // ============================================================
 const CARD = (tier) => `/public/img/3d/lux-${tier}.webp`;
 const pad = (n, w) => String(n).padStart(String(w).length, '0');
@@ -301,7 +301,7 @@ export function PointsWallet({ data, name, sample = false }) {
         <WalletRecords points={points} history={data?.history} live={!sample} empty="No points yet. They’ll show here the moment any come in." />
       </section>
       <section className="mc-panel mc-upsell" aria-label="Memberships">
-        <h3 className="mc-h">Want a numbered metal card?</h3>
+        <h3 className="mc-h">Want a metal member card?</h3>
         <div className="mc-upsell__cards">
           {TIER_ORDER.map((id) => (
             <Link key={id} to="/membership" className={`mc-upsell__card mc-upsell__card--${id}`}>
@@ -310,7 +310,7 @@ export function PointsWallet({ data, name, sample = false }) {
             </Link>
           ))}
         </div>
-        <p className="muted">Silver, Gold and Platinum come with your name and card number on the card, joining points and member prices. Seats are limited.</p>
+        <p className="muted">Silver, Gold and Platinum come with your name on a metal card, joining points and member prices. Seats are limited.</p>
       </section>
       <p className="mc-note">1 SORA Point = ₹1 off, for up to {POINTS_CAP}% of an order. Points are for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred.</p>
       <p className="mc-links"><Link to="/membership/preview">See a member wallet preview →</Link></p>

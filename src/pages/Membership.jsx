@@ -149,7 +149,7 @@ const STEPS = [
   ['Apply, free', 'Choose one tier and leave your name and number. Nothing to pay.'],
   ['We choose', 'Seats are limited, so we pick members ourselves, seat by seat.'],
   ['Pay when selected', 'If you’re in, we message you. You pay then, within 48 hours, or the seat goes to the next person.'],
-  ['Your card and points', 'Your numbered card, your welcome letter and your SORA Points arrive the moment you join.'],
+  ['Your card and points', 'Your card with your name on it, your welcome letter and your SORA Points arrive the moment you join.'],
 ];
 
 export default function Membership() {
