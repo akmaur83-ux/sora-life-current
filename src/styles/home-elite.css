@@ -706,30 +706,49 @@ a.hc2__link:focus-visible { outline: 2px solid #C9A24B; outline-offset: -6px; }
   font: 400 13.5px 'Playfair Display', Georgia, serif; box-shadow: 0 2px 6px -2px rgba(80, 60, 30, .2); }
 .wl-fine { margin: 2px 6px 0; font-size: 11.5px; line-height: 1.5; color: var(--wl-row-sub); text-align: center; opacity: .85; }
 
-/* "Shop with Points" (2026-12-21): a sideways row under Redeem Points; each tile shows its SORA Points and what is
-   left to pay. Phone first: about two and a half tiles in view, swiped, snapping to a tile. */
+/* "Shop with Points" (2026-12-21): a sideways row under Redeem Points. Each tile is a small crafted card: the product
+   on white with a gold "Save ₹" tag, then a dark panel in the wallet's own bar colour where the SORA Points are the
+   hero (gold numerals) and the price to pay sits under a hairline. Phone first: about two tiles in view, snapping.
+   Contrast, platinum at the bar's lightest: gold numerals 11.1:1, "You pay" and struck price 8.4:1, navy on the tag 7.1:1 or more
+   (the first version's gold italic line on cream was 2.6:1). Gold and Silver tiers stay above 6.8:1. */
 .wl-shop { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
-.wl-shop__row { list-style: none; margin: 0 -16px; padding: 4px 16px 14px; display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain;
+.wl-shop__row { list-style: none; margin: 0 -16px; padding: 6px 16px 16px; display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory; scroll-padding: 0 16px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .wl-shop__row::-webkit-scrollbar { display: none; }
-.wl-shop__row > li { flex: 0 0 41%; max-width: 186px; scroll-snap-align: start; display: flex; }
-.wl-shop__card { display: flex; flex-direction: column; width: 100%; padding: 8px 8px 11px; border-radius: 18px; text-decoration: none; color: var(--wl-row-ink);
-  background: linear-gradient(180deg, #FBF9F6 0%, #F1ECE6 100%); border: 1px solid rgba(255, 255, 255, .9);
-  box-shadow: 0 6px 14px -8px rgba(40, 30, 20, .28), inset 0 -1px 0 rgba(0, 0, 0, .04); transition: transform .2s ease; }
-.wl-shop__card:hover { transform: translateY(-2px); }
-.wl-shop__card:focus-visible { outline: 2px solid var(--wl-gold-line); outline-offset: 2px; }
-.wl-shop__img { display: block; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #FFFFFF; }
+.wl-shop__row > li { flex: 0 0 46%; max-width: 200px; scroll-snap-align: start; display: flex; min-width: 0; }
+.wl-shop__card { position: relative; display: flex; flex-direction: column; width: 100%; padding: 7px; border-radius: 20px; text-decoration: none; color: var(--wl-row-ink);
+  background: linear-gradient(180deg, #FFFFFF 0%, #F4EFE8 100%); border: 1px solid var(--wl-gold-line);
+  box-shadow: 0 10px 22px -14px rgba(10, 18, 42, .55), inset 0 0 0 3px #FFFFFF; transition: transform .2s ease, box-shadow .2s ease; }
+.wl-shop__card:hover { transform: translateY(-3px); box-shadow: 0 16px 26px -14px rgba(10, 18, 42, .6), inset 0 0 0 3px #FFFFFF; }
+.wl-shop__card:focus-visible { outline: 2px solid var(--wl-gold); outline-offset: 3px; }
+.wl-shop__img { position: relative; display: block; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #FFFFFF; }
 .wl-shop__img img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.wl-shop__name { margin: 8px 2px 0; min-height: 2.6em; font: 400 12.5px/1.3 'Playfair Display', Georgia, serif; color: var(--wl-row-ink);
+.wl-shop__tag { position: absolute; top: 8px; left: 0; display: flex; flex-direction: column; align-items: flex-start; padding: 4px 12px 5px 9px;
+  border-radius: 0 999px 999px 0; background: linear-gradient(135deg, #F6E3B4 0%, #E2BE78 48%, #C99A4E 100%); color: #0B1430;
+  font: 700 15px/1 'Playfair Display', Georgia, serif; font-variant-numeric: lining-nums; box-shadow: 0 4px 10px -4px rgba(10, 18, 42, .5); }
+.wl-shop__tag small { font: 700 8.5px/1.1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; letter-spacing: .16em; text-transform: uppercase; }
+.wl-shop__name { margin: 9px 4px 0; min-height: 2.7em; font: 500 13.5px/1.35 'Playfair Display', Georgia, serif; color: var(--wl-row-ink);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.wl-shop__pts { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; margin-top: 7px; padding: 3px 9px 3px 4px; border-radius: 999px;
-  background: var(--wl-bar); border: 1px solid var(--wl-bar-edge); color: var(--wl-ink); white-space: nowrap;
-  font: 500 10.5px/1.2 'Playfair Display', Georgia, serif; letter-spacing: .02em; font-variant-numeric: lining-nums; }
-.wl-shop__pts img { width: 18px; height: 17px; }
-.wl-shop__price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 7px; margin: 7px 2px 0; font-variant-numeric: lining-nums; }
-.wl-shop__price b { font: 600 19px/1.1 'Playfair Display', Georgia, serif; color: var(--wl-row-ink); }
-.wl-shop__price s { font: 400 12px 'Playfair Display', Georgia, serif; color: var(--wl-row-sub); opacity: .8; }
-.wl-shop__off { margin: 3px 2px 0; font: italic 400 11px/1.3 'Playfair Display', Georgia, serif; color: var(--wl-gold); }
+.wl-shop__val { position: relative; display: flex; flex-direction: column; margin-top: 9px; padding: 9px 10px 10px; border-radius: 14px; overflow: hidden;
+  background: var(--wl-bar); border: 1px solid var(--wl-bar-edge); color: var(--wl-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 8px 16px -10px rgba(5, 10, 25, .8); }
+.wl-shop__val::before { content: ''; position: absolute; inset: 0 auto auto -30%; width: 160%; height: 60%; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 0%, rgba(241, 217, 166, .18), transparent 70%); }
+.wl-shop__pts { position: relative; display: flex; align-items: center; gap: 6px; }
+.wl-shop__pts img { width: 28px; height: 27px; flex: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); }
+.wl-shop__pts b { font: 600 27px/1 'Playfair Display', Georgia, serif; font-variant-numeric: lining-nums; color: #F1D9A6;
+  background: linear-gradient(180deg, #FFF3D6 0%, #F1D9A6 45%, #D9B06A 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.wl-shop__pts small { font: 700 9px/1.15 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #F1D9A6; }
+.wl-shop__pay { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 7px; margin-top: 8px; padding-top: 8px;
+  border-top: 1px solid rgba(241, 217, 166, .35); font-variant-numeric: lining-nums; }
+.wl-shop__pay small { flex-basis: 100%; margin-bottom: 2px; font: 600 9.5px/1.2 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--wl-muted); }
+.wl-shop__pay b { font: 600 21px/1.1 'Playfair Display', Georgia, serif; color: #FFFFFF; }
+.wl-shop__pay s { font: 500 13px 'Playfair Display', Georgia, serif; color: var(--wl-muted); text-decoration-thickness: 1.5px; }
+/* four-figure points (₹3,334 and up): smaller numerals so the tile keeps its width */
+.wl-shop__val.is-long .wl-shop__pts b { font-size: 21px; }
+.wl-shop__val.is-long .wl-shop__pay b { font-size: 18px; }
+.wl-shop__card, .wl-shop__val { min-width: 0; }
+.wl-shop .wl-fine { opacity: 1; color: var(--wl-row-ink); font-size: 12.5px; }
 @media (min-width: 720px) { .wl-shop__row > li { flex-basis: 30%; } }
 @media (prefers-reduced-motion: reduce) { .wl-shop__card { transition: none; } .wl-shop__card:hover { transform: none; } }
 

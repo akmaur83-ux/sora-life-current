@@ -43,18 +43,25 @@ export default function WalletPointsShop({ balance, tier = 'gold' }) {
       <ul className="wl-shop__row">
         {items.map((it) => (
           <li key={it.key}>
-            <Link className="wl-shop__card" to={it.href}>
-              <span className="wl-shop__img"><img src={it.image} alt="" width="300" height="300" loading="lazy" decoding="async" /></span>
-              <span className="wl-shop__name">{it.name}</span>
-              <span className="wl-shop__pts">
-                <img src={`/public/img/3d/coin-${tier}.webp`} alt="" width="22" height="21" loading="lazy" aria-hidden="true" />
-                {fmt(it.points)} SORA Points
+            <Link className="wl-shop__card" to={it.href}
+              aria-label={`${it.name}: ${fmt(it.points)} SORA Points take ₹${fmt(it.points)} off. You pay ₹${fmt(it.pay)} instead of ₹${fmt(it.price)}.`}>
+              <span className="wl-shop__img" aria-hidden="true">
+                <img src={it.image} alt="" width="300" height="300" loading="lazy" decoding="async" />
+                <span className="wl-shop__tag"><small>Save</small>₹{fmt(it.points)}</span>
               </span>
-              <span className="wl-shop__price">
-                <b>₹{fmt(it.pay)}</b>
-                <s aria-label={`was ₹${fmt(it.price)}`}>₹{fmt(it.price)}</s>
+              <span className="wl-shop__name" aria-hidden="true">{it.name}</span>
+              <span className={`wl-shop__val${fmt(it.points).length > 3 ? ' is-long' : ''}`} aria-hidden="true">
+                <span className="wl-shop__pts">
+                  <img src={`/public/img/3d/coin-${tier}.webp`} alt="" width="30" height="29" loading="lazy" />
+                  <b>{fmt(it.points)}</b>
+                  <small>SORA<br />Points</small>
+                </span>
+                <span className="wl-shop__pay">
+                  <small>You pay</small>
+                  <b>₹{fmt(it.pay)}</b>
+                  <s>₹{fmt(it.price)}</s>
+                </span>
               </span>
-              <span className="wl-shop__off">Extra ₹{fmt(it.points)} off with points</span>
             </Link>
           </li>
         ))}
