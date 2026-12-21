@@ -549,3 +549,6 @@ html.mt-plat .confirm h1 { color: #131B36; }
   .pt-curtain { display: none; }
   html.mt-plat .v2-pc, html.mt-plat .fs-card, html.mt-plat .hl-card, html.mt-plat .gs-card, html.mt-plat .ls-card { transition: none; }
 }
+/* The empty cart's own link and paragraph colours must not reach into the note. */
+.pt-note p { color: #D9DFEE !important; }
+.pt-note .pt-btn--gold, .pt-note .pt-btn--gold:hover { color: #2A0614 !important; text-decoration: none; }
