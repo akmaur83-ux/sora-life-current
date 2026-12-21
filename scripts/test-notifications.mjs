@@ -83,5 +83,19 @@ test('the Platinum film: one card, no Skip, sound that can never stop it', () =>
   assert.match(css, /\.mw__sound[\s\S]*display: none !important/, 'no sound prompt under reduced motion');
 });
 
+test('a member never sees their seat number; only the admin does', () => {
+  const sql = read('supabase/migrations/0070_hide_member_seat.sql');
+  const body = (fn) => sql.split(`create or replace function public.${fn}(`)[1].split('$$;')[0];
+  for (const fn of ['my_membership', 'my_membership_welcome']) assert.doesNotMatch(body(fn), /serial/, `${fn} returns no serial`);
+  assert.doesNotMatch(body('notify_on_membership_change'), /new\.serial/, 'notices never mention it');
+  for (const f of ['src/components/MemberWelcomeFilm.jsx', 'src/pages/MembershipPreview.jsx', 'src/pages/Wallet.jsx', 'src/lib/notifications.js', 'src/components/HomePromos.jsx'])
+    assert.doesNotMatch(read(f), /serial|No\. —/, f);
+  const card = read('src/components/MemberCard.jsx');
+  assert.doesNotMatch(card, /serial=\{m\.serial\}/, 'the wallet passes no seat number');
+  assert.doesNotMatch(card, /Card number/, 'no Card number row');
+  assert.match(card, /\{serial != null && <span className="mc-serial">/, 'the card shows a number only when given one');
+  assert.match(read('src/admin/pages/Membership.jsx'), /No\. \{m\.serial\}/, 'the admin still sees it');
+});
+
 console.log(failed ? `\n${failed} failed` : '\nAll notification tests passed.');
 process.exit(failed ? 1 : 0);

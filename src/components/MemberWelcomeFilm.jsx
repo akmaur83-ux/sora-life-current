@@ -41,7 +41,6 @@ const HERO_FALLBACK_MS = 9000;
 // The finished card and the words stay on screen a full 3 s before the flight, so they can be read (owner, 2026-12-21).
 const TIMES = { hero: { count: 3050, fly: 9250 }, still: { count: 1500, fly: 4700 } };
 const COUNT_MS = 1100;
-const pad = (n, w) => String(n).padStart(String(w).length, '0');
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Wait for the wallet page's own card to be on screen, or give up. */
@@ -248,7 +247,7 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
         {/* Exactly over the film's card at the hero frame (scripts/member-welcome/card_rect.json). */}
         <div ref={cardRef} className="mwv__card">
           <div className="mwv__rig">
-            <MemberCard tier={t.id} name={data.card_name} serial={data.serial} seats={data.seats} points={points} expiresAt={data.expires_at} />
+            <MemberCard tier={t.id} name={data.card_name} seats={data.seats} points={points} expiresAt={data.expires_at} />
             <span className="mwv__glare" aria-hidden="true" />
             <span className="mwv__sheen" aria-hidden="true" />
             <span className="mwv__laser" aria-hidden="true"><i /></span>
@@ -261,7 +260,7 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
         <div className="mw__words">
           <p className="mw__kicker">{data.reason === 'upgraded' ? `Now ${t.name}` : `${t.name} member`}</p>
           <h2 id="mw-title" className="mw__title">Welcome to <em>the private circle</em></h2>
-          <p id="mw-line" className="mw__line">{first}, you are {t.name} member <b>No. {pad(data.serial, data.seats)}</b> of {fmt(data.seats)}.</p>
+          <p id="mw-line" className="mw__line">{first}, you are one of only <b>{fmt(data.seats)}</b> {t.name} members.</p>
           {total > 0 && <p className="mw__points" aria-label={`${fmt(total)} SORA Points`}><span>{fmt(points)}</span> SORA Points</p>}
           <p className="mw__next">Opening your wallet…</p>
         </div>

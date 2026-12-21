@@ -35,7 +35,7 @@ export function MemberCard({ tier, name, serial, seats, points, expiresAt }) {
   return (
     <div className="mc-stage">
       <div ref={ref} className={`mc-card mc-card--${t.id}`} onPointerMove={move} onPointerLeave={leave} role="img"
-        aria-label={`SORA ${t.name} membership card for ${name}, number ${serial} of ${seats}, ${fmt(points)} SORA Points, valid till ${validTill(expiresAt)}`}>
+        aria-label={`SORA ${t.name} membership card for ${name}${serial != null ? `, number ${serial} of ${seats}` : ''}, ${fmt(points)} SORA Points, valid till ${validTill(expiresAt)}`}>
         <img className="mc-card__art" src={CARD(t.id)} alt="" width="1200" height="789" decoding="async" />
         <span className="mc-card__sheen" aria-hidden="true" />
         <div className="mc-card__face" aria-hidden="true">
@@ -44,7 +44,8 @@ export function MemberCard({ tier, name, serial, seats, points, expiresAt }) {
           <span className="mc-points"><small>SORA Points</small><b>{fmt(points)}</b></span>
           <span className="mc-valid"><small>Valid till</small>{validTill(expiresAt)}</span>
           <span className="mc-name">{name}</span>
-          <span className="mc-serial"><small>No.</small>{pad(serial, seats)}<i>/{seats}</i></span>
+          {/* The seat number is the admin's alone (owner, 2026-12-21); members' own data no longer carries it (0070). */}
+          {serial != null && <span className="mc-serial"><small>No.</small>{pad(serial, seats)}<i>/{seats}</i></span>}
         </div>
       </div>
     </div>
@@ -205,7 +206,7 @@ export function WalletView({ data, preview = false }) {
         </div>
         <Link className="wl-pill" to="/membership"><Crown /><span className="wl-pill__t">{t.name}<br />Member</span><Arrow /></Link>
       </header>
-      <MemberCard tier={m.tier} name={m.card_name} serial={m.serial} seats={m.seats} points={points} expiresAt={m.expires_at} />
+      <MemberCard tier={m.tier} name={m.card_name} seats={m.seats} points={points} expiresAt={m.expires_at} />
       <img className="wl-band" src="/public/img/wallet/ribbon-band.webp" alt="" aria-hidden="true" width="780" height="240" loading="lazy" />
       {m.suspended && <p className="mc-note mc-note--warn">Your membership is paused for now. Message us on WhatsApp and we’ll sort it out; your points are safe.</p>}
       {!m.active && !m.suspended && <p className="mc-note mc-note--warn">Your membership ended on {dateLong(m.expires_at)}.</p>}
@@ -231,7 +232,6 @@ export function WalletView({ data, preview = false }) {
         <h3 className="mc-h">Your membership</h3>
         <dl className="mc-dl">
           <div><dt>Tier</dt><dd>{t.name}</dd></div>
-          <div><dt>Card number</dt><dd>No. {String(m.serial).padStart(String(m.seats).length, '0')} of {fmt(m.seats)}</dd></div>
           <div><dt>Joined</dt><dd>{dateShort(m.activated_at)}</dd></div>
           <div><dt>Valid till</dt><dd>{dateShort(m.expires_at)}</dd></div>
         </dl>
