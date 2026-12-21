@@ -1,0 +1,319 @@
+/* ============================================================
+   SORA PLATINUM — the member's own site (owner, 2026-12-21: "premium member ko site sari premium theme mein hi
+   dikhe jo theme hai blue wine ... full luxury feel ... ribbons ... effects ya premium stickers").
+
+   Loaded ONLY for a signed-in, active Platinum member (src/lib/memberTheme.js puts `mt-plat` on <html> and links
+   this file). Everyone else never downloads it, so their site is exactly as before.
+
+   The look: midnight-blue chrome (store bar, headers, footer, tab bars), a wine satin ribbon trim with a bow on
+   every header, gold foil and hairlines, a pearl page, wine prices, navy-to-wine buttons with a satin sheen, a gold
+   crest sticker on every product card and a wax seal on the footer. Moving parts: a slow light sweep over the
+   header, the sheen on buttons and the sparkles (MemberTheme.jsx). Transform/opacity/background only; all still
+   under reduced motion; nothing here takes a tap (every decoration is pointer-events: none).
+
+   Contrast (WCAG, checked by formula): ivory #FBF6EA on navy #0F1D44 15.6:1; gold #E8CF8E on navy 10.9:1;
+   wine price #7A1736 on white 10.4:1; gold text #F6E6B4 on wine #7A1736 8.5:1; body ink #131B36 on pearl 16:1.
+   Only the look changes: no price, points, cart, checkout or payment logic is touched.
+   ============================================================ */
+
+html.mt-plat {
+  /* ---- the palette ---- */
+  --mt-navy-950: #050B1C; --mt-navy-900: #0A1430; --mt-navy-800: #0F1D44; --mt-navy-700: #14275C;
+  --mt-navy-600: #1E3A7A; --mt-navy-500: #34539B; --mt-navy-300: #9DB0DA; --mt-navy-100: #E4E9F5; --mt-navy-50: #F2F4FA;
+  --mt-wine-900: #3E0A1C; --mt-wine-800: #5C1029; --mt-wine-700: #7A1736; --mt-wine-600: #962244; --mt-wine-500: #B23A5A;
+  --mt-wine-100: #F6E4EA; --mt-wine-50: #FBF2F5;
+  --mt-gold: #C9A24E; --mt-gold-2: #E8CF8E; --mt-gold-3: #F6E6B4; --mt-gold-ink: #7A5A12;
+  --mt-ivory: #FBF6EA; --mt-pearl: #F8F5EF; --mt-pearl-2: #F2EDE3; --mt-line: #E7DDC7; --mt-line-2: #F0E9DA;
+  --mt-foil: linear-gradient(115deg, #F6E6B4 0%, #D8B563 22%, #A98030 45%, #F3DE9C 62%, #C9A24E 80%, #F6E6B4 100%);
+  --mt-satin: linear-gradient(180deg, #9A2547 0%, #7A1736 45%, #5C1029 100%);
+  --mt-night: linear-gradient(180deg, #14275C 0%, #0F1D44 55%, #0A1430 100%);
+  --mt-btn: linear-gradient(135deg, #14275C 0%, #1E2F66 40%, #5C1029 100%);
+  --mt-btn-hover: linear-gradient(135deg, #1E3A7A 0%, #2A2F6A 40%, #7A1736 100%);
+
+  /* ---- the site's own tokens, re-pointed (tokens.css + v2-foundation.css) ---- */
+  --forest-900: #0A1430; --forest-800: #0F1D44; --forest-700: #14275C; --forest-600: #1E3A7A; --forest-500: #34539B;
+  --forest-400: #5A77B8; --forest-300: #9DB0DA; --forest-200: #C8D3EC; --forest-100: #E4E9F5; --forest-50: #F2F4FA;
+  --honey-700: #8E6A1E; --honey-600: #B48A36; --honey-500: #C9A24E; --honey-400: #DDBC6E; --honey-300: #E8CF8E;
+  --honey-200: #F3E4BC; --honey-100: #FAF2DC;
+  --clay-600: #7A1736; --clay-500: #962244; --clay-100: #F6E4EA;
+  --ivory: #F8F5EF; --cream: #F2EDE3; --sand: #ECE5D7;
+  --ink-900: #131B36; --ink-700: #2B3454; --ink-500: #565E7C; --ink-400: #7D839B;
+  --line: #E7DDC7; --line-soft: #F0E9DA;
+  --color-ring: #5A77B8;
+  --color-accent-text: #7A5A12;
+  --price-now: #7A1736; --price-now-strong: #6A1330; --price-mrp: #7D6B74; --price-save: #7A1736;
+  --color-star: #C9A24E;
+  --shadow-focus: 0 0 0 3px rgba(90, 119, 184, .35);
+
+  --slv2-f900: #0A1430; --slv2-f800: #0F1D44; --slv2-f700: #14275C; --slv2-f600: #1E3A7A; --slv2-f500: #34539B;
+  --slv2-f400: #5A77B8; --slv2-f300: #9DB0DA; --slv2-f100: #E4E9F5; --slv2-f50: #F2F4FA;
+  --slv2-olive: #5C1029; --slv2-olive-2: #962244; --slv2-olive-50: #FBF2F5;
+  --slv2-gold: #C9A24E; --slv2-gold-2: #E8CF8E; --slv2-gold-ink: #7A5A12; --slv2-gold-100: #F6EBCD; --slv2-gold-50: #FBF6E8;
+  --slv2-ivory: #F8F5EF; --slv2-cream: #F2EDE3; --slv2-sand: #ECE5D7; --slv2-paper: #FFFFFF;
+  --slv2-stone: #E7DDC7; --slv2-stone-2: #D6C7A4;
+  --slv2-ink: #131B36; --slv2-ink-2: #2B3454; --slv2-ink-3: #565E7C; --slv2-ink-4: #868CA3;
+  --slv2-price: #7A1736; --slv2-price-mrp: #7D6B74; --slv2-price-off: #7A5A12; --slv2-save: #7A1736; --slv2-alert: #962244;
+  --slv2-line: #E7DDC7; --slv2-line-2: #EFE7D6; --slv2-star: #C9A24E;
+  --slv2-sh-hover: 0 10px 24px -14px rgba(15, 29, 68, .35);
+  --slv2-discount-bg: var(--st-discount-bg, #7A1736);
+  --slv2-discount-text: var(--st-discount-text, #F6E6B4);
+}
+
+/* ---------------------------------------------------------------- the page: pearl silk with a faint gold lattice */
+html.mt-plat body {
+  background-color: var(--mt-pearl);
+  background-image:
+    radial-gradient(120% 55% at 50% -8%, rgba(20, 39, 92, .10), rgba(20, 39, 92, 0) 62%),
+    radial-gradient(60% 40% at 100% 100%, rgba(122, 23, 54, .06), rgba(122, 23, 54, 0) 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M18 0 36 18 18 36 0 18Z' fill='none' stroke='%23C9A24E' stroke-opacity='.10' stroke-width='.8'/%3E%3Ccircle cx='18' cy='18' r='1.1' fill='%23C9A24E' fill-opacity='.18'/%3E%3C/svg%3E");
+  background-attachment: fixed, fixed, scroll;
+}
+html.mt-plat ::selection { background: #7A1736; color: #FBF6EA; }
+
+/* ---------------------------------------------------------------- the store bar across the top */
+html.mt-plat .sora-storebar {
+  background: linear-gradient(90deg, #0A1430 0%, #14275C 50%, #0A1430 100%);
+  border-color: rgba(201, 162, 78, .28);
+}
+html.mt-plat .sora-storebar__store, html.mt-plat .sora-storebar__link { color: #D9DFEE; }
+html.mt-plat .sora-storebar__store.is-on {
+  background: var(--mt-satin); color: #F6E6B4;
+  box-shadow: inset 0 -2px 0 #C9A24E, inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+html.mt-plat .sora-storebar__store:hover, html.mt-plat .sora-storebar__link:hover { color: #F6E6B4; }
+
+/* ---------------------------------------------------------------- the announcement strip: a wine satin band */
+html.mt-plat .v2-ann {
+  /* The trim is a border, not a gradient layer: the phone's status bar takes the colour at the top of the page
+     (systemBarColor.js reads a gradient's first stop), and on the checkout this strip is the top. */
+  background: var(--mt-satin); border-bottom: 1px solid #C9A24E;
+  color: #F6E6B4; letter-spacing: .14em;
+}
+html.mt-plat .v2-ann * { color: inherit; }
+
+/* ---------------------------------------------------------------- every store header: midnight blue,
+   a wine ribbon with gold piping along its foot, a satin bow at its middle, a slow light sweep */
+html.mt-plat:not(.sora-hub) .v2-hdr, html.mt-plat:not(.sora-hub) .v2-hdr.is-scrolled,
+html.mt-plat .fs-hdr, html.mt-plat .gs-hdr, html.mt-plat .ls-hdr, html.mt-plat .hl-hdr,
+html.mt-plat .hl-hdr.hl-hdr--over.is-solid {
+  position: sticky;
+  /* The ribbon is drawn with inset shadows, not gradient layers, so the night blue stays the first colour
+     systemBarColor.js finds when a header is the top of the page. */
+  background: var(--mt-night);
+  border-bottom: 0;
+  box-shadow: inset 0 -1px 0 #E8CF8E, inset 0 -4px 0 #8C1D3F, inset 0 -5px 0 #C9A24E, 0 10px 26px -16px rgba(5, 11, 28, .55);
+  color: #FBF6EA;
+}
+/* Home & Living's see-through header over its photograph stays see-through until it turns solid. */
+html.mt-plat .hl-hdr.hl-hdr--over:not(.is-solid) { background: linear-gradient(180deg, rgba(10, 20, 48, .9) 0%, rgba(10, 20, 48, .55) 70%, rgba(10, 20, 48, 0) 100%); box-shadow: none; }
+html.mt-plat .hl-hdr.hl-hdr--over:not(.is-solid)::before { display: none; }
+
+/* Icons, links and counters in the header */
+html.mt-plat:not(.sora-hub) .v2-hdr .v2-hdr__act, html.mt-plat:not(.sora-hub) .v2-hdr .v2-hdr__act svg,
+html.mt-plat:not(.sora-hub) .v2-hdr button, html.mt-plat .v2-hdr__store, html.mt-plat .v2-hdr__nav a,
+html.mt-plat .fs-hdr .fs-hdr__menu, html.mt-plat .fs-hdr .fs-hdr__act, html.mt-plat .fs-hdr .fs-hdr__back, html.mt-plat .fs-hdr__acts a,
+html.mt-plat .gs-hdr .gs-hdr__menu, html.mt-plat .gs-hdr .gs-hdr__act, html.mt-plat .gs-hdr .gs-hdr__store,
+html.mt-plat .ls-hdr .ls-hdr__menu, html.mt-plat .ls-hdr .ls-hdr__act, html.mt-plat .ls-hdr .ls-hdr__store,
+html.mt-plat .hl-hdr a, html.mt-plat .hl-hdr button { color: #FBF6EA; }
+html.mt-plat .v2-hdr .v2-hdr__act:hover, html.mt-plat .fs-hdr__act:hover, html.mt-plat .gs-hdr__act:hover,
+html.mt-plat .ls-hdr__act:hover, html.mt-plat .v2-hdr__store:hover { color: #E8CF8E; }
+html.mt-plat .v2-hdr__count, html.mt-plat .fs-hdr__count, html.mt-plat .gs-hdr__count, html.mt-plat .ls-hdr__count,
+html.mt-plat .hl-hdr [class*="count"], html.mt-plat .v2-hdr [class*="badge"] {
+  background: var(--mt-foil) !important; color: #3E0A1C !important; box-shadow: 0 0 0 2px #0F1D44 !important; font-weight: 800;
+}
+html.mt-plat .v2-hdr__nav { border-top-color: rgba(232, 207, 142, .18); }
+/* Search boxes stay white so what you type reads as always, with a gold edge */
+html.mt-plat .v2-hdr__searchbox, html.mt-plat .v2-hdr .v2-hdr__search input, html.mt-plat .fs-search input, html.mt-plat .gs-search input {
+  background-color: #FFFFFF; border-color: rgba(201, 162, 78, .65);
+}
+html.mt-plat .fs-search__go { background: var(--mt-foil); color: #3E0A1C; border-color: transparent; }
+/* The grocery delivery line sits on the blue: light text, a gold pill */
+html.mt-plat .gs-deliver, html.mt-plat .gs-deliver b, html.mt-plat .gs-deliver svg { color: #FBF6EA; }
+html.mt-plat .gs-deliver em { color: #C8D1E6; }
+html.mt-plat .gs-deliver__badge { background: rgba(232, 207, 142, .14); color: #F6E6B4; border-color: rgba(232, 207, 142, .45); }
+html.mt-plat .fs-strip { background: rgba(232, 207, 142, .10); color: #FBF6EA; border-color: rgba(232, 207, 142, .3); }
+html.mt-plat .fs-strip * { color: inherit; }
+
+/* The logo in champagne gold: the artwork is used as a mask and a foil gradient shows through it */
+html.mt-plat:not(.sora-hub) .v2-hdr__brand img, html.mt-plat .fs-hdr .fs-logo img, html.mt-plat .gs-hdr .gs-logo img,
+html.mt-plat .ls-hdr .ls-logo img, html.mt-plat .hl-hdr .hl-logo img {
+  object-position: -9999px 0;
+  background: var(--mt-foil);
+  -webkit-mask: url("/assets/sora-lifestyle-bird-header.webp") center / contain no-repeat;
+  mask: url("/assets/sora-lifestyle-bird-header.webp") center / contain no-repeat;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .25));
+}
+html.mt-plat .fs-logo svg, html.mt-plat .gs-logo svg, html.mt-plat .ls-logo svg, html.mt-plat .hl-logo svg { color: #E8CF8E; }
+html.mt-plat .fs-logo, html.mt-plat .gs-logo, html.mt-plat .ls-logo, html.mt-plat .hl-logo { color: #E8CF8E; }
+
+/* The bow: satin wine loops with gold piping, tied on the ribbon at the header's foot */
+html.mt-plat:not(.sora-hub) .v2-hdr::before, html.mt-plat .fs-hdr::before, html.mt-plat .gs-hdr::before,
+html.mt-plat .ls-hdr::before, html.mt-plat .hl-hdr::before {
+  content: ''; position: absolute; left: 50%; bottom: 0; z-index: 3; width: 68px; height: 37px;
+  transform: translate(-50%, 40%); pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 66'%3E%3Cdefs%3E%3ClinearGradient id='w' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23B8406A'/%3E%3Cstop offset='.5' stop-color='%237A1736'/%3E%3Cstop offset='1' stop-color='%234A0C20'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23F6E6B4'/%3E%3Cstop offset='.5' stop-color='%23C9A24E'/%3E%3Cstop offset='1' stop-color='%23F3DE9C'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M53 33 39 63l7-3 3 6 9-30Z' fill='url(%23w)' stroke='url(%23g)' stroke-width='1.2'/%3E%3Cpath d='M67 33l14 30-7-3-3 6-9-30Z' fill='url(%23w)' stroke='url(%23g)' stroke-width='1.2'/%3E%3Cpath d='M60 30C45 9 14 6 11 23c-3 17 29 20 49 7Z' fill='url(%23w)' stroke='url(%23g)' stroke-width='1.6'/%3E%3Cpath d='M60 30c15-21 46-24 49-7 3 17-29 20-49 7Z' fill='url(%23w)' stroke='url(%23g)' stroke-width='1.6'/%3E%3Cpath d='M56 28C45 18 26 15 20 22M64 28c11-10 30-13 36-6' fill='none' stroke='%23F6E4EA' stroke-opacity='.45' stroke-width='2' stroke-linecap='round'/%3E%3Crect x='51' y='21' width='18' height='17' rx='6' fill='url(%23w)' stroke='url(%23g)' stroke-width='1.6'/%3E%3Cpath d='M55 26h10' stroke='%23F6E4EA' stroke-opacity='.4' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 4px 5px rgba(5, 11, 28, .35));
+}
+/* A slow band of light crossing the header every few seconds */
+html.mt-plat:not(.sora-hub) .v2-hdr::after, html.mt-plat .fs-hdr::after, html.mt-plat .gs-hdr::after,
+html.mt-plat .ls-hdr::after, html.mt-plat .hl-hdr::after {
+  content: ''; position: absolute; inset: 0 0 5px; z-index: 0; pointer-events: none;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 40%, rgba(246, 230, 180, .16) 50%, rgba(255, 255, 255, 0) 60%) 0 0 / 300% 100% no-repeat;
+  animation: mt-sweep 9s ease-in-out infinite;
+}
+html.mt-plat .v2-hdr__bar, html.mt-plat .fs-hdr > *, html.mt-plat .gs-hdr > *, html.mt-plat .ls-hdr > *, html.mt-plat .hl-hdr > * { position: relative; z-index: 1; }
+@keyframes mt-sweep { 0%, 55% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+/* The phone's category chips under the header */
+html.mt-plat .sora-stickycats {
+  background: linear-gradient(180deg, #0F1D44, #0A1430); border-color: rgba(201, 162, 78, .28); box-shadow: none;
+}
+html.mt-plat .sora-stickycats a {
+  background: rgba(232, 207, 142, .08) !important; color: #F6E6B4 !important; border-color: rgba(232, 207, 142, .38) !important;
+}
+html.mt-plat .sora-stickycats a:hover, html.mt-plat .sora-stickycats a[aria-current], html.mt-plat .sora-stickycats a.is-on {
+  background: var(--mt-satin) !important; color: #FBF6EA !important;
+}
+
+/* ---------------------------------------------------------------- headings: navy serif, gold ornaments */
+html.mt-plat .v2-h2, html.mt-plat .sds-h, html.mt-plat .fs-h2, html.mt-plat .hl-h2, html.mt-plat .gs-h2, html.mt-plat .ls-h2,
+html.mt-plat main h1 { color: #131B36; }
+html.mt-plat .v2-eyebrow, html.mt-plat .hl-eyebrow, html.mt-plat .ls-eyebrow { color: #7A5A12; }
+html.mt-plat .v2-eyebrow::before, html.mt-plat .hl-eyebrow::before, html.mt-plat .ls-eyebrow::before {
+  content: '\2726'; display: inline-block; margin-right: .55em; color: #962244; letter-spacing: 0;
+}
+
+/* ---------------------------------------------------------------- buttons: navy into wine, a satin sheen */
+html.mt-plat .v2-btn:not(.v2-btn--out):not(.v2-btn--ghost):not(.v2-btn--gold),
+html.mt-plat .v2-pc__cta:not(.v2-pc__cta--out):not(:disabled),
+html.mt-plat .btn:not(.btn-outline):not(.btn-ghost):not(.btn-light):not(.btn-accent),
+html.mt-plat .fs-btn:not([class*="--ghost"]):not([class*="--out"]),
+html.mt-plat .v2-pdp-root .pdp__buy > button:first-child,
+html.mt-plat .v2-pdp-root .buybar button:first-of-type {
+  background: var(--mt-btn) padding-box; border-color: #14275C; color: #FBF6EA;
+  box-shadow: inset 0 1px 0 rgba(246, 230, 180, .22), 0 6px 16px -10px rgba(20, 39, 92, .7);
+  position: relative; overflow: hidden; isolation: isolate;
+}
+html.mt-plat .v2-btn:not(.v2-btn--out):not(.v2-btn--ghost):not(.v2-btn--gold)::after,
+html.mt-plat .v2-pc__cta:not(.v2-pc__cta--out):not(:disabled)::after,
+html.mt-plat .btn:not(.btn-outline):not(.btn-ghost):not(.btn-light):not(.btn-accent)::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(110deg, rgba(255, 255, 255, 0) 35%, rgba(246, 230, 180, .28) 50%, rgba(255, 255, 255, 0) 65%) 100% 0 / 260% 100% no-repeat;
+  transition: background-position .8s ease;
+}
+@media (hover: hover) {
+  html.mt-plat .v2-btn:not(.v2-btn--out):not(.v2-btn--ghost):not(.v2-btn--gold):hover,
+  html.mt-plat .v2-pc__cta:not(.v2-pc__cta--out):not(:disabled):hover,
+  html.mt-plat .btn:not(.btn-outline):not(.btn-ghost):not(.btn-light):not(.btn-accent):hover { background: var(--mt-btn-hover) padding-box; color: #FFFFFF; }
+  html.mt-plat .v2-btn:not(.v2-btn--out):not(.v2-btn--ghost):not(.v2-btn--gold):hover::after,
+  html.mt-plat .v2-pc__cta:not(.v2-pc__cta--out):not(:disabled):hover::after,
+  html.mt-plat .btn:not(.btn-outline):not(.btn-ghost):not(.btn-light):not(.btn-accent):hover::after { background-position: 0 0; }
+}
+html.mt-plat .v2-btn--gold, html.mt-plat .btn-accent { background: var(--mt-foil); border-color: #C9A24E; color: #3E0A1C; }
+html.mt-plat .v2-btn--out { color: #14275C; border-color: #C9A24E; }
+html.mt-plat .v2-btn--out:hover { background: #FBF6E8; }
+/* "Buy now" beside "Add": wine with a gold edge, so the two read apart */
+html.mt-plat .v2-pdp-root .pdp__buynow, html.mt-plat .v2-pdp-root .buybar .pdp__buynow, html.mt-plat [class*="buynow"],
+html.mt-plat .buybar__buy, html.mt-plat .buybar__buy:hover {
+  background: var(--mt-satin) padding-box !important; border-color: #C9A24E !important; color: #F6E6B4 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 6px 16px -10px rgba(92, 16, 41, .8);
+}
+
+/* The product page's discount, savings and the mascot's name tag in wine instead of red and green */
+html.mt-plat .pdpk-price__off, html.mt-plat .pdpk-cmp__off { color: #962244; }
+html.mt-plat .pdpk-save { color: #7A1736; }
+html.mt-plat .fun__who { color: #7A1736; }
+html.mt-plat .fun__q { border-color: rgba(201, 162, 78, .7); }
+
+/* ---------------------------------------------------------------- product cards: a gold hairline and a crest */
+html.mt-plat .v2-pc, html.mt-plat .fs-card, html.mt-plat .hl-card, html.mt-plat .gs-card, html.mt-plat .ls-card {
+  border-color: #E9DDBF;
+  box-shadow: 0 1px 0 rgba(201, 162, 78, .18), 0 12px 26px -22px rgba(15, 29, 68, .45);
+}
+@media (hover: hover) {
+  html.mt-plat .v2-pc:hover, html.mt-plat .fs-card:hover, html.mt-plat .hl-card:hover, html.mt-plat .gs-card:hover, html.mt-plat .ls-card:hover {
+    border-color: #C9A24E; box-shadow: 0 0 0 1px rgba(201, 162, 78, .35), 0 18px 32px -20px rgba(15, 29, 68, .5);
+  }
+}
+html.mt-plat .v2-pc__media, html.mt-plat .fs-card__media, html.mt-plat .hl-card__media, html.mt-plat .gs-card__media, html.mt-plat .ls-card__media { position: relative; }
+/* The Platinum crest: a navy medallion with a gold crown, in the picture's lower right */
+html.mt-plat .v2-pc__media::after, html.mt-plat .fs-card__media::after, html.mt-plat .hl-card__media::after,
+html.mt-plat .gs-card__media::after, html.mt-plat .ls-card__media::after {
+  content: ''; position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 26px; height: 26px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23F6E6B4'/%3E%3Cstop offset='.45' stop-color='%23B8913E'/%3E%3Cstop offset='.7' stop-color='%23F3DE9C'/%3E%3Cstop offset='1' stop-color='%23A98030'/%3E%3C/linearGradient%3E%3CradialGradient id='n' cx='.4' cy='.35' r='.7'%3E%3Cstop offset='0' stop-color='%2324407F'/%3E%3Cstop offset='1' stop-color='%230A1430'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='20' cy='20' r='19' fill='url(%23g)'/%3E%3Ccircle cx='20' cy='20' r='16' fill='url(%23n)'/%3E%3Ccircle cx='20' cy='20' r='13.6' fill='none' stroke='%23E8CF8E' stroke-width='.7' stroke-dasharray='1.2 1.6'/%3E%3Cpath d='M12.5 25.5 11 15l5 4 4-7 4 7 5-4-1.5 10.5Z' fill='url(%23g)'/%3E%3Crect x='12.5' y='26.6' width='15' height='2.2' rx='1' fill='url(%23g)'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 2px 3px rgba(5, 11, 28, .35));
+}
+html.mt-plat .v2-pc__name, html.mt-plat .fs-card__name, html.mt-plat .hl-card__name, html.mt-plat .gs-card__name, html.mt-plat .ls-card__name { color: #131B36; }
+html.mt-plat .v2-pc__meta { color: #7A5A12; }
+
+/* Badges: wine with gold lettering */
+html.mt-plat .v2-badge--forest { background: var(--mt-satin); color: #F6E6B4; }
+html.mt-plat .v2-badge--soft { background: #F6E4EA; color: #7A1736; }
+
+/* ---------------------------------------------------------------- footer: midnight, ribbon trim, a wax seal */
+html.mt-plat .ftr, html.mt-plat .fs-ftr, html.mt-plat .hl-ftr, html.mt-plat .gs-ftr, html.mt-plat .ls-ftr {
+  position: relative;
+  box-shadow: inset 0 1px 0 #C9A24E, inset 0 4px 0 #8C1D3F, inset 0 5px 0 #E8CF8E;
+  background:
+    radial-gradient(80% 60% at 50% 0%, rgba(122, 23, 54, .25), rgba(122, 23, 54, 0) 70%),
+    linear-gradient(180deg, #0F1D44 0%, #050B1C 100%);
+  color: #D9DFEE;
+}
+html.mt-plat .ftr a, html.mt-plat .fs-ftr a, html.mt-plat .hl-ftr a, html.mt-plat .gs-ftr a, html.mt-plat .ls-ftr a { color: #E3E8F3; }
+html.mt-plat .ftr a:hover, html.mt-plat .fs-ftr a:hover, html.mt-plat .hl-ftr a:hover, html.mt-plat .gs-ftr a:hover, html.mt-plat .ls-ftr a:hover { color: #E8CF8E; }
+html.mt-plat .ftr h2, html.mt-plat .ftr h3, html.mt-plat .ftr h4, html.mt-plat .ftr strong { color: #E8CF8E; }
+/* The wax seal on the ribbon */
+html.mt-plat .ftr::before, html.mt-plat .fs-ftr::before, html.mt-plat .hl-ftr::before, html.mt-plat .gs-ftr::before, html.mt-plat .ls-ftr::before {
+  content: ''; position: absolute; left: 50%; top: 0; z-index: 2; width: 58px; height: 58px; transform: translate(-50%, -44%); pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cdefs%3E%3CradialGradient id='w' cx='.38' cy='.32' r='.75'%3E%3Cstop offset='0' stop-color='%23B8406A'/%3E%3Cstop offset='.55' stop-color='%237A1736'/%3E%3Cstop offset='1' stop-color='%23420B1E'/%3E%3C/radialGradient%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23F6E6B4'/%3E%3Cstop offset='.5' stop-color='%23C9A24E'/%3E%3Cstop offset='1' stop-color='%23F3DE9C'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M30 2l4.2 3.4 5.3-1 2.4 4.9 5.2 1.6.3 5.4 4.2 3.4-1.8 5.1 2.6 4.8-3.6 4 .4 5.4-5 2-1.6 5.2-5.4-.1L34.4 56 30 52.9 25.6 56l-3.9-3.7-5.4.1-1.6-5.2-5-2 .4-5.4-3.6-4 2.6-4.8L7.3 26l4.2-3.4.3-5.4 5.2-1.6 2.4-4.9 5.3 1Z' fill='url(%23w)'/%3E%3Ccircle cx='30' cy='30' r='17' fill='none' stroke='url(%23g)' stroke-width='1.4'/%3E%3Ccircle cx='30' cy='30' r='14.2' fill='none' stroke='%23E8CF8E' stroke-opacity='.55' stroke-width='.6' stroke-dasharray='1.2 1.8'/%3E%3Cpath d='M21.5 34.5 20 23.5l5.3 4.2L30 20l4.7 7.7 5.3-4.2-1.5 11Z' fill='url(%23g)'/%3E%3Crect x='21.5' y='35.8' width='17' height='2.4' rx='1.1' fill='url(%23g)'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 4px 6px rgba(5, 11, 28, .5));
+}
+
+/* ---------------------------------------------------------------- the phone tab bars: navy to wine, gold lit tab */
+html.mt-plat:not(.sora-hub) .tabbar, html.mt-plat:not(.sora-hub) .tabbar.tabbar--winter,
+html.mt-plat .hl-nav, html.mt-plat .gs-nav, html.mt-plat .ls-nav, html.mt-plat .fs-nav {
+  background: linear-gradient(180deg, #14275C 0%, #0F1D44 55%, #2A0B1C 140%) !important;
+  border-top-color: transparent; box-shadow: inset 0 1px 0 #E8CF8E, 0 -10px 26px -10px rgba(5, 11, 28, .5);
+  animation: none;
+}
+html.mt-plat:not(.sora-hub) .tabbar.tabbar--winter::before { display: none; }
+html.mt-plat:not(.sora-hub) .tabbar .tabbar__item, html.mt-plat .hl-nav a, html.mt-plat .hl-nav span,
+html.mt-plat .gs-nav a, html.mt-plat .gs-nav span, html.mt-plat .ls-nav__item, html.mt-plat .fs-nav a { color: #B8C3DC; }
+html.mt-plat:not(.sora-hub) .tabbar .tabbar__item.active, html.mt-plat .hl-nav .is-on, html.mt-plat .gs-nav .is-on,
+html.mt-plat .ls-nav__item.is-on, html.mt-plat .fs-nav .is-on, html.mt-plat .hl-nav [aria-current], html.mt-plat .gs-nav [aria-current] { color: #E8CF8E; }
+html.mt-plat:not(.sora-hub) .tabbar__glide {
+  background: radial-gradient(70% 90% at 50% 40%, rgba(232, 207, 142, .22), rgba(0, 0, 0, 0) 75%);
+  box-shadow: inset 0 0 0 1px rgba(232, 207, 142, .45);
+}
+html.mt-plat:not(.sora-hub) .tabbar .tabbar__badge { background: var(--mt-foil); color: #3E0A1C; border-color: #0F1D44; }
+html.mt-plat:not(.sora-hub) .tabbar--winter .tabbar__item.active::after { content: '\2726'; color: #E8CF8E; }
+
+/* ---------------------------------------------------------------- the cart and checkout: same colours, no effects */
+html.mt-plat .v2-ck, html.mt-plat .v2-cart { --slv2-cta-primary-bg: #14275C; }
+
+/* ---------------------------------------------------------------- sparkles (MemberTheme.jsx) */
+.mt-dust { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; contain: strict; }
+.mt-dust i {
+  position: absolute; left: var(--x); bottom: -12px; width: var(--s); height: var(--s); opacity: 0;
+  background: radial-gradient(circle, #FFF6D6 0 22%, rgba(232, 207, 142, .9) 23% 38%, rgba(232, 207, 142, 0) 70%);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  animation: mt-rise var(--t) linear var(--d) infinite; will-change: transform, opacity;
+}
+@keyframes mt-rise {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(.6); opacity: 0; }
+  10% { opacity: .75; }
+  50% { transform: translate3d(var(--dx), -55vh, 0) rotate(180deg) scale(1); opacity: .55; }
+  85% { opacity: .35; }
+  100% { transform: translate3d(0, -110vh, 0) rotate(360deg) scale(.7); opacity: 0; }
+}
+
+/* ---------------------------------------------------------------- stillness, and paper */
+@media (prefers-reduced-motion: reduce) {
+  html.mt-plat .v2-hdr::after, html.mt-plat .fs-hdr::after, html.mt-plat .gs-hdr::after, html.mt-plat .ls-hdr::after, html.mt-plat .hl-hdr::after { animation: none; background: none; }
+  html.mt-plat [class*="btn"]::after, html.mt-plat .v2-pc__cta::after { transition: none; }
+  .mt-dust { display: none; }
+}
+@media print {
+  .mt-dust { display: none; }
+  html.mt-plat body { background: #fff; }
+}

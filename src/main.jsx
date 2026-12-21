@@ -8,6 +8,7 @@ import SiteAssist from './components/SiteAssist.jsx';
 import AppShell from './components/AppShell.jsx';
 import StoreBar from './components/StoreBar.jsx';
 import MemberWelcome from './components/MemberWelcome.jsx';
+import MemberTheme from './components/MemberTheme.jsx';
 import { StoreProvider } from './lib/store.jsx';
 import { AdminAuthProvider } from './lib/adminAuth.jsx';
 import { CustomerAuthProvider } from './lib/customerAuth.jsx';
@@ -18,6 +19,7 @@ import { applyPromotions } from './lib/promotions.js';
 import { BootstrapReadyContext } from './lib/bootstrapReady.js';
 import { scheduleDeferredStyles } from './lib/deferredStyles.js';
 import { startSystemBarColor } from './lib/systemBarColor.js';
+import { bootMemberTheme } from './lib/memberTheme.js';
 import {
   fetchPublicCatalog, fetchPublicCategories, fetchPublicSettings,
   fetchPublicVariants, fetchPublicProductMedia, fetchPublicPromotions, fetchStorefrontDraftsForPreview,
@@ -28,6 +30,8 @@ import {
 scheduleDeferredStyles();
 // The phone's status bar takes the colour at the top of the page (src/lib/systemBarColor.js, 2026-12-21).
 startSystemBarColor();
+// A Platinum member's site in navy, wine and gold, put back before first paint (lib/memberTheme.js, 2026-12-21).
+bootMemberTheme();
 
 class ErrorBoundary extends React.Component {
   constructor(p) { super(p); this.state = { err: null }; }
@@ -132,6 +136,8 @@ function Root() {
             <AppShell />
             {/* A newly approved member's welcome film, once, on their next visit (MemberWelcome.jsx, 2026-12-21). */}
             <MemberWelcome />
+            {/* A Platinum member sees every store in navy, wine and gold (MemberTheme.jsx, 2026-12-21). */}
+            <MemberTheme />
           </StoreProvider>
         </CustomerAuthProvider>
         {/* Chat on WhatsApp and back to top on every storefront page (SiteAssist.jsx). */}

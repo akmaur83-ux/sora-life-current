@@ -17,17 +17,17 @@ function load(key) {
 /** Drop the cached wallet (after an order, so the next page reads the new balance). */
 export function refreshSoraWallet() { cache = { key: null, promise: null }; }
 
-/** { ready, active, points, tier } for the signed-in shopper; inactive and 0 points for everyone else. */
+/** { ready, active, points, tier, key } (key: whose answer it is) for the signed-in shopper; inactive and 0 points for everyone else. */
 export function useSoraWallet() {
   const { session } = useCustomerAuth();
   const key = session?.user?.id || null;
-  const [w, setW] = useState({ ready: !key, active: false, points: 0, tier: null });
+  const [w, setW] = useState({ ready: !key, active: false, points: 0, tier: null, key });
   useEffect(() => {
-    if (!key) { setW({ ready: true, active: false, points: 0, tier: null }); return undefined; }
+    if (!key) { setW({ ready: true, active: false, points: 0, tier: null, key }); return undefined; }
     let on = true;
     load(key).then((d) => {
       if (!on) return;
-      setW({ ready: true, active: Boolean(d?.member?.active), points: Number(d?.points) || 0, tier: d?.member?.tier || null });
+      setW({ ready: true, active: Boolean(d?.member?.active), points: Number(d?.points) || 0, tier: d?.member?.tier || null, key, failed: d == null });
     });
     return () => { on = false; };
   }, [key]);
