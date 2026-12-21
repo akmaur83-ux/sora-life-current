@@ -1,7 +1,7 @@
 // SORA notifications and the member welcome film (owner, 2026-12-21).
 //   node scripts/test-notifications.mjs
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { loadModule } from './catalogue-admin-harness.mjs';
 let failed = 0;
 const test = (name, fn) => { try { fn(); console.log(`  PASS  ${name}`); } catch (e) { console.log(`  FAIL  ${name}\n        ${e.message.split('\n')[0]}`); failed++; } };
@@ -66,6 +66,21 @@ test('demo mode never runs on the live domain', () => {
   const L = /(^|\.)soralifestyle\.in$|(^|\.)soralife\.shop$/;
   for (const h of ['www.soralifestyle.in', 'soralifestyle.in', 'soralife.shop']) assert.ok(L.test(h), h);
   for (const h of ['sora-life-current-git-x.vercel.app', 'localhost']) assert.ok(!L.test(h), h);
+});
+
+test('the Platinum film: one card, no Skip, sound that can never stop it', () => {
+  const src = read('src/components/MemberWelcomeFilm.jsx');
+  const css = read('src/styles/member-welcome.css');
+  assert.doesNotMatch(src, />\s*Skip\s*</, 'no Skip button (owner)');
+  assert.doesNotMatch(css, /\.mw__skip/);
+  const base = src.match(/const SRC = '\/video\/([^']+)'/)[1];
+  for (const ext of ['.mp4', '.webm', '.mp3', '-start.jpg', '-plate.jpg']) assert.ok(existsSync(new URL(`../video/${base}${ext}`, import.meta.url)), `video/${base}${ext}`);
+  assert.match(src, /<audio ref=\{audioRef\} src=\{`\$\{SRC\}\.mp3`\}/);
+  assert.match(src, /p\.then\(\(\) => setMuted\(false\), \(\) => setMuted\(true\)\)/, 'refused sound only shows Tap for sound');
+  assert.match(src, /className="mwv__plate"/, 'the room without the card sits behind their card');
+  assert.equal((src.match(/<MemberCard /g) || []).length, 1, 'exactly one card');
+  assert.match(css, /\.mw\.is-hero \.mwv__rig \{ animation: mw-shots/, 'the card moves in its shots');
+  assert.match(css, /\.mw__sound[\s\S]*display: none !important/, 'no sound prompt under reduced motion');
 });
 
 console.log(failed ? `\n${failed} failed` : '\nAll notification tests passed.');

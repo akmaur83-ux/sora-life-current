@@ -6,28 +6,36 @@ import { lockScroll, unlockScroll } from '../lib/scrollLock.js';
 
 // ============================================================
 // The welcome film, Platinum (owner, 2026-12-21: "box detailed bnao yr real lagna chahiye and andr wine colour ka
-// synthetic cloth hona chahiye"; then "card ko uske andr ache se place kro ... jab card uss se nikal ke bahr aye to
-// uspe member ka naam laser se likha jaye ... 4000 points count up hoke card pe integrate ho jaye and ek cool
-// transition ke sath sidha wallet mein card apni jgah pe fit ho jaye ... wallet wala page hi khul jaye").
+// synthetic cloth hona chahiye"; "jab card uss se nikal ke bahr aye to uspe member ka naam laser se likha jaye ...
+// 4000 points count up hoke card pe integrate ho jaye ... sidha wallet mein card apni jgah pe fit ho jaye";
+// then "jo name and point ate hain na vo usi card pe aye jo box se nikla hai and cinematic shots dalo card ke with
+// sound effect ... uper skip ka option mat do" and "side se card tilt hoke zoom ho usme name integrate ho jaye fir
+// card ka next cinematic shot jisme points integrate ho").
 //
-// A rendered film (Blender, scripts/member-welcome/build_box.py; video/member-welcome-platinum.*): a navy leather
-// box with champagne-gold trim on white marble; the lid opens on wine satin where the card lies, and the card rises
-// to face the member. Then, in HTML so it is theirs:
-//   4.9 s  their card appears exactly over the film's card (same artwork), name blank, points at 0
-//   5.0 s  the camera pushes in close on the name line ("zoom in in cinematic", owner)
-//   5.65 s a laser writes their name onto the card, left to right, the camera following it
-//   6.8 s  the camera glides to the points; 7.35 s they count up, close ("points count ho rhe ho to unpe bhi zoom in")
-//   8.5 s  the camera eases back out; 9 s "Welcome to the private circle" and their number
-//   11 s   the room fades, /wallet opens behind it, and the card flies into its place on the wallet page
-// About eleven seconds. Skip from the first frame (closes it where they are); Esc too. If the film cannot play, its
-// last frame is shown as a still and the same steps follow at once. Under reduced motion nothing moves: the last
-// frame, the card and the words, then the wallet opens.
+// A rendered film (Blender, scripts/member-welcome/build_box.py + shots.py; video/member-welcome-platinum.*): a navy
+// leather box on white marble; the lid opens on wine satin, the card rises, and the camera swings round and settles
+// on it (the hero frame, at HERO_T in the video). From there it is ONE card, theirs, in HTML: at the hero frame it
+// takes the rendered card's place exactly (same artwork, same spot, under a flash of light) while the background
+// becomes the same room without the card (-plate.jpg), so there are never two cards on screen. Then, from the hero:
+//   0.3 s  shot 1: the card turns on its side, a light sweeps the metal, the camera drifts in; a laser writes the name
+//   2.55 s cut: shot 2, a low angle from the other side; the points count up on the card and settle with a chime
+//   4.6 s  the card settles face on; its number and dates etch in; "Welcome to the private circle"
+//   6.75 s the room fades, /wallet opens behind it, and the same card flies into its place on the wallet page
+// About thirteen seconds in all. No Skip button (owner); Esc still closes it, for keyboards.
+// Sound (member-welcome-platinum.mp3, made by scripts/member-welcome/make_sfx.py) runs on the same clock. A browser
+// may refuse sound before the visitor has touched the page: the film then plays silent with a small "Tap for sound"
+// at the bottom, and a tap anywhere starts the sound where the film is. A sound that fails to load never stops the
+// film. If the film can't play, the room is shown as a still with the card, and the steps follow at once. Under reduced
+// motion nothing moves and there is no sound.
 // Silver and Gold have no film yet: MemberWelcome only plays the tiers in WELCOME_TIERS (lib/notifications.js).
 // ============================================================
-const SRC = '/video/member-welcome-platinum';
+const SRC = '/video/member-welcome-platinum-v2'; // v2: new file names, so a week-old cached copy of the first film is never paired with these timings
 const START_TIMEOUT_MS = 4500;
-// From the moment the film plays (or the still shows): when the points count, and when the card flies.
-const TIMES = { playing: { count: 7350, fly: 11000 }, still: { count: 1500, fly: 4200 } };
+const HERO_T = 5.84;         // seconds into the video when the hero frame is on screen (its end is that frame, held)
+const HERO_SOUND_T = 5.85;   // where the hero sits in the sound track
+const HERO_FALLBACK_MS = 9000;
+// From the hero (or from the still): when the points count, and when the card flies.
+const TIMES = { hero: { count: 3050, fly: 6750 }, still: { count: 1500, fly: 4200 } };
 const COUNT_MS = 1100;
 const pad = (n, w) => String(n).padStart(String(w).length, '0');
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -50,15 +58,17 @@ function waitForWalletCard(ms) {
 export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
   const navigate = useNavigate();
   const still = reducedMotion();
-  const [phase, setPhase] = useState(still ? 'still' : 'waiting'); // waiting → playing | still
+  const [phase, setPhase] = useState(still ? 'still' : 'waiting'); // waiting → playing → hero | still
   const [points, setPoints] = useState(still ? Number(data.points) || 0 : 0);
   const [flying, setFlying] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const skipRef = useRef(null);
+  const [muted, setMuted] = useState(false); // the browser refused sound until a tap
+  const rootRef = useRef(null);
   const videoRef = useRef(null);
+  const audioRef = useRef(null);
   const cardRef = useRef(null);
-  const camRef = useRef(null);
   const done = useRef(false);
+  const clock = useRef({ t0: 0, hero: 0, started: false });
   const t = TIERS[data.tier] || TIERS.platinum;
   const total = Math.max(0, Number(data.points) || 0);
   const first = String(data.card_name || '').trim().split(/\s+/)[0] || 'Member';
@@ -70,11 +80,39 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
     return true;
   }
 
+  function stopSound(fade = 0) {
+    const a = audioRef.current; if (!a) return;
+    if (!fade || a.paused) { a.pause(); return; }
+    const v0 = a.volume; const s = performance.now();
+    const step = (now) => { const k = Math.min(1, (now - s) / fade); a.volume = Math.max(0, v0 * (1 - k)); if (k < 1) requestAnimationFrame(step); else a.pause(); };
+    requestAnimationFrame(step);
+  }
+
   function close() {
     if (!finish()) return;
     setLeaving(true);
     videoRef.current?.pause?.();
+    stopSound(300);
     setTimeout(() => onClose?.(), 420);
+  }
+
+  /** Where the sound should be now, in seconds of the track. */
+  function soundNow() {
+    const c = clock.current;
+    if (c.hero) return HERO_SOUND_T + (performance.now() - c.hero) / 1000;
+    const v = videoRef.current;
+    return v ? v.currentTime : (performance.now() - c.t0) / 1000;
+  }
+  function startSound() {
+    const a = audioRef.current; if (!a || still || done.current) return;
+    try { a.currentTime = soundNow(); } catch { /* not loaded yet: it starts from 0 */ }
+    const p = a.play?.();
+    if (p && typeof p.then === 'function') p.then(() => setMuted(false), () => setMuted(true));
+  }
+  function tapForSound() {
+    if (!muted || done.current) return;
+    setMuted(false);
+    startSound();
   }
 
   async function flyToWallet() {
@@ -84,7 +122,7 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
     setFlying(true);
     navigate('/wallet');
     const target = await waitForWalletCard(4500);
-    if (!card || !from || !target || still || !card.animate) { setLeaving(true); setTimeout(() => onClose?.(), 500); return; }
+    if (!card || !from || !target || still || !card.animate) { setLeaving(true); stopSound(400); setTimeout(() => onClose?.(), 500); return; }
     const to = target.getBoundingClientRect();
     target.style.visibility = 'hidden';
     // A transform moves it in screen pixels whatever it sits in, so the deltas are simply target minus start.
@@ -99,15 +137,17 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
     target.style.visibility = '';
     target.classList.add('mw-landed');
     setTimeout(() => target.classList.remove('mw-landed'), 1200);
+    stopSound(900);
     onClose?.();
   }
 
   useEffect(() => {
     lockScroll();
-    skipRef.current?.focus();
+    rootRef.current?.focus();
     const onKey = (e) => { if (e.key === 'Escape') close(); };
     window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); unlockScroll(); };
+    const a = audioRef.current;
+    return () => { window.removeEventListener('keydown', onKey); unlockScroll(); a?.pause?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -117,7 +157,14 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
     const v = videoRef.current;
     const toStill = () => setPhase((p) => (p === 'waiting' ? 'still' : p));
     const timer = setTimeout(toStill, START_TIMEOUT_MS);
-    const onPlaying = () => { clearTimeout(timer); setPhase((p) => (p === 'waiting' ? 'playing' : p)); };
+    const onPlaying = () => {
+      clearTimeout(timer);
+      if (clock.current.started) return;
+      clock.current.started = true;
+      clock.current.t0 = performance.now();
+      startSound();
+      setPhase((p) => (p === 'waiting' ? 'playing' : p));
+    };
     v?.addEventListener('playing', onPlaying);
     v?.addEventListener('error', toStill);
     // iOS only autoplays a video it can see is muted: set it as an attribute too (React sets only the property).
@@ -125,44 +172,39 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
     const p = v?.play?.();
     if (p && typeof p.catch === 'function') p.catch(toStill);
     return () => { clearTimeout(timer); v?.removeEventListener('playing', onPlaying); v?.removeEventListener('error', toStill); };
-  }, [phase]);
-
-  // The laser needs the name's width, to know where to stop; the camera needs where the name starts and ends,
-  // as fractions of the frame, to push in on it and follow the laser (member-welcome.css, .mwv__cam).
-  function measure() {
-    const card = cardRef.current; const cam = camRef.current;
-    const nameEl = card?.querySelector('.mc-name');
-    if (!card || !cam || !nameEl) return;
-    card.style.setProperty('--mw-name-w', `${nameEl.offsetWidth}px`);
-    const f = cam.getBoundingClientRect(); const n = nameEl.getBoundingClientRect();
-    if (!f.width || !f.height) return;
-    const x0 = (n.left - f.left) / f.width; const x1 = (n.right - f.left) / f.width; const y = (n.top + n.height / 2 - f.top) / f.height;
-    const S = 2.6;
-    const at = (x) => `translate(${(50 - S * x * 100).toFixed(2)}%, ${(44 - S * y * 100).toFixed(2)}%) scale(${S})`;
-    cam.style.setProperty('--mw-zoom-a', at(x0 + 0.03));
-    cam.style.setProperty('--mw-zoom-b', at(Math.max(x0 + 0.03, x1 - 0.02)));
-    // The points: right-aligned on the card, so aim a little left of their right edge, where "4,000" will sit.
-    const pEl = card.querySelector('.mc-points');
-    if (pEl) {
-      const p = pEl.getBoundingClientRect();
-      const px = (p.right - f.left) / f.width - 0.07; const py = (p.top + p.height * 0.62 - f.top) / f.height;
-      const zoomP = (s) => `translate(${(50 - s * px * 100).toFixed(2)}%, ${(44 - s * py * 100).toFixed(2)}%) scale(${s})`;
-      cam.style.setProperty('--mw-zoom-p', zoomP(2.4));
-      cam.style.setProperty('--mw-zoom-p2', zoomP(2.6));
-    }
-  }
-  // Measured now, and again just before the camera moves, once the card's fonts have surely loaded.
-  useEffect(() => { measure(); }, []);
-  useEffect(() => {
-    if (phase !== 'playing') return undefined;
-    const m = setTimeout(measure, 4700);
-    return () => clearTimeout(m);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
+  // The hand-off: when the video reaches the hero frame, the HTML card takes over. Read from the video's own clock,
+  // so a film that paused to load is never overtaken by the card.
+  useEffect(() => {
+    if (phase !== 'playing') return undefined;
+    const v = videoRef.current;
+    let raf = 0;
+    const toHero = () => {
+      if (clock.current.hero) return;
+      clock.current.hero = performance.now();
+      const a = audioRef.current;
+      if (a && !a.paused && Math.abs(a.currentTime - HERO_SOUND_T) > 0.12) { try { a.currentTime = HERO_SOUND_T; } catch { /* ignore */ } }
+      setPhase('hero');
+    };
+    const look = () => { if (!v || v.ended || v.currentTime >= HERO_T) toHero(); else raf = requestAnimationFrame(look); };
+    raf = requestAnimationFrame(look);
+    const guard = setTimeout(toHero, HERO_FALLBACK_MS);
+    return () => { cancelAnimationFrame(raf); clearTimeout(guard); };
+  }, [phase]);
+
+  // The laser needs the name's width, to know where to stop.
+  function measure() {
+    const el = cardRef.current; const nameEl = el?.querySelector('.mc-name');
+    if (nameEl) el.style.setProperty('--mw-name-w', `${nameEl.offsetWidth}px`);
+  }
+  useEffect(() => { measure(); const m = setTimeout(measure, 1500); return () => clearTimeout(m); }, []);
+
   // The points count up, then the card flies to the wallet.
   useEffect(() => {
-    if (phase === 'waiting') return undefined;
+    if (phase !== 'hero' && phase !== 'still') return undefined;
+    measure();
     const at = TIMES[phase];
     let raf = 0;
     const count = setTimeout(() => {
@@ -181,27 +223,35 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
   }, [phase]);
 
   return (
-    <div className={`mw mw--${t.id} is-${phase}${flying ? ' is-flying' : ''}${leaving ? ' is-leaving' : ''}`} role="dialog" aria-modal="true" aria-labelledby="mw-title" aria-describedby="mw-line">
-      <button ref={skipRef} type="button" className="mw__skip" onClick={close}>Skip</button>
+    <div ref={rootRef} tabIndex={-1} onClick={tapForSound}
+      className={`mw mw--${t.id} is-${phase}${flying ? ' is-flying' : ''}${leaving ? ' is-leaving' : ''}`}
+      role="dialog" aria-modal="true" aria-labelledby="mw-title" aria-describedby="mw-line">
+      {!still && <audio ref={audioRef} src={`${SRC}.mp3`} preload="auto" aria-hidden="true" />}
 
       <div className="mwv">
-        <div ref={camRef} className="mwv__cam">
-        {phase !== 'still' && (
-          <video ref={videoRef} className="mwv__video" muted playsInline autoPlay preload="auto" disablePictureInPicture
-            poster={`${SRC}-start.jpg`} aria-hidden="true" tabIndex={-1}>
-            <source src={`${SRC}.webm`} type="video/webm" />
-            <source src={`${SRC}.mp4`} type="video/mp4" />
-          </video>
-        )}
-        {phase === 'still' && <img className="mwv__video" src={`${SRC}-end.jpg`} alt="" aria-hidden="true" />}
+        <div className="mwv__bg">
+          {phase !== 'still' && (
+            <video ref={videoRef} className="mwv__video" muted playsInline autoPlay preload="auto" disablePictureInPicture
+              poster={`${SRC}-start.jpg`} aria-hidden="true" tabIndex={-1}>
+              <source src={`${SRC}.webm`} type="video/webm" />
+              <source src={`${SRC}.mp4`} type="video/mp4" />
+            </video>
+          )}
+          {/* The same room without the card: behind their card from the hand-off on, so there is only ever one card. */}
+          <img className="mwv__plate" src={`${SRC}-plate.jpg`} alt="" aria-hidden="true" decoding="async" />
+        </div>
 
-        {/* Exactly over the film's card when it stops (scripts/member-welcome/card_rect.json). */}
+        {/* Exactly over the film's card at the hero frame (scripts/member-welcome/card_rect.json). */}
         <div ref={cardRef} className="mwv__card">
-          <MemberCard tier={t.id} name={data.card_name} serial={data.serial} seats={data.seats} points={points} expiresAt={data.expires_at} />
-          <span className="mwv__laser" aria-hidden="true"><i /></span>
-          <span className="mwv__sheen" aria-hidden="true" />
+          <div className="mwv__rig">
+            <MemberCard tier={t.id} name={data.card_name} serial={data.serial} seats={data.seats} points={points} expiresAt={data.expires_at} />
+            <span className="mwv__glare" aria-hidden="true" />
+            <span className="mwv__sheen" aria-hidden="true" />
+            <span className="mwv__laser" aria-hidden="true"><i /></span>
+            <span className="mwv__flash" aria-hidden="true" />
+          </div>
         </div>
-        </div>
+        <span className="mwv__whip" aria-hidden="true" />
         <span className="mwv__scrim" aria-hidden="true" />
 
         <div className="mw__words">
@@ -212,6 +262,13 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
           <p className="mw__next">Opening your wallet…</p>
         </div>
       </div>
+
+      {muted && !flying && (
+        <button type="button" className="mw__sound" onClick={(e) => { e.stopPropagation(); tapForSound(); }}>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+          Tap for sound
+        </button>
+      )}
     </div>
   );
 }

@@ -1,14 +1,14 @@
 /* ============================================================
    The member's welcome film (MemberWelcomeFilm.jsx, 2026-12-21). Platinum: a rendered navy leather box opening on
-   wine satin (video/member-welcome-platinum.*), with the member's own card and the words set over it in HTML.
-   Namespaced .mw* / .mwv*. Movement is transform and opacity only.
+   wine satin (video/member-welcome-platinum.*); the camera swings round to the card (the hero frame), and from there
+   the card is the member's own, in HTML, moved in 3D: shot 1 on its side while a laser writes the name, shot 2 from a
+   low angle while the points count, then face on for the words and the flight into the wallet.
+   Namespaced .mw* / .mwv*. Movement is transform, opacity and filter only.
 
    The film frame (.mwv) keeps the video's 9:16 shape at every screen size, so a position given in % of the frame
    is the same point of the film everywhere: the film's card stops at left 11%, width 78%, top 13.6% (from
    scripts/member-welcome/card_rect.json), and the member's card is laid exactly there.
-   Timeline from the moment the film plays: 0–1 s closed box, 1–2.6 s the lid opens, 3–5 s the card rises,
-   4.9 s their card fades in over it, 5.0–6.8 s the camera pushes in on the name while a laser writes it,
-   6.8–8.5 s it glides to the points and stays close while they count up, 9 s the words, 11 s the card flies to the wallet.
+   Times below are from the hero frame (.is-hero), about 5.8 s into the video.
    ============================================================ */
 .mw {
   --mw-bg: #05070D; --mw-ink: #F2F4F8; --mw-muted: #B6BFCD;
@@ -23,13 +23,16 @@
 .mw *, .mw *::before, .mw *::after { box-sizing: border-box; }
 .mw.is-leaving { animation: mw-out 0.42s ease both; }
 
-.mw__skip {
-  position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; z-index: 5; min-height: 40px; padding: 0 18px; border-radius: 999px; cursor: pointer;
+.mw:focus { outline: none; }
+/* Only when the browser held the sound back: one tap anywhere starts it (no Skip, owner). */
+.mw__sound {
+  position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 6;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px; cursor: pointer;
   background: rgba(10, 14, 24, 0.55); color: var(--mw-muted); border: 1px solid rgba(232, 176, 75, 0.35);
-  font: 600 12px/1 Inter, system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase;
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  font: 600 11px/1 Inter, system-ui, sans-serif; letter-spacing: 0.16em; text-transform: uppercase;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: mw-fade 0.6s ease 0.8s both; opacity: 0;
 }
-.mw__skip:focus-visible { outline: 2px solid #E8B04B; outline-offset: 3px; }
+.mw__sound:focus-visible { outline: 2px solid #E8B04B; outline-offset: 3px; }
 
 /* ---------- The film frame ---------- */
 .mwv {
@@ -37,19 +40,47 @@
   container-type: inline-size;
 }
 .mwv > * { position: absolute; }
-.mwv__video { inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: var(--mw-bg);
+/* The room: the film, then the same room without the card. The camera moves it a little behind the card (parallax),
+   and it goes soft and darker while the card is close (depth of field). */
+.mwv__bg { inset: 0; transform-origin: 50% 40%; }
+.mwv__video, .mwv__plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: var(--mw-bg);
   /* the frame's edges melt into the room on any screen shape */
   -webkit-mask-image: radial-gradient(75% 62% at 50% 42%, #000 70%, transparent 100%); mask-image: radial-gradient(75% 62% at 50% 42%, #000 70%, transparent 100%); }
+.mwv__plate { opacity: 0; }
 .mwv__scrim { left: 0; right: 0; top: 44%; bottom: 0; pointer-events: none; opacity: 0;
   background: linear-gradient(180deg, rgba(5, 7, 13, 0) 0%, rgba(5, 7, 13, 0.82) 34%, rgba(5, 7, 13, 0.96) 100%); }
+/* the cut between the two shots: a flash of moving light that smears what is under it */
+.mwv__whip { inset: 0; pointer-events: none; opacity: 0;
+  background: linear-gradient(100deg, rgba(255, 236, 205, 0) 15%, rgba(255, 236, 205, 0.32) 48%, rgba(255, 236, 205, 0) 85%);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 
-.mwv__card { left: 11%; width: 78%; top: 13.6%; opacity: 0; pointer-events: none; container-type: inline-size; }
+/* ---------- Their card: one card, in 3D ---------- */
+.mwv__card { left: 11%; width: 78%; top: 13.6%; opacity: 0; pointer-events: none; container-type: inline-size; perspective: 150cqw; }
+.mwv__rig { position: relative; transform-origin: 50% 50%; will-change: transform; }
 .mwv__card .mc-stage { padding: 0; animation: none; perspective: none; }
 .mwv__card .mc-card { transform: none !important; }
-.mwv__sheen { position: absolute; inset: 0; border-radius: 4.6cqw; overflow: hidden; }
-.mwv__sheen::before { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 40%;
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.5) 50%, rgba(255, 255, 255, 0) 100%);
+/* The card in the box is lit by the room, so it starts as dark as the rendered one it replaces, then lights up as the
+   first light sweeps it, and comes to full brightness on its way into the wallet. */
+.mwv__card .mc-card__art { filter: brightness(0.45) contrast(1.12); }
+@keyframes mw-lightup { to { filter: brightness(0.82) contrast(1.06); } }
+@keyframes mw-lightfull { from { filter: brightness(0.82) contrast(1.06); } to { filter: none; } }
+.mwv__glare, .mwv__sheen, .mwv__flash { position: absolute; inset: 0; border-radius: 4.6cqw; overflow: hidden; pointer-events: none; }
+.mwv__glare { opacity: 0; mix-blend-mode: screen; background: radial-gradient(42% 70% at 50% 50%, rgba(255, 246, 232, 0.55) 0%, rgba(255, 246, 232, 0) 70%) no-repeat; background-size: 140% 140%; background-position: -60% 0; }
+.mwv__sheen::before { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 40%; opacity: 0;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 252, 244, 0.55) 50%, rgba(255, 255, 255, 0) 100%);
   transform: translateX(-160%) skewX(-12deg); }
+.mwv__flash { opacity: 0; background: linear-gradient(110deg, rgba(255, 246, 228, 0) 25%, rgba(255, 246, 228, 0.95) 50%, rgba(255, 246, 228, 0) 75%); background-size: 260% 100%; background-position: 100% 0; }
+/* what the laser and the count put on the card: hidden until their moment */
+.mwv__card .mc-name { clip-path: inset(-20% 100% -20% 0); }
+.mwv__card .mc-points, .mwv__card .mc-tier, .mwv__card .mc-valid, .mwv__card .mc-serial { opacity: 0; }
+
+/* ---------- The laser that writes their name ---------- */
+.mwv__laser { position: absolute; left: 11.4%; top: 76%; width: 0; height: 3.9cqw; pointer-events: none; opacity: 0; }
+.mwv__laser i { position: absolute; left: 0; top: 50%; width: 1.4cqw; height: 1.4cqw; margin: -0.7cqw 0 0 -0.7cqw; border-radius: 50%;
+  background: radial-gradient(circle, #FFFFFF 0%, #FFE7B0 35%, rgba(232, 176, 75, 0.0) 72%);
+  box-shadow: 0 0 1.6cqw 0.6cqw rgba(255, 214, 140, 0.85), 0 0 5cqw 1.6cqw rgba(232, 120, 60, 0.35); }
+.mwv__laser i::after { content: ""; position: absolute; right: 50%; top: 50%; width: 7cqw; height: 0.25cqw; margin-top: -0.125cqw;
+  background: linear-gradient(90deg, rgba(255, 214, 140, 0), rgba(255, 236, 200, 0.9)); border-radius: 1cqw; }
 
 /* ---------- The words, over the darkened lower half ---------- */
 .mw__words { left: 0; right: 0; top: 58%; padding: 0 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
@@ -61,55 +92,90 @@
 .mw__points { margin: 4px 0 0; display: inline-flex; align-items: baseline; gap: 8px; padding: 9px 16px; border-radius: 999px; font: 500 13px/1.2 Inter, system-ui, sans-serif; color: var(--mw-muted);
   background: rgba(14, 18, 30, 0.72); border: 1px solid rgba(232, 176, 75, 0.3); opacity: 0; }
 .mw__points span { font: 600 20px/1 'Cormorant Garamond', 'Playfair Display', Georgia, serif; background: var(--mw-gold); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+.mw__next { margin: 10px 0 0; font: 500 12px/1 Inter, system-ui, sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(232, 176, 75, 0.8); opacity: 0; }
 
-/* ---------- The laser that writes their name ---------- */
-.mwv__card .mc-name { clip-path: inset(-20% 100% -20% 0); }
-.mwv__laser { position: absolute; left: 11.4%; top: 76%; width: 0; height: 3.9cqw; pointer-events: none; opacity: 0; }
-.mwv__laser i { position: absolute; left: 0; top: 50%; width: 1.4cqw; height: 1.4cqw; margin: -0.7cqw 0 0 -0.7cqw; border-radius: 50%;
-  background: radial-gradient(circle, #FFFFFF 0%, #FFE7B0 35%, rgba(232, 176, 75, 0.0) 72%);
-  box-shadow: 0 0 1.6cqw 0.6cqw rgba(255, 214, 140, 0.85), 0 0 5cqw 1.6cqw rgba(232, 120, 60, 0.35); }
-.mwv__laser i::after { content: ""; position: absolute; right: 50%; top: 50%; width: 7cqw; height: 0.25cqw; margin-top: -0.125cqw;
-  background: linear-gradient(90deg, rgba(255, 214, 140, 0), rgba(255, 236, 200, 0.9)); border-radius: 1cqw; }
+/* ---------- The two shots (from the hero frame) ---------- */
+/* Shot 1 (0.25-2.3 s): the card turns onto its side and drifts closer, whole card in frame.
+   Cut. Shot 2 (2.3-4.33 s): low and from the other side, nearer the points. Then it settles face on. */
+@keyframes mw-shots {
+  0% { transform: none; animation-timing-function: cubic-bezier(0.55, 0, 0.25, 1); }
+  12.5% { transform: translate3d(0, 46%, 0) rotateY(-36deg) rotateX(12deg) rotateZ(-6deg) scale(1.04); animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1); }
+  42.7% { transform: translate3d(3%, 42%, 0) rotateY(-22deg) rotateX(7deg) rotateZ(-3deg) scale(1.12); animation-timing-function: step-end; }
+  42.72% { transform: translate3d(-5%, 56%, 0) rotateY(24deg) rotateX(30deg) rotateZ(5deg) scale(1.06); animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1); }
+  85% { transform: translate3d(-3%, 50%, 0) rotateY(12deg) rotateX(18deg) rotateZ(2deg) scale(1.18); animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1); }
+  100% { transform: none; }
+}
+/* the room behind, moving the other way, a little: the camera, not the card */
+@keyframes mw-bgcam {
+  0% { transform: none; animation-timing-function: cubic-bezier(0.55, 0, 0.25, 1); }
+  12.5% { transform: scale(1.07) translate(2%, -1%); animation-timing-function: linear; }
+  42.7% { transform: scale(1.1) translate(3%, -1.5%); animation-timing-function: step-end; }
+  42.72% { transform: scale(1.14) translate(-3.5%, 1.5%); animation-timing-function: linear; }
+  85% { transform: scale(1.1) translate(-2.5%, 1%); animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1); }
+  100% { transform: scale(1.03); }
+}
+@keyframes mw-dof { 0% { filter: none; } 15% { filter: blur(4px) brightness(0.55); } 85% { filter: blur(4px) brightness(0.55); } 100% { filter: blur(2px) brightness(0.7); } }
+/* a light across the metal in each shot: left to right in shot 1, right to left in shot 2, once more face on */
+@keyframes mw-sweeps {
+  0% { transform: translateX(-160%) skewX(-12deg); opacity: 0; }
+  10% { transform: translateX(-160%) skewX(-12deg); opacity: 1; }
+  30% { transform: translateX(380%) skewX(-12deg); opacity: 1; }
+  30.1%, 46% { transform: translateX(380%) skewX(-12deg); opacity: 0; }
+  46.1% { transform: translateX(380%) skewX(-12deg); opacity: 1; }
+  65% { transform: translateX(-160%) skewX(-12deg); opacity: 1; }
+  65.1%, 83% { transform: translateX(-160%) skewX(-12deg); opacity: 0; }
+  83.1% { transform: translateX(-160%) skewX(-12deg); opacity: 1; }
+  100% { transform: translateX(380%) skewX(-12deg); opacity: 1; }
+}
+@keyframes mw-glare {
+  0% { opacity: 0; background-position: -60% 0; }
+  12% { opacity: 0.9; }
+  42.7% { opacity: 0.9; background-position: 140% 20%; animation-timing-function: step-end; }
+  42.72% { opacity: 0.8; background-position: 130% 120%; }
+  85% { opacity: 0.8; background-position: 10% 60%; }
+  100% { opacity: 0; background-position: 50% 50%; }
+}
+@keyframes mw-flash { 0% { opacity: 0; background-position: 100% 0; } 30% { opacity: 1; } 100% { opacity: 0; background-position: 0 0; } }
+@keyframes mw-whip { 0% { opacity: 0; } 45% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes mw-engrave { to { clip-path: inset(-20% 0 -20% 0); } }
+@keyframes mw-etch { from { opacity: 1; clip-path: inset(-30% 100% -30% 0); filter: drop-shadow(0 0 0.8cqw rgba(255, 214, 140, 0.9)); } to { opacity: 1; clip-path: inset(-30% 0 -30% 0); } }
 @keyframes mw-laser-run { from { transform: translateX(0); } to { transform: translateX(var(--mw-name-w, 40cqw)); } }
 @keyframes mw-laser-on { 0% { opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes mw-glow-name { 0% { filter: drop-shadow(0 0 0.8cqw rgba(255, 214, 140, 0.9)); } 100% { filter: drop-shadow(0 .15cqw .2cqw rgba(0, 0, 0, .55)); } }
+@keyframes mw-count-pop { 0% { transform: scale(1); filter: none; } 40% { transform: scale(1.16); filter: drop-shadow(0 0 1.2cqw rgba(255, 220, 160, 0.9)); } 100% { transform: scale(1); filter: none; } }
 
-/* The points settling on the card */
-@keyframes mw-count-pop { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.mw.is-hero .mwv__card { animation: mw-fade 0.12s linear forwards; }
+.mw.is-hero .mwv__card .mc-card__art { animation: mw-lightup 1.2s ease 0.35s forwards; }
+.mw.is-flying .mwv__card .mc-card__art { animation: mw-lightfull 0.9s ease forwards; }
+.mw.is-hero .mwv__flash { animation: mw-flash 0.55s ease-out forwards; }
+.mw.is-hero .mwv__plate { animation: mw-fade 0.2s linear 0.12s forwards; }
+.mw.is-hero .mwv__rig { animation: mw-shots 4.8s 0.25s both; }
+.mw.is-hero .mwv__bg { animation: mw-bgcam 4.8s 0.25s both, mw-dof 4.8s 0.25s both; }
+.mw.is-hero .mwv__glare { animation: mw-glare 4.8s 0.25s both; }
+.mw.is-hero .mwv__sheen::before { animation: mw-sweeps 6s linear both; }
+.mw.is-hero .mwv__whip { animation: mw-whip 0.26s ease 2.43s; }
+.mw.is-hero .mwv__card .mc-name { animation: mw-engrave 1.2s linear 0.95s forwards, mw-glow-name 1.4s ease 2.15s both; }
+.mw.is-hero .mwv__laser { animation: mw-laser-on 1.3s linear 0.9s forwards; }
+.mw.is-hero .mwv__laser i { animation: mw-laser-run 1.2s linear 0.95s both; }
+.mw.is-hero .mwv__card .mc-points { animation: mw-fade 0.3s ease 2.55s forwards; }
+.mw.is-hero .mwv__card .mc-points b { display: inline-block; transform-origin: 100% 50%; animation: mw-count-pop 0.6s ease 4.15s; }
+.mw.is-hero .mwv__card .mc-tier { animation: mw-etch 0.55s linear 4.85s forwards; }
+.mw.is-hero .mwv__card .mc-valid { animation: mw-etch 0.55s linear 5.0s forwards; }
+.mw.is-hero .mwv__card .mc-serial { animation: mw-etch 0.5s linear 5.15s forwards; }
+.mw.is-hero .mwv__scrim { animation: mw-fade 0.9s ease 4.6s forwards; }
+.mw.is-hero .mw__kicker { animation: mw-up 0.8s ease 4.9s forwards; }
+.mw.is-hero .mw__title { animation: mw-up 1s cubic-bezier(0.2, 0.8, 0.2, 1) 5.05s forwards; }
+.mw.is-hero .mw__title em { animation: mw-shim 5s linear 5.2s infinite; }
+.mw.is-hero .mw__line { animation: mw-up 0.9s ease 5.4s forwards; }
+.mw.is-hero .mw__points { animation: mw-pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 5.6s forwards; }
+.mw.is-hero .mw__next { animation: mw-fade 0.6s ease 6.2s forwards; }
 
-.mw__next { margin: 10px 0 0; font: 500 12px/1 Inter, system-ui, sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(232, 176, 75, 0.8); opacity: 0; }
-
-/* ---------- Timeline: from the moment the film plays ---------- */
-/* The camera: the film and the card together, pushed in on the name while the laser writes it, then back out.
-   --mw-zoom-a / -b are set by MemberWelcomeFilm.jsx from where the name sits in the frame. */
-.mwv__cam { position: absolute; inset: 0; transform-origin: 0 0; }
-@keyframes mw-cam {
-  0% { transform: none; animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1); }
-  15.9% { transform: var(--mw-zoom-a, none); animation-timing-function: linear; }
-  44% { transform: var(--mw-zoom-b, none); animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1); }
-  56% { transform: var(--mw-zoom-p, none); animation-timing-function: linear; }
-  85% { transform: var(--mw-zoom-p2, none); animation-timing-function: cubic-bezier(0.5, 0, 0.25, 1); }
-  100% { transform: none; }
-}
-.mw.is-playing .mwv__cam { animation: mw-cam 4.1s 5s both; }
-.mw.is-playing .mwv__card { animation: mw-fade 0.5s ease 4.9s forwards; }
-.mw.is-playing .mwv__card .mc-name { animation: mw-engrave 1.15s linear 5.65s forwards, mw-glow-name 1.4s ease 6.8s both; }
-.mw.is-playing .mwv__laser { animation: mw-laser-on 1.25s linear 5.6s forwards; }
-.mw.is-playing .mwv__laser i { animation: mw-laser-run 1.15s linear 5.65s both; }
-.mw.is-playing .mwv__card .mc-points b { display: inline-block; transform-origin: 100% 50%; animation: mw-count-pop 0.55s ease 8.45s; }
-.mw.is-playing .mwv__sheen::before { animation: mw-sheen 1.3s ease-in-out 9.2s forwards; }
-.mw.is-playing .mwv__scrim { animation: mw-fade 0.9s ease 8.7s forwards; }
-.mw.is-playing .mw__kicker { animation: mw-up 0.8s ease 9s forwards; }
-.mw.is-playing .mw__title { animation: mw-up 1s cubic-bezier(0.2, 0.8, 0.2, 1) 9.15s forwards; }
-.mw.is-playing .mw__title em { animation: mw-shim 5s linear 9.3s infinite; }
-.mw.is-playing .mw__line { animation: mw-up 0.9s ease 9.5s forwards; }
-.mw.is-playing .mw__points { animation: mw-pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 9.7s forwards; }
-.mw.is-playing .mw__next { animation: mw-fade 0.6s ease 10.3s forwards; }
-
-/* The film couldn't play: the last frame, and the same steps, sooner. */
-.mw.is-still .mwv__card, .mw.is-still .mwv__scrim { animation: mw-fade 0.6s ease 0.1s forwards; }
+/* The film couldn't play: the room as a still, their card on it, and the same steps, sooner, without the shots. */
+.mw.is-still .mwv__plate { opacity: 1; }
+.mw.is-still .mwv__card .mc-card__art { filter: brightness(0.82) contrast(1.06); }
+.mw.is-still .mwv__card, .mw.is-still .mwv__scrim, .mw.is-still .mwv__card .mc-points { animation: mw-fade 0.6s ease 0.1s forwards; }
 .mw.is-still .mwv__card .mc-name { animation: mw-engrave 0.9s linear 0.4s forwards; }
+.mw.is-still .mwv__card .mc-tier, .mw.is-still .mwv__card .mc-valid, .mw.is-still .mwv__card .mc-serial { animation: mw-etch 0.5s linear 1.2s forwards; }
 .mw.is-still .mwv__laser { animation: mw-laser-on 1s linear 0.35s forwards; }
 .mw.is-still .mwv__laser i { animation: mw-laser-run 0.9s linear 0.4s both; }
 .mw.is-still .mw__kicker { animation: mw-up 0.6s ease 0.4s forwards; }
@@ -118,11 +184,11 @@
 .mw.is-still .mw__points { animation: mw-pop 0.6s ease 1.1s forwards; }
 .mw.is-still .mw__next { animation: mw-fade 0.6s ease 2.6s forwards; }
 
-/* ---------- Into the wallet: the room fades, the card flies (MemberWelcomeFilm.jsx moves it) ---------- */
+/* ---------- Into the wallet: the room fades, the same card flies (MemberWelcomeFilm.jsx moves it) ---------- */
 .mw { transition: background-color 0.6s ease; }
 .mw.is-flying { background-color: rgba(5, 7, 13, 0); pointer-events: none; }
-.mw.is-flying .mwv__video, .mw.is-flying .mwv__scrim, .mw.is-flying .mw__words, .mw.is-flying .mw__skip { opacity: 0 !important; transition: opacity 0.45s ease; animation: none; }
-.mw.is-flying .mwv__laser { display: none; }
+.mw.is-flying .mwv__bg, .mw.is-flying .mwv__scrim, .mw.is-flying .mw__words, .mw.is-flying .mwv__whip { opacity: 0 !important; transition: opacity 0.45s ease; }
+.mw.is-flying .mwv__laser, .mw.is-flying .mwv__glare { display: none; }
 .mc-card.mw-landed { animation: mw-landed 1.1s ease-out; }
 @keyframes mw-landed { 0% { box-shadow: 0 0 0 0 rgba(232, 176, 75, 0.7); } 100% { box-shadow: 0 0 0 22px rgba(232, 176, 75, 0); } }
 
@@ -131,13 +197,14 @@
 @keyframes mw-fade { to { opacity: 1; } }
 @keyframes mw-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes mw-pop { from { opacity: 0; transform: scale(0.86); } to { opacity: 1; transform: none; } }
-@keyframes mw-sheen { to { transform: translateX(380%) skewX(-12deg); } }
 @keyframes mw-shim { to { background-position: -200% center; } }
 
 /* Reduced motion: the component starts on the still; nothing moves. */
 @media (prefers-reduced-motion: reduce) {
   .mw, .mw *, .mw *::before { animation: none !important; transition: none !important; }
-  .mwv__card, .mwv__scrim, .mw__kicker, .mw__title, .mw__line, .mw__points, .mw__next { opacity: 1 !important; transform: none !important; }
-  .mwv__card .mc-name { clip-path: none !important; }
-  .mwv__laser { display: none !important; }
+  .mwv__card, .mwv__plate, .mwv__scrim, .mw__kicker, .mw__title, .mw__line, .mw__points, .mw__next,
+  .mwv__card .mc-points, .mwv__card .mc-tier, .mwv__card .mc-valid, .mwv__card .mc-serial { opacity: 1 !important; transform: none !important; }
+  .mwv__card .mc-name, .mwv__card .mc-tier, .mwv__card .mc-valid, .mwv__card .mc-serial { clip-path: none !important; }
+  .mwv__laser, .mw__sound { display: none !important; }
+  .mwv__card .mc-card__art { filter: none !important; }
 }
