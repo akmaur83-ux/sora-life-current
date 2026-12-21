@@ -30,7 +30,7 @@ const DEMO_ROWS = () => [
   { id: 3, kind: 'announcement', title: 'The Platinum Hour is live', body: 'Our best flash prices, for one hour, members only.', link: '/offers', created_at: ago(60 * 50), read_at: ago(60 * 49) },
   { id: 2, kind: 'order_delivered', title: 'Order SL-24790 is delivered', body: 'We hope you love it. A review helps other shoppers choose.', link: '/account/orders', created_at: ago(60 * 24 * 6), read_at: ago(60 * 24 * 5) },
 ];
-const DEMO_WELCOME = { id: -1, reason: 'approved', tier: 'platinum', serial: 7, seats: 50, card_name: 'Aanya Sharma', expires_at: '2027-03-21T00:00:00Z', tier_points: 4000, points: 4000 };
+const DEMO_WELCOME = { id: -1, reason: 'approved', tier: 'platinum', seats: 50, card_name: 'Aanya Sharma', expires_at: '2027-03-21T00:00:00Z', tier_points: 4000, points: 4000 };
 
 const POLL_MS = 90 * 1000;
 let state = { unread: 0, uid: null };

@@ -114,7 +114,7 @@ export function MemberPromo() {
                 <img src={`${IMG}/lux-${k}.webp`} alt="" loading="lazy" decoding="async" />
                 <span className="hp__glint" style={{ WebkitMaskImage: `url(${IMG}/lux-${k}.webp)`, maskImage: `url(${IMG}/lux-${k}.webp)` }} />
                 <span className="hp__mcard-name">{TIERS[k].name}</span>
-                <span className="hp__mcard-foot"><span>SORA LIFESTYLE · Member</span><span>No. — of {fmt(TIERS[k].seats)}</span></span>
+                <span className="hp__mcard-foot"><span>SORA LIFESTYLE · Member</span><span>One of {fmt(TIERS[k].seats)}</span></span>
               </span>
             );
           })}

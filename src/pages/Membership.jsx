@@ -68,15 +68,15 @@ function SeatStamp({ seats }) {
     </svg>
   );
 }
-/** A torn-edge ticket: "No. — of 300". */
+/** A torn-edge ticket: "One of 300" (no seat numbers in public, owner 2026-12-21). */
 function Ticket({ tier }) {
   return (
     <svg className="sc-ticket" viewBox="0 0 150 64" aria-hidden="true">
       <path className="sc-ticket__body" d="M8 2h134a6 6 0 0 1 6 6v14a10 10 0 0 0 0 20v14a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6V42a10 10 0 0 0 0-20V8a6 6 0 0 1 6-6z" />
       <path className="sc-ticket__cut" d="M44 8v48" />
-      <text x="23" y="38" textAnchor="middle" className="sc-ticket__no">No.</text>
+      <text x="23" y="38" textAnchor="middle" className="sc-ticket__no">★</text>
       <text x="96" y="30" textAnchor="middle" className="sc-ticket__big">{tier.name}</text>
-      <text x="96" y="48" textAnchor="middle" className="sc-ticket__sm">— of {fmt(tier.seats)}</text>
+      <text x="96" y="48" textAnchor="middle" className="sc-ticket__sm">One of {fmt(tier.seats)}</text>
     </svg>
   );
 }
