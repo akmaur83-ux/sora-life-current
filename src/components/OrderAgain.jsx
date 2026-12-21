@@ -37,7 +37,11 @@ export default function OrderAgain() {
   useEffect(() => {
     if (!session || !supabase) { setItems([]); return undefined; }
     let live = true;
-    supabase.from('orders').select('status, items').order('created_at', { ascending: false }).limit(10)
+    // Filter by the signed-in user's own id: RLS alone would let an admin's
+    // "Order again" rail draw on every customer's orders.
+    const userId = session.user?.id;
+    if (!userId) { setItems([]); return undefined; }
+    supabase.from('orders').select('status, items').eq('user_id', userId).order('created_at', { ascending: false }).limit(10)
       .then(({ data }) => { if (live) setItems(orderAgainProducts(data)); }, () => { if (live) setItems([]); });
     return () => { live = false; };
   }, [session]);

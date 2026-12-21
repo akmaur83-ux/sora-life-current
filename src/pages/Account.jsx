@@ -540,6 +540,8 @@ function AuthView() {
 }
 
 function Orders() {
+  const { user } = useCustomerAuth();
+  const userId = user?.id || null;
   const { addToCart } = useStore();
   const navigate = useNavigate();
   const care = useConsumerCare();
@@ -550,12 +552,16 @@ function Orders() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      // RLS ("orders customer read") scopes this to the signed-in user's
-      // own orders automatically — we never filter by email and never see
-      // anyone else's rows. Only the columns My Orders renders are selected.
+      // RLS ("orders customer read") already limits a customer to their own
+      // rows, but the "orders admin read" policy lets an admin read every
+      // order. So My Orders also filters by the signed-in user's id: an
+      // admin's own My Orders must show only the orders they placed, not
+      // the whole store. Only the columns My Orders renders are selected.
+      if (!userId) { setOrders([]); return; }
       const { data, error: err } = await supabase
         .from('orders')
         .select('order_number, created_at, status, payment_status, payment_method, amount_paise, items, fulfillment_status, carrier_name, tracking_number, tracking_url, shipped_at, delivered_at')
+        .eq('user_id', userId)
         .order('created_at', { ascending: false })
         .limit(50);
       if (cancelled) return;
@@ -569,7 +575,7 @@ function Orders() {
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [userId]);
 
   if (orders === null) {
     return (
