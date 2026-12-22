@@ -30,23 +30,35 @@ export const DELIVERY_FEES = { std: 0 };
 export const MAX_QTY_PER_LINE = 20;
 
 // ---- SORA Creator Store (0062, owner 2026-12-18) ----
-// A creator's store sells SORA products at SORA's price plus the creator's markup, never above the MRP, with the
-// creator earning at most STORE_CAP % of SORA's price in all (margin 15–20% + markup). The same arithmetic as
-// src/lib/creatorStore.js; the markup and margin come from the database (store_checkout_terms), never the browser.
-export const STORE_CAP = 20;
+// 0074 (owner, 2026-12-22): a store sells anything from the three catalogues at SORA's price plus whole rupees of the
+// owner's choosing, never above the MRP and never below SORA's price. The owner earns SORA's margin on SORA's price plus
+// all of what they added. The rupees and the margin come from the database (shop_terms), never the browser. The same
+// arithmetic as src/lib/creatorStore.js.
+export const STORE_SHARE_MAX = 0.95; // a guard on the share of a line, matching the database's own ceiling
 export const STORE_SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/;
-export function storeLinePrice(base, mrp, markup) {
+export function storeLinePrice(base, mrp, add) {
   const b = Math.round(Number(base) || 0);
   if (b <= 0) return 0;
   const cap = Math.max(b, Math.round(Number(mrp) || 0));
-  const m = Math.max(0, Number(markup) || 0);
-  return Math.max(b, Math.min(cap, Math.round(b * (1 + m / 100))));
+  return Math.max(b, Math.min(cap, b + Math.max(0, Math.round(Number(add) || 0))));
+}
+/**
+ * A store line's price: what the live store asks, capped by what the shopper SAW (so a price raised after they added it
+ * never surprises them). No live store, or a product it doesn't sell: SORA's price and no store on the line.
+ * storeMarkup (a percentage) is what carts saved before 0074 carry.
+ */
+export function storeLine(item, ref, unit, unitMrp, storeTerms) {
+  const t = item.store && storeTerms instanceof Map ? storeTerms.get(`${item.store}|${ref}`) : null;
+  if (!t) return { unit, extra: null };
+  const seen = item.storeAdd != null ? item.storeAdd : item.storeMarkup != null ? Math.round((unit * item.storeMarkup) / 100) : Infinity;
+  return { unit: storeLinePrice(unit, unitMrp, Math.min(Number(t.add) || 0, seen)),
+    extra: { store_slug: item.store, store_id: t.storeId, store_base_unit: unit, store_margin_pct: Number(t.margin) || 0 } };
 }
 /** The share of a store line's price the creator earns: (margin × base + markup in ₹) ÷ price. */
 export function storeEarnShare(base, unit, margin) {
   const b = Number(base) || 0; const u = Math.max(b, Number(unit) || 0);
   if (u <= 0) return 0;
-  return Math.min(STORE_CAP / 100, (b * (Number(margin) || 0) / 100 + (u - b)) / u);
+  return Math.min(STORE_SHARE_MAX, (b * (Number(margin) || 0) / 100 + (u - b)) / u);
 }
 export const MAX_LINES = 50;
 
@@ -127,9 +139,10 @@ export function validateCartPayload(rawItems) {
       // exactly as before this field existed.
       ...(raw.catalogue === 'fashion' || raw.catalogue === 'homeliving' ? { catalogue: raw.catalogue } : {}),
       // A SORA Store line (0062): the store's link, and the markup the shopper SAW, used only to cap the price —
-      // never to raise it. Wellness products only; anything malformed is dropped and the line is priced as SORA's.
-      ...(!raw.catalogue && typeof raw.store === 'string' && STORE_SLUG_RE.test(raw.store)
-        ? { store: raw.store, ...(Number.isFinite(Number(raw.storeMarkup)) && Number(raw.storeMarkup) >= 0 ? { storeMarkup: Math.min(Number(raw.storeMarkup), STORE_CAP) } : {}) }
+      // never to raise it. Anything malformed is dropped and the line is priced as SORA's.
+      ...(typeof raw.store === 'string' && STORE_SLUG_RE.test(raw.store)
+        ? { store: raw.store, ...(raw.storeAdd != null && Number.isFinite(Number(raw.storeAdd)) && Number(raw.storeAdd) >= 0 ? { storeAdd: Math.round(Number(raw.storeAdd)) }
+          : raw.storeMarkup != null && Number.isFinite(Number(raw.storeMarkup)) && Number(raw.storeMarkup) >= 0 ? { storeMarkup: Math.min(Number(raw.storeMarkup), 100) } : {}) }
         : {}),
     });
   }
@@ -364,6 +377,8 @@ export function computeOrderTotal(items, productRows, deliveryMethod, opts = {})
       if (String(fVar.product_id) !== String(fRow.id)) return { ok: false, error: 'The selected size does not match the product.' };
       const priced = trustedFashionPrice(fRow, fVar);
       if (!priced) return { ok: false, error: `"${fRow.name}" is not available for purchase right now.` };
+      const st = storeLine(item, `f:${fRow.id}`, priced.price, priced.mrp, opts.storeTerms);
+      priced.price = st.unit;
       const stock = resolveStock(fVar.stock);
       const outName = `${fRow.name}${priced.label ? ` (${priced.label})` : ''}`;
       if (stock.tracked && stock.available === 0) return { ok: false, error: `"${outName}" is out of stock.` };
@@ -390,6 +405,7 @@ export function computeOrderTotal(items, productRows, deliveryMethod, opts = {})
         line_total: lineTotal,
         // Fashion rows carry no per-line GST slab; the configured default applies.
         gst_rate: null,
+        ...(st.extra || {}),
       });
       continue;
     }
@@ -413,6 +429,8 @@ export function computeOrderTotal(items, productRows, deliveryMethod, opts = {})
       }
       const priced = trustedHomeLivingPrice(hRow, hVar);
       if (!priced) return { ok: false, error: `"${hRow.name}" is not available for purchase right now.` };
+      const st = storeLine(item, `h:${hRow.id}`, priced.price, priced.mrp, opts.storeTerms);
+      priced.price = st.unit;
       // A product WITH variants is stocked per variant; one without, on its
       // row. Both columns are integer NOT NULL (0033, 0034); a missing value is
       // read as none in stock, never as "not tracked", so this cannot fail open.
@@ -447,6 +465,7 @@ export function computeOrderTotal(items, productRows, deliveryMethod, opts = {})
         // the row's slab is honoured, every product's HSN code and rate must be
         // audited, and this line changed in its own reviewed commit.
         gst_rate: null,
+        ...(st.extra || {}),
       });
       continue;
     }
@@ -524,16 +543,8 @@ export function computeOrderTotal(items, productRows, deliveryMethod, opts = {})
 
     // A SORA Store line: the live store's markup for this product (as the database allows it), capped by what the
     // shopper saw, on top of SORA's price and within the MRP. No live store or no such product in it: SORA's price.
-    let storeLine = null;
-    if (item.store && opts.storeTerms instanceof Map) {
-      const t = opts.storeTerms.get(`${item.store}|${row.id}`);
-      if (t) {
-        const asked = Math.max(0, Math.min(Number(t.markup) || 0, item.storeMarkup == null ? Infinity : item.storeMarkup));
-        const priced = storeLinePrice(unit, unitMrp, asked);
-        storeLine = { store_slug: item.store, store_id: t.storeId, store_base_unit: unit, store_margin_pct: Number(t.margin) || 0 };
-        unit = priced;
-      }
-    }
+    const st = storeLine(item, `w:${row.id}`, unit, unitMrp, opts.storeTerms);
+    unit = st.unit;
 
     const lineTotal = unit * item.qty;
     const lineMrp = unitMrp * item.qty;
@@ -554,7 +565,7 @@ export function computeOrderTotal(items, productRows, deliveryMethod, opts = {})
       line_discount: round2(lineMrp - lineTotal),
       line_total: lineTotal,
       gst_rate: gstRate,
-      ...(storeLine || {}),
+      ...(st.extra || {}),
     });
   }
 

@@ -10,6 +10,7 @@ import { useStore } from '../lib/store.jsx';
 import { HOMELIVING_DELIVERY_WINDOW, useHomeLivingCatalogue } from '../data/homelivingHomepage.js';
 import { breadcrumbFor } from '../lib/homelivingListing.js';
 import { readSelection, writeSelection, selectionState, relatedFor } from '../lib/homelivingPdp.js';
+import { useShopScope, useShopView } from '../lib/shopScope.jsx';
 import { Breadcrumb } from './HomeLivingCategory.jsx';
 import HomeLivingProductCard from './HomeLivingProductCard.jsx';
 import ProductInformation from '../components/ProductInformation.jsx';
@@ -572,9 +573,11 @@ export default function HomeLivingProductPage() {
   const { addHomeLivingToCart } = useStore();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const view = useMemo(() => products.find((p) => p.slug === String(slug || '')) || null, [products, slug]);
+  // Open inside a SORA store (0074): the same piece at the store's price; null everywhere else.
+  const shop = useShopScope();
+  const view = useShopView('h', useMemo(() => products.find((p) => p.slug === String(slug || '')) || null, [products, slug]));
   const [qty, setQty] = useState(1);
-  const recent = useRecentlyViewed(view ? { key: `hl-${view.id}`, href: `/homeliving/p/${view.slug}`, name: view.name, image: (view.gallery && view.gallery[0]?.url) || view.images?.[0] || null, price: view.price } : null);
+  const recent = useRecentlyViewed(view && !shop ? { key: `hl-${view.id}`, href: `/homeliving/p/${view.slug}`, name: view.name, image: (view.gallery && view.gallery[0]?.url) || view.images?.[0] || null, price: view.price } : null);
   useHoverZoom('.hl-pdp .hl-gallery__slide', view?.id);
   const liveStock = !!view && (view.variants?.length ? view.variants.some((v) => v.stock > 0) : view.stock > 0);
   usePageMeta(view ? {
@@ -617,7 +620,7 @@ export default function HomeLivingProductPage() {
   const sel = oneSizeDefault(view, readSelection(params, view));
   const st = selectionState(view, sel);
   const setSel = (next) => setParams(writeSelection(params, next), { replace: true });
-  const related = relatedFor(view, products, 4);
+  const related = shop ? [] : relatedFor(view, products, 4);
   const [head, hl, tail] = titleParts(view.name);
   // Frequently bought together: this item and two from the same shelf; "Add all" only when each can go in as it is.
   const bundle = [view, ...related.filter((p) => !(p.variants && p.variants.length)).slice(0, 2)];
@@ -626,8 +629,8 @@ export default function HomeLivingProductPage() {
   const lede = sentences[0] && sentences[0].length <= 140 ? sentences[0] : null;
   const bullets = sentences.slice(0, 6).filter((x) => x.length <= 220);
   // st.variant is the chosen size × colour (null for a product without variants).
-  const add = () => addHomeLivingToCart(view, st.variant, qty);
-  const buy = () => { if (addHomeLivingToCart(view, st.variant, qty) !== false) navigate('/checkout'); };
+  const add = () => addHomeLivingToCart(view, st.variant, qty, shop);
+  const buy = () => { if (addHomeLivingToCart(view, st.variant, qty, shop) !== false) navigate('/checkout'); };
 
   const stockLine = (
     <p className="hl-pdp__tax"><span className={`hl-pdp__stock is-${st.shape === 'none' ? st.status : st.status === 'choose' ? 'in' : st.status}`}><Icon name="checkCircle" size={18} /> {st.shape === 'none' ? (st.stockNote || 'In stock') : (st.stockNote || (st.sizes.some((x) => x.available) ? 'In stock' : 'Out of stock'))}</span><span aria-hidden="true">|</span> Inclusive of all taxes</p>

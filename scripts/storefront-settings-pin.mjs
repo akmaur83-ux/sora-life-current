@@ -930,6 +930,9 @@ const CART_CHANGES = [UNDO_ROUND_110, UNDO_ROUND_109, UNDO_ROUND_108, UNDO_ROUND
  * The Home & Living cart undone on its own — for a suite that owns an OLDER cart
  * change (test-grocery owns the size label) and must see that change, not its undo.
  */
+/** The rounds since 110 undone on their own (SORA Stores, 0074, touched the cart after the Home & Living one). */
+export const sansRound110 = (rel, text) => (UNDO_ROUND_110[rel] ? UNDO_ROUND_110[rel](text.replace(/\r\n/g, '\n'), rel) : text);
+
 export function sansHomeLivingCart(rel, text) {
   const undo = UNDO_HOMELIVING_CART[rel];
   return undo ? undo(text.replace(/\r\n/g, '\n'), rel) : text;

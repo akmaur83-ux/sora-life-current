@@ -122,7 +122,7 @@ console.log('\n— Wiring —');
 
 test('L10 the route checks the catalogue first and redirects with replace', () => {
   const page = src('../src/pages/Product.jsx');
-  const lookup = page.indexOf('const product = productBySlug[slug]');
+  const lookup = page.indexOf("const product = useShopView('w', productBySlug[slug])");
   const shim = page.indexOf('canonicalProductSlug(slug, productBySlug)');
   const loading = page.indexOf("if (view === 'loading')");
   const notfound = page.indexOf("if (view === 'notfound')");

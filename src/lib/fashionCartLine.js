@@ -14,6 +14,7 @@
 // being mounted. The version the store subscribes to is that cache's, so a
 // row of ANY store landing re-prices the cart.
 // ============================================================
+import { storeLineUnit } from './creatorStore.js';
 import { getFashionProductsByIds } from './fashionApi.js';
 import {
   getCatalogueCartVersion, subscribeCatalogueCart, isCatalogueIdResolved, catalogueRowFor,
@@ -73,7 +74,8 @@ export function hydrateFashionCartLine(line, entry, { resolved = false } = {}) {
   const sale = row.sale_price == null ? null : num(row.sale_price);
   const base = sale != null && sale > 0 && sale < mrp ? sale : mrp;
   const override = v && v.price_override != null ? num(v.price_override) : null;
-  const unitPrice = variantMissing ? null : (override != null && override > 0 ? override : base);
+  const soraPrice = variantMissing ? null : (override != null && override > 0 ? override : base);
+  const unitPrice = storeLineUnit(line, soraPrice, mrp); // bought in a creator's store (0074): that store's price
   const unitMrp = unitPrice == null ? null : Math.max(mrp, unitPrice);
   const stock = v ? Math.max(0, Math.floor(num(v.stock))) : null;
   const label = v ? [v.size, v.colour].filter(Boolean).join(' · ') : (line.variant ?? null);

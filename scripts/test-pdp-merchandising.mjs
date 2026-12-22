@@ -155,7 +155,7 @@ run('quantity cannot go below one, and says so', () => {
     'increase behaviour is unchanged and uncapped');
 
   // The Add to Cart payload is unchanged.
-  assert.match(page, /addToCart\(product, qty, variant\)/, 'add still sends the chosen quantity and variant');
+  assert.match(page, /addToCart\(product, qty, variant, shop\)/, 'add still sends the chosen quantity and variant');
 });
 
 run('variant radio semantics are intact (not re-fixed)', () => {

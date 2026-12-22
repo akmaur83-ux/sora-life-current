@@ -7,7 +7,7 @@
 // ============================================================
 export const START = {
   apply: { to: '/account/creator', label: 'Apply free' },
-  store: { to: '/creator/store', label: 'Open your store' },
+  store: { to: '/stores/my', label: 'Open your store' },
   talk: { to: '/contact', label: 'Talk to us' },
 };
 

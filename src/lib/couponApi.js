@@ -10,6 +10,7 @@
 // If you find yourself wanting a multiply or a subtract here, the figure you
 // want belongs in the server's breakdown instead.
 // ============================================================
+import { storePayload } from './creatorStore.js';
 import { supabase } from './supabase.js';
 
 /**
@@ -41,6 +42,7 @@ export function cartToPayload(lines) {
     // payload for a wellness cart is byte-for-byte what it always was; a
     // grocery line is blocked before checkout and carries none either.
     ...(l.catalogue === 'fashion' || l.catalogue === 'homeliving' ? { catalogue: l.catalogue } : {}),
+    ...storePayload(l),
   }));
 }
 

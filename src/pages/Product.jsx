@@ -38,6 +38,7 @@ import MakerCard from '../components/MakerCard.jsx';
 import { specificationsFor } from '../data/pdpContent.js';
 import { overviewFor, suitableForList, faqFor, perUnitPrice } from '../data/pdpContent.js';
 import { promotionsSource } from '../lib/promotions.js';
+import { useShopScope, useShopView } from '../lib/shopScope.jsx';
 
 // Shown while the Supabase catalogue is still hydrating, so a direct load of a
 // live-only product never flashes the 404 page. Display-only; no data/logic.
@@ -64,7 +65,9 @@ export default function Product() {
   const navigate = useNavigate();
   const location = useLocation();
   const { addToCart, toggleWish, isWished, toast } = useStore();
-  const product = productBySlug[slug];
+  // Open inside a SORA store (0074): the same product at the store's price; null everywhere else.
+  const shop = useShopScope();
+  const product = useShopView('w', productBySlug[slug]);
   const [qty, setQty] = useState(1);
 const [leadExpanded, setLeadExpanded] = useState(false);
 useEffect(() => {
@@ -112,7 +115,7 @@ useEffect(() => {
   // little beyond main.jsx's 4s fetch window) makes sure a failed/slow load can
   // never hang a genuinely-missing slug forever — it falls through to NotFound.
   // Recently viewed and hover zoom (owner, 2026-11-08). Before any early return: hooks.
-  const recent = useRecentlyViewed(product ? { key: `w-${product.id}`, href: `/product/${product.slug}`, name: product.name, image: product.image || null, price: product.price } : null);
+  const recent = useRecentlyViewed(product && !shop ? { key: `w-${product.id}`, href: `/product/${product.slug}`, name: product.name, image: product.image || null, price: product.price } : null);
   useHoverZoom('.v2-pdp-root .pdp__main', product?.id);
   usePageMeta(product ? {
     title: priceTitle(product.name, product.price),
@@ -146,7 +149,7 @@ useEffect(() => {
   // from data the catalogue already carries rather than from pixels. The
   // storefront must never analyse image pixels at runtime.
   const tone = tones[cat?.tone] || null;
-  const related = getRelated(product);
+  const related = shop ? [] : getRelated(product);
   const wished = isWished(product.id);
   const out = product.stock === 0;
   // No usable price for this product (or the chosen pack size) means it
@@ -165,8 +168,8 @@ useEffect(() => {
   const fbt = [product, ...related.slice(0, 2)];
   const fbtTotal = fbt.reduce((s, p) => s + p.price, 0);
 
-  const buyNow = () => { addToCart(product, qty, variant); navigate('/checkout'); };
-  const addNow = () => { addToCart(product, qty, variant); setJustAdded(true); };
+  const buyNow = () => { addToCart(product, qty, variant, shop); navigate('/checkout'); };
+  const addNow = () => { addToCart(product, qty, variant, shop); setJustAdded(true); };
 
   const share = async () => {
     const url = window.location.href;
@@ -515,7 +518,7 @@ useEffect(() => {
       <ProductReviewsTeaser product={product} />
 
       {/* Related */}
-      <ProductRecommendations product={product} />
+      {!shop && <ProductRecommendations product={product} />}
 
       {/* Sticky mobile buy bar */}
       <div className="buybar only-mobile" role="region" aria-label="Purchase">

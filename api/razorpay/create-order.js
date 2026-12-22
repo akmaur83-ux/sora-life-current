@@ -66,9 +66,11 @@ async function attributeOrder(order, totals, body, userId, sb) {
     if (split.store) {
       const { totals: st, items: stItems } = computeConversionBase(split.store.lines, totals.breakdown);
       stItems.forEach((it, k) => { it.order_item_index = split.store.lines[k].__i; });
-      await callRpc('record_store_conversion', {
+      await callRpc('shop_sale', {
         p_order_id: order.id, p_order_number: order.order_number ?? null, p_store_id: split.store.storeId,
         p_user_id: userId ?? null, p_totals: st, p_items: stItems, p_rate: split.store.rate,
+        // Only a plain true counts as the shopper's yes to sharing their name, phone and email with the store owner.
+        p_contact_ok: body?.shareWithStore === true,
       }, sb);
       return;
     }

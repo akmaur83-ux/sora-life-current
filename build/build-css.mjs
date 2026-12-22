@@ -100,6 +100,8 @@ const DEFERRED = [
   'src/styles/creator-dashboard.css',
   // Creator Game v1 (2026-11-22): badges, Bharat Yatra, league, Wrapped, cha-ching.
   'src/styles/creator-game.css',
+  // SORA Stores (0074, 2026-12-22): the stores, their product pages and the owner's desk.
+  'src/styles/shops.css',
   // The fashion store (/fashion): its own shell and pages, namespaced .fs-*.
   'src/styles/fashion.css',
   'src/styles/fashion-departments.css',

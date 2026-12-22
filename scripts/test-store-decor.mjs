@@ -67,13 +67,9 @@ await test('rollback keeps balances: decor lines become adjust, then the check g
   assert.match(down, /create or replace function public\.store_public/);
 });
 
-await test('pages: store page draws the shopfront; portal has the shopfront panel; wallet names the spend', () => {
-  const page = read('src/pages/StorePage.jsx');
-  assert.match(page, /hasShopfront\(store\)/); assert.match(page, /<StoreFacade /); assert.match(page, /In the window/);
-  const portal = read('src/components/creator/CreatorStorePage.jsx');
-  assert.match(portal, /<StoreAtelier /);
-  const at = read('src/components/creator/StoreAtelier.jsx');
-  assert.match(at, /can’t be used at checkout or given back/, 'asks before spending and says points do not come back');
+await test('pages: a house bought with points is still the store’s front (2026-12-22); wallet names the spend', () => {
+  assert.match(read('src/components/shop/ShopFront.jsx'), /design\.front === 'earned'\) return [^\n]*<StoreFacade level=/);
+  assert.match(read('src/lib/shopDesign.js'), /hasEarnedFront\(store\) \? 'earned' : 'boutique'/);
   assert.match(read('src/components/MemberCard.jsx'), /decor: 'Spent on your SORA store'/);
   assert.match(read('src/admin/pages/Customers.jsx'), /decor: 'Spent on their SORA store'/);
 });

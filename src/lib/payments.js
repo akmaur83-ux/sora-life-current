@@ -8,6 +8,7 @@
 // a payment succeeded.
 // ============================================================
 
+import { storePayload } from './creatorStore.js';
 import { supabase } from './supabase.js';
 import { getVisitorId } from './creatorAttribution.js';
 
@@ -113,7 +114,7 @@ export function retireKey(held) {
  * Only ids + quantities are sent — never prices or totals.
  */
 export async function createPaymentOrder({
-  items, delivery, customer, paymentMethod, idempotencyKey, supersedesKey, couponCode, quotedTotals, usePoints,
+  items, delivery, customer, paymentMethod, idempotencyKey, supersedesKey, couponCode, quotedTotals, usePoints, shareWithStore,
 }) {
   const authHeaders = await customerAuthHeader();
   return postJson('/api/razorpay/create-order', {
@@ -127,6 +128,7 @@ export async function createPaymentOrder({
       // A wellness line carries nothing, so its payload is byte-for-byte what it
       // always was; a grocery line is blocked before checkout and never arrives.
       ...(l.catalogue === 'fashion' || l.catalogue === 'homeliving' ? { catalogue: l.catalogue } : {}),
+      ...storePayload(l),
     })),
     delivery,
     customer,
@@ -147,6 +149,8 @@ export async function createPaymentOrder({
     ...(supersedesKey ? { supersedesKey } : {}),
     // SORA Points (0064): a wish, never a figure. The server decides how many points this order may use.
     ...(usePoints ? { usePoints: true } : {}),
+    // SORA Stores (0074): the shopper's own tick, so the store they bought in may see their phone and email.
+    ...(shareWithStore === true ? { shareWithStore: true } : {}),
     // Opaque, self-assigned browser id used ONLY to resolve creator attribution
     // server-side. Carries no internal creator/campaign/link id and no PII.
     visitorId: getVisitorId(),

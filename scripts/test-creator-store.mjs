@@ -3,7 +3,7 @@
 // cap, the earning rate, the cart, the pages, the admin, and the migrations' shape.
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { validateCartPayload, computeOrderTotal, storeLinePrice, storeEarnShare, STORE_CAP } from '../api/_lib/pricing.js';
+import { validateCartPayload, computeOrderTotal, storeLinePrice, storeEarnShare, STORE_SHARE_MAX } from '../api/_lib/pricing.js';
 import { splitStoreLines, storeTermsForCart } from '../api/_lib/storeCheckout.js';
 import * as lib from '../src/lib/creatorStore.js';
 
@@ -13,79 +13,61 @@ async function test(name, fn) {
   try { await fn(); console.log(`  PASS  ${name}`); } catch (e) { failed += 1; console.log(`  FAIL  ${name}\n        ${e.message}`); }
 }
 const ROW = { id: 7, biosash_id: 'b7', name: 'Ghee', original_price: 1300, discount_percent: 0, sale_price: 1000, is_active: true, stock: true };
-const TERMS = new Map([['priya|7', { markup: 5, margin: 15, storeId: 'S1', creatorId: 'C1' }]]);
-const price = (items, terms = TERMS, opts = {}) => computeOrderTotal(validateCartPayload(items).items, [ROW], 'std', { storeTerms: terms, ...opts });
+const F = { id: 'aaaaaaaa-0000-0000-0000-000000000001', name: 'Shawl', mrp: 1699, sale_price: 999, is_active: true }; const FV = { id: 'v1', product_id: F.id, size: 'Free', stock: 5, is_active: true };
+const H = { id: 'bbbbbbbb-0000-0000-0000-000000000002', name: 'Bedsheet', mrp: 900, sale_price: 800, stock: 4, is_active: true };
+const T = (add, margin = 15) => ({ add, margin, storeId: 'S1', creatorId: 'C1' });
+const TERMS = new Map([['priya|w:7', T(50)], [`priya|f:${F.id}`, T(200)], [`priya|h:${H.id}`, T(500)]]);
+const price = (items, terms = TERMS, opts = {}) => computeOrderTotal(validateCartPayload(items).items, [ROW], 'std', { storeTerms: terms, fashionProductRows: [F], fashionVariantRows: [FV], homeLivingProductRows: [H], homeLivingVariantRows: [], ...opts });
 
-await test('the 20% rule: margin 15–20%, markup room = 20 − margin, never negative', () => {
-  assert.equal(STORE_CAP, 20); assert.equal(lib.STORE_CAP, 20);
-  assert.equal(lib.maxMarkup(15), 5); assert.equal(lib.maxMarkup(18), 2); assert.equal(lib.maxMarkup(20), 0); assert.equal(lib.maxMarkup(25), 0); assert.equal(lib.maxMarkup(10), 5);
+await test('store price: SORA price + the owner’s rupees, never above MRP, never below SORA price; browser and server agree', () => {
+  for (const [b, mrp, m] of [[1000, 1300, 50], [1000, 1020, 50], [1000, 1000, 5], [270, 300, 3], [2880, 3200, 500], [999, 0, 5], [500, 600, -3], [0, 100, 5]]) assert.equal(lib.storePrice(b, mrp, m), storeLinePrice(b, mrp, m), `${b}/${mrp}/${m}`);
+  assert.equal(storeLinePrice(1000, 1300, 200), 1200); assert.equal(storeLinePrice(1000, 1020, 50), 1020, 'MRP caps it'); assert.equal(storeLinePrice(1000, 1000, 5), 1000, 'at MRP already'); assert.equal(storeLinePrice(500, 600, -3), 500);
 });
 
-await test('store price: SORA price + markup, never above MRP, never below SORA price; browser and server agree', () => {
-  for (const [b, mrp, m] of [[1000, 1300, 5], [1000, 1020, 5], [1000, 1000, 5], [270, 300, 3], [2880, 3200, 5], [999, 0, 5], [500, 600, -3]]) {
-    assert.equal(lib.storeUnitPrice(b, mrp, m), storeLinePrice(b, mrp, m), `${b}/${mrp}/${m}`);
-  }
-  assert.equal(storeLinePrice(1000, 1300, 5), 1050);
-  assert.equal(storeLinePrice(1000, 1020, 5), 1020, 'MRP caps it');
-  assert.equal(storeLinePrice(1000, 1000, 5), 1000, 'at MRP already: SORA price');
-  assert.equal(storeLinePrice(500, 600, -3), 500, 'never below SORA price');
+await test('what the owner earns: the margin on SORA’s price plus everything they added', () => {
+  assert.equal(lib.earningPerUnit(1000, 1200, 15), 350);
+  assert.ok(Math.abs(storeEarnShare(1000, 1200, 15) - 350 / 1200) < 1e-9);
+  assert.ok(storeEarnShare(1, 100000, 20) <= STORE_SHARE_MAX);
 });
 
-await test('what the creator earns: margin × SORA price + markup, at most 20% of SORA price', () => {
-  assert.equal(lib.earningPerUnit(1000, 1000, 15), 150);
-  assert.equal(lib.earningPerUnit(1000, 1050, 15), 200);
-  assert.equal(lib.earningPerUnit(1000, 1000, 20), 200);
-  assert.ok(Math.abs(storeEarnShare(1000, 1050, 15) - 200 / 1050) < 1e-9);
-  assert.ok(storeEarnShare(1000, 5000, 20) <= 0.2, 'capped at 20%');
-  assert.equal(lib.effectiveMarkup(9, 15, 1000, 1300), 5); assert.equal(lib.effectiveMarkup(5, 15, 1000, 1020), 2); assert.equal(lib.effectiveMarkup(5, 20, 1000, 1300), 0);
+await test('cart payload: any catalogue keeps its store and the rupees seen; junk is dropped; it never merges with a SORA line', () => {
+  const v = validateCartPayload([{ id: 'b7', qty: 2, store: 'priya', storeAdd: 50 }, { id: 'b7', qty: 1 }, { id: 'b7', qty: 1, store: 'BAD SLUG!!' }, { id: F.id, qty: 1, variantId: 'v1', catalogue: 'fashion', store: 'priya', storeAdd: '200' }, { id: 'x', qty: 1, store: 'priya', storeAdd: -4 }]);
+  assert.equal(v.items[0].storeAdd, 50); assert.equal(v.items.length, 4); assert.equal(v.items.find((i) => i.catalogue === 'fashion').storeAdd, 200); assert.equal(v.items.find((i) => i.id === 'x').storeAdd, undefined);
 });
 
-await test('cart payload: a store line keeps its store and seen markup; junk is dropped; it never merges with a SORA line', () => {
-  const v = validateCartPayload([{ id: 'b7', qty: 2, store: 'priya', storeMarkup: 5 }, { id: 'b7', qty: 1 }, { id: 'b7', qty: 1, store: 'BAD SLUG!!' }, { id: 'f1', qty: 1, catalogue: 'fashion', store: 'priya' }]);
-  assert.equal(v.ok, true);
-  assert.equal(v.items[0].store, 'priya'); assert.equal(v.items[0].storeMarkup, 5);
-  assert.equal(v.items.length, 3, 'the plain line and the bad-slug line merge (both are SORA lines); the store line stays apart');
-  assert.equal(v.items.find((i) => i.catalogue === 'fashion').store, undefined, 'stores sell wellness products only');
+await test('server pricing: from the live terms in all three catalogues; tampering never raises or lowers SORA’s price', () => {
+  const t = price([{ id: 'b7', qty: 2, store: 'priya', storeAdd: 50 }, { id: 'b7', qty: 1 }, { id: F.id, variantId: 'v1', qty: 1, catalogue: 'fashion', store: 'priya', storeAdd: 200 }, { id: H.id, qty: 1, catalogue: 'homeliving', store: 'priya', storeAdd: 500 }]);
+  assert.equal(t.ok, true, t.error); assert.deepEqual(t.lines.map((l) => l.unit_price), [1050, 1000, 1199, 900], 'home: stopped at the MRP');
+  assert.equal(t.breakdown.grandTotal, 5199); assert.equal(t.lines[2].store_id, 'S1'); assert.equal(t.lines[2].store_base_unit, 999); assert.equal(t.lines[1].store_slug, undefined);
+  const one = (x, terms) => price([{ id: 'b7', qty: 1, ...x }], terms).lines[0].unit_price;
+  assert.equal(one({ store: 'priya', storeAdd: 9999 }), 1050, 'never above the live price'); assert.equal(one({ store: 'priya', storeAdd: 0 }), 1000, 'never above what the shopper saw'); assert.equal(one({ store: 'priya', storeAdd: -500 }), 1050);
+  assert.equal(one({ store: 'priya', storeMarkup: 5 }), 1050, 'a cart saved before 0074'); assert.equal(one({ store: 'priya' }, new Map()), 1000, 'store not live: SORA price'); assert.equal(one({ store: 'other', storeAdd: 50 }), 1000); assert.equal(one({}, undefined), 1000);
 });
 
-await test('server pricing: store price from the live terms; a tampered higher markup is ignored; a lower one only cuts the creator', () => {
-  const t = price([{ id: 'b7', qty: 2, store: 'priya', storeMarkup: 5 }, { id: 'b7', qty: 1 }]);
-  assert.equal(t.ok, true);
-  assert.deepEqual(t.lines.map((l) => l.unit_price), [1050, 1000]);
-  assert.equal(t.breakdown.grandTotal, 3100);
-  assert.equal(t.lines[0].store_slug, 'priya'); assert.equal(t.lines[0].store_id, 'S1'); assert.equal(t.lines[0].store_base_unit, 1000); assert.equal(t.lines[0].store_margin_pct, 15);
-  assert.equal(t.lines[1].store_slug, undefined);
-  assert.equal(price([{ id: 'b7', qty: 1, store: 'priya', storeMarkup: 99 }]).lines[0].unit_price, 1050, 'never above the live markup');
-  assert.equal(price([{ id: 'b7', qty: 1, store: 'priya', storeMarkup: 0 }]).lines[0].unit_price, 1000, 'never above what the shopper saw');
-  assert.equal(price([{ id: 'b7', qty: 1, store: 'priya' }], new Map()).lines[0].unit_price, 1000, 'store not live: SORA price');
-  assert.equal(price([{ id: 'b7', qty: 1, store: 'other', storeMarkup: 5 }]).lines[0].unit_price, 1000, 'another store: SORA price');
-  assert.equal(price([{ id: 'b7', qty: 1 }], undefined).lines[0].unit_price, 1000, 'no terms at all: unchanged');
-});
-
-await test('earning split: store lines make one conversion at a rate ≤ 20% of their net value; other lines are left for link attribution', () => {
-  const t = price([{ id: 'b7', qty: 2, store: 'priya', storeMarkup: 5 }, { id: 'b7', qty: 1 }]);
-  const s = splitStoreLines(t.lines);
-  assert.equal(s.store.storeId, 'S1'); assert.equal(s.store.slug, 'priya'); assert.equal(s.store.lines.length, 1); assert.equal(s.store.lines[0].__i, 0);
-  assert.ok(Math.abs(s.store.rate - 19.048) < 0.01, `rate ${s.store.rate}`);
-  assert.ok(s.store.rate <= 20);
+await test('earning split: the store’s lines make one sale at their own rate; other lines are left for link attribution', () => {
+  const s = splitStoreLines(price([{ id: 'b7', qty: 2, store: 'priya', storeAdd: 50 }, { id: 'b7', qty: 1 }]).lines);
+  assert.equal(s.store.storeId, 'S1'); assert.equal(s.store.lines.length, 1); assert.equal(s.store.lines[0].__i, 0); assert.ok(Math.abs(s.store.rate - 19.048) < 0.01, `rate ${s.store.rate}`);
+  assert.ok(Math.abs(splitStoreLines(price([{ id: F.id, variantId: 'v1', qty: 1, catalogue: 'fashion', store: 'priya', storeAdd: 200 }]).lines).store.rate - (999 * 0.15 + 200) / 1199 * 100) < 0.01, 'above 20%: margin plus all that was added');
   assert.equal(splitStoreLines(price([{ id: 'b7', qty: 1 }]).lines).store, null);
 });
 
-await test('store terms come from the database RPC, per live store; a failing lookup prices at SORA price', async () => {
-  const calls = [];
-  const rpc = async (fn, args) => { calls.push([fn, args]); return { ok: true, store_id: 'S1', creator_id: 'C1', items: [{ product_id: 7, markup_pct: 5, margin_pct: 15 }] }; };
-  const m = await storeTermsForCart(validateCartPayload([{ id: 'b7', qty: 1, store: 'priya', storeMarkup: 5 }, { id: 'b7', qty: 1 }]).items, [ROW], rpc);
-  assert.deepEqual(calls, [['store_checkout_terms', { p_slug: 'priya', p_product_ids: [7] }]]);
-  assert.deepEqual(m.get('priya|7'), { markup: 5, margin: 15, storeId: 'S1', creatorId: 'C1' });
-  const none = await storeTermsForCart(validateCartPayload([{ id: 'b7', qty: 1, store: 'priya' }]).items, [ROW], async () => { throw new Error('down'); });
-  assert.equal(none.size, 0);
+await test('store terms come from the database, per live store; a failing lookup prices at SORA price', async () => {
+  const calls = []; const rpc = async (fn, args) => { calls.push([fn, args]); return { ok: true, store_id: 'S1', creator_id: 'C1', items: [{ ref: 'w:7', add: 50, margin_pct: 15 }] }; };
+  const m = await storeTermsForCart(validateCartPayload([{ id: 'b7', qty: 1, store: 'priya', storeAdd: 50 }, { id: 'b7', qty: 1 }, { id: F.id, variantId: 'v1', qty: 1, catalogue: 'fashion', store: 'priya' }]).items, [ROW], rpc);
+  assert.deepEqual(calls, [['shop_terms', { p_slug: 'priya', p_refs: ['w:7', `f:${F.id}`] }]]); assert.deepEqual(m.get('priya|w:7'), T(50));
+  assert.equal((await storeTermsForCart(validateCartPayload([{ id: 'b7', qty: 1, store: 'priya' }]).items, [ROW], async () => { throw new Error('down'); })).size, 0);
+});
+
+await test('the store really reaches the server: payment and coupon payloads carry it (it never did before 2026-12-22)', async () => {
+  assert.deepEqual(lib.storePayload({ store: 'priya', storeAdd: 50 }), { store: 'priya', storeAdd: 50 }); assert.deepEqual(lib.storePayload({ store: 'priya', storeMarkup: 5 }), { store: 'priya', storeMarkup: 5 }); assert.deepEqual(lib.storePayload({ id: 1 }), {});
+  for (const f of ['src/lib/payments.js', 'src/lib/couponApi.js']) assert.match(read(f), /\.\.\.storePayload\(l\),/);
 });
 
 await test('wired into checkout: create-order and the coupon quote price store lines the same way, and record the store conversion', () => {
   const co = read('api/razorpay/create-order.js');
   assert.match(co, /const storeTerms = await storeTermsForCart\(parsed\.items, products, \(fn, args\) => callRpc\(fn, args, sb\)\);/);
   assert.equal((co.match(/storeTerms,/g) || []).length, 2, 'dry run and real total');
-  assert.match(co, /await callRpc\('record_store_conversion', \{/);
+  assert.match(co, /await callRpc\('shop_sale', \{/); assert.match(co, /p_contact_ok: body\?\.shareWithStore === true,/);
   const q = read('api/_lib/couponQuote.js');
   assert.match(q, /storeTerms: priced\.storeTerms,/); assert.match(q, /const storeTerms = await storeTermsForCart\(/);
 });
@@ -93,26 +75,23 @@ await test('wired into checkout: create-order and the coupon quote price store l
 await test('browser cart: a store line is its own line, shown at the store price; the cart says which store', async () => {
   const s = read('src/lib/store.jsx');
   assert.match(s, /case 'ADD_STORE': \{/);
-  assert.match(s, /const key = `store:\$\{store\.slug\}:` \+ id/);
-  assert.match(s, /store: store\.slug, storeMarkup: store\.markup, storeTitle: store\.title/);
+  assert.match(s, /const key = `store:\$\{store\.slug\}:/);
+  assert.match(s, /store: store\.slug, storeAdd: store\.add, storeTitle: store\.title/);
   const { hydrateCartLine } = await import('../src/lib/cartLine.js');
   const p = { id: 'b7', price: 1000, mrp: 1300, isActive: true, stock: 40 };
-  assert.equal(hydrateCartLine({ key: 'k', id: 'b7', qty: 2, store: 'priya', storeMarkup: 5 }, p).lineTotal, 2100);
+  assert.equal(hydrateCartLine({ key: 'k', id: 'b7', qty: 2, store: 'priya', storeAdd: 50 }, p).lineTotal, 2100);
   assert.equal(hydrateCartLine({ key: 'k', id: 'b7', qty: 1 }, p).lineTotal, 1000);
   assert.match(read('src/pages/Cart.jsx'), /\{l\.storeTitle && <span className="cartrow__store">From \{l\.storeTitle\}<\/span>\}/);
 });
 
-await test('pages: /s/:slug, Creator portal → My Store, Admin → Creator Stores; the store page discloses earnings and SORA shipping', () => {
+await test('pages: a store and its products live under /s/, the desk under /stores/my, old links land there', () => {
   const app = read('src/App.jsx');
-  assert.match(app, /<Route path="\/s\/:slug" element=\{<Suspense fallback=\{null\}><StorePageChunk \/><\/Suspense>\} \/>/);
+  for (const r of ['/s/:store', '/s/:store/p/:kind/:slug', '/stores', '/stores/open', '/stores/my/:tab?']) assert.ok(app.includes(`path="${r}"`), r);
   assert.match(app, /<Route path="creator-stores" element=\{<AdminCreatorStores \/>\} \/>/);
   assert.match(read('src/admin/AdminLayout.jsx'), /\{ to: '\/admin\/creator-stores', label: 'Creator Stores' \}/);
-  assert.match(read('src/pages/CreatorPortal.jsx'), /\{ id: 'store', label: 'My Store', icon: 'bag' \}/);
-  const page = read('src/pages/StorePage.jsx');
-  assert.match(page, /earns from sales in this store\. Orders are sold, packed and shipped by SORA LIFESTYLE; prices are never above the MRP\./);
-  assert.match(page, /addToCart\(it\.product, 1, variant \|\| null, \{ slug: store\.slug, markup: it\.markup, title: store\.title \}\)/);
-  assert.match(read('src/lib/deferredStyles.js'), /\|wallet\|s\)\(\\\/\|\$\)\//);
-  assert.equal(lib.THEMES.length, 9); assert.equal(lib.LAYOUTS.length, 4);
+  assert.match(read('src/pages/CreatorPortal.jsx'), /\{tab === 'store' && <Navigate to="\/stores\/my" replace \/>\}/);
+  assert.match(read('src/components/shop/ShopView.jsx'), /earns from what you buy in this store\. SORA LIFESTYLE sells, packs and ships every order\. Prices are never above the MRP\./);
+  assert.match(read('src/lib/deferredStyles.js'), /\|s\|stores\)/);
 });
 
 await test('migration 0062: tables closed to the browser, checks on slug / markup / margin, service-role-only checkout functions, trigger rate override', () => {

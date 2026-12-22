@@ -12,7 +12,7 @@ import RollNumber from './RollNumber.jsx';
 // with the last few things added as small pictures, what the bag saves on MRP, and a small
 // bump each time something new lands. Purchase and account pages keep it out of the way
 // (the product page's own buy bar retains priority).
-export const CART_BAR_HIDDEN = /^\/(?:cart|checkout|product\/|fashion\/p\/|homeliving\/p\/|grocery\/p\/|account|invoice|passport|gift-receipt|admin|login|signin|creator|track)/;
+export const CART_BAR_HIDDEN = /^\/(?:cart|checkout|product\/|fashion\/p\/|homeliving\/p\/|grocery\/p\/|account|invoice|passport|gift-receipt|admin|login|signin|creator|track|s\/[^/]+\/p\/)/;
 export const cartBarRoute = (pathname) => !CART_BAR_HIDDEN.test(String(pathname || '/'));
 
 /** A line's picture, from any store's hydrated line. */

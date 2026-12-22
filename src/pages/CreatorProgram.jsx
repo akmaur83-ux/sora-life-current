@@ -106,7 +106,7 @@ export default function CreatorProgram() {
               <li>Earn 15%–20% on every product, up to 20% with your own prices (never above MRP).</li>
               <li>SORA packs, ships and handles returns. You just share.</li>
             </ul>
-            <Link className="sc-cta" to="/creator/store"><span className="sc-sheen" aria-hidden="true" />Open my store</Link>
+            <Link className="sc-cta" to="/stores/my"><span className="sc-sheen" aria-hidden="true" />Open my store</Link>
           </div>
         </section>
 

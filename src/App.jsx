@@ -42,6 +42,9 @@ const WalletChunk = lazy(() => import('./pages/Wallet.jsx'));
 const ChirpyNestChunk = lazy(() => import('./pages/ChirpyNest.jsx'));
 const GetAppChunk = lazy(() => import('./pages/GetApp.jsx'));
 const StorePageChunk = lazy(() => import('./pages/StorePage.jsx'));
+const StoresChunk = lazy(() => import('./pages/Stores.jsx'));
+const OpenStoreChunk = lazy(() => import('./pages/OpenStore.jsx'));
+const MyStoreChunk = lazy(() => import('./pages/MyStore.jsx'));
 function CreatorPortal() {
   return <Suspense fallback={<AdminChunkLoading />}><CreatorPortalChunk /></Suspense>;
 }
@@ -257,6 +260,11 @@ export default function App() {
 
       {/* The fashion store: its own shell, catalogue and category tree; the
           cart, account and checkout it links to are the shared ones. */}
+      {/* SORA Stores (0074, 2026-12-22): a store has its own shell, and its products open inside it. */}
+      <Route path="/s/:store" element={<Suspense fallback={null}><StorePageChunk /></Suspense>} />
+      <Route path="/s/:store/p/:kind/:slug" element={<Suspense fallback={null}><StorePageChunk /></Suspense>} />
+      <Route path="/stores/my/:tab?" element={<Suspense fallback={null}><MyStoreChunk /></Suspense>} />
+
       <Route path="/fashion" element={<FashionLayout />}>
         <Route index element={<FashionHome />} />
         <Route path="men" element={<FashionDepartment key="men" department="men" />} />
@@ -306,7 +314,8 @@ export default function App() {
         <Route path="/wallet" element={<Suspense fallback={null}><WalletChunk /></Suspense>} />
         <Route path="/app" element={<Suspense fallback={null}><GetAppChunk /></Suspense>} />
         <Route path="/chirpy" element={<Suspense fallback={null}><ChirpyNestChunk /></Suspense>} />
-        <Route path="/s/:slug" element={<Suspense fallback={null}><StorePageChunk /></Suspense>} />
+        <Route path="/stores" element={<Suspense fallback={null}><StoresChunk /></Suspense>} />
+        <Route path="/stores/open" element={<Suspense fallback={null}><OpenStoreChunk /></Suspense>} />
         <Route path="/shop" element={<Shop />} />
         <Route path="/category/:slug" element={<Category />} />
         <Route path="/product/:slug" element={<Product />} />

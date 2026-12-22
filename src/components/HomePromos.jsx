@@ -4,7 +4,7 @@ import { TIERS, TIER_ORDER, PERKS, TERM_MONTHS, fmt, fetchSeats } from '../lib/m
 import ProductPops from './ProductPops.jsx';
 import { DEFAULT_LADDER } from '../lib/creatorTiers.js';
 import { EARN_WAYS } from '../lib/earnWays.js';
-import { MARGIN_MIN, STORE_CAP } from '../lib/creatorStore.js';
+import { MARGIN_MIN } from '../lib/creatorStore.js';
 
 /*
  * The two homepage promotions (owner, 2026-12-19: "membership wale ki ache se promotion kro and sora creator ki bhi").
@@ -144,7 +144,7 @@ export function CreatorPromo() {
           <p className="hp__lede">Recommend products you genuinely use, or open your own SORA store. SORA and its partner brands ship every order.</p>
           <ul className="hp__facts">
             <li><b>{LOW}% → {HIGH}%</b><span>commission across {DEFAULT_LADDER.length} levels</span></li>
-            <li><b>Your own store</b><span>{MARGIN_MIN}%+ margin on store sales, up to {STORE_CAP}%</span></li>
+            <li><b>Your own store</b><span>{MARGIN_MIN}% margin on store sales, plus whatever you add up to the MRP</span></li>
             <li><b>{EARN_WAYS.length} ways</b><span>to earn, from links to corporate orders</span></li>
           </ul>
           <span className="hp__cta">Become a creator <Arrow /></span>

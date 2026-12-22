@@ -333,7 +333,7 @@ await test('a grocery line is keyed grocery:<id>:: and carries catalogue: "groce
 await test('store.jsx: the grocery add path, hydration branch, reconciliation, and the context export — the fashion lines untouched', () => {
   // The Home & Living cart, which came after this store, is undone first (sansHomeLivingCart);
   // the grocery size label is this suite's own change, so it stays.
-  const store = stripComments(sansHomeLivingCart('src/lib/store.jsx', read('src/lib/store.jsx')));
+  const store = stripComments(sansHomeLivingCart('src/lib/store.jsx', sansRound110('src/lib/store.jsx', read('src/lib/store.jsx'))));
   assert.match(store, /const addGroceryToCart = useCallback\(\(product, qty = 1\) => \{/);
   // A catalogue row carries net_content, never `pack`: the line now stores the size it shows.
   assert.match(store, /dispatch\(\{ type: 'ADD', catalogue: GROCERY_CATALOGUE, id: String\(product\.id\), qty, variant: product\.net_content \|\| null, variantId: null \}\);/);

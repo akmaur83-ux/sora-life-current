@@ -10,6 +10,7 @@ import { useAuthMethods, resendConfirmation, normaliseIndianMobile, sendPhoneCod
 import { supabase } from '../lib/supabase.js';
 import { listAddresses, createAddress, updateAddress, deleteAddress, setDefaultAddress } from '../lib/customerData.js';
 import { enabledOAuthProviders, signInWithProvider, PROVIDER_LABELS } from '../lib/oauth.js';
+import { takeAfterSignIn } from '../lib/afterSignIn.js';
 import { MIN_PASSWORD_LENGTH, validateNewPassword } from '../lib/authRecovery.js';
 import { products, productById } from '../data/products.js';
 import { money } from '../lib/format.js';
@@ -97,6 +98,8 @@ export default function Account() {
   const navigate = useNavigate();
   const { session, user, loading, signOut, recovery } = useCustomerAuth();
   const { wishlist } = useStore();
+  // Signed in from a page that needed an account (opening a SORA store): straight back to it (lib/afterSignIn.js).
+  useEffect(() => { if (!session || recovery) return; const back = takeAfterSignIn(); if (back) navigate(back, { replace: true }); }, [session, recovery]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // While the persisted session is being resolved, avoid flashing the
   // sign-in screen before the panel (or vice-versa).

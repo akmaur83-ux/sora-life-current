@@ -169,14 +169,15 @@ function reducer(state, action) {
     case 'COUPON_CELEBRATED':
       return couponReducer(state, action);
     // A SORA Creator Store line (0062): its own key, so it never merges with — or prices — the same product bought
-    // straight from SORA; it carries the store and the markup the shopper saw (create-order re-prices it from the store).
+    // straight from SORA; it carries the store and the rupees over SORA's price that the shopper saw (create-order re-prices it from the store).
     case 'ADD_STORE': {
-      const { id, qty = 1, variant = null, variantId = null, store } = action;
-      const key = `store:${store.slug}:` + id + (variantId ? '::' + variantId : variant ? '::' + variant : '');
+      const { id, qty = 1, variant = null, variantId = null, catalogue = null, store } = action;
+      const key = `store:${store.slug}:${catalogue ? `${catalogue}:` : ''}` + id + (variantId ? '::' + variantId : variant ? '::' + variant : '');
+      const bought = { store: store.slug, storeAdd: store.add, storeTitle: store.title };
       const existing = state.cart.find((l) => l.key === key);
       const cart = existing
-        ? state.cart.map((l) => (l.key === key ? { ...l, qty: l.qty + qty, storeMarkup: store.markup } : l))
-        : [...state.cart, { key, id, variant, variantId, qty, store: store.slug, storeMarkup: store.markup, storeTitle: store.title }];
+        ? state.cart.map((l) => (l.key === key ? { ...l, qty: l.qty + qty, ...bought } : l))
+        : [...state.cart, { key, id, variant, variantId, qty, ...(catalogue ? { catalogue } : {}), ...bought }];
       return { ...state, cart };
     }
     case 'CLEAR_CART':
@@ -187,6 +188,9 @@ function reducer(state, action) {
       return state;
   }
 }
+
+// The creator's store an item is added from (0074): its link, the rupees over SORA's price the shopper saw, its name.
+const storeOf = (s) => (s && s.slug ? { slug: String(s.slug), add: Math.max(0, Math.round(Number(s.add) || 0)), title: s.title ? String(s.title).slice(0, 60) : null } : null);
 
 export function StoreProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, undefined, load);
@@ -211,9 +215,9 @@ export function StoreProvider({ children }) {
 
   // `variant` accepts either a variant object ({ id, label, ... }) or a plain
   // label string, so existing call sites that pass a label keep working.
-  // `store` (0062, SORA Creator Store): { slug, markup, title } when the shopper adds from a creator's store. The line
+  // `store` (0062, SORA Creator Store): { slug, add, title } when the shopper adds from a creator's store. The line
   // is its own line, shown at the store's price; the server prices it again from the live store and never above
-  // the markup the shopper saw.
+  // the rupees the shopper saw.
   const addToCart = useCallback((product, qty = 1, variant = null, store = null) => {
     const isObj = variant && typeof variant === 'object';
     // Nothing without a real price may enter the cart. Every add path funnels
@@ -230,7 +234,7 @@ export function StoreProvider({ children }) {
     // are display-only, and sending their local id would make the server
     // reject the line ("selected size is no longer available").
     const variantId = isObj && variant.price != null ? (variant.id ?? null) : null;
-    const st = store && store.slug ? { slug: String(store.slug), markup: Math.max(0, Number(store.markup) || 0), title: store.title ? String(store.title).slice(0, 60) : null } : null;
+    const st = storeOf(store);
     if (st) dispatch({ type: 'ADD_STORE', id: product.id, qty, variant: label, variantId, store: st });
     else dispatch({ type: 'ADD', id: product.id, qty, variant: label, variantId });
     toast(`Added to cart`, { product: product.id, kind: 'cart' });
@@ -241,7 +245,7 @@ export function StoreProvider({ children }) {
   // colour variant (fashion.js → productView / stockMatrix); the line
   // carries ids only, and the label is display text. The stock gate here is
   // a courtesy — the server re-checks it at quote and at order creation.
-  const addFashionToCart = useCallback((view, variant, qty = 1) => {
+  const addFashionToCart = useCallback((view, variant, qty = 1, store = null) => {
     if (!view?.id || !variant?.id) {
       toast('Please choose a size and colour first.', { kind: 'cart' });
       return false;
@@ -251,7 +255,8 @@ export function StoreProvider({ children }) {
       return false;
     }
     const label = [variant.size, variant.colour].filter(Boolean).join(' · ') || null;
-    dispatch({ type: 'ADD', catalogue: FASHION_CATALOGUE, id: String(view.id), qty, variant: label, variantId: String(variant.id) });
+    const st = storeOf(store);
+    dispatch({ type: st ? 'ADD_STORE' : 'ADD', catalogue: FASHION_CATALOGUE, id: String(view.id), qty, variant: label, variantId: String(variant.id), ...(st ? { store: st } : {}) });
     toast('Added to cart', { kind: 'cart' });
     return true;
   }, [toast]);
@@ -275,7 +280,7 @@ export function StoreProvider({ children }) {
   // name one (stock and any price override are per combination); a product
   // without variants is added on its own row stock. The stock gate here is a
   // courtesy — the server re-checks it at quote and at order creation.
-  const addHomeLivingToCart = useCallback((view, variant = null, qty = 1) => {
+  const addHomeLivingToCart = useCallback((view, variant = null, qty = 1, store = null) => {
     if (!view?.id) return false;
     const hasVariants = Array.isArray(view.variants) && view.variants.length > 0;
     if (hasVariants && !variant?.id) {
@@ -288,7 +293,8 @@ export function StoreProvider({ children }) {
       return false;
     }
     const label = hasVariants ? [variant.size, variant.colour].filter(Boolean).join(' · ') || null : (view.net_content || null);
-    dispatch({ type: 'ADD', catalogue: HOMELIVING_CATALOGUE, id: String(view.id), qty, variant: label, variantId: hasVariants ? String(variant.id) : null });
+    const st = storeOf(store);
+    dispatch({ type: st ? 'ADD_STORE' : 'ADD', catalogue: HOMELIVING_CATALOGUE, id: String(view.id), qty, variant: label, variantId: hasVariants ? String(variant.id) : null, ...(st ? { store: st } : {}) });
     toast('Added to cart', { kind: 'cart' });
     return true;
   }, [toast]);

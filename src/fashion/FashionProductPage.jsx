@@ -31,6 +31,7 @@ import ProductDeliveryInfo from '../components/pdp/ProductDeliveryInfo.jsx';
 import SizeGuide from './SizeGuide.jsx';
 import { usePageMeta, priceTitle } from '../lib/pageMeta.js';
 import { SkeletonPdp } from '../components/Skeleton.jsx';
+import { useShopScope, useShopView } from '../lib/shopScope.jsx';
 
 // ============================================================
 // /fashion/p/<slug> — the product page.
@@ -140,9 +141,11 @@ export default function FashionProductPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const wish = useFashionWishlist();
-  const view = bySlug.get(String(slug || ''));
+  // Open inside a SORA store (0074): the same piece at the store's price; null everywhere else.
+  const shop = useShopScope();
+  const view = useShopView('f', bySlug.get(String(slug || '')));
   const facts = useFashionDetails(view?.id);
-  const recent = useRecentlyViewed(view ? { key: `fs-${view.id}`, href: `/fashion/p/${view.slug}`, name: view.name, image: view.image, price: view.price } : null);
+  const recent = useRecentlyViewed(view && !shop ? { key: `fs-${view.id}`, href: `/fashion/p/${view.slug}`, name: view.name, image: view.image, price: view.price } : null);
   useHoverZoom('.fs-pdp .fs-gallery__slide', view?.id);
   const liveStock = !!view?.variants?.some((v) => v.stock > 0);
   usePageMeta(view ? {
@@ -184,7 +187,7 @@ export default function FashionProductPage() {
   const st = selectionState(view, sel);
   const setSel = (next) => setParams(writeSelection(params, next), { replace: true });
   const wished = wish.has(view.id);
-  const related = relatedFor(view, views, 8);
+  const related = shop ? [] : relatedFor(view, views, 8);
   const priced = { ...view, price: st.price };
   const bullets = aboutBullets(view.description);
   const anyLive = view.variants.some((v) => v.stock > 0);
@@ -205,8 +208,8 @@ export default function FashionProductPage() {
     ['Returns', 'Within 7 days of delivery'],
   ];
 
-  const add = () => addFashionToCart(view, st.variant);
-  const buyNow = () => { if (addFashionToCart(view, st.variant)) navigate('/checkout'); };
+  const add = () => addFashionToCart(view, st.variant, 1, shop);
+  const buyNow = () => { if (addFashionToCart(view, st.variant, 1, shop)) navigate('/checkout'); };
   const addLabel = st.canAdd ? 'Add to cart' : st.status === 'out' ? 'Out of stock' : st.status === 'missing' ? 'Not available' : st.missing;
 
   return (

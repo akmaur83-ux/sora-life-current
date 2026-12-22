@@ -142,9 +142,9 @@ test('round 31: ethnic textures on every edit banner — mandala, paisley, jaali
 });
 test('round 32: the winter bottom bar — sliding glow under the lit tab, hop and snowflake, snow edge — Nov to Feb only', () => {
   const t = loadModule('src/components/MobileTabBar.jsx', { NavLink: () => null, useLocation: () => ({ pathname: '/' }), Icon: () => null, useStore: () => ({}), isWinterSeason: () => true });
-  // 2026-12-18: the middle tab is SORA Creator (creators, membership, the creator portal); Saved went to the header.
+  // 2026-12-22: the middle tab is Stores (people's stores, and the creator pages); membership and the wallet are under Account.
   const W = { home: '/', shop: '/shop' }, F = { home: '/fashion', shop: '/categories?store=fashion' };
-  assert.deepEqual(['/', '/shop', '/creators', '/membership', '/account/creator', '/cart', '/account/orders', '/wishlist', '/product/x'].map((p) => t.activeTab(p, W)), [0, 1, 2, 2, 2, 3, 4, -1, -1]);
+  assert.deepEqual(['/', '/shop', '/stores', '/s/meeras-edit', '/creators', '/membership', '/cart', '/account/orders', '/wishlist', '/product/x'].map((p) => t.activeTab(p, W)), [0, 1, 2, 2, 2, 4, 3, 4, -1, -1]);
   assert.deepEqual(['/fashion', '/categories', '/creators', '/fashion/wishlist', '/fashion/p/x'].map((p) => t.activeTab(p, F)), [0, 1, 2, -1, -1]);
   const c = read('src/components/MobileTabBar.jsx');
   assert.match(c, /const winter = isWinterSeason\(\);/);

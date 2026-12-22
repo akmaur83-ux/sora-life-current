@@ -206,8 +206,8 @@ await test('K1 keyForSubmission keeps the key for the same submission and mints 
 
 await test('K2 Checkout keys the exact request it sends, and resets the key on every refusal that ends the attempt', () => {
   const checkout = code('src/pages/Checkout.jsx');
-  assert.match(checkout, /const request = \{\n\s+items: cart,\n\s+delivery,\n\s+customer: form,\n\s+paymentMethod: pay === 'cod' \? 'cod' : 'online',\n(?:\s+\/\/[^\n]*\n)*\s+couponCode,\n(?:\s+\/\/[^\n]*\n)*\s+usePoints: pointsWanted,\n\s+\};/,
-    'one request object: items, delivery, customer, payment method, coupon, SORA Points (2026-12-19)');
+  assert.match(checkout, /const request = \{\n\s+items: cart,\n\s+delivery,\n\s+customer: form,\n\s+paymentMethod: pay === 'cod' \? 'cod' : 'online',\n(?:\s+\/\/[^\n]*\n)*\s+couponCode,\n(?:\s+\/\/[^\n]*\n)*\s+usePoints: pointsWanted,\n(?:\s+\/\/[^\n]*\n)*\s+\.\.\.\(fromStores\.length && shareWithStore \? \{ shareWithStore: true \} : \{\}\),\n\s+\};/,
+    'one request object: items, delivery, customer, payment method, coupon, SORA Points (2026-12-19), the store consent tick (2026-12-22)');
   assert.match(checkout, /const previous = submitKey\.current;\n\s+submitKey\.current = keyForSubmission\(previous, JSON\.stringify\(request\)\);/);
   assert.match(checkout, /createPaymentOrder\(\{\n\s+\.\.\.request,\n\s+idempotencyKey: submitKey\.current\.key,\n\s+supersedesKey,/, 'what is sent is what was keyed, naming the key it replaces');
   const assignments = checkout.match(/submitKey\.current = [^;]+;/g) || [];

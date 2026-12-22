@@ -97,8 +97,9 @@ test('wired in: routes, deferred styles, footer, 3D assets exist, motion is tran
 
 test('the Creator hub: bar tab, switch, taps reach the tabs, waitlist button scrolls', () => {
   const bar = read('src/components/MobileTabBar.jsx');
-  assert.match(bar, /<NavLink to=\{CREATOR\}/);
-  assert.match(bar, /<span>Creator<\/span>/);
+  // 2026-12-22 (owner: "creator ka option … hta hi do … waha stores dikhne chahiye"): the tab is Stores.
+  assert.match(bar, /<NavLink to=\{STORES\}/);
+  assert.match(bar, /<span>Stores<\/span>/); assert.doesNotMatch(bar, /<span>Creator<\/span>/);
   assert.doesNotMatch(bar, /<span>Saved<\/span>/, 'Saved moved to the header heart');
   assert.match(read('src/components/Header.jsx'), /<Link to="\/wishlist" className="v2-hdr__act" aria-label/, 'the wishlist heart shows on a phone');
   const app = read('src/App.jsx');
@@ -147,7 +148,7 @@ test('the member card: our Blender cards, the name, serial, points and validity 
   const admin = read('src/admin/pages/Membership.jsx');
   assert.match(admin, /supabase\.rpc\('membership_activate', \{ p_application_id: row\.id/);
   assert.match(admin, /supabase\.rpc\('sora_points_adjust', \{ p_user: m\.user_id/);
-  assert.match(read('src/components/MobileTabBar.jsx'), /const CREATOR = '\/membership';/, 'the bar opens Membership first');
+  assert.match(read('src/components/MobileTabBar.jsx'), /const STORES = '\/stores';/); assert.match(read('src/pages/Account.jsx'), /label: 'Membership & Wallet'/, 'membership is one tap away under Account');
   const css = read('src/styles/sora-ds.css');
   assert.match(css, /\.mc-card \{[^}]*container-type: inline-size;/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.mc-stage, \.mc-card, \.mc-card__sheen::before \{ animation: none; transition: none; \} \}/);

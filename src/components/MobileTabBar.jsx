@@ -13,10 +13,10 @@ const LINKS = {
   wellness: { home: '/', shop: '/shop', shopLabel: 'Shop' },
   fashion: { home: '/fashion', shop: '/categories?store=fashion', shopLabel: 'Categories' },
 };
-// The tab opens Membership first (owner, 2026-12-18: "creator pe click krte hi membership wala page hi pehle open");
-// Creator and My dashboard are one tap away on the hub switch there.
-const CREATOR = '/membership';
-export const isCreatorPath = (p) => /^\/(creators|membership|wallet|account\/creator)(\/|$)/.test(String(p || ''));
+// 2026-12-22 (owner: "abhi creator ka option hai bottom bar pe usko hta hi do … waha stores dikhne chahiye logo ke"): the
+// middle tab is Stores: people's stores, and opening your own. Membership and the wallet stay under Account.
+const STORES = '/stores';
+export const isStoresPath = (p) => /^\/(stores|s|creators|creator)(\/|$)/.test(String(p || ''));
 
 /**
  * Which tab is lit, 0–4, or -1 when none is (round 32): the winter bar's sliding glow sits
@@ -27,9 +27,9 @@ export function activeTab(pathname, L) {
   const path = (to) => to.split('?')[0];
   if (p === path(L.home) || p === `${path(L.home)}/`) return 0;
   if (p.startsWith(path(L.shop))) return 1;
-  if (isCreatorPath(p)) return 2;
+  if (isStoresPath(p)) return 2;
   if (p.startsWith('/cart')) return 3;
-  if (p.startsWith('/account')) return 4;
+  if (/^\/(account|membership|wallet)/.test(p)) return 4;
   return -1;
 }
 
@@ -50,15 +50,15 @@ export default function MobileTabBar({ store = 'wellness', savedCount = null }) 
       {winter && <span className="tabbar__glide" aria-hidden="true" style={{ '--i': on, opacity: on < 0 ? 0 : 1 }} />}
       <NavLink to={L.home} className={item} end><Icon name="home" size={22} /><span>Home</span></NavLink>
       <NavLink to={L.shop} className={item}><Icon name="grid" size={22} /><span>{L.shopLabel}</span></NavLink>
-      <NavLink to={CREATOR} className={() => item({ isActive: isCreatorPath(pathname) })}>
-        <span className="tabbar__ic tabbar__ic--creator"><Icon name="crown" size={22} /></span>
-        <span>Creator</span>
+      <NavLink to={STORES} className={() => item({ isActive: isStoresPath(pathname) })}>
+        <span className="tabbar__ic tabbar__ic--creator"><Icon name="store" size={22} /></span>
+        <span>Stores</span>
       </NavLink>
       <NavLink to="/cart" className={item}>
         <span className="tabbar__ic"><Icon name="bag" size={22} />{cartCount > 0 && <i className="tabbar__badge" key={cartCount}>{cartCount}</i>}</span>
         <span>Cart</span>
       </NavLink>
-      <NavLink to="/account" className={({ isActive }) => item({ isActive: isActive && !isCreatorPath(pathname) })}><Icon name="user" size={22} /><span>Account</span></NavLink>
+      <NavLink to="/account" className={({ isActive }) => item({ isActive: isActive || /^\/(membership|wallet)/.test(pathname) })}><Icon name="user" size={22} /><span>Account</span></NavLink>
     </nav>
   );
 }

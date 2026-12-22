@@ -1,3 +1,4 @@
+import { useShopScope } from '../lib/shopScope.jsx';
 import { useEffect, useState } from 'react';
 import { money } from '../lib/format.js';
 import { fetchPriceHistory, priceSummary } from '../lib/insights.js';
@@ -20,7 +21,9 @@ export default function PriceHistory({ productId }) {
   const [hist, setHist] = useState(null);
   useEffect(() => { let on = true; fetchPriceHistory(productId).then((h) => { if (on) setHist(h); }); return () => { on = false; }; }, [productId]);
   const s = hist ? priceSummary(hist, 30) : null;
-  if (!s) return null;
+  // SORA's own price over the month: not this price when the page is open in a SORA store.
+  const inShop = useShopScope();
+  if (!s || inShop) return null;
   return (
     <section className="sora-ph" aria-labelledby="sora-ph-h">
       <h2 className="pdpk-h" id="sora-ph-h">Price in the last 30 days</h2>

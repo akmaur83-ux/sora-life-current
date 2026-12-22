@@ -1,3 +1,4 @@
+import { shopItemPath } from '../lib/shopScope.jsx';
 import { Link } from 'react-router-dom';
 import FunNote from '../components/FunNote.jsx';
 import PointsPrice from '../components/PointsPrice.jsx';
@@ -42,6 +43,9 @@ import EmptyArt from '../components/EmptyArt.jsx';
 // read" rule is untouched, because the browser still cannot read the coupons
 // table. It asks the server about one basket and gets one answer.
 // ============================================================
+
+// A line bought in a SORA store opens in that store.
+const lineHref = (l) => (l.store ? shopItemPath(l.store, l.catalogue === 'fashion' ? 'f' : l.catalogue === 'homeliving' ? 'h' : 'w', l.product.slug || String(l.product.href || '').split('/').pop()) : l.product.href || `/product/${l.product.slug}`);
 
 export default function Cart() {
   const {
@@ -130,11 +134,11 @@ export default function Cart() {
                 const who = l.variantLabel ? `${l.product.name}, ${l.variantLabel}` : l.product.name;
                 return (
                 <div key={l.key} className={`cartrow ${l.purchasable ? '' : 'cartrow--blocked'}`}>
-                  <Link to={l.product.href || `/product/${l.product.slug}`} className="cartrow__media v2-cartrow__media"><ProductImage product={l.product} frame="v2" variant="card" /></Link>
+                  <Link to={lineHref(l)} className="cartrow__media v2-cartrow__media"><ProductImage product={l.product} frame="v2" variant="card" /></Link>
                   <div className="cartrow__info">
                     <div className="cartrow__top">
                       <div>
-                        <Link to={l.product.href || `/product/${l.product.slug}`} className="cartrow__name serif">{l.product.name}</Link>
+                        <Link to={lineHref(l)} className="cartrow__name serif">{l.product.name}</Link>
                         {/* Pack size is the variant; quantity is how many of
                             that pack. They are shown separately so "750 ml x 2"
                             can never be misread as "2 units of the base size". */}

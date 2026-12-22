@@ -83,6 +83,18 @@
       "destination": "/api/sitemap?kind=page&slug=guides"
     },
     {
+      "source": "/s/:store",
+      "destination": "/api/sitemap?kind=store&store=:store"
+    },
+    {
+      "source": "/s/:store/p/:type/:slug",
+      "destination": "/api/sitemap?kind=storeitem&store=:store&type=:type&slug=:slug"
+    },
+    {
+      "source": "/stores",
+      "destination": "/api/sitemap?kind=page&slug=stores"
+    },
+    {
       "source": "/sell",
       "destination": "/api/sitemap?kind=page&slug=sell"
     },

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import { BrandMark, HEADER_MARK } from '../components/Logo.jsx';
 import { useCustomerAuth } from '../lib/customerAuth.jsx';
@@ -11,7 +11,7 @@ import {
   getCreatorTerms, termsArePublished, getMyTermsAcceptance, acceptCreatorTerms,
   getMyCreatorGame, claimVanityCode,
 } from '../lib/creatorApi.js';
-import CreatorGamePage, { GameTeaser } from '../components/creator/CreatorGamePage.jsx';
+import CreatorCode from '../components/creator/CreatorCode.jsx';
 import LevelUp from '../components/creator/LevelUp.jsx';
 import ChaChing from '../components/creator/ChaChing.jsx';
 import CreatorEarningsPage from '../components/creator/CreatorEarningsPage.jsx';
@@ -26,7 +26,6 @@ import CreatorAnalyticsPage from '../components/creator/CreatorAnalyticsPage.jsx
 import { rankSlot } from '../lib/creatorTiers.js';
 import { rangeSeries, DEFAULT_RANGE } from '../lib/creatorSeries.js';
 import { buildActivity } from '../lib/creatorActivity.js';
-import CreatorStorePage from '../components/creator/CreatorStorePage.jsx';
 
 // ============================================================
 // SORA LIFE Creator Program — creator portal (Part 1 foundation)
@@ -45,7 +44,6 @@ import CreatorStorePage from '../components/creator/CreatorStorePage.jsx';
 const NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: 'home' },
   { id: 'store', label: 'My Store', icon: 'bag' },
-  { id: 'game', label: 'Creator Game', icon: 'star' },
   { id: 'campaigns', label: 'Campaigns', icon: 'sparkle' },
   { id: 'links', label: 'Links', icon: 'externalLink' },
   { id: 'analytics', label: 'Analytics', icon: 'award' },
@@ -312,7 +310,6 @@ export default function CreatorPortal({ initial = null }) {
             </div>
           )}
 
-          {tab === 'dashboard' && game?.ok && <GameTeaser game={game} standing={standing} Link={Link} />}
           {tab === 'dashboard' && (
             <CreatorDashboard
               creator={creator}
@@ -328,10 +325,9 @@ export default function CreatorPortal({ initial = null }) {
             />
           )}
 
-          {tab === 'store' && <CreatorStorePage />}
-          {tab === 'game' && (
-            <CreatorGamePage game={game} creator={creator} standing={standing} catalog={catalog} onVanity={onVanity} nowMs={initial?.now ? new Date(initial.now).getTime() : undefined} />
-          )}
+          {/* The store moved to its own desk (0074, 2026-12-22), and the game is gone; old links still land somewhere useful. */}
+          {tab === 'store' && <Navigate to="/stores/my" replace />}
+          {tab === 'game' && <Navigate to="/creator/dashboard" replace />}
 
           {tab === 'campaigns' && (
             <CreatorCampaignsPage creator={creator} campaigns={campaigns} links={links} buildUrl={buildTrackingUrl} />
@@ -398,6 +394,7 @@ export default function CreatorPortal({ initial = null }) {
           )}
 
           {tab === 'profile' && (
+            <>
             <CreatorProfilePage
               creator={creator}
               standing={standing}
@@ -408,6 +405,8 @@ export default function CreatorPortal({ initial = null }) {
               onAcceptTerms={onAcceptTerms}
               termsPublished={termsArePublished(terms)}
             />
+              {game?.ok && <CreatorCode game={game} standing={standing} onVanity={onVanity} />}
+            </>
           )}
         </main>
       </div>

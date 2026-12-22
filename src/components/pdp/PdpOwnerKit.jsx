@@ -1,3 +1,4 @@
+import { useShopScope } from '../../lib/shopScope.jsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../Icon.jsx';
@@ -195,8 +196,9 @@ export function PdpService() {
 
 /** "More from <brand>": a row of cards. items: { key, href, name, image, price, mrp, pct }. */
 export function PdpBrandRail({ brand, items }) {
+  const inShop = useShopScope();
   const list = (items || []).filter(Boolean).slice(0, 8);
-  if (!brand || list.length < 2) return null;
+  if (inShop || !brand || list.length < 2) return null;
   return (
     <section className="pdpk-rail" aria-labelledby="pdpk-rail-h">
       <h2 className="pdpk-h pdpk-h--lg" id="pdpk-rail-h">More from {brand}</h2>
@@ -275,8 +277,9 @@ export function useRecentlyViewed(item) {
 }
 
 export function PdpRecent({ items }) {
+  const inShop = useShopScope();
   const list = (items || []).slice(0, 8);
-  if (list.length < 1) return null;
+  if (inShop || list.length < 1) return null;
   return (
     <section className="pdpk-rail" aria-labelledby="pdpk-recent-h">
       <h2 className="pdpk-h pdpk-h--lg" id="pdpk-recent-h">Your recently viewed items</h2>
@@ -312,8 +315,9 @@ export function cheaperPicks(pool, current, max = 8) {
 }
 
 export function PdpCheaper({ items, current }) {
+  const inShop = useShopScope();
   const list = cheaperPicks(items, current);
-  if (list.length < 2) return null;
+  if (inShop || list.length < 2) return null;
   return (
     <section className="pdpk-rail pdpk-rail--cheaper" aria-labelledby="pdpk-cheaper-h">
       <h2 className="pdpk-h pdpk-h--lg" id="pdpk-cheaper-h">Similar, for less</h2>
@@ -335,8 +339,9 @@ export function PdpCheaper({ items, current }) {
 
 // ---- Complete the look (2026-11-13): pieces that go with this one (completeLook.js) ----
 export function PdpLook({ items }) {
+  const inShop = useShopScope();
   const list = Array.isArray(items) ? items : [];
-  if (list.length < 2) return null;
+  if (inShop || list.length < 2) return null;
   return (
     <section className="pdpk-rail pdpk-rail--look" aria-labelledby="pdpk-look-h">
       <h2 className="pdpk-h pdpk-h--lg" id="pdpk-look-h">Complete the look</h2>

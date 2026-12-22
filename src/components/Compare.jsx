@@ -1,3 +1,4 @@
+import { useShopScope } from '../lib/shopScope.jsx';
 import { Link, useLocation } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import { money } from '../lib/format.js';
@@ -12,7 +13,8 @@ import { usePageMeta } from '../lib/pageMeta.js';
 export function CompareButton({ item }) {
   const list = useCompareList();
   const on = list.some((x) => x.key === item?.key);
-  if (!item?.key) return null;
+  const inShop = useShopScope();
+  if (!item?.key || inShop) return null;
   return (
     <button type="button" className={`sora-cmpbtn${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => compareApi.toggle(item)}>
       <Icon name={on ? 'check' : 'plus'} size={15} /> {on ? 'Added to compare' : 'Compare'}

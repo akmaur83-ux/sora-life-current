@@ -400,9 +400,9 @@ await test('addHomeLivingToCart: an option is required when the product has opti
   const store = read('src/lib/store.jsx');
   const from = store.indexOf('const addHomeLivingToCart = useCallback(');
   assert.ok(from > 0, 'the add path exists');
-  const body = store.slice(store.indexOf('(view, variant = null, qty = 1) =>', from), store.indexOf('}, [toast]);', from) + 1);
+  const body = store.slice(store.indexOf('(view, variant = null, qty = 1, store = null) =>', from), store.indexOf('}, [toast]);', from) + 1);
   const dispatched = []; const toasts = [];
-  const add = new Function('dispatch', 'toast', 'HOMELIVING_CATALOGUE', `return ${body};`)((a) => dispatched.push(a), (m) => toasts.push(m), 'homeliving');
+  const add = new Function('dispatch', 'toast', 'HOMELIVING_CATALOGUE', 'storeOf', `return ${body};`)((a) => dispatched.push(a), (m) => toasts.push(m), 'homeliving', () => null);
   const sheet = view('sage-fitted-sheet'); const curtain = view('linen-curtain-pair'); const towelSet = view('bath-towel-set-pack-of-2');
   assert.equal(add(sheet, null), false); assert.match(toasts.at(-1), /choose a size/i);
   assert.equal(add(sheet, sheet.variants.find((v) => v.size === 'King' && v.colour === 'Sage')), false); assert.match(toasts.at(-1), /out of stock/);
@@ -520,7 +520,7 @@ await test('PDP: the click adds the chosen size × colour — and nothing while 
   assert.equal(off.props.disabled, true); assert.equal(off.props.onClick, undefined, 'a disabled button carries no handler at all');
   const plain = pageWith('bath-towel-set-pack-of-2', '', rec).default();
   walk(plain, (el) => el.props?.onAdd && el.props.className !== 'hl-add--bar')[0].props.onAdd();
-  assert.deepEqual(rec.at(-1).slice(1), [null, 1], 'a product without options adds with no variant');
+  assert.deepEqual(rec.at(-1).slice(1), [null, 1, null], 'a product without options adds with no variant, and outside a store (0074) with no store');
 });
 
 await test('card: a product without options is added from the card (out of stock: disabled); one with options links to its page to choose', () => {

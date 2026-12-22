@@ -68,6 +68,7 @@ export default function Checkout() {
   const [showSaved, setShowSaved] = useState(false); // whether saved-address UI is shown
   const [saveAsDefault, setSaveAsDefault] = useState(false);
   const [savingAddr, setSavingAddr] = useState(false);
+  const [shareWithStore, setShareWithStore] = useState(false); // the shopper's tick for the SORA store they bought in (0074)
   const [addrMsg, setAddrMsg] = useState('');
   // The address as a card once a saved one is chosen and complete (round 35, 2026-11-21).
   const [editAddr, setEditAddr] = useState(false);
@@ -398,6 +399,9 @@ export default function Checkout() {
     window.scrollTo(0, 0);
   };
 
+  // SORA stores this basket was bought in (0074).
+  const fromStores = [...new Set(cart.filter((l) => l.store).map((l) => l.storeTitle || 'the store'))];
+
   const placeOrder = async () => {
     if (inFlight.current) return; // double-click / duplicate-submit guard
     // Defensive: never start a payment without complete delivery details,
@@ -433,6 +437,8 @@ export default function Checkout() {
         couponCode,
         // A wish to pay part with SORA Points; the server decides how many.
         usePoints: pointsWanted,
+        // Ticked only by the shopper: the store they bought in may see their phone and email (0074). Never the address.
+        ...(fromStores.length && shareWithStore ? { shareWithStore: true } : {}),
       };
       const previous = submitKey.current;
       submitKey.current = keyForSubmission(previous, JSON.stringify(request));
@@ -746,6 +752,13 @@ export default function Checkout() {
                       : `You have ${pointsAvailable.toLocaleString('en-IN')} points · up to ${POINTS_CAP}% of this order`}</em>
                   </span>
                   {pointsWanted && pointsEst > 0 && <b className="pts-opt__off">−{money(pointsEst)}</b>}
+                </label>
+              )}
+
+              {fromStores.length > 0 && (
+                <label className="co-share">
+                  <input type="checkbox" checked={shareWithStore} disabled={processing} onChange={(e) => setShareWithStore(e.target.checked)} />
+                  <span>Share my phone and email with {fromStores.join(' and ')}, so they can thank me or tell me about new things. Without this they see only your first name, city and what you bought.</span>
                 </label>
               )}
 

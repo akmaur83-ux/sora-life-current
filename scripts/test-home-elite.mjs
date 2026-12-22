@@ -63,7 +63,7 @@ test('membership banner: figures from the membership page’s own data, a new ti
 test('creator banner: the ladder’s own range, the store margins and the ways to earn; free to join, never paid for recruiting', () => {
   const src = read('src/components/HomePromos.jsx');
   assert.match(src, /const LOW = DEFAULT_LADDER\[0\]\.rate;\nconst HIGH = DEFAULT_LADDER\[DEFAULT_LADDER\.length - 1\]\.rate;/);
-  assert.match(src, /\{MARGIN_MIN\}%\+ margin on store sales, up to \{STORE_CAP\}%/);
+  assert.match(src, /\{MARGIN_MIN\}% margin on store sales, plus whatever you add up to the MRP/);
   assert.match(src, /\{EARN_WAYS\.length\} ways/);
   assert.match(src, /Joining is free\. You earn on product sales and approved work, never on bringing in other people\./);
 });

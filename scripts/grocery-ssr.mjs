@@ -22,6 +22,9 @@ import { StaticRouter } from 'react-router-dom/server.mjs';
 // its helpers): in every module's scope, as the real import would give it. Nothing is published
 // in a test unless the test applies it, so each section renders its built-in content.
 import * as STOREFRONT_SECTIONS from '../src/lib/storefrontSections.js';
+// SORA Stores (0074): the real price and payload rules, and a product page that isn't open in a store.
+import { storePayload, storeLineUnit } from '../src/lib/creatorStore.js';
+const SHOP = { storePayload, storeLineUnit, useShopScope: () => null, useShopView: (_kind, p) => p };
 
 export const ROOT = process.env.GROCERY_SRC_ROOT
   ? resolve(process.env.GROCERY_SRC_ROOT)
@@ -56,7 +59,7 @@ export function loadSource(source, deps = {}) {
       },
     } })],
   });
-  const scope = { React, ...React, ...STOREFRONT_SECTIONS, ...deps };
+  const scope = { React, ...React, ...STOREFRONT_SECTIONS, ...SHOP, ...deps };
   const body = `${code}\n; return { ${names.map(([e, l]) => `${JSON.stringify(e)}: ${l}`).join(', ')} };`;
   return new Function(...Object.keys(scope), body)(...Object.values(scope));
 }

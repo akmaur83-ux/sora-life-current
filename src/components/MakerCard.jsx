@@ -1,3 +1,4 @@
+import { useShopScope } from '../lib/shopScope.jsx';
 import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import { BRANDS } from '../lib/brands.js';
@@ -19,7 +20,8 @@ export function makerFor(brandName, brands = BRANDS) {
 
 export default function MakerCard({ brand }) {
   const m = makerFor(brand);
-  if (!m) return null;
+  const inShop = useShopScope();
+  if (!m || inShop) return null;
   return (
     <section className="sora-maker" aria-labelledby="sora-maker-h">
       {m.image && <img className="sora-maker__img" src={m.image} alt="" width="160" height="160" loading="lazy" decoding="async" />}

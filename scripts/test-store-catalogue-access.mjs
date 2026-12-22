@@ -111,7 +111,14 @@ await test('storage: every write policy names its bucket, and product-images wri
 });
 
 await test('no catalogue trigger or function runs as its owner (SECURITY DEFINER) to write around RLS', () => {
-  assert.deepEqual(replayPolicies().definers, []);
+  // SORA Stores (0074, 0075) read the catalogue to sell from it. They may run as their owner because none of them writes to it:
+  // checked here against every statement in those files.
+  const SHOPS = /^007[45]_/;
+  assert.deepEqual(replayPolicies().definers.filter((d) => !SHOPS.test(d)), []);
+  for (const f of readdirSync(join(REPO, 'supabase', 'migrations')).filter((x) => SHOPS.test(x))) {
+    const sql = readFileSync(join(REPO, 'supabase', 'migrations', f), 'utf8').replace(/--[^\n]*/g, '');
+    assert.doesNotMatch(sql, /\b(?:insert\s+into|update|delete\s+from|truncate|alter\s+table)\s+(?:only\s+)?(?:public\.)?(?:catalogue_(?:products|variants|categories|product_media)|products|orders)\b/i, `${f} never writes the catalogue, the products or the orders`);
+  }
 });
 
 console.log('\n— 2. The client —');
