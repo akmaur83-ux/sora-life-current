@@ -42,8 +42,9 @@ export function loadShopFont(id) {
 
 const opt = (id, name, hint) => ({ id, name, hint });
 export const FRONTS = Object.freeze([
-  opt('boutique', 'Boutique', 'Awning, two windows, your picks inside'), opt('arches', 'Arches', 'Three tall arches, softly lit'),
-  opt('gallery', 'Gallery', 'Framed pieces under spotlights'), opt('night', 'After dark', 'Glass front, your name in lights'),
+  opt('boutique', 'Boutique', 'Striped awning, brass windows, marble base'), opt('mahal', 'Mahal', 'Cusped arches, jaali screens, marigolds'),
+  opt('salon', 'Salon', 'Velvet drapes, chandelier, gilt arches'), opt('arches', 'Marble arches', 'Three lit arches in a fluted wall'),
+  opt('gallery', 'Gallery', 'Gilded frames under picture lights'), opt('night', 'After dark', 'Black marble, velvet windows, your name in lights'),
   opt('photo', 'Your photo', 'A cover photo you upload'), opt('name', 'Name only', 'Just your name, beautifully set'),
   // The house bought with SORA Points before 2026-12-22 (0071): offered only to a store that has one, and it's their front until they choose another.
   opt('earned', 'Your points house', 'The one you bought with SORA Points'),
@@ -56,7 +57,7 @@ export const CARDS = Object.freeze([
 ]);
 export const CORNERS = Object.freeze([opt('sharp', 'Sharp', ''), opt('soft', 'Soft', ''), opt('round', 'Round', '')]);
 export const BUTTONS = Object.freeze([opt('solid', 'Solid', ''), opt('outline', 'Outline', ''), opt('text', 'Quiet', '')]);
-export const TEXTURES = Object.freeze([opt('none', 'Plain', ''), opt('silk', 'Silk', ''), opt('marble', 'Marble', ''), opt('linen', 'Linen', ''), opt('damask', 'Damask', ''), opt('dust', 'Gold dust', '')]);
+export const TEXTURES = Object.freeze([opt('none', 'Plain', ''), opt('silk', 'Silk', ''), opt('velvet', 'Velvet', ''), opt('marble', 'Marble', ''), opt('damask', 'Brocade', ''), opt('jaali', 'Jaali', ''), opt('quilted', 'Quilted', ''), opt('linen', 'Linen', ''), opt('dust', 'Gold leaf', '')]);
 export const SECTION_TYPES = Object.freeze([
   opt('picks', 'My favourites', 'The products you star, first'), opt('collections', 'Collections', 'Buttons for your shelves and SORA’s categories'),
   opt('look', 'Shop the look', 'Your photo with the products in it'), opt('shelf', 'A shelf', 'One of your own shelves, in a row'),
@@ -141,12 +142,14 @@ export function shopVars(design) {
 
 /** Ready-made looks: one tap sets the theme, type, front, cards and shapes together. Everything can still be changed after. */
 export const PRESETS = Object.freeze([
-  { id: 'maison', name: 'Maison', set: { theme: 'ivory', font: 'maison', front: 'boutique', card: 'classic', corner: 'soft', button: 'solid', texture: 'silk' } },
-  { id: 'salon', name: 'Green Salon', set: { theme: 'emerald', font: 'couture', front: 'arches', card: 'tall', corner: 'sharp', button: 'solid', texture: 'damask' } },
-  { id: 'midnight', name: 'After Dark', set: { theme: 'noir', font: 'milano', front: 'night', card: 'framed', corner: 'sharp', button: 'outline', texture: 'dust' } },
-  { id: 'museum', name: 'Museum', set: { theme: 'pearl', font: 'modern', front: 'gallery', card: 'tall', corner: 'sharp', button: 'outline', texture: 'none' } },
-  { id: 'rose', name: 'Rose Room', set: { theme: 'rosewater', font: 'couture', front: 'arches', card: 'classic', corner: 'round', button: 'solid', texture: 'silk' } },
-  { id: 'mahal', name: 'Mahal', set: { theme: 'marigold', font: 'deco', front: 'boutique', card: 'framed', corner: 'soft', button: 'solid', texture: 'damask' } },
+  { id: 'maison', name: 'Maison', set: { theme: 'ivory', font: 'maison', front: 'boutique', card: 'classic', corner: 'soft', button: 'solid', texture: 'marble' } },
+  { id: 'mahal', name: 'Mahal', set: { theme: 'marigold', font: 'deco', front: 'mahal', card: 'framed', corner: 'soft', button: 'solid', texture: 'damask' } },
+  { id: 'club', name: 'Velvet Salon', set: { theme: 'oxblood', font: 'maison', front: 'salon', card: 'framed', corner: 'soft', button: 'solid', texture: 'velvet' } },
+  { id: 'salon', name: 'Green Salon', set: { theme: 'emerald', font: 'couture', front: 'arches', card: 'tall', corner: 'sharp', button: 'solid', texture: 'dust' } },
+  { id: 'midnight', name: 'After Dark', set: { theme: 'noir', font: 'milano', front: 'night', card: 'framed', corner: 'sharp', button: 'outline', texture: 'quilted' } },
+  { id: 'rose', name: 'Rose Room', set: { theme: 'rosewater', font: 'couture', front: 'salon', card: 'classic', corner: 'round', button: 'solid', texture: 'silk' } },
+  { id: 'museum', name: 'Museum', set: { theme: 'pearl', font: 'classic', front: 'gallery', card: 'tall', corner: 'sharp', button: 'outline', texture: 'marble' } },
   { id: 'coast', name: 'Coast', set: { theme: 'riviera', font: 'classic', front: 'boutique', card: 'classic', corner: 'round', button: 'solid', texture: 'linen' } },
-  { id: 'club', name: 'Leather Club', set: { theme: 'oxblood', font: 'maison', front: 'gallery', card: 'editorial', corner: 'soft', button: 'solid', texture: 'none' } },
+  { id: 'jade', name: 'Jade Court', set: { theme: 'jade', font: 'couture', front: 'mahal', card: 'tall', corner: 'soft', button: 'solid', texture: 'jaali' } },
+  { id: 'sapphire', name: 'Sapphire', set: { theme: 'sapphire', font: 'milano', front: 'arches', card: 'framed', corner: 'soft', button: 'solid', texture: 'velvet' } },
 ]);

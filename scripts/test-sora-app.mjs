@@ -93,12 +93,12 @@ test('install card: second day or later, phone only, not in the app, 30 days aft
   assert.match(nudge, /const QUIET = \/\^\\\/\(cart\|checkout\|admin/);
   assert.match(nudge, /\.hx-pcard:not\(\.hx-acard\)/, 'never on top of the promo card');
 });
-test('app runtime: new-version notice never on cart/checkout and never reloads by itself; Back button only in the app', () => {
+test('app runtime: new-version notice never on cart/checkout and never reloads by itself; no floating Back button', () => {
   const a = read('src/components/AppShell.jsx');
   assert.match(a, /const QUIET = \/\^\\\/\(cart\|checkout\|fashion\\\/cart\|homeliving\\\/cart\|grocery\\\/cart\|grocery\\\/checkout\|admin\|invoice\)/);
   assert.equal((a.match(/window\.location\.reload\(\)/g) || []).length, 1);
   assert.match(a, /onClick=\{\(\) => window\.location\.reload\(\)\}>Refresh<\/button>/);
-  assert.match(a, /const showBack = app && !quiet && !HOMES\.test\(pathname\);/);
+  assert.doesNotMatch(a, /hx-appback|showBack/, 'removed 2026-12-22 (owner: "back ka button … htao chirpy ke uper ata hai")');
   assert.match(read('src/main.jsx'), /<StoreProvider>[\s\S]*<AppShell \/>[\s\S]*<\/StoreProvider>/);
 });
 test('android: the Play package opens www.soralifestyle.in full screen; assetlinks names the same package; no key in the repo', () => {

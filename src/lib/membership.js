@@ -56,7 +56,7 @@ export const PERKS = Object.freeze({
     ['First in line', [['Sales open 48 hours early', 'Before anyone'], ['New launches 48 hours early', 'Every new product, first'],
       ['Every member-only deal', 'All of them, every month'], ['Limited drops, first', 'Before Gold'], ['Personal picks', 'Chosen for you from your quiz by our experts'],
       ['Platinum Hour, once a week', 'Our best flash deals'], ['Festive hampers, pre-booked first', 'Before Gold and Silver']]],
-    ['Yours alone', [['Numbered Platinum card', 'Digital, in your account: “Platinum #— of 50”'], ['Platinum badge', 'On your reviews and profile'],
+    ['Yours alone', [['Your own SORA store', 'Only Platinum members can open one: your look, your prices'], ['Numbered Platinum card', 'Digital, in your account: “Platinum #— of 50”'], ['Platinum badge', 'On your reviews and profile'],
       ['The site in Platinum', 'Signed in, SORA turns navy and platinum for you'], ['A welcome letter', 'Animated, with your name and number'],
       ['A thank-you letter after every order', 'With the points that order earned you'], ['SORA Platinum Wrapped', 'Your year with us']]],
     ['Looked after', [['Personal concierge', 'One named person on WhatsApp, for everything'], ['Bulk and wedding desk, first', 'Special prices, priority handling']]],

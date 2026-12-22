@@ -7,10 +7,11 @@ import MobileCartSummary from '../components/MobileCartSummary.jsx';
 import ShopView, { GoodCard } from '../components/shop/ShopView.jsx';
 import ShopChirpy from '../components/shop/ShopChirpy.jsx';
 import { useStore } from '../lib/store.jsx';
+import { useCustomerAuth } from '../lib/customerAuth.jsx';
 import { usePageMeta } from '../lib/pageMeta.js';
 import { loadDeferredStyles } from '../lib/deferredStyles.js';
 import { loadShopFont, normalizeDesign, shopVars } from '../lib/shopDesign.js';
-import { shopHome, shopBrowse, shopItem, countVisit, mediaUrl } from '../lib/shopApi.js';
+import { myShop, shopHome, shopBrowse, shopItem, countVisit, mediaUrl } from '../lib/shopApi.js';
 import { ShopScope, insideShop, shopPath } from '../lib/shopScope.jsx';
 import { FashionCatalogueProvider } from '../fashion/FashionCatalogue.jsx';
 import FashionProductPage from '../fashion/FashionProductPage.jsx';
@@ -46,6 +47,13 @@ function Bar({ store, inside }) {
       </div>
     </div>
   );
+}
+
+/** Shown only to the store's owner, on their own store: the way back to changing it. */
+function OwnerStrip({ slug }) {
+  const { user } = useCustomerAuth(); const [mine, setMine] = useState(false);
+  useEffect(() => { setMine(false); if (!user) return undefined; let on = true; myShop().then((r) => { if (on) setMine(r?.store?.slug === slug); }); return () => { on = false; }; }, [user?.id, slug]); // eslint-disable-line react-hooks/exhaustive-deps
+  return mine ? <nav className="shown" aria-label="Your store"><b>Your store</b><Link to="/stores/my/design"><Icon name="sparkle" size={16} /> Customise</Link><Link to="/stores/my/products"><Icon name="plus" size={16} /> Products</Link><Link to="/stores/my"><Icon name="home" size={16} /> Desk</Link></nav> : null;
 }
 
 function Item({ d, kind }) {
@@ -95,6 +103,7 @@ export default function StorePage() {
   return (
     <div className="shop" style={shopVars(design)}>
       <Bar store={store} inside={!!kind} />
+      <OwnerStrip slug={store.slug} />
       {kind ? <div onClickCapture={stay}><Item d={d} kind={kind} /></div> : <main><ShopView d={d} design={design} browse={browse} filter={filter} setFilter={setFilter} onChirpy={() => setCall((n) => n + 1)} /></main>}
       <div className="shend" data-leave>
         <Link to="/" aria-label="SORA LIFESTYLE home"><BrandMark /></Link>

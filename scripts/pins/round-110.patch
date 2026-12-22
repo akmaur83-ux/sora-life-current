@@ -2232,6 +2232,60 @@ index 8cbf2b8..5f15aeb 100644
    const [show, setShow] = useState(false);
    const [guide, setGuide] = useState(false);
  
+diff --git a/src/components/AppShell.jsx b/src/components/AppShell.jsx
+index 7856488..5369b66 100644
+--- a/src/components/AppShell.jsx
++++ b/src/components/AppShell.jsx
+@@ -1,5 +1,5 @@
+ import { useEffect, useRef, useState } from 'react';
+-import { useLocation, useNavigate } from 'react-router-dom';
++import { useLocation } from 'react-router-dom';
+ import Icon from './Icon.jsx';
+ import { useStore } from '../lib/store.jsx';
+ import { isStandalone } from '../lib/appMode.js';
+@@ -19,11 +19,10 @@ import { logView } from '../lib/popular.js';
+ //     the cart or checkout, never by itself;
+ //   * as the installed app, the bag count rides on the app icon (where the system
+ //     supports badges), and <html> gets .is-app for app-only styling;
+-//   * as the installed app, there is no browser back button, so pages other than a
++//   * (the floating Back button is gone since 2026-12-22: it sat over Chirpy) it was for pages other than a
+ //     store's home get a Back button above the tab bar.
+ // ============================================================
+ const QUIET = /^\/(cart|checkout|fashion\/cart|homeliving\/cart|grocery\/cart|grocery\/checkout|admin|invoice)(\/|$)/;
+-const HOMES = /^\/(fashion|homeliving|grocery|lifestyle)?\/?$/;
+ const CHECK_EVERY_MS = 30 * 60 * 1000;
+ const SEARCH_PAGES = [[/^\/shop\/?$/, 'wellness', 'main .v2-pc, main .pcard'], [/^\/fashion\/search\/?$/, 'fashion', 'main .fs-card'], [/^\/homeliving\/search\/?$/, 'homeliving', 'main .hl-card']];
+ const REVEAL = '.sora-group, .sora-bc, .hx-wv-range, .hx-taj, .hx-ans, .hx-stores, .fs-sec, .hl .hl-sec, .sora-cats__store, .hx-wed__sec';
+@@ -62,7 +61,6 @@ export function registerServiceWorker(win = typeof window !== 'undefined' ? wind
+ 
+ export default function AppShell() {
+   const { pathname, search } = useLocation();
+-  const navigate = useNavigate();
+   const { cartCount } = useStore();
+   const [app, setApp] = useState(false);
+   const [fresh, setFresh] = useState(false);
+@@ -121,8 +119,7 @@ export default function AppShell() {
+   }, [pathname]);
+ 
+   const quiet = QUIET.test(pathname);
+-  const showBack = app && !quiet && !HOMES.test(pathname);
+-  const back = () => { if (window.history.length > 1) navigate(-1); else navigate('/'); };
++  // No floating Back button (owner, 2026-12-22: it sat over Chirpy); the phone's own back gesture does it.
+ 
+   // The search log (2026-11-13, owner feature 36): what was searched in which store and how many
+   // results the page showed, read from the page itself once it has settled. Text only, nothing personal.
+@@ -161,11 +158,6 @@ export default function AppShell() {
+   return (
+     <>
+       <CompareTray />
+-      {showBack && (
+-        <button type="button" className="hx-appback" onClick={back} aria-label="Back">
+-          <Icon name="chevronLeft" size={20} /><span>Back</span>
+-        </button>
+-      )}
+       {fresh && !quiet && (
+         <div className="hx-update" role="status" aria-live="polite">
+           <span>A new version of SORA is ready.</span>
 diff --git a/src/components/ChirpyBuddy.jsx b/src/components/ChirpyBuddy.jsx
 index e379b56..c0ab009 100644
 --- a/src/components/ChirpyBuddy.jsx
@@ -2784,7 +2838,7 @@ index 7179d72..a818c33 100644
                      ? <b className="hx-deals__pct">−{Math.round(p.discountPct)}%</b>
                      : /atomy/i.test(p.brand || '') && <b className="hx-deals__pct hx-deals__pct--brand">Atomy</b>}
 diff --git a/src/components/HomePromos.jsx b/src/components/HomePromos.jsx
-index 0fec31b..aa453d8 100644
+index 0fec31b..49b70b5 100644
 --- a/src/components/HomePromos.jsx
 +++ b/src/components/HomePromos.jsx
 @@ -4,7 +4,7 @@ import { TIERS, TIER_ORDER, PERKS, TERM_MONTHS, fmt, fetchSeats } from '../lib/m
@@ -2810,7 +2864,7 @@ index 0fec31b..aa453d8 100644
            <ul className="hp__facts">
              <li><b>{LOW}% → {HIGH}%</b><span>commission across {DEFAULT_LADDER.length} levels</span></li>
 -            <li><b>Your own store</b><span>{MARGIN_MIN}%+ margin on store sales, up to {STORE_CAP}%</span></li>
-+            <li><b>Your own store</b><span>{MARGIN_MIN}% margin on store sales, plus whatever you add up to the MRP</span></li>
++            <li><b>Your own store</b><span>{MARGIN_MIN}% margin on store sales, plus whatever you add up to the MRP. For Platinum members</span></li>
              <li><b>{EARN_WAYS.length} ways</b><span>to earn, from links to corporate orders</span></li>
            </ul>
            <span className="hp__cta">Become a creator <Arrow /></span>
@@ -5846,11 +5900,12 @@ index 0000000..bbd1dae
 +}
 diff --git a/src/components/shop/ShopDesigner.jsx b/src/components/shop/ShopDesigner.jsx
 new file mode 100644
-index 0000000..47915db
+index 0000000..d3e24d7
 --- /dev/null
 +++ b/src/components/shop/ShopDesigner.jsx
-@@ -0,0 +1,99 @@
+@@ -0,0 +1,103 @@
 +import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
++import { useSearchParams } from 'react-router-dom';
 +import Icon from '../Icon.jsx';
 +import ShopView from './ShopView.jsx';
 +import ShopFront, { cardPhoto } from './ShopFront.jsx';
@@ -5861,7 +5916,7 @@ index 0000000..47915db
 +
 +// The store's designer: every choice beside a live preview that is the store page itself (ShopView). Nothing reaches
 +// shoppers until Save; photos also wait for SORA's OK.
-+const PARTS = [['looks', 'Looks'], ['colour', 'Colour'], ['type', 'Type'], ['front', 'Shopfront'], ['cards', 'Layout'], ['sections', 'Sections'], ['words', 'Words'], ['photos', 'Photos'], ['chirpy', 'Chirpy']];
++const PARTS = [['looks', 'Looks'], ['front', 'Shopfront'], ['texture', 'Texture'], ['colour', 'Colour'], ['type', 'Type'], ['cards', 'Layout'], ['sections', 'Sections'], ['words', 'Words'], ['photos', 'Photos'], ['chirpy', 'Chirpy']];
 +const nameOf = (type) => SECTION_TYPES.find((t) => t.id === type)?.name || type;
 +const Choices = ({ list, value, onPick, draw = null, cls = '' }) => <div className={`dz__opts ${cls}`}>{list.map((o) => <button key={o.id} type="button" aria-pressed={value === o.id} className={value === o.id ? 'is-on' : ''} onClick={() => onPick(o.id)}>{draw && draw(o)}<b>{o.name}</b>{o.hint && <span>{o.hint}</span>}</button>)}</div>;
 +
@@ -5905,6 +5960,8 @@ index 0000000..47915db
 +  // `v` is what the fields show, as typed; `safe` is what the page draws and what is saved.
 +  const safe = useMemo(() => normalizeDesign(raw, s), [raw]); // eslint-disable-line react-hooks/exhaustive-deps
 +  const [w, setW] = useState({ title: s.title, tagline: s.tagline || '', slug: s.slug }); const [part, setPart] = useState('looks'); const [media, setMedia] = useState(d.media); const [busy, setBusy] = useState(''); const [wide, setWide] = useState(false); const [dirty, setDirty] = useState(false); const [filter, setFilter] = useState({}); const [demo, setDemo] = useState([]);
++  // Arrived from a look on the Stores page: it's tried on here; nothing is saved until Save.
++  const [params] = useSearchParams(); useEffect(() => { const look = PRESETS.find((p) => p.id === params.get('look')); if (look) { setV((o) => ({ ...o, ...look.set, bg: null, accent: null })); setDirty(true); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
 +  useEffect(() => { setMedia(d.media); }, [d.media]);
 +  useEffect(() => { SHOP_FONTS.forEach((f) => loadShopFont(f.id)); }, []);
 +  useEffect(() => { if (!dirty) return undefined; const stop = (e) => { e.preventDefault(); e.returnValue = ''; }; window.addEventListener('beforeunload', stop); return () => window.removeEventListener('beforeunload', stop); }, [dirty]);
@@ -5931,12 +5988,13 @@ index 0000000..47915db
 +      <div className="dz__side">
 +        <nav className="dz__tabs" role="tablist" aria-label="Design">{PARTS.map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={part === id} className={part === id ? 'is-on' : ''} onClick={() => setPart(id)}>{l}</button>)}</nav>
 +        <div className="dz__part">
-+          {part === 'looks' && <><h2>Start from a look</h2><p className="dkfine">Each sets the colours, type, shopfront and layout together. Change anything after.</p><div className="ops__looks">{PRESETS.map((x) => { const n = normalizeDesign(x.set); const on = Object.entries(x.set).every(([k, y]) => v[k] === y) && !v.bg && !v.accent; return <button key={x.id} type="button" aria-pressed={on} className={on ? 'is-on' : ''} style={shopVars(n)} onClick={() => set({ ...x.set, bg: null, accent: null })}><ShopFront design={n} title={x.name} goods={mini} /><span>{x.name}</span></button>; })}</div></>}
++          {part === 'looks' && <><h2>Start from a look</h2><p className="dkfine">Each sets the colours, type, shopfront and layout together. Change anything after.</p><div className="ops__looks">{PRESETS.map((x) => { const n = normalizeDesign(x.set); const on = Object.entries(x.set).every(([k, y]) => v[k] === y) && !v.bg && !v.accent; return <button key={x.id} type="button" aria-pressed={on} className={on ? 'is-on' : ''} style={shopVars(n)} onClick={() => set({ ...x.set, bg: null, accent: null })}><ShopFront design={n} title={x.name} goods={mini} size="s" /><span>{x.name}</span></button>; })}</div></>}
 +          {part === 'colour' && <><h2>Colour</h2><div className="dz__themes">{SHOP_THEMES.map((t) => <button key={t.id} type="button" aria-pressed={v.theme === t.id && !v.bg && !v.accent} className={v.theme === t.id && !v.bg && !v.accent ? 'is-on' : ''} onClick={() => set({ theme: t.id, bg: null, accent: null })}><i style={{ background: `linear-gradient(135deg, ${t.bg} 0 50%, ${t.accent} 50% 72%, ${t.ink} 72%)` }} /><b>{t.name}</b><span>{t.mood}</span></button>)}</div>
 +            <h3>Your own colours</h3><div className="dz__own"><label><input type="color" value={v.bg || p.bg} onChange={(e) => set({ bg: e.target.value })} /><span>Background</span></label><label><input type="color" value={v.accent || p.accent} onChange={(e) => set({ accent: e.target.value })} /><span>Accent</span></label>{(v.bg || v.accent) && <button type="button" className="gd__gone" onClick={() => set({ bg: null, accent: null })}>Back to {SHOP_THEMES.find((t) => t.id === v.theme).name}</button>}</div><p className="dkfine">Text and buttons adjust themselves so everything stays easy to read.</p>
-+            <h3>Finish</h3><Choices list={TEXTURES} value={v.texture} onPick={(x) => set({ texture: x })} cls="dz__opts--row" /></>}
++            </>}
++          {part === 'texture' && <><h2>Texture</h2><p className="dkfine">What your store’s walls are made of. It takes on your own colours.</p><div className="dz__tex" style={shopVars(safe)}>{TEXTURES.map((t) => <button key={t.id} type="button" aria-pressed={v.texture === t.id} className={v.texture === t.id ? 'is-on' : ''} onClick={() => set({ texture: t.id })}><i className={`sh--t-${t.id}`} /><b>{t.name}</b></button>)}</div></>}
 +          {part === 'type' && <><h2>Type</h2><Choices list={SHOP_FONTS} value={v.font} onPick={(x) => set({ font: x })} draw={(f) => <i className="dz__aa" style={{ fontFamily: f.head }}>{(w.title || 'Aa').slice(0, 18)}</i>} /></>}
-+          {part === 'front' && <><h2>Shopfront</h2><div className="ops__looks">{frontsFor(s).map((f) => <button key={f.id} type="button" aria-pressed={v.front === f.id} className={v.front === f.id ? 'is-on' : ''} style={shopVars(v)} onClick={() => set({ front: f.id })}>{f.id === 'name' ? <span className="dz__name" style={{ fontFamily: 'var(--sh-head)' }}>{w.title}</span> : f.id === 'photo' && !v.cover ? <span className="dz__name"><Icon name="plus" size={20} /></span> : <ShopFront design={{ ...v, front: f.id }} title={w.title} goods={mini} cover={paths[v.cover] ? mediaUrl(paths[v.cover]) : null} level={s.level} since={s.since} />}<span>{f.name}</span></button>)}</div>
++          {part === 'front' && <><h2>Shopfront</h2><div className="ops__looks">{frontsFor(s).map((f) => <button key={f.id} type="button" aria-pressed={v.front === f.id} className={v.front === f.id ? 'is-on' : ''} style={shopVars(v)} onClick={() => set({ front: f.id })}>{f.id === 'name' ? <span className="dz__name" style={{ fontFamily: 'var(--sh-head)' }}>{w.title}</span> : f.id === 'photo' && !v.cover ? <span className="dz__name"><Icon name="plus" size={20} /></span> : <ShopFront design={{ ...v, front: f.id }} title={w.title} goods={mini} cover={paths[v.cover] ? mediaUrl(paths[v.cover]) : null} level={s.level} since={s.since} size="s" />}<span>{f.name}</span></button>)}</div>
 +            {v.front === 'photo' && <PhotoPick label="Cover photo" media={media} value={v.cover} onPick={(x) => set({ cover: x })} />}<PhotoPick label="Logo" media={media} value={v.logo} onPick={(x) => set({ logo: x })} /></>}
 +          {part === 'cards' && <><h2>How products look</h2><Choices list={CARDS} value={v.card} onPick={(x) => set({ card: x })} /><h3>Corners</h3><Choices list={CORNERS} value={v.corner} onPick={(x) => set({ corner: x })} cls="dz__opts--row" /><h3>Buttons</h3><Choices list={BUTTONS} value={v.button} onPick={(x) => set({ button: x })} cls="dz__opts--row" /></>}
 +          {part === 'sections' && <><h2>What’s on the page</h2><Sections v={v} set={set} media={media} goods={d.goods} /></>}
@@ -5951,17 +6009,20 @@ index 0000000..47915db
 +}
 diff --git a/src/components/shop/ShopDesk.jsx b/src/components/shop/ShopDesk.jsx
 new file mode 100644
-index 0000000..a6ac8fa
+index 0000000..d69f4af
 --- /dev/null
 +++ b/src/components/shop/ShopDesk.jsx
-@@ -0,0 +1,93 @@
-+import { useEffect, useState } from 'react';
+@@ -0,0 +1,104 @@
++import { useEffect, useMemo, useState } from 'react';
 +import { Link } from 'react-router-dom';
 +import Icon from '../Icon.jsx';
 +import ChirpyFilm from '../ChirpyFilm.jsx';
++import ShopFront from './ShopFront.jsx';
++import { loadShopFont, normalizeDesign, shopVars } from '../../lib/shopDesign.js';
++import { shopPath } from '../../lib/shopScope.jsx';
 +import { money, money2 } from '../../lib/format.js';
 +import { useStore } from '../../lib/store.jsx';
-+import { setShopLive, shopCustomers, shopNumbers, shopOrders, shopReason } from '../../lib/shopApi.js';
++import { mediaUrl, setShopLive, shopCustomers, shopNumbers, shopOrders, shopReason } from '../../lib/shopApi.js';
 +
 +// The owner's desk: how the store is doing, its orders, its customers, its money. Every figure is the database's.
 +const day = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
@@ -5976,26 +6037,34 @@ index 0000000..a6ac8fa
 +  );
 +}
 +
-+export function ShopHome({ d, load }) {
-+  const { toast } = useStore(); const s = d.store; const [x, setX] = useState(null); const [busy, setBusy] = useState(false);
++const Act = ({ to, icon, title, hint }) => <Link to={to} className="dkact"><i><Icon name={icon} size={22} /></i><span><b>{title}</b>{hint}</span><Icon name="chevronRight" size={17} /></Link>;
++
++export function ShopHome({ d, load, openIt, opening }) {
++  const { toast } = useStore(); const s = d.store; const [x, setX] = useState(null); const [busy, setBusy] = useState(false); const design = useMemo(() => normalizeDesign(s.design, s), [s]);
 +  useEffect(() => { let on = true; shopNumbers().then((r) => { if (on) setX(r?.ok ? r : false); }); return () => { on = false; }; }, []);
-+  const stocked = s.sell_all || d.goods_n > 0; const designed = Object.keys(s.design || {}).length > 0; const said = !!s.tagline;
-+  const go = async (live) => { setBusy(true); const r = await setShopLive(live); setBusy(false); toast(r?.ok ? (r.status === 'live' ? 'Your store is live' : r.status === 'review' ? 'Sent to SORA for a check' : 'Your store is closed for now') : shopReason(r?.reason)); if (r?.ok) load(); };
-+  const steps = [[designed, 'Give it a look', '/stores/my/design', 'Colours, shopfront, layout'], [stocked, 'Add products', '/stores/my/products', 'Pick them, or sell the whole SORA catalogue'], [said, 'Write one line about it', '/stores/my/design', 'It shows under your store’s name']];
++  useEffect(() => { loadShopFont(design.font); }, [design.font]);
++  const stocked = s.sell_all || d.goods_n > 0; const designed = Object.keys(s.design || {}).length > 0; const live = s.status === 'live' && !s.held;
++  const close = async () => { setBusy(true); const r = await setShopLive(false); setBusy(false); toast(r?.ok ? 'Your store is closed for now' : shopReason(r?.reason)); if (r?.ok) load(); };
++  const cover = design.cover ? mediaUrl(d.media.find((m) => m.id === design.cover)?.path) : null; const front = design.front === 'name' || (design.front === 'photo' && !cover) ? 'arches' : design.front; const goods = [...d.goods].sort((a, b) => Number(b.featured) - Number(a.featured));
++  const steps = [[designed, 'Give it a look', '/stores/my/design', 'Shopfront, colours, textures'], [stocked, 'Add products', '/stores/my/products', 'Pick them, or sell the whole SORA catalogue'], [!!s.tagline, 'Write one line about it', '/stores/my/design', 'It shows under your store’s name']];
 +  return (
 +    <div className="dk">
-+      {s.held ? <section className="dkcard dkcard--now"><h2>Your store is on hold</h2><p>{s.note || 'SORA has paused it. Message support and we’ll sort it out.'}</p><Link className="stb" to="/contact">Message SORA</Link></section>
-+        : s.status === 'live' ? <section className="dkcard dkcard--now"><span className="dkcard__bird" aria-hidden="true"><ChirpyFilm feel="hover" /></span><div><h2>Your store is open</h2><p>Share your link: whatever sells in there is counted to you.</p><div className="dkrow"><Link className="stb" to="/stores/my/share">Share my store</Link><button type="button" className="stb stb--line" disabled={busy} onClick={() => go(false)}>Close for now</button></div></div></section>
-+          : s.status === 'review' ? <section className="dkcard dkcard--now"><span className="dkcard__bird" aria-hidden="true"><ChirpyFilm feel="peek" /></span><div><h2>SORA is checking your store</h2><p>This happens once. You can keep changing things meanwhile; it opens as soon as it’s approved.</p><button type="button" className="stb stb--line" disabled={busy} onClick={() => go(false)}>Take it back to draft</button></div></section>
-+            : <section className="dkcard dkcard--now"><div><h2>{steps.every(([ok]) => ok) ? 'Ready when you are' : 'Get your store ready'}</h2>{s.note && <p className="dknote"><b>SORA asked:</b> {s.note}</p>}
-+              <ul className="dksteps">{steps.map(([ok, label, to, hint]) => <li key={label} className={ok ? 'is-done' : ''}><Link to={to}><i>{ok && <Icon name="check" size={15} />}</i><span><b>{label}</b>{hint}</span><Icon name="chevronRight" size={17} /></Link></li>)}</ul>
-+              <button type="button" className="stb" disabled={busy || !stocked} onClick={() => go(true)}>{s.approved ? 'Open my store' : 'Send for approval'}</button>{!stocked && <p className="dkfine">Add at least one product first.</p>}</div></section>}
++      <section className="dkfront" style={shopVars(design)}>
++        <Link to={live ? shopPath(s.slug) : '/stores/my/design'} aria-label={live ? 'Visit my store' : 'Customise my store'}><ShopFront design={{ ...design, front }} title={s.title} goods={goods} cover={cover} level={s.level} since={s.since} size="w" /></Link>
++        <span className="dkfront__bird" aria-hidden="true"><ChirpyFilm feel="hover" /></span>
++        <div className="dkfront__in"><div><h1>{s.title}</h1><p>{s.held ? 'On hold by SORA' : live ? 'Open to everyone' : stocked ? 'Ready to open' : 'Not open yet'}</p></div>
++          <div className="dkrow"><Link className="stb stb--gold" to="/stores/my/design"><Icon name="sparkle" size={18} /> Customise</Link>{live ? <Link className="stb stb--glass" to={shopPath(s.slug)}><Icon name="store" size={18} /> Visit store</Link> : !s.held && <button type="button" className="stb stb--glass" disabled={opening || !stocked} onClick={openIt}><Icon name="store" size={18} /> {opening ? 'Opening…' : 'Go live'}</button>}</div></div>
++      </section>
++      {s.held && <section className="dkcard"><h2>Your store is on hold</h2><p>{s.note || 'SORA has paused it. Message support and we’ll sort it out.'}</p><Link className="stb" to="/contact">Message SORA</Link></section>}
++      {!live && !s.held && <section className="dkcard"><h2>{stocked ? 'Ready when you are' : 'Get your store ready'}</h2>{s.note && <p className="dknote"><b>SORA asked:</b> {s.note}</p>}<ul className="dksteps">{steps.map(([ok, label, to, hint]) => <li key={label} className={ok ? 'is-done' : ''}><Link to={to}><i>{ok && <Icon name="check" size={15} />}</i><span><b>{label}</b>{hint}</span><Icon name="chevronRight" size={17} /></Link></li>)}</ul><p className="dkfine">{stocked ? 'Tap Go live and it opens straight away.' : 'Add at least one product and you can open it straight away.'}</p></section>}
++      <nav className="dkacts" aria-label="Quick actions"><Act to="/stores/my/products" icon="grid" title="Products" hint={s.sell_all ? 'Everything SORA sells' : `${d.goods_n} in your store`} /><Act to="/stores/my/orders" icon="package" title="Orders" hint={x ? `${n(x.orders)} so far` : 'Who bought what'} /><Act to="/stores/my/share" icon="share" title="Share" hint="Link, QR, story picture" /><Act to="/stores/my/wallet" icon="card" title="Wallet" hint={x ? `${money(x.earned)} earned` : 'Your earnings'} /></nav>
 +      {x === false ? <p className="dkfine">Your numbers didn’t load. Refresh to try again.</p> : !x ? <div className="dkstats" aria-hidden="true">{[1, 2, 3, 4].map((i) => <i key={i} />)}</div> : (
 +        <>
 +          <dl className="dkstats"><div><dt>Orders</dt><dd>{n(x.orders)}</dd></div><div><dt>Sales</dt><dd>{money(x.sales)}</dd></div><div><dt>Customers</dt><dd>{n(x.customers)}</dd></div><div><dt>Earned</dt><dd>{money2(x.earned)}</dd><small>{x.coming > 0 ? `${money2(x.coming)} more after returns close` : 'Confirmed after returns close'}</small></div></dl>
 +          <section className="dkcard"><Bars days={x.days || []} /></section>
 +        </>
 +      )}
++      {live && <button type="button" className="gd__gone dkclose" disabled={busy} onClick={close}>Close my store for now</button>}
 +    </div>
 +  );
 +}
@@ -6050,10 +6119,10 @@ index 0000000..a6ac8fa
 +const Empty = ({ title, text, to, act }) => <div className="dkempty"><span aria-hidden="true"><ChirpyFilm feel="hover" /></span><h2>{title}</h2><p>{text}</p><Link to={to} className="stb">{act}</Link></div>;
 diff --git a/src/components/shop/ShopFront.jsx b/src/components/shop/ShopFront.jsx
 new file mode 100644
-index 0000000..885f82e
+index 0000000..3871850
 --- /dev/null
 +++ b/src/components/shop/ShopFront.jsx
-@@ -0,0 +1,165 @@
+@@ -0,0 +1,80 @@
 +import { useId } from 'react';
 +import { palette, shopFont, mix } from '../../lib/shopDesign.js';
 +import StoreFacade from '../StoreFacade.jsx';
@@ -6062,160 +6131,75 @@ index 0000000..885f82e
 +// ============================================================
 +// The front of a SORA store: drawn in the store's own colours, with the owner's picks really in the windows. A picture,
 +// not a place to walk through: shopping starts right under it (owner, 2026-12-22: "aise to shopping krni frustating ho
-+// jayegi"). Everything is vector except the product photos, so it is sharp at any size.
++// jayegi"). The name is live text and the products are real photos set into the rendered frames.
 +// ============================================================
 +/** A photo small enough for a card: SORA's small copy, or a narrower one from the partner's image server. */
 +export const cardPhoto = (src, w = 480) => { const s = smallPhoto(src); return /^https:\/\/cdn\.shopify\.com\//.test(s || '') ? s.replace(/([?&])width=\d+/, `$1width=${w}`) : s; };
 +
-+const fit = (title, room, most) => Math.min(most, Math.max(16, room / (Math.max(4, title.length) * 0.58)));
-+
-+function Piece({ g, x, y, w, h, clip, frame = null, r = 6 }) {
-+  return (
-+    <g>
-+      <clipPath id={clip}><rect x={x} y={y} width={w} height={h} rx={r} /></clipPath>
-+      <rect x={x} y={y} width={w} height={h} rx={r} fill="#fff" />
-+      {g?.image && <image href={cardPhoto(g.image, 360)} x={x} y={y} width={w} height={h} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${clip})`} />}
-+      <rect x={x} y={y} width={w} height={h} rx={r} fill="none" stroke={frame || 'rgba(60,40,15,.18)'} strokeWidth={frame ? 2 : 1} />
-+    </g>
-+  );
++// The fronts are rendered in 3D (r3d/fronts.py, 2026-12-22, owner: "more detailed, more textures, more luxury") without any
++// colour: each file is only light, shade, brass, marble and flowers, laid over the store's own colours here. One world
++// unit is 100 drawing units; the camera is level, CD away, CZ high, so a picture's place on the drawing follows from its
++// place in the scene.
++const CD = 26; const CZ = 1.7; const TOP = 4.55;
++const at = (x, z, y = 0) => { const k = CD / (CD + y); return [400 + 100 * x * k, 100 * (TOP - (CZ + (z - CZ) * k))]; };
++const line = (pts, y) => `M${pts.map(([x, z]) => at(x, z, y).map((n) => n.toFixed(1)).join(' ')).join('L')}z`;
++const box = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
++const arch = (cx, w, z0, top) => { const r = w / 2; const out = [[cx - r, z0], [cx + r, z0]]; for (let i = 0; i <= 28; i += 1) { const a = (Math.PI * i) / 28; out.push([cx + r * Math.cos(a), top - r + r * Math.sin(a)]); } return out; };
++/** The cusped arch of the Mahal front, the same curve as in the scene. */
++function foil(cx, w, z0, top) {
++  const r = w / 2; const h = r * 1.18; const zc = top - h; const P = (t) => [cx + r * Math.cos(t), zc + h * Math.sin(t) + 0.1 * r * Math.max(0, 1 - Math.abs(Math.cos(t)) / 0.28) ** 1.4];
++  const out = [[cx - r, z0], [cx + r, z0]];
++  for (let k = 0; k < 7; k += 1) { const p = P((Math.PI * k) / 7); const q = P((Math.PI * (k + 1)) / 7); const dx = q[0] - p[0]; const dz = q[1] - p[1]; const L = Math.hypot(dx, dz); for (let i = 0; i < 6; i += 1) { const t = i / 6; const b = Math.sin(Math.PI * t) * L * 0.3; out.push([p[0] + dx * t + (dz / L) * b, p[1] + dz * t - (dx / L) * b]); } }
++  out.push(P(Math.PI)); return out;
 +}
++const SCENE = {
++  boutique: { y: 0.408, holes: [-2.765, -1.635, 1.635, 2.765].map((x) => box(x - 0.43, x + 0.43, 1.06, 2.2)), sign: [box(-3.5, 3.5, 3.44, 3.98), -0.12], title: [3.71, -0.12, 640, 38], paint: 'accent' },
++  mahal: { y: 0, holes: [foil(0, 1.92, 0.4, 3.36), foil(-2.42, 1.62, 0.4, 3.02), foil(2.42, 1.62, 0.4, 3.02)], sign: [box(-3.4, 3.4, 3.72, 4.06), -0.1], title: [3.89, -0.1, 620, 28], paint: 'accent' },
++  salon: { y: -0.05, holes: [arch(0, 1.5, 0.98, 3.16), arch(-2.12, 1.22, 1.06, 2.74), arch(2.12, 1.22, 1.06, 2.74)], paint: 'velvet' },
++  arches: { y: 0.06, holes: [arch(0, 2.08, 0.36, 3.96), arch(-2.45, 1.82, 0.36, 3.32), arch(2.45, 1.82, 0.36, 3.32)] },
++  gallery: { y: -0.072, holes: [[-1.05, 1.24, 1.62], [1.05, 1.24, 1.62], [-3.05, 0.98, 1.26], [3.05, 0.98, 1.26]].map(([x, w, h]) => box(x - w / 2, x + w / 2, 2.02 - h / 2, 2.02 + h / 2)), title: [3.77, 0, 640, 50], paint: 'accent' },
++  night: { y: -0.082, holes: [-0.87, 0.87, -2.61, 2.61].map((x) => box(x - 0.47, x + 0.47, 0.98, 2.26)), title: [3.78, 0, 640, 66], paint: 'velvet', neon: true },
++};
++for (const s of Object.values(SCENE)) s.shapes = s.holes.map((h) => { const pts = h.map(([x, z]) => at(x, z, s.y)); const xs = pts.map((q) => q[0]); const ys = pts.map((q) => q[1]); return { d: line(h, s.y), x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; });
++const fit = (title, room, most) => Math.min(most, Math.max(12, room / (Math.max(4, title.length) * 0.56)));
++const V = '?v=1';
 +
-+function Defs({ id, p }) {
-+  return (
-+    <defs>
-+      <linearGradient id={`${id}wall`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={mix(p.wall, '#FFFFFF', p.dark ? 0.05 : 0.28)} /><stop offset="1" stopColor={mix(p.wall, '#000000', p.dark ? 0.28 : 0.09)} /></linearGradient>
-+      <linearGradient id={`${id}lit`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFF8E8" /><stop offset=".55" stopColor="#FBEBCB" /><stop offset="1" stopColor="#E9CD9B" /></linearGradient>
-+      <radialGradient id={`${id}lamp`} cx=".5" cy="0" r=".9"><stop offset="0" stopColor="#FFFDF4" stopOpacity=".95" /><stop offset="1" stopColor="#FFE7B0" stopOpacity="0" /></radialGradient>
-+      <linearGradient id={`${id}brass`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={mix(p.trim, '#FFFFFF', 0.5)} /><stop offset=".45" stopColor={p.trim} /><stop offset="1" stopColor={mix(p.trim, '#000000', 0.28)} /></linearGradient>
-+      <linearGradient id={`${id}floor`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={mix(p.wall, '#000000', p.dark ? 0.42 : 0.2)} /><stop offset="1" stopColor={mix(p.wall, '#000000', p.dark ? 0.6 : 0.32)} /></linearGradient>
-+      <linearGradient id={`${id}shade`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#000" stopOpacity=".26" /><stop offset="1" stopColor="#000" stopOpacity="0" /></linearGradient>
-+      <filter id={`${id}soft`} x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="5" floodColor="#1A0F02" floodOpacity=".28" /></filter>
-+      <filter id={`${id}glow`} x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="7" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
-+    </defs>
-+  );
-+}
-+
-+const Pot = ({ x, p, id }) => (
-+  <g>
-+    <ellipse cx={x} cy="376" rx="21" ry="5" fill="#000" opacity=".22" />
-+    <path d={`M${x - 14} 344h28l-4 32h-20z`} fill={`url(#${id}brass)`} /><rect x={x - 2} y="312" width="4" height="34" fill="#5C4A30" />
-+    <circle cx={x} cy="300" r="20" fill={p.dark ? '#3F6A4C' : '#567F55'} /><circle cx={x - 6} cy="294" r="11" fill="#fff" opacity=".1" /><circle cx={x} cy="268" r="13" fill={p.dark ? '#477554' : '#5F8A5D'} /><circle cx={x - 4} cy="264" r="6" fill="#fff" opacity=".12" />
-+  </g>
-+);
-+
-+function Boutique({ id, p, f, title, goods }) {
-+  const sign = p.dark ? mix(p.wall, '#000000', 0.45) : mix(p.ink, p.wall, 0.06); const gold = mix(p.trim, '#FFFFFF', p.dark ? 0.35 : 0.42); const size = fit(title, 600, 40) * (f.big || 1);
-+  const stripe = 34; const n = 20;
-+  const Window = ({ x, a, b, k }) => (
-+    <g>
-+      <rect x={x - 8} y="146" width="252" height="206" rx="4" fill={`url(#${id}brass)`} /><rect x={x} y="154" width="236" height="190" fill={`url(#${id}lit)`} />
-+      <rect x={x} y="154" width="118" height="190" fill={`url(#${id}lamp)`} /><rect x={x + 118} y="154" width="118" height="190" fill={`url(#${id}lamp)`} />
-+      <g filter={`url(#${id}soft)`}><Piece g={a} x={x + 16} y={188} w={96} h={118} clip={`${id}w${k}a`} /><Piece g={b} x={x + 124} y={188} w={96} h={118} clip={`${id}w${k}b`} /></g>
-+      <path d={`M${x} 314h236v30h-236z`} fill={mix(p.trim, '#FFFFFF', 0.72)} /><path d={`M${x} 314h236v4h-236z`} fill={`url(#${id}brass)`} opacity=".8" />
-+      <path d={`M${x} 154h60l-60 118z`} fill="#fff" opacity=".2" /><path d={`M${x + 74} 154h22L${x} 344v-42z`} fill="#fff" opacity=".12" />
-+    </g>
-+  );
++function Scene({ id, front, p, f, title, goods, size }) {
++  const s = SCENE[front]; const wide = size === 'w'; const end = size === 's' ? '-s' : wide ? '-w' : ''; const place = wide ? { x: -400, width: 1600 } : { x: 0, width: 800 };
++  const wall = front === 'night' ? (p.dark ? mix(p.bg, '#000000', 0.25) : mix(p.ink, p.accent, 0.12)) : p.wall;
++  const paint = s.paint === 'velvet' ? (p.dark ? mix(p.accent, p.bg, front === 'night' ? 0.55 : 0.4) : front === 'night' ? mix(p.accent, '#000000', 0.25) : p.accent) : p.dark ? mix(p.accent, p.wall, 0.3) : p.accent;
++  const sign = p.dark ? mix(p.wall, '#000000', 0.5) : mix(p.ink, p.wall, 0.06); const light = p.dark ? p.accent : mix(p.accent, '#FFFFFF', 0.55);
++  const t = s.title; const big = t ? fit(title, t[2], t[3]) * (f.big || 1) : 0; const ty = t ? at(0, t[0], t[1])[1] + big * 0.34 : 0;
 +  return (
 +    <>
-+      <rect x="-1200" width="3200" height="400" fill={`url(#${id}wall)`} />
-+      {[20, 760].map((x) => <rect key={x} x={x} y="150" width="20" height="214" fill="none" stroke={p.trim} strokeOpacity=".5" />)}
-+      <rect x="-1200" width="3200" height="14" fill={mix(p.wall, '#FFFFFF', p.dark ? 0.1 : 0.4)} /><rect x="-1200" y="14" width="3200" height="3" fill={`url(#${id}brass)`} />
-+      {Array.from({ length: 160 }, (_, i) => <rect key={i} x={-1194 + i * 20} y="17" width="9" height="6" fill={mix(p.wall, '#000000', 0.16)} />)}
-+      <rect x="46" y="30" width="708" height="62" rx="3" fill={sign} /><rect x="53" y="37" width="694" height="48" rx="2" fill="none" stroke={`url(#${id}brass)`} strokeWidth="1.5" />
-+      <text x="400" y={61 + size * 0.34} textAnchor="middle" fontSize={size} fill={gold} style={{ fontFamily: f.head, letterSpacing: f.track }}>{title}</text>
-+      <Window x={66} a={goods[0]} b={goods[1]} k="l" /><Window x={498} a={goods[2]} b={goods[3]} k="r" />
-+      <path d="M330 376V196q0-46 70-46t70 46v180z" fill={`url(#${id}brass)`} /><path d="M339 376V198q0-39 61-39t61 39v178z" fill={`url(#${id}lit)`} />
-+      <path d="M400 159v217M339 214h122" stroke={p.trim} strokeWidth="6" /><path d="M339 214q61-60 122 0" fill="none" stroke={p.trim} strokeWidth="3" /><path d="M400 214v-54M370 212l-14-34M430 212l14-34" stroke={p.trim} strokeWidth="2.5" />
-+      <rect x="386" y="276" width="5" height="40" rx="2.5" fill={mix(p.trim, '#000000', 0.3)} /><rect x="409" y="276" width="5" height="40" rx="2.5" fill={mix(p.trim, '#000000', 0.3)} /><path d="M339 226h26l-26 74z" fill="#fff" opacity=".22" />
-+      <g>
-+        {Array.from({ length: n }, (_, i) => { const x = 60 + i * stripe; return <path key={i} d={`M${x + (400 - x) * 0.035} 92h${stripe * 0.965}L${x + stripe} 130a${stripe / 2} 13 0 0 1-${stripe} 0z`} fill={i % 2 ? mix(p.surface, '#FFFFFF', p.dark ? 0.86 : 0.5) : p.dark ? mix(p.accent, p.wall, 0.35) : p.accent} />; })}
-+        <rect x="60" y="92" width="680" height="24" fill={`url(#${id}shade)`} /><rect x="60" y="143" width="680" height="16" fill={`url(#${id}shade)`} opacity=".8" />
-+      </g>
-+      <rect x="-1200" y="376" width="3200" height="24" fill={`url(#${id}floor)`} /><rect x="-1200" y="376" width="3200" height="2" fill="#fff" opacity=".18" /><path d="M322 376h156l14 14H308z" fill={mix(p.trim, '#FFFFFF', 0.2)} opacity=".55" />
-+      <Pot x={318} p={p} id={id} /><Pot x={482} p={p} id={id} />
++      <defs>
++        {s.shapes.map((h, i) => <clipPath key={i} id={`${id}c${i}`}><path d={h.d} /></clipPath>)}
++        <linearGradient id={`${id}sheen`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFF1D2" stopOpacity=".22" /><stop offset=".4" stopColor="#FFF1D2" stopOpacity="0" /><stop offset="1" stopColor="#1A0F02" stopOpacity=".2" /></linearGradient>
++        {s.neon && <filter id={`${id}glow`} x="-30%" y="-90%" width="160%" height="280%"><feGaussianBlur stdDeviation="9" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>}
++        {s.paint && <mask id={`${id}m`} maskUnits="userSpaceOnUse" x={place.x} y="0" width={place.width} height="500"><image className="shf-l" href={`/public/img/shop/${front}-m${end}.webp${V}`} {...place} y="0" height="500" preserveAspectRatio="none" /></mask>}
++      </defs>
++      <rect x="-1400" width="3600" height="500" fill={wall} />
++      {s.paint && <rect {...place} height="500" fill={paint} mask={`url(#${id}m)`} />}
++      {s.sign && <path d={line(...s.sign)} fill={sign} />}
++      <image className="shf-l" href={`/public/img/shop/${front}${end}.webp${V}`} {...place} y="0" height="500" preserveAspectRatio="none" />
++      {s.shapes.map((h, i) => { const g = goods[i % Math.max(1, goods.length)]; return g ? <g key={i} clipPath={`url(#${id}c${i})`}><rect x={h.x} y={h.y} width={h.w} height={h.h} fill="#fff" /><image href={cardPhoto(g.image, size === 's' ? 240 : 480)} x={h.x} y={h.y} width={h.w} height={h.h} preserveAspectRatio="xMidYMid slice" /><rect x={h.x} y={h.y} width={h.w} height={h.h} fill={`url(#${id}sheen)`} /></g> : null; })}
++      {t && <text x="400" y={ty} textAnchor="middle" fontSize={big} fill={s.neon ? mix(light, '#FFFFFF', 0.55) : front === 'gallery' ? p.ink : mix(p.trim, '#FFFFFF', p.dark ? 0.4 : 0.45)} filter={s.neon ? `url(#${id}glow)` : undefined} style={{ fontFamily: f.head, letterSpacing: f.track }}>{title}</text>}
 +    </>
 +  );
 +}
-+
-+function Arches({ id, p, goods }) {
-+  const Arch = ({ x, w, top, g, k }) => {
-+    const r = w / 2; const d = `M${x} 372V${top + r}a${r} ${r} 0 0 1 ${w} 0V372z`;
-+    return (
-+      <g>
-+        <clipPath id={`${id}a${k}`}><path d={d} /></clipPath>
-+        <path d={d} fill={`url(#${id}lit)`} />
-+        {g?.image && <image href={cardPhoto(g.image, 480)} x={x} y={top} width={w} height={372 - top} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${id}a${k})`} />}
-+        <g clipPath={`url(#${id}a${k})`}><rect x={x} y={top} width={w} height="70" fill={`url(#${id}shade)`} opacity=".7" /><path d={`M${x} ${top + 40}h${w * 0.35}L${x} 330z`} fill="#fff" opacity=".12" /></g>
-+        <path d={`M${x - 5} 374V${top + r}a${r + 5} ${r + 5} 0 0 1 ${w + 10} 0V374`} fill="none" stroke={`url(#${id}brass)`} strokeWidth="5" />
-+        <path d={`M${x - 15} 374V${top + r}a${r + 15} ${r + 15} 0 0 1 ${w + 30} 0V374`} fill="none" stroke={p.trim} strokeOpacity=".4" strokeWidth="1.5" />
-+      </g>
-+    );
-+  };
-+  return (
-+    <>
-+      <rect x="-1200" width="3200" height="400" fill={`url(#${id}wall)`} />
-+      <Arch x={62} w={186} top={92} g={goods[1]} k="l" /><Arch x={298} w={204} top={36} g={goods[0]} k="m" /><Arch x={552} w={186} top={92} g={goods[2]} k="r" />
-+      {[273, 527].map((x) => <g key={x}><rect x={x - 2} y="150" width="4" height="26" fill={`url(#${id}brass)`} /><circle cx={x} cy="188" r="12" fill="#FFF3D2" /><circle cx={x} cy="188" r="34" fill="#FFE9B5" opacity=".2" /></g>)}
-+      <rect x="-1200" y="374" width="3200" height="26" fill={`url(#${id}floor)`} /><rect x="-1200" y="374" width="3200" height="3" fill={`url(#${id}brass)`} opacity=".7" />
-+    </>
-+  );
-+}
-+
-+function Gallery({ id, p, f, title, goods }) {
-+  const size = fit(title, 560, 42) * (f.big || 1); const frames = [[56, 132, 132, 160], [226, 112, 160, 200], [414, 112, 160, 200], [612, 132, 132, 160]];
-+  return (
-+    <>
-+      <rect x="-1200" width="3200" height="400" fill={`url(#${id}wall)`} /><rect x="-1200" y="92" width="3200" height="1.5" fill={p.trim} opacity=".6" />
-+      <text x="400" y={50 + size * 0.34} textAnchor="middle" fontSize={size} fill={p.ink} style={{ fontFamily: f.head, letterSpacing: f.track }}>{title}</text>
-+      {frames.map(([x, y, w, h], i) => (
-+        <g key={x}>
-+          <path d={`M${x + w / 2 - 10} 92h20L${x + w + 22} ${y + h + 20}H${x - 22}z`} fill="#FFF4D6" opacity={p.dark ? 0.1 : 0.34} /><rect x={x + w / 2 - 9} y="88" width="18" height="9" rx="3" fill={`url(#${id}brass)`} />
-+          <g filter={`url(#${id}soft)`}><rect x={x - 9} y={y - 9} width={w + 18} height={h + 18} fill={`url(#${id}brass)`} /><rect x={x - 4} y={y - 4} width={w + 8} height={h + 8} fill="#FFFDF8" /></g>
-+          <Piece g={goods[i]} x={x + 6} y={y + 6} w={w - 12} h={h - 12} clip={`${id}g${i}`} r={0} />
-+        </g>
-+      ))}
-+      <rect x="-1200" y="352" width="3200" height="48" fill={`url(#${id}floor)`} /><rect x="-1200" y="352" width="3200" height="5" fill={mix(p.wall, '#FFFFFF', p.dark ? 0.12 : 0.5)} />
-+      <ellipse cx="400" cy="386" rx="120" ry="7" fill="#000" opacity=".2" /><rect x="300" y="352" width="200" height="15" rx="6" fill={p.dark ? mix(p.accent, p.wall, 0.45) : p.accent} /><path d="M316 367h6v18h-6zM478 367h6v18h-6z" fill={`url(#${id}brass)`} />
-+    </>
-+  );
-+}
-+
-+function Night({ id, p, f, title, goods }) {
-+  const size = fit(title, 600, 56) * (f.big || 1); const light = p.dark ? p.accent : mix(p.accent, '#FFFFFF', 0.55); const wall = p.dark ? mix(p.bg, '#000000', 0.4) : mix(p.ink, '#000000', 0.25);
-+  return (
-+    <>
-+      <rect x="-1200" width="3200" height="400" fill={wall} /><rect x="-1200" width="3200" height="400" fill={`url(#${id}shade)`} />
-+      <text x="400" y={74 + size * 0.34} textAnchor="middle" fontSize={size} fill={mix(light, '#FFFFFF', 0.55)} stroke={light} strokeWidth=".6" filter={`url(#${id}glow)`} style={{ fontFamily: f.head, letterSpacing: f.track }}>{title}</text>
-+      <rect x="60" y="136" width="680" height="1.5" fill={light} opacity=".7" />
-+      {[0, 1, 2, 3].map((i) => { const x = 66 + i * 171; return (
-+        <g key={i}>
-+          <rect x={x} y="154" width="155" height="206" fill="#fff" opacity=".045" /><rect x={x} y="154" width="155" height="206" fill="none" stroke={light} strokeOpacity=".45" />
-+          <path d={`M${x + 68} 154h20l44 190H${x + 22}z`} fill="#FFF0C9" opacity=".13" />
-+          <Piece g={goods[i]} x={x + 24} y={184} w={107} h={134} clip={`${id}n${i}`} r={3} /><rect x={x + 14} y="324" width="127" height="8" rx="2" fill={`url(#${id}brass)`} />
-+          <path d={`M${x} 154h54l-54 104z`} fill="#fff" opacity=".07" />
-+        </g>
-+      ); })}
-+      <rect x="-1200" y="366" width="3200" height="34" fill="#000" opacity=".5" /><rect x="-1200" y="366" width="3200" height="1.5" fill={light} opacity=".5" />
-+      <ellipse cx="400" cy="384" rx="300" ry="9" fill={light} opacity=".16" />
-+    </>
-+  );
-+}
-+
-+const DRAWN = { boutique: Boutique, arches: Arches, gallery: Gallery, night: Night };
 +/** Fronts that carry the store's name on them; the others leave it to the page. */
-+export const NAMED_FRONTS = ['boutique', 'gallery', 'night', 'earned'];
++export const NAMED_FRONTS = ['boutique', 'mahal', 'gallery', 'night', 'earned'];
 +
-+export default function ShopFront({ design, title, goods = [], cover = null, label = null, level = null, since = null }) {
++export default function ShopFront({ design, title, goods = [], cover = null, label = null, level = null, since = null, size = 'm' }) {
 +  const raw = useId(); const id = `f${raw.replace(/[^a-zA-Z0-9]/g, '')}`;
 +  const p = palette(design); const f = shopFont(design.font);
 +  if (design.front === 'photo' && cover) return <div className="shf shf--photo"><img src={cover} alt="" decoding="async" /></div>;
 +  if (design.front === 'name') return null;
 +  if (design.front === 'earned') return <div className="shf shf--earned"><StoreFacade level={level || 'boutique'} title={title} since={since} windowProducts={goods.filter((g) => g?.image).slice(0, 3).map((g) => ({ id: g.ref || g.image, image: g.image, name: g.name || '' }))} /></div>;
-+  const front = DRAWN[design.front] ? design.front : 'arches'; const Front = DRAWN[front];
-+  const four = goods.filter((g) => g?.image).slice(0, 4); const show = four.length ? [0, 1, 2, 3].map((i) => four[i % four.length]) : [];
++  const front = SCENE[design.front] ? design.front : 'arches'; const show = goods.filter((g) => g?.image).slice(0, SCENE[front].holes.length);
 +  return (
 +    <div className={`shf shf--${front}`}>
-+      <svg viewBox="0 0 800 400" role="img" aria-label={label || `${title}: the shopfront`} preserveAspectRatio="xMidYMid meet"><Defs id={id} p={p} /><Front id={id} p={p} f={f} title={title} goods={show} /></svg>
++      <svg viewBox="0 0 800 500" role="img" aria-label={label || `${title}: the shopfront`} preserveAspectRatio="xMidYMid meet"><Scene id={id} front={front} p={p} f={f} title={title} goods={show} size={size} /></svg>
 +    </div>
 +  );
 +}
@@ -6343,10 +6327,10 @@ index 0000000..5259105
 +}
 diff --git a/src/components/shop/ShopShare.jsx b/src/components/shop/ShopShare.jsx
 new file mode 100644
-index 0000000..a22cf88
+index 0000000..beac46a
 --- /dev/null
 +++ b/src/components/shop/ShopShare.jsx
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,62 @@
 +import { useEffect, useMemo, useRef, useState } from 'react';
 +import { Link } from 'react-router-dom';
 +import qrcode from 'qrcode-generator';
@@ -6364,18 +6348,21 @@ index 0000000..a22cf88
 +  return <svg className="shq" viewBox={`0 0 ${n} ${n}`} role="img" aria-label="QR code for your store" shapeRendering="crispEdges"><rect width={n} height={n} fill="#fff" /><path d={d} fill="#14281F" /></svg>;
 +}
 +const photo = (src) => new Promise((ok) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => { try { const c = document.createElement('canvas'); const k = Math.min(1, 480 / Math.max(i.naturalWidth, i.naturalHeight)); c.width = i.naturalWidth * k; c.height = i.naturalHeight * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.9)); } catch { ok(null); } }; i.onerror = () => ok(null); i.src = src; });
++// The front's own layers are see-through, so they stay PNG.
++const layer = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); ok(c.toDataURL('image/png')); }; i.onerror = () => ok(null); i.src = src; });
 +function lines(ctx, text, width, most) { const out = ['']; for (const w of text.split(' ')) { const t = out[out.length - 1] ? `${out[out.length - 1]} ${w}` : w; if (ctx.measureText(t).width > width && out[out.length - 1]) { if (out.length === most) break; out.push(w); } else out[out.length - 1] = t; } return out; }
 +
 +async function story(svg, design, store, owner, more) {
 +  // A partner's photo that can't be copied into a picture gives its window to the next product that can.
-+  const s = svg.cloneNode(true); const holes = [...s.querySelectorAll('image')]; const list = [...new Set([...holes.map((im) => im.getAttribute('href')), ...more])]; const got = [];
++  const s = svg.cloneNode(true); for (const im of s.querySelectorAll('image.shf-l')) { const u = await layer(im.getAttribute('href')); if (u) im.setAttribute('href', u); }
++  const holes = [...s.querySelectorAll('image:not(.shf-l)')]; const list = [...new Set([...holes.map((im) => im.getAttribute('href')), ...more])]; const got = [];
 +  for (let i = 0; i < Math.min(list.length, 24) && got.length < holes.length; i += 4) got.push(...(await Promise.all(list.slice(i, i + 4).map(photo))).filter(Boolean));
 +  holes.forEach((im, i) => { if (got.length) im.setAttribute('href', got[i % got.length]); else im.remove(); });
-+  s.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); s.setAttribute('width', '1600'); s.setAttribute('height', '800');
++  s.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); s.setAttribute('width', '1920'); s.setAttribute('height', '1200');
 +  const pic = new Image(); await new Promise((ok, no) => { pic.onload = ok; pic.onerror = no; pic.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(s))}`; });
 +  const p = palette(design); const f = shopFont(design.font); await document.fonts?.load(`64px ${f.head}`).catch(() => {});
 +  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const x = c.getContext('2d'); x.fillStyle = p.bg; x.fillRect(0, 0, 1080, 1920);
-+  x.drawImage(pic, 60, 360, 960, 480); x.strokeStyle = p.trim; x.lineWidth = 2; x.strokeRect(48, 48, 984, 1824);
++  x.drawImage(pic, 60, 270, 960, 600); x.strokeStyle = p.trim; x.lineWidth = 2; x.strokeRect(48, 48, 984, 1824);
 +  x.textAlign = 'center'; x.fillStyle = p.muted; x.font = `500 30px ${f.body}`; x.fillText('A SORA STORE', 540, 190); x.fillStyle = p.ink;
 +  let size = 104 * (f.big || 1); let t; do { x.font = `500 ${size}px ${f.head}`; t = lines(x, store.title, 880, 3); size -= 6; } while (size > 54 && (t.length > 2 || t.some((l) => x.measureText(l).width > 900)));
 +  let y = 1060; for (const l of t) { x.fillText(l, 540, y); y += size * 1.15; }
@@ -6408,10 +6395,10 @@ index 0000000..a22cf88
 +}
 diff --git a/src/components/shop/ShopView.jsx b/src/components/shop/ShopView.jsx
 new file mode 100644
-index 0000000..c24df94
+index 0000000..e140cac
 --- /dev/null
 +++ b/src/components/shop/ShopView.jsx
-@@ -0,0 +1,152 @@
+@@ -0,0 +1,153 @@
 +import { useEffect, useMemo, useRef, useState } from 'react';
 +import { Link } from 'react-router-dom';
 +import Icon from '../Icon.jsx';
@@ -6525,6 +6512,7 @@ index 0000000..c24df94
 +  const stars = useMemo(() => { const f = picks.filter((g) => g.featured); return f.length ? f : picks.slice(0, 8); }, [picks]);
 +  const shelves = d.shelves || []; const categories = d.categories || [];
 +  const go = (f) => { setFilter(f); window.setTimeout(() => all.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); };
++  const [wide] = useState(() => !preview && typeof window !== 'undefined' && window.innerWidth >= 700); // the wide drawing, wings and all, only where it shows
 +  const cover = pic(design.cover); const logo = pic(design.logo);
 +  const front = design.front === 'photo' && !cover ? 'arches' : design.front; const named = NAMED_FRONTS.includes(front);
 +  const inFront = stars.length ? [...stars, ...picks.filter((g) => !stars.includes(g))] : picks;
@@ -6533,7 +6521,7 @@ index 0000000..c24df94
 +    <div className={`sh sh--c-${design.card} sh--b-${design.button} sh--t-${design.texture}${p.dark ? ' sh--dark' : ''}`} style={shopVars(design)}>
 +      {design.notice && <p className="shnotice">{design.notice}</p>}
 +      <header className={`shhero shhero--${front}`}>
-+        <ShopFront design={{ ...design, front }} title={store.title} goods={inFront} cover={cover} level={store.level} since={store.since} />
++        <ShopFront design={{ ...design, front }} title={store.title} goods={inFront} cover={cover} level={store.level} since={store.since} size={wide ? 'w' : 'm'} />
 +        {design.chirpy.on && front !== 'name' && <button type="button" className={`shhero__bird is-${design.chirpy.side}`} onClick={onChirpy || undefined} aria-label="Ask Chirpy to help you choose"><ChirpyFilm feel="hover" /></button>}
 +        <div className="shhero__in">
 +          {logo && <img className="shhero__logo" src={logo} alt="" width="84" height="84" />}
@@ -6548,7 +6536,7 @@ index 0000000..c24df94
 +      <ul className="shtrust" aria-label="How orders work"><li><Icon name="truck" size={17} /> Packed and shipped by SORA, free</li><li><Icon name="lock" size={17} /> You pay SORA, safely</li><li><Icon name="package" size={17} /> 7-day returns with SORA</li></ul>
 +      {design.sections.filter((s) => s.on).map((s) => {
 +        const photo = pic(s.photo);
-+        if (s.type === 'picks') return stars.length > 0 && <section key={s.id} className="shs"><Head>{s.title || 'Hand-picked'}</Head><div className="shrow">{stars.slice(0, 12).map((g, i) => <GoodCard key={g.ref} g={g} store={store} preview={preview} eager={i < 2} />)}</div></section>;
++        if (s.type === 'picks') return stars.length > 0 && <section key={s.id} className="shs shs--picks"><Head>{s.title || 'Hand-picked'}</Head><div className="shrow">{stars.slice(0, 12).map((g, i) => <GoodCard key={g.ref} g={g} store={store} preview={preview} eager={i < 2} />)}</div></section>;
 +        if (s.type === 'collections') {
 +          const list = [...shelves.map((x) => ({ label: x, f: { shelf: x }, img: picks.find((g) => g.shelf === x)?.image })), ...categories.slice(0, 12).map((c) => ({ label: categoryName(c.name), f: { category: c.name }, img: picks.find((g) => g.category === c.name)?.image, n: c.n }))].slice(0, 12);
 +          return list.length > 1 && <section key={s.id} className="shs"><Head>{s.title || 'Collections'}</Head><div className="shcol">{list.map((c) => <button key={c.label} type="button" onClick={() => go(c.f)}>{c.img ? <img src={cardPhoto(c.img, 240)} alt="" loading="lazy" decoding="async" /> : <i>{c.label.slice(0, 1)}</i>}<span>{c.label}</span></button>)}</div></section>;
@@ -7281,7 +7269,7 @@ index 9b865ce..6e2e106 100644
  export function loadDeferredStyles() {
    if (typeof document === 'undefined') return;
 diff --git a/src/lib/earnWays.js b/src/lib/earnWays.js
-index 597882a..e391463 100644
+index 597882a..6c0318e 100644
 --- a/src/lib/earnWays.js
 +++ b/src/lib/earnWays.js
 @@ -7,7 +7,7 @@
@@ -7293,6 +7281,15 @@ index 597882a..e391463 100644
    talk: { to: '/contact', label: 'Talk to us' },
  };
  
+@@ -24,7 +24,7 @@ export const EARN_WAYS = Object.freeze([
+     id: 'store', icon: 'store', name: 'Personal SORA Store Owner', tag: 'Your own SORA store, your products, your prices.', isNew: true,
+     who: 'Creators who want a shop of their own, with their name, photo, colours and layout.',
+     earn: '15% to 20% of each product sold in your store (SORA sets it per product). You can price above SORA’s price, up to the MRP, as long as your total stays within 20%.',
+-    steps: ['Open your store from your creator dashboard and pick its look.', 'Add SORA products and set your prices.', 'Share your store link; SORA packs, ships and handles returns.'],
++    steps: ['Open your store with a Platinum membership and pick its look.', 'Add SORA products and set your prices.', 'Share your store link; SORA packs, ships and handles returns.'],
+     rules: ['Never above the MRP printed on the pack.', 'What you earn on a product: at most 20%, all in.', 'Earnings are confirmed after delivery and the return window.'],
+     start: 'store',
+   },
 diff --git a/src/lib/fashionCartLine.js b/src/lib/fashionCartLine.js
 index 2d33c48..94b4dfe 100644
 --- a/src/lib/fashionCartLine.js
@@ -7501,7 +7498,7 @@ index 0000000..f6db244
 +  if (THEME_TIERS.includes(tier) && hasStoredSession()) { applyMemberTheme(tier); playSplash(); }
 +}
 diff --git a/src/lib/membership.js b/src/lib/membership.js
-index abe83ba..d54fd02 100644
+index abe83ba..986dbfc 100644
 --- a/src/lib/membership.js
 +++ b/src/lib/membership.js
 @@ -14,7 +14,7 @@ export const POINTS_CAP = 30;
@@ -7513,6 +7510,15 @@ index abe83ba..d54fd02 100644
    gold: { id: 'gold', i: 1, name: 'Gold', fee: 999, price: '₹999', seats: 300, points: 2000, h1a: 'Wellness,', h1b: 'elevated.', tag: 'Most loved',
      intro: 'Pay ₹999, get 2,000 SORA Points, points back on big orders and every month, Gold-only drops and a priority line to us.' },
    platinum: { id: 'platinum', i: 2, name: 'Platinum', fee: 1999, price: '₹1,999', seats: 50, points: 4000, h1a: 'The private', h1b: 'circle.', tag: 'Fifty seats only',
+@@ -56,7 +56,7 @@ export const PERKS = Object.freeze({
+     ['First in line', [['Sales open 48 hours early', 'Before anyone'], ['New launches 48 hours early', 'Every new product, first'],
+       ['Every member-only deal', 'All of them, every month'], ['Limited drops, first', 'Before Gold'], ['Personal picks', 'Chosen for you from your quiz by our experts'],
+       ['Platinum Hour, once a week', 'Our best flash deals'], ['Festive hampers, pre-booked first', 'Before Gold and Silver']]],
+-    ['Yours alone', [['Numbered Platinum card', 'Digital, in your account: “Platinum #— of 50”'], ['Platinum badge', 'On your reviews and profile'],
++    ['Yours alone', [['Your own SORA store', 'Only Platinum members can open one: your look, your prices'], ['Numbered Platinum card', 'Digital, in your account: “Platinum #— of 50”'], ['Platinum badge', 'On your reviews and profile'],
+       ['The site in Platinum', 'Signed in, SORA turns navy and platinum for you'], ['A welcome letter', 'Animated, with your name and number'],
+       ['A thank-you letter after every order', 'With the points that order earned you'], ['SORA Platinum Wrapped', 'Your year with us']]],
+     ['Looked after', [['Personal concierge', 'One named person on WhatsApp, for everything'], ['Bulk and wedding desk, first', 'Special prices, priority handling']]],
 diff --git a/src/lib/motion.js b/src/lib/motion.js
 index 0d67dbd..7196cfa 100644
 --- a/src/lib/motion.js
@@ -7795,10 +7801,10 @@ index 4288eba..39e299c 100644
 +export const smallPhoto = (src) => productCardImageUrl(src) || src;
 diff --git a/src/lib/shopApi.js b/src/lib/shopApi.js
 new file mode 100644
-index 0000000..ffcb6bf
+index 0000000..4425079
 --- /dev/null
 +++ b/src/lib/shopApi.js
-@@ -0,0 +1,78 @@
+@@ -0,0 +1,80 @@
 +import { supabase, SUPABASE_PUBLIC } from './supabase.js';
 +import { categoryBySlug } from '../data/categories.js';
 +
@@ -7817,6 +7823,8 @@ index 0000000..ffcb6bf
 +}
 +
 +// ---------- for the owner ----------
++/** Only an active Platinum member can open a new store (0077); the database checks it again. */
++export const mayOpen = async () => { const d = await run('my_membership'); return d?.member?.active === true && d.member.tier === 'platinum'; };
 +export const myShop = () => run('my_shop');
 +export const openShop = ({ name, slug, title, agreed }) => run('my_shop_open', { p_name: name, p_slug: slug, p_title: title, p_agreed: agreed === true });
 +export const saveShop = (p) => run('my_shop_save', { p });
@@ -7869,7 +7877,7 @@ index 0000000..ffcb6bf
 +export const categoryName = (c) => categoryBySlug[c]?.name || String(c || '').replace(/(^|-)([a-z])/g, (_, d, x) => `${d ? ' ' : ''}${x.toUpperCase()}`);
 +
 +export const SHOP_REASON = {
-+  signed_out: 'Sign in first.', server: 'That didn’t go through. Check your connection and try again.', terms: 'Tick the box to agree first.', closed: 'New stores are paused for now.',
++  signed_out: 'Sign in first.', platinum: 'Opening a store is for Platinum members.', server: 'That didn’t go through. Check your connection and try again.', terms: 'Tick the box to agree first.', closed: 'New stores are paused for now.',
 +  title: 'Store name: 2 to 60 characters.', name: 'Your name: 2 to 60 characters.', slug: 'Store link: 3 to 30 small letters, numbers or dashes.', reserved: 'That link is reserved. Try another.', slug_taken: 'That link is taken. Try another.',
 +  have_store: 'You already have a store.', no_store: 'Open your store first.', design: 'That design is too large to save. Remove a section and try again.', held: 'Your store is on hold. Message SORA support.',
 +  empty: 'Add at least one product first.', not_active: 'Your creator account is paused. Message SORA support.', product: 'That product can’t be added right now.', full: 'A store can hold 500 chosen products. Turn on “the whole SORA catalogue” for more.',
@@ -7879,10 +7887,10 @@ index 0000000..ffcb6bf
 +export const shopReason = (r) => SHOP_REASON[r] || SHOP_REASON.server;
 diff --git a/src/lib/shopDesign.js b/src/lib/shopDesign.js
 new file mode 100644
-index 0000000..d570331
+index 0000000..758bc4c
 --- /dev/null
 +++ b/src/lib/shopDesign.js
-@@ -0,0 +1,152 @@
+@@ -0,0 +1,155 @@
 +// ============================================================
 +// How a SORA store looks (owner, 2026-12-22: "creator apna store khud decorate kr ske, colour layout theme a to z …
 +// themes and layout luxury hone chahiye"). Everything here is a choice from a curated set or a colour made safe: the
@@ -7927,8 +7935,9 @@ index 0000000..d570331
 +
 +const opt = (id, name, hint) => ({ id, name, hint });
 +export const FRONTS = Object.freeze([
-+  opt('boutique', 'Boutique', 'Awning, two windows, your picks inside'), opt('arches', 'Arches', 'Three tall arches, softly lit'),
-+  opt('gallery', 'Gallery', 'Framed pieces under spotlights'), opt('night', 'After dark', 'Glass front, your name in lights'),
++  opt('boutique', 'Boutique', 'Striped awning, brass windows, marble base'), opt('mahal', 'Mahal', 'Cusped arches, jaali screens, marigolds'),
++  opt('salon', 'Salon', 'Velvet drapes, chandelier, gilt arches'), opt('arches', 'Marble arches', 'Three lit arches in a fluted wall'),
++  opt('gallery', 'Gallery', 'Gilded frames under picture lights'), opt('night', 'After dark', 'Black marble, velvet windows, your name in lights'),
 +  opt('photo', 'Your photo', 'A cover photo you upload'), opt('name', 'Name only', 'Just your name, beautifully set'),
 +  // The house bought with SORA Points before 2026-12-22 (0071): offered only to a store that has one, and it's their front until they choose another.
 +  opt('earned', 'Your points house', 'The one you bought with SORA Points'),
@@ -7941,7 +7950,7 @@ index 0000000..d570331
 +]);
 +export const CORNERS = Object.freeze([opt('sharp', 'Sharp', ''), opt('soft', 'Soft', ''), opt('round', 'Round', '')]);
 +export const BUTTONS = Object.freeze([opt('solid', 'Solid', ''), opt('outline', 'Outline', ''), opt('text', 'Quiet', '')]);
-+export const TEXTURES = Object.freeze([opt('none', 'Plain', ''), opt('silk', 'Silk', ''), opt('marble', 'Marble', ''), opt('linen', 'Linen', ''), opt('damask', 'Damask', ''), opt('dust', 'Gold dust', '')]);
++export const TEXTURES = Object.freeze([opt('none', 'Plain', ''), opt('silk', 'Silk', ''), opt('velvet', 'Velvet', ''), opt('marble', 'Marble', ''), opt('damask', 'Brocade', ''), opt('jaali', 'Jaali', ''), opt('quilted', 'Quilted', ''), opt('linen', 'Linen', ''), opt('dust', 'Gold leaf', '')]);
 +export const SECTION_TYPES = Object.freeze([
 +  opt('picks', 'My favourites', 'The products you star, first'), opt('collections', 'Collections', 'Buttons for your shelves and SORA’s categories'),
 +  opt('look', 'Shop the look', 'Your photo with the products in it'), opt('shelf', 'A shelf', 'One of your own shelves, in a row'),
@@ -8026,14 +8035,16 @@ index 0000000..d570331
 +
 +/** Ready-made looks: one tap sets the theme, type, front, cards and shapes together. Everything can still be changed after. */
 +export const PRESETS = Object.freeze([
-+  { id: 'maison', name: 'Maison', set: { theme: 'ivory', font: 'maison', front: 'boutique', card: 'classic', corner: 'soft', button: 'solid', texture: 'silk' } },
-+  { id: 'salon', name: 'Green Salon', set: { theme: 'emerald', font: 'couture', front: 'arches', card: 'tall', corner: 'sharp', button: 'solid', texture: 'damask' } },
-+  { id: 'midnight', name: 'After Dark', set: { theme: 'noir', font: 'milano', front: 'night', card: 'framed', corner: 'sharp', button: 'outline', texture: 'dust' } },
-+  { id: 'museum', name: 'Museum', set: { theme: 'pearl', font: 'modern', front: 'gallery', card: 'tall', corner: 'sharp', button: 'outline', texture: 'none' } },
-+  { id: 'rose', name: 'Rose Room', set: { theme: 'rosewater', font: 'couture', front: 'arches', card: 'classic', corner: 'round', button: 'solid', texture: 'silk' } },
-+  { id: 'mahal', name: 'Mahal', set: { theme: 'marigold', font: 'deco', front: 'boutique', card: 'framed', corner: 'soft', button: 'solid', texture: 'damask' } },
++  { id: 'maison', name: 'Maison', set: { theme: 'ivory', font: 'maison', front: 'boutique', card: 'classic', corner: 'soft', button: 'solid', texture: 'marble' } },
++  { id: 'mahal', name: 'Mahal', set: { theme: 'marigold', font: 'deco', front: 'mahal', card: 'framed', corner: 'soft', button: 'solid', texture: 'damask' } },
++  { id: 'club', name: 'Velvet Salon', set: { theme: 'oxblood', font: 'maison', front: 'salon', card: 'framed', corner: 'soft', button: 'solid', texture: 'velvet' } },
++  { id: 'salon', name: 'Green Salon', set: { theme: 'emerald', font: 'couture', front: 'arches', card: 'tall', corner: 'sharp', button: 'solid', texture: 'dust' } },
++  { id: 'midnight', name: 'After Dark', set: { theme: 'noir', font: 'milano', front: 'night', card: 'framed', corner: 'sharp', button: 'outline', texture: 'quilted' } },
++  { id: 'rose', name: 'Rose Room', set: { theme: 'rosewater', font: 'couture', front: 'salon', card: 'classic', corner: 'round', button: 'solid', texture: 'silk' } },
++  { id: 'museum', name: 'Museum', set: { theme: 'pearl', font: 'classic', front: 'gallery', card: 'tall', corner: 'sharp', button: 'outline', texture: 'marble' } },
 +  { id: 'coast', name: 'Coast', set: { theme: 'riviera', font: 'classic', front: 'boutique', card: 'classic', corner: 'round', button: 'solid', texture: 'linen' } },
-+  { id: 'club', name: 'Leather Club', set: { theme: 'oxblood', font: 'maison', front: 'gallery', card: 'editorial', corner: 'soft', button: 'solid', texture: 'none' } },
++  { id: 'jade', name: 'Jade Court', set: { theme: 'jade', font: 'couture', front: 'mahal', card: 'tall', corner: 'soft', button: 'solid', texture: 'jaali' } },
++  { id: 'sapphire', name: 'Sapphire', set: { theme: 'sapphire', font: 'milano', front: 'arches', card: 'framed', corner: 'soft', button: 'solid', texture: 'velvet' } },
 +]);
 diff --git a/src/lib/shopScope.jsx b/src/lib/shopScope.jsx
 new file mode 100644
@@ -9247,15 +9258,22 @@ index 84e903f..6543a3d 100644
          </main>
        </div>
 diff --git a/src/pages/CreatorProgram.jsx b/src/pages/CreatorProgram.jsx
-index 71d4d9e..cdaba96 100644
+index 71d4d9e..8acba98 100644
 --- a/src/pages/CreatorProgram.jsx
 +++ b/src/pages/CreatorProgram.jsx
-@@ -106,7 +106,7 @@ export default function CreatorProgram() {
-               <li>Earn 15%–20% on every product, up to 20% with your own prices (never above MRP).</li>
+@@ -102,11 +102,12 @@ export default function CreatorProgram() {
+             <p className="sc-eyebrow"><span />New · SORA Store</p>
+             <h2 className="sc-h2" id="sc-store-h">Your own store, <em>your prices</em></h2>
+             <ul>
+-              <li>Your link, your name, your colours and layout: nine themes, four layouts.</li>
+-              <li>Earn 15%–20% on every product, up to 20% with your own prices (never above MRP).</li>
++              <li>Your link, your name, your own shopfront: six 3D shopfronts, twelve colour themes, eight textures.</li>
++              <li>Earn SORA’s margin on every sale, plus whatever you add up to the MRP.</li>
                <li>SORA packs, ships and handles returns. You just share.</li>
++              <li>Opening a store is for Platinum members.</li>
              </ul>
 -            <Link className="sc-cta" to="/creator/store"><span className="sc-sheen" aria-hidden="true" />Open my store</Link>
-+            <Link className="sc-cta" to="/stores/my"><span className="sc-sheen" aria-hidden="true" />Open my store</Link>
++            <Link className="sc-cta" to="/stores"><span className="sc-sheen" aria-hidden="true" />See SORA Stores</Link>
            </div>
          </section>
  
@@ -9390,10 +9408,10 @@ index d1b38c2..316571f 100644
      <div className="mc-preview">
 diff --git a/src/pages/MyStore.jsx b/src/pages/MyStore.jsx
 new file mode 100644
-index 0000000..d311fda
+index 0000000..a310d71
 --- /dev/null
 +++ b/src/pages/MyStore.jsx
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,55 @@
 +import { useCallback, useEffect, useState } from 'react';
 +import { Link, Navigate, NavLink, useParams, useSearchParams } from 'react-router-dom';
 +import Icon from '../components/Icon.jsx';
@@ -9406,17 +9424,18 @@ index 0000000..d311fda
 +import ShopShare from '../components/shop/ShopShare.jsx';
 +import { useCustomerAuth } from '../lib/customerAuth.jsx';
 +import { loadDeferredStyles } from '../lib/deferredStyles.js';
-+import { myShop } from '../lib/shopApi.js';
++import { myShop, setShopLive, shopReason } from '../lib/shopApi.js';
++import { useStore } from '../lib/store.jsx';
 +import { shopPath } from '../lib/shopScope.jsx';
 +import { afterSignIn } from '../lib/afterSignIn.js';
 +import { usePageMeta } from '../lib/pageMeta.js';
 +
 +// /stores/my — the owner's side of a SORA store (0074): design, products and prices, orders, customers, sharing, wallet.
 +const TABS = [['', 'Home', 'home'], ['design', 'Design', 'sparkle'], ['products', 'Products', 'grid'], ['orders', 'Orders', 'package'], ['customers', 'Customers', 'users'], ['share', 'Share', 'share'], ['wallet', 'Wallet', 'card']];
-+export const STATUS = { draft: ['Draft', 'Only you can see it'], review: ['With SORA', 'Being checked'], live: ['Live', 'Open to everyone'] };
++export const STATUS = { draft: ['Draft', 'Only you can see it'], live: ['Live', 'Open to everyone'] };
 +
 +export default function MyStore() {
-+  const { tab = '' } = useParams(); const { user, loading } = useCustomerAuth(); const [d, setD] = useState(null); const [params] = useSearchParams();
++  const { tab = '' } = useParams(); const { user, loading } = useCustomerAuth(); const [d, setD] = useState(null); const [params] = useSearchParams(); const { toast } = useStore(); const [busy, setBusy] = useState(false);
 +  useEffect(() => { loadDeferredStyles(); }, []);
 +  usePageMeta({ title: 'My SORA store', path: '/stores/my' });
 +  const load = useCallback(() => myShop().then((r) => { setD(r); return r; }), []);
@@ -9426,11 +9445,12 @@ index 0000000..d311fda
 +  if (d && !d.ok) return <div className="shmiss shmiss--full"><BrandMark /><h1>Your store didn’t load</h1><p>Check your connection and try again.</p><button type="button" className="stb" onClick={load}>Try again</button></div>;
 +  if (!d.store) return <Navigate to="/stores/open" replace />;
 +  const s = d.store; const [name, hint] = s.held ? ['On hold', 'Paused by SORA'] : STATUS[s.status] || STATUS.draft; const at = TABS.some(([id]) => id === tab) ? tab : '';
-+  const props = { d, load, user };
++  const openIt = async () => { setBusy(true); const r = await setShopLive(true); setBusy(false); toast(r?.ok ? 'Your store is live. Share the link!' : shopReason(r?.reason)); if (r?.ok) load(); };
++  const props = { d, load, user, openIt, opening: busy }; const live = s.status === 'live' && !s.held; const stocked = s.sell_all || d.goods_n > 0;
 +  return (
 +    <div className="my">
 +      <header className="my__top"><Link to="/" aria-label="SORA LIFESTYLE home" className="my__mark"><BrandMark /></Link><div><b>{s.title}</b><span className={`my__st is-${s.held ? 'held' : s.status}`} title={hint}>{name}</span></div>
-+        {s.status === 'live' && !s.held ? <Link to={shopPath(s.slug)} className="stb stb--sm stb--line">Visit <Icon name="arrowRight" size={15} /></Link> : <Link to="/stores" className="my__all">All stores</Link>}</header>
++        {live ? <Link to={shopPath(s.slug)} className="stb stb--sm stb--line">Visit <Icon name="arrowRight" size={15} /></Link> : <Link to="/stores" className="my__all">All stores</Link>}</header>
 +      <nav className="my__nav" aria-label="My store">{TABS.map(([id, label, icon]) => <NavLink key={id} to={`/stores/my${id ? `/${id}` : ''}`} end className={() => (at === id ? 'is-on' : '')} aria-current={at === id ? 'page' : undefined}><Icon name={icon} size={17} /><span>{label}</span></NavLink>)}</nav>
 +      <main className={`my__main my__main--${at || 'home'}`}>
 +        {at === '' && <ShopHome {...props} />}
@@ -9441,37 +9461,40 @@ index 0000000..d311fda
 +        {at === 'share' && <ShopShare {...props} />}
 +        {at === 'wallet' && <ShopWallet {...props} />}
 +      </main>
++      {/* The two things an owner reaches for, always under the thumb (owner, 2026-12-22). The designer has its own Save bar there. */}
++      {at !== 'design' && !s.held && <div className="my__dock"><Link to="/stores/my/design" className="stb stb--gold"><Icon name="sparkle" size={18} /> Customise</Link>{live ? <Link to={shopPath(s.slug)} className="stb"><Icon name="store" size={18} /> Visit store</Link> : stocked ? <button type="button" className="stb" disabled={busy} onClick={openIt}><Icon name="store" size={18} /> {busy ? 'Opening…' : 'Go live'}</button> : <Link to="/stores/my/products" className="stb"><Icon name="plus" size={18} /> Add products</Link>}</div>}
 +      <MobileTabBar /><Toasts />
 +    </div>
 +  );
 +}
 diff --git a/src/pages/OpenStore.jsx b/src/pages/OpenStore.jsx
 new file mode 100644
-index 0000000..526ab8d
+index 0000000..2a62aa8
 --- /dev/null
 +++ b/src/pages/OpenStore.jsx
-@@ -0,0 +1,55 @@
+@@ -0,0 +1,58 @@
 +import { useEffect, useState } from 'react';
-+import { Link, Navigate, useNavigate } from 'react-router-dom';
-+import ShopFront from '../components/shop/ShopFront.jsx';
++import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
++import ShopFront, { NAMED_FRONTS } from '../components/shop/ShopFront.jsx';
 +import { useCustomerAuth } from '../lib/customerAuth.jsx';
 +import { cleanSlug } from '../lib/creatorStore.js';
 +import { loadDeferredStyles } from '../lib/deferredStyles.js';
 +import { PRESETS, loadShopFont, normalizeDesign, shopVars } from '../lib/shopDesign.js';
-+import { myShop, openShop, pickGoods, saveShop, shopReason } from '../lib/shopApi.js';
++import { mayOpen, myShop, openShop, pickGoods, saveShop, shopReason } from '../lib/shopApi.js';
 +import { afterSignIn } from '../lib/afterSignIn.js';
 +import { usePageMeta } from '../lib/pageMeta.js';
 +
-+// /stores/open — name, look, agree. The store starts as a draft; SORA checks it before it first goes live.
++// /stores/open — name, look, agree. The store starts as a draft; its owner opens it themselves (0076).
 +export default function OpenStore() {
-+  const { user, loading } = useCustomerAuth(); const nav = useNavigate();
-+  const [d, setD] = useState(null); const [f, setF] = useState({ name: '', title: '', slug: '', touched: false, look: 'maison', agreed: false }); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [demo, setDemo] = useState([]);
++  const { user, loading } = useCustomerAuth(); const nav = useNavigate(); const [params] = useSearchParams();
++  const [d, setD] = useState(null); const [plat, setPlat] = useState(null); const [f, setF] = useState({ name: '', title: '', slug: '', touched: false, look: PRESETS.some((p) => p.id === params.get('look')) ? params.get('look') : 'maison', agreed: false }); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [demo, setDemo] = useState([]);
 +  useEffect(() => { loadDeferredStyles(); PRESETS.forEach((p) => loadShopFont(p.set.font)); }, []);
 +  usePageMeta({ title: 'Open your SORA store', description: 'Open your own store on SORA LIFESTYLE: your look, your prices, SORA’s delivery.', path: '/stores/open' });
++  useEffect(() => { if (!user) { setPlat(null); return undefined; } let on = true; mayOpen().then((x) => { if (on) setPlat(x); }); return () => { on = false; }; }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 +  useEffect(() => { if (!user) return undefined; let on = true; myShop().then((x) => { if (!on) return; setD(x); const n = x?.owner || user.user_metadata?.full_name || ''; setF((v) => ({ ...v, name: v.name || n })); }); return () => { on = false; }; }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 +  useEffect(() => { let on = true; import('../data/products.js').then(({ products }) => { if (on) setDemo(products.filter((p) => p.image && p.stock > 0).slice(0, 4).map((p) => ({ image: p.image }))); }); return () => { on = false; }; }, []);
-+  if (loading || (user && !d)) return <div className="shwait" role="status">One moment…</div>;
-+  if (d?.store) return <Navigate to="/stores/my" replace />;
++  if (loading || (user && (!d || plat === null))) return <div className="shwait" role="status">One moment…</div>;
++  if (d?.store) return <Navigate to="/stores/my" replace />; const back = `/stores/open${params.get('look') ? `?look=${f.look}` : ''}`;
 +  const look = PRESETS.find((p) => p.id === f.look); const design = normalizeDesign(look.set); const title = f.title.trim() || 'Your store name';
 +  const slug = f.touched ? f.slug : cleanSlug(f.title);
 +  const go = async (e) => {
@@ -9482,24 +9505,26 @@ index 0000000..526ab8d
 +  };
 +  return (
 +    <div className="ops">
-+      <header><p className="stp__eye">SORA Stores</p><h1>Open your store</h1><p>Free. You choose the look and the prices; SORA packs, ships and handles returns.</p></header>
++      <header><p className="stp__eye">SORA Stores</p><h1>Open your store</h1><p>For Platinum members. You choose the look and the prices; SORA packs, ships and handles returns.</p></header>
 +      {!user ? (
-+        <div className="ops__in"><div className="ops__front" style={shopVars(design)}><ShopFront design={design} title={title} goods={demo} /></div><h2>Sign in to begin</h2><p>Your store belongs to your SORA account, so sign in or make one first. You’ll come straight back here.</p><Link to="/account" className="stb" onClick={() => afterSignIn('/stores/open')}>Sign in or sign up</Link></div>
++        <div className="ops__in"><div className="ops__front" style={shopVars(design)}><ShopFront design={design} title={title} goods={demo} /></div><h2>Sign in to begin</h2><p>Opening a store is part of SORA Platinum. Sign in with your member account and you’ll come straight back here.</p><Link to="/account" className="stb" onClick={() => afterSignIn(back)}>Sign in or sign up</Link></div>
++      ) : !plat ? (
++        <div className="ops__in"><div className="ops__front" style={shopVars(design)}><ShopFront design={design} title={title} goods={demo} /></div><div className="ops__plat"><img src="/public/img/3d/card-platinum.webp" alt="" width="150" height="96" /><div><h2>Stores are for Platinum members</h2><p>An active Platinum membership lets you open your own store, design it and earn from what it sells. Your account doesn’t have one right now.</p><div className="dkrow"><Link to="/membership" className="stb stb--gold">See Platinum</Link><Link to="/stores" className="stb stb--glass">Browse stores</Link></div></div></div></div>
 +      ) : (
 +        <form className="ops__form" onSubmit={go} noValidate>
-+          <div className="ops__front" style={shopVars(design)}><ShopFront design={design} title={title} goods={demo} />{!['boutique', 'gallery', 'night'].includes(design.front) && <b style={{ fontFamily: 'var(--sh-head)' }}>{title}</b>}</div>
++          <div className="ops__front" style={shopVars(design)}><ShopFront design={design} title={title} goods={demo} />{!NAMED_FRONTS.includes(design.front) && <b style={{ fontFamily: 'var(--sh-head)' }}>{title}</b>}</div>
 +          <fieldset><legend>1. Name it</legend>
 +            <label>Store name<input className="input" value={f.title} maxLength={60} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="For example, Meera’s Edit" /></label>
 +            <label>Your link<span className="ops__link"><i>soralifestyle.in/s/</i><input className="input" value={slug} maxLength={30} onChange={(e) => setF({ ...f, slug: cleanSlug(e.target.value) || e.target.value.toLowerCase(), touched: true })} placeholder="meeras-edit" autoCapitalize="none" spellCheck={false} /></span></label>
 +            <label>Your name, as shoppers see it<input className="input" value={f.name} maxLength={60} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="name" /></label>
 +          </fieldset>
 +          <fieldset><legend>2. Pick a starting look</legend><p>Everything can be changed later: colours, type, shopfront, layout.</p>
-+            <div className="ops__looks">{PRESETS.map((p) => { const x = normalizeDesign(p.set); return <button key={p.id} type="button" aria-pressed={f.look === p.id} className={f.look === p.id ? 'is-on' : ''} style={shopVars(x)} onClick={() => setF({ ...f, look: p.id })}><ShopFront design={x} title={p.name} goods={demo} /><span>{p.name}</span></button>; })}</div>
++            <div className="ops__looks">{PRESETS.map((p) => { const x = normalizeDesign(p.set); return <button key={p.id} type="button" aria-pressed={f.look === p.id} className={f.look === p.id ? 'is-on' : ''} style={shopVars(x)} onClick={() => setF({ ...f, look: p.id })}><ShopFront design={x} title={p.name} goods={demo} size="s" /><span>{p.name}</span></button>; })}</div>
 +          </fieldset>
 +          <fieldset><legend>3. Agree and open</legend>
 +            <label className="ops__tick"><input type="checkbox" checked={f.agreed} onChange={(e) => setF({ ...f, agreed: e.target.checked })} /><span>I’ll price fairly and never above the MRP, make no health or cure claims, and use only photos I own. I accept SORA’s <Link to="/creators" target="_blank">creator terms</Link>. SORA sells and ships every order and may pause a store that breaks these.</span></label>
 +            {err && <p className="ops__err" role="alert">{err}</p>}
-+            <button className="stb" disabled={busy}>{busy ? 'Opening…' : 'Open my store'}</button><p className="ops__fine">It starts as a private draft. SORA checks it once before it goes live.</p>
++            <button className="stb" disabled={busy}>{busy ? 'Opening…' : 'Open my store'}</button><p className="ops__fine">Add your products next, then tap Go live. It opens straight away.</p>
 +          </fieldset>
 +        </form>
 +      )}
@@ -9568,10 +9593,10 @@ index 0dddb95..65921e6 100644
        {/* Sticky mobile buy bar */}
        <div className="buybar only-mobile" role="region" aria-label="Purchase">
 diff --git a/src/pages/StorePage.jsx b/src/pages/StorePage.jsx
-index cba005f..4d1bb3e 100644
+index cba005f..b8d56a0 100644
 --- a/src/pages/StorePage.jsx
 +++ b/src/pages/StorePage.jsx
-@@ -1,144 +1,108 @@
+@@ -1,144 +1,117 @@
 -import { useEffect, useMemo, useState } from 'react';
 -import { Link, useParams } from 'react-router-dom';
 -import { supabase } from '../lib/supabase.js';
@@ -9586,11 +9611,12 @@ index cba005f..4d1bb3e 100644
  import { useStore } from '../lib/store.jsx';
 -import { productById } from '../data/products.js';
 -import { storeProducts, themeById, themeVars, layoutById } from '../lib/creatorStore.js';
++import { useCustomerAuth } from '../lib/customerAuth.jsx';
  import { usePageMeta } from '../lib/pageMeta.js';
 -import { StoreStickers } from '../components/StoreArt.jsx';
 +import { loadDeferredStyles } from '../lib/deferredStyles.js';
 +import { loadShopFont, normalizeDesign, shopVars } from '../lib/shopDesign.js';
-+import { shopHome, shopBrowse, shopItem, countVisit, mediaUrl } from '../lib/shopApi.js';
++import { myShop, shopHome, shopBrowse, shopItem, countVisit, mediaUrl } from '../lib/shopApi.js';
 +import { ShopScope, insideShop, shopPath } from '../lib/shopScope.jsx';
 +import { FashionCatalogueProvider } from '../fashion/FashionCatalogue.jsx';
 +import FashionProductPage from '../fashion/FashionProductPage.jsx';
@@ -9659,15 +9685,7 @@ index cba005f..4d1bb3e 100644
 -  const v = vs.find((x) => x.id === vid) || null;
 -  const priced = v ? { ...it, ...storePriceFor(it, v) } : it;
 -  const href = it.product.slug ? `/product/${it.product.slug}` : null;
-+function Item({ d, kind }) {
-+  const { slug } = useParams(); const { store } = d; const [it, setIt] = useState(undefined); const [more, setMore] = useState([]);
-+  useEffect(() => { let on = true; setIt(undefined); setMore([]); shopItem(store.slug, kind, slug).then((r) => { if (!on) return; setIt(r?.ok ? r.item : null); shopBrowse(store.slug, r?.ok ? { category: r.item.category } : {}).then((b) => { if (on && b?.ok) setMore(b.items.filter((g) => g.slug !== slug && g.in_stock).slice(0, 8)); }); }); return () => { on = false; }; }, [store.slug, kind, slug]);
-+  const scope = useMemo(() => (it ? { slug: store.slug, title: store.title, owner: store.owner, add: Number(it.add) || 0 } : null), [it, store]);
-+  const Page = KINDS[kind];
-+  if (it === undefined) return <div className="shwait" role="status">Opening…</div>;
-+  if (!it || !Page) return <div className="shmiss"><h1>That isn’t in this store any more</h1><p>It may have sold out, or {store.owner} has moved it.</p><Link className="shb" to={shopPath(store.slug)}>See what’s in store</Link></div>;
-+  const page = kind === 'f' ? <div className="fs"><main className="fs-main"><FashionCatalogueProvider><Page key={slug} /></FashionCatalogueProvider></main></div> : kind === 'h' ? <div className="hl"><main className="hl-main"><Page key={slug} /></main></div> : <main className="page-main"><Page key={slug} /></main>;
-   return (
+-  return (
 -    <article className={`st-item st-item--${kind}`}>
 -      <div className="st-item__media">
 -        {it.product.image ? <img src={it.product.image} alt="" loading="lazy" decoding="async" /> : <span className="st-item__ph" aria-hidden="true" />}
@@ -9686,13 +9704,12 @@ index cba005f..4d1bb3e 100644
 -        <AddButton it={priced} store={store} variant={v} big={kind === 'editorial' || kind === 'hero'} />
 -      </div>
 -    </article>
-+    <>
-+      <p className="shin"><b>{store.title}</b> SORA sells, packs and ships this. {store.owner} earns from it.</p>
-+      {it.note && it.note.length > 2 && <p className="shin shin--note">“{it.note}” <span>{store.owner}</span></p>}
-+      <ShopScope value={scope}><div className={`shpdp shpdp--${kind}`}>{page}</div></ShopScope>
-+      {more.length > 0 && <div className="sh sh--more"><section className="shs"><header className="shs__head"><h2>More from {store.title}</h2></header><div className="shrow">{more.map((g) => <GoodCard key={g.ref} g={g} store={store} />)}</div></section></div>}
-+    </>
-   );
+-  );
++/** Shown only to the store's owner, on their own store: the way back to changing it. */
++function OwnerStrip({ slug }) {
++  const { user } = useCustomerAuth(); const [mine, setMine] = useState(false);
++  useEffect(() => { setMine(false); if (!user) return undefined; let on = true; myShop().then((r) => { if (on) setMine(r?.store?.slug === slug); }); return () => { on = false; }; }, [user?.id, slug]); // eslint-disable-line react-hooks/exhaustive-deps
++  return mine ? <nav className="shown" aria-label="Your store"><b>Your store</b><Link to="/stores/my/design"><Icon name="sparkle" size={16} /> Customise</Link><Link to="/stores/my/products"><Icon name="plus" size={16} /> Products</Link><Link to="/stores/my"><Icon name="home" size={16} /> Desk</Link></nav> : null;
  }
  
 -// A variant's store price: the same markup over that pack's SORA price, within that pack's MRP.
@@ -9700,8 +9717,24 @@ index cba005f..4d1bb3e 100644
 -  const base = Number(v.price) || it.base; const mrp = Number(v.mrp) || base;
 -  const p = Math.max(base, Math.min(Math.max(base, Math.round(mrp)), Math.round(base * (1 + it.markup / 100))));
 -  return { base, mrp, price: p };
--}
--
++function Item({ d, kind }) {
++  const { slug } = useParams(); const { store } = d; const [it, setIt] = useState(undefined); const [more, setMore] = useState([]);
++  useEffect(() => { let on = true; setIt(undefined); setMore([]); shopItem(store.slug, kind, slug).then((r) => { if (!on) return; setIt(r?.ok ? r.item : null); shopBrowse(store.slug, r?.ok ? { category: r.item.category } : {}).then((b) => { if (on && b?.ok) setMore(b.items.filter((g) => g.slug !== slug && g.in_stock).slice(0, 8)); }); }); return () => { on = false; }; }, [store.slug, kind, slug]);
++  const scope = useMemo(() => (it ? { slug: store.slug, title: store.title, owner: store.owner, add: Number(it.add) || 0 } : null), [it, store]);
++  const Page = KINDS[kind];
++  if (it === undefined) return <div className="shwait" role="status">Opening…</div>;
++  if (!it || !Page) return <div className="shmiss"><h1>That isn’t in this store any more</h1><p>It may have sold out, or {store.owner} has moved it.</p><Link className="shb" to={shopPath(store.slug)}>See what’s in store</Link></div>;
++  const page = kind === 'f' ? <div className="fs"><main className="fs-main"><FashionCatalogueProvider><Page key={slug} /></FashionCatalogueProvider></main></div> : kind === 'h' ? <div className="hl"><main className="hl-main"><Page key={slug} /></main></div> : <main className="page-main"><Page key={slug} /></main>;
++  return (
++    <>
++      <p className="shin"><b>{store.title}</b> SORA sells, packs and ships this. {store.owner} earns from it.</p>
++      {it.note && it.note.length > 2 && <p className="shin shin--note">“{it.note}” <span>{store.owner}</span></p>}
++      <ShopScope value={scope}><div className={`shpdp shpdp--${kind}`}>{page}</div></ShopScope>
++      {more.length > 0 && <div className="sh sh--more"><section className="shs"><header className="shs__head"><h2>More from {store.title}</h2></header><div className="shrow">{more.map((g) => <GoodCard key={g.ref} g={g} store={store} />)}</div></section></div>}
++    </>
++  );
+ }
+ 
  export default function StorePage() {
 -  const { slug = '' } = useParams();
 -  useStore(); // re-render when the catalogue arrives
@@ -9788,6 +9821,7 @@ index cba005f..4d1bb3e 100644
 -      </footer>
 +    <div className="shop" style={shopVars(design)}>
 +      <Bar store={store} inside={!!kind} />
++      <OwnerStrip slug={store.slug} />
 +      {kind ? <div onClickCapture={stay}><Item d={d} kind={kind} /></div> : <main><ShopView d={d} design={design} browse={browse} filter={filter} setFilter={setFilter} onChirpy={() => setCall((n) => n + 1)} /></main>}
 +      <div className="shend" data-leave>
 +        <Link to="/" aria-label="SORA LIFESTYLE home"><BrandMark /></Link>
@@ -9801,62 +9835,93 @@ index cba005f..4d1bb3e 100644
  }
 diff --git a/src/pages/Stores.jsx b/src/pages/Stores.jsx
 new file mode 100644
-index 0000000..59694db
+index 0000000..0619704
 --- /dev/null
 +++ b/src/pages/Stores.jsx
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,87 @@
 +import { useEffect, useMemo, useState } from 'react';
 +import { Link } from 'react-router-dom';
 +import Icon from '../components/Icon.jsx';
 +import ShopFront from '../components/shop/ShopFront.jsx';
-+import ChirpyFilm from '../components/ChirpyFilm.jsx';
++import { useStore } from '../lib/store.jsx';
++import { products } from '../data/products.js';
 +import { useCustomerAuth } from '../lib/customerAuth.jsx';
 +import { loadDeferredStyles } from '../lib/deferredStyles.js';
-+import { loadShopFont, normalizeDesign, shopVars } from '../lib/shopDesign.js';
++import { PRESETS, loadShopFont, normalizeDesign, shopVars } from '../lib/shopDesign.js';
 +import { mediaUrl, myShop, shopDirectory } from '../lib/shopApi.js';
 +import { shopPath } from '../lib/shopScope.jsx';
 +import { usePageMeta } from '../lib/pageMeta.js';
 +
 +// ============================================================
 +// /stores — the stores people run on SORA, and the way to open one (owner, 2026-12-22: "waha stores dikhne chahiye logo
-+// ke and whi se store bna bhi sakte hain"). The bottom bar's middle tab opens this. No visitor counts or rankings are shown.
++// ke and whi se store bna bhi sakte hain"; the same evening: "kafi simple sa lag rha hai … more textures more luxury").
++// An owner finds their own store first, with Customise and Visit on it. The looks further down are examples and say so;
++// no visitor counts or rankings are shown.
 +// ============================================================
++const frontOf = (design, cover) => (design.front === 'name' || (design.front === 'photo' && !cover) ? 'arches' : design.front);
++function useLook(s) { const design = useMemo(() => normalizeDesign(s.design, s), [s]); useEffect(() => { loadShopFont(design.font); }, [design.font]); const cover = design.cover ? mediaUrl(s.media?.[design.cover]) : null; return { design: { ...design, front: frontOf(design, cover) }, cover }; }
++
 +function StoreCard({ s }) {
-+  const design = useMemo(() => normalizeDesign(s.design, s), [s]);
-+  useEffect(() => { loadShopFont(design.font); }, [design.font]);
-+  const cover = design.cover ? mediaUrl(s.media?.[design.cover]) : null; const front = design.front === 'name' || (design.front === 'photo' && !cover) ? 'arches' : design.front;
++  const { design, cover } = useLook(s);
 +  return (
 +    <Link to={shopPath(s.slug)} className="stcard" style={shopVars(design)}>
-+      <ShopFront design={{ ...design, front }} title={s.title} goods={s.peek || []} cover={cover} level={s.level} since={s.since} />
-+      <span className="stcard__in"><b>{s.title}</b><em>by {s.owner}</em>{s.tagline && <span>{s.tagline}</span>}<i>Visit store <Icon name="arrowRight" size={15} /></i></span>
++      <ShopFront design={design} title={s.title} goods={s.peek || []} cover={cover} level={s.level} since={s.since} />
++      <span className={`stcard__in sh--t-${design.texture}`}><b>{s.title}</b><em>by {s.owner}</em>{s.tagline && <span>{s.tagline}</span>}<i>Step inside <Icon name="arrowRight" size={16} /></i></span>
 +    </Link>
 +  );
 +}
 +
++function Mine({ d }) {
++  const s = d.store; const live = s.status === 'live' && !s.held; const media = Object.fromEntries((d.media || []).map((m) => [m.id, m.path])); const { design, cover } = useLook({ ...s, media });
++  const goods = [...(d.goods || [])].sort((a, b) => Number(b.featured) - Number(a.featured));
++  return (
++    <section className="stmine" style={shopVars(design)} aria-label="Your store">
++      <Link to={live ? shopPath(s.slug) : '/stores/my'} className="stmine__pic" aria-label={live ? 'Visit my store' : 'My store'}><ShopFront design={design} title={s.title} goods={goods} cover={cover} level={s.level} since={s.since} /></Link>
++      <div className={`stmine__in sh--t-${design.texture}`}><p>Your store{live ? ' is open' : ' isn’t open yet'}</p><h2>{s.title}</h2>
++        <div><Link to="/stores/my/design" className="stb stb--gold"><Icon name="sparkle" size={18} /> Customise</Link>{live ? <Link to={shopPath(s.slug)} className="stb stb--skin"><Icon name="store" size={18} /> Visit store</Link> : <Link to="/stores/my" className="stb stb--skin"><Icon name="store" size={18} /> Finish and go live</Link>}</div>
++        <nav aria-label="My store"><Link to="/stores/my/products"><Icon name="grid" size={19} />Products</Link><Link to="/stores/my/orders"><Icon name="package" size={19} />Orders</Link><Link to="/stores/my/share"><Icon name="share" size={19} />Share</Link><Link to="/stores/my"><Icon name="home" size={19} />Desk</Link></nav></div>
++    </section>
++  );
++}
++
++const STAGE = ['club', 'mahal', 'salon'];
++/** The hero: three looks taking turns. Under reduced motion the first one stays. */
++function Stage({ goods }) {
++  const [at, setAt] = useState(0); const [seen, setSeen] = useState(1);
++  useEffect(() => { if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined; const warm = window.setTimeout(() => setSeen(STAGE.length), 2500); const t = window.setInterval(() => { if (!document.hidden) setAt((n) => (n + 1) % STAGE.length); }, 6000); return () => { window.clearTimeout(warm); window.clearInterval(t); }; }, []);
++  const wide = typeof window !== 'undefined' && window.innerWidth >= 700;
++  return <div className="ststage" aria-hidden="true">{STAGE.slice(0, seen).map((id, i) => { const design = normalizeDesign(PRESETS.find((p) => p.id === id).set); return <div key={id} className={at === i ? 'is-on' : ''} style={shopVars(design)}><ShopFront design={design} title="SORA Stores" goods={goods.slice(i)} size={wide ? 'w' : 'm'} /></div>; })}</div>;
++}
++
 +export default function Stores() {
-+  const { user } = useCustomerAuth(); const [list, setList] = useState(null); const [mine, setMine] = useState(null); const [q, setQ] = useState('');
-+  useEffect(() => { loadDeferredStyles(); let on = true; shopDirectory().then((d) => { if (on) setList(d || false); }); return () => { on = false; }; }, []);
-+  useEffect(() => { if (!user) { setMine(null); return undefined; } let on = true; myShop().then((d) => { if (on) setMine(d?.ok ? d.store : null); }); return () => { on = false; }; }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
++  const { user } = useCustomerAuth(); const { cart } = useStore(); const [list, setList] = useState(null); const [mine, setMine] = useState(null); const [q, setQ] = useState('');
++  useEffect(() => { loadDeferredStyles(); PRESETS.forEach((p) => loadShopFont(p.set.font)); let on = true; shopDirectory().then((d) => { if (on) setList(d || false); }); return () => { on = false; }; }, []);
++  useEffect(() => { if (!user) { setMine(null); return undefined; } let on = true; myShop().then((d) => { if (on) setMine(d?.ok && d.store ? d : null); }); return () => { on = false; }; }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 +  usePageMeta({ title: 'SORA Stores · shop from people you like', description: 'Stores run by real people on SORA LIFESTYLE. They choose and price; SORA packs, ships and handles returns.', path: '/stores' });
-+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean); const shown = (list || []).filter((s) => words.every((w) => `${s.title} ${s.owner} ${s.tagline || ''}`.toLowerCase().includes(w)));
++  const goods = useMemo(() => { const peek = (list || []).flatMap((s) => s.peek || []).filter((g) => g.image); const more = products.filter((p) => p.image && p.stock > 0).slice(0, 12).map((p) => ({ image: p.image, name: p.name })); return [...peek, ...more].slice(0, 10); }, [list, cart]); // eslint-disable-line react-hooks/exhaustive-deps
++  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean); const own = mine?.store?.slug; const shown = (list || []).filter((s) => words.every((w) => `${s.title} ${s.owner} ${s.tagline || ''}`.toLowerCase().includes(w)));
++  const start = (id) => (mine ? `/stores/my/design?look=${id}` : `/stores/open?look=${id}`);
 +  return (
 +    <div className="stp">
-+      <header className="stp__top">
-+        <div><p className="stp__eye">SORA Stores</p><h1>Shop from people, not just shelves.</h1><p>Each store is somebody’s own taste: their picks, their prices, their windows. SORA packs, ships and takes returns.</p>
-+          <div className="stp__go">{mine ? <Link to="/stores/my" className="stb">Go to my store</Link> : <Link to="/stores/open" className="stb">Open your store, free</Link>}<a href="#open-stores" className="stb stb--line">Browse stores</a></div></div>
-+        <span className="stp__bird" aria-hidden="true"><ChirpyFilm feel="hover" /></span>
++      <header className="stp__hero"><Stage goods={goods} />
++        <div className="stp__plaque"><p>SORA Stores</p><h1>A street of beautiful little stores</h1><span>Each one is somebody’s own taste: their picks, their prices, their windows. SORA packs, ships and takes returns.</span>
++          <div>{mine ? <Link to="/stores/my" className="stb stb--gold">Go to my store</Link> : <Link to="/stores/open" className="stb stb--gold">Open your store</Link>}<a href="#open-stores" className="stb stb--glass">Browse stores</a></div></div>
 +      </header>
++      {mine && <Mine d={mine} />}
 +      <section id="open-stores" className="stp__list" aria-label="Stores">
 +        <div className="stp__bar"><h2>Open now</h2>{(list?.length || 0) > 5 && <label><Icon name="search" size={17} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a store" aria-label="Find a store" /></label>}</div>
 +        {list === null ? <div className="stp__grid" aria-hidden="true">{[1, 2, 3].map((n) => <i key={n} className="stcard stcard--wait" />)}</div>
 +          : list === false ? <p className="stp__none">The stores didn’t load. Check your connection and refresh.</p>
 +            : <div className="stp__grid">{shown.map((s) => <StoreCard key={s.slug} s={s} />)}
-+              {!mine && <Link to="/stores/open" className="stcard stcard--new"><Icon name="plus" size={28} /><b>Your store here</b><span>Takes about two minutes to start</span></Link>}</div>}
++              {!own && <Link to="/stores/open" className="stcard stcard--new"><Icon name="plus" size={28} /><b>The next door is yours</b><span>For Platinum members. It opens straight away.</span></Link>}</div>}
 +        {list && q && !shown.length && <p className="stp__none">No store by that name yet.</p>}
 +      </section>
++      <section className="stlooks" aria-labelledby="stl"><div className="stlooks__head"><h2 id="stl">{mine ? 'Try another look' : 'Which one is you?'}</h2><p>Ready-made looks in marble, brass and velvet. Pick one, then change anything.</p></div>
++        <div className="stlooks__row">{PRESETS.map((p) => { const design = normalizeDesign(p.set); return <Link key={p.id} to={start(p.id)} style={shopVars(design)}><ShopFront design={design} title={p.name} goods={goods} size="s" /><span className={`sh--t-${design.texture}`}><b>{p.name}</b>{mine ? 'Try it on my store' : 'Start with this'}</span></Link>; })}</div>
++      </section>
 +      <section className="stp__how" aria-labelledby="sth"><h2 id="sth">How running a store works</h2>
-+        <ol><li><b>Make it yours</b><span>Choose the shopfront, colours, type and layout. Add your photos and your story.</span></li><li><b>Fill the shelves</b><span>Wellness, fashion and home: pick from everything SORA sells and set your own price, up to the MRP.</span></li><li><b>Share one link</b><span>It opens straight into your store, and so does every product you share from it.</span></li><li><b>Earn on each sale</b><span>SORA’s margin plus whatever you added. SORA takes the payment, packs, ships and handles returns.</span></li></ol>
-+        <p className="stp__fine">Earnings are confirmed after the return window. Withdrawals need KYC and open on SORA’s payout day. New stores are checked by SORA before they go live.</p>
++        <ol>{[['boutique', 'Make it yours', 'Choose the shopfront, textures, colours and type. Add your photos and your story.'], ['st-bag', 'Fill the shelves', 'Pick from everything SORA sells and set your own price, up to the MRP.'], ['st-gift', 'Share one link', 'It opens straight into your store, and so does every product you share.'], ['coin', 'Earn on each sale', 'SORA’s margin plus whatever you added. SORA handles payment, packing and returns.']].map(([img, t, x]) => <li key={t}><img src={`/public/img/3d/${img}.webp`} alt="" width="96" height="96" loading="lazy" decoding="async" /><b>{t}</b><span>{x}</span></li>)}</ol>
++        <p className="stp__fine">Opening a store needs an active <Link to="/membership">SORA Platinum</Link> membership. Earnings are confirmed after the return window. Withdrawals need KYC and open on SORA’s payout day.</p>
 +      </section>
 +    </div>
 +  );
@@ -11229,10 +11294,10 @@ index 0000000..32326c5
 +}
 diff --git a/src/styles/shops.css b/src/styles/shops.css
 new file mode 100644
-index 0000000..62a09cb
+index 0000000..ddf6986
 --- /dev/null
 +++ b/src/styles/shops.css
-@@ -0,0 +1,258 @@
+@@ -0,0 +1,322 @@
 +/* ============================================================
 +   SORA Stores (0074, owner 2026-12-22). .sh* is a store as shoppers see it, drawn only from its own --sh-* variables
 +   (lib/shopDesign.js), and sized by its container, so the owner's preview is the real page. .stp / .ops are the
@@ -11245,12 +11310,15 @@ index 0000000..62a09cb
 +.sh h1, .sh h2, .sh h3, .sh p { margin: 0; } .sh h1, .sh h2, .sh h3 { color: inherit; }
 +.sh .sr-only { position: absolute; }
 +.sh :focus-visible, .shbar :focus-visible, .shbird :focus-visible, .my :focus-visible, .stp :focus-visible, .ops :focus-visible { outline: 2px solid var(--sh-accent, #8F6B2E); outline-offset: 2px; }
-+/* finishes */
-+.sh--t-silk { background-image: linear-gradient(118deg, transparent 0 18%, color-mix(in srgb, var(--sh-surface) 70%, transparent) 26%, transparent 38% 58%, color-mix(in srgb, var(--sh-surface) 60%, transparent) 68%, transparent 82%); background-size: 100% 900px; }
-+.sh--t-marble { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .012' numOctaves='5' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 -3.2 1.75'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23m)' opacity='.3'/%3E%3C/svg%3E"); }
-+.sh--t-linen { background-image: repeating-linear-gradient(0deg, color-mix(in srgb, var(--sh-ink) 3.5%, transparent) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, color-mix(in srgb, var(--sh-ink) 3%, transparent) 0 1px, transparent 1px 4px); }
-+.sh--t-damask { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='108' fill='none' stroke='%23A9864A' stroke-opacity='.17'%3E%3Cpath d='M36 6c10 14 22 20 22 36S46 72 36 84C26 72 14 58 14 42S26 20 36 6z'/%3E%3Cpath d='M36 22c5 8 11 12 11 21s-6 16-11 23c-5-7-11-14-11-23s6-13 11-21zM0 60c10 12 14 18 14 30S8 104 0 108M72 60c-10 12-14 18-14 30s6 14 14 18M36 84v24'/%3E%3C/svg%3E"); }
-+.sh--t-dust { background-image: radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--sh-trim) 55%, transparent) 0 1px, transparent 1.6px), radial-gradient(circle at 68% 42%, color-mix(in srgb, var(--sh-trim) 45%, transparent) 0 1.2px, transparent 1.8px), radial-gradient(circle at 38% 78%, color-mix(in srgb, var(--sh-trim) 40%, transparent) 0 .8px, transparent 1.4px); background-size: 130px 130px, 190px 170px, 90px 110px; }
++/* finishes: seamless tiles of light and shade (r3d/tex.py), so each one takes the store's own colour */
++.sh--t-silk { background-image: url(/public/img/shop/tex/silk.webp); background-size: 620px; }
++.sh--t-velvet { background-image: url(/public/img/shop/tex/velvet.webp); background-size: 360px; }
++.sh--t-marble { background-image: url(/public/img/shop/tex/marble.webp); background-size: 620px; }
++.sh--t-damask { background-image: url(/public/img/shop/tex/brocade.webp); background-size: 300px; }
++.sh--t-jaali { background-image: url(/public/img/shop/tex/jaali.webp); background-size: 260px; }
++.sh--t-quilted { background-image: url(/public/img/shop/tex/quilted.webp); background-size: 260px; }
++.sh--t-linen { background-image: url(/public/img/shop/tex/linen.webp); background-size: 300px; }
++.sh--t-dust { background-image: url(/public/img/shop/tex/goldleaf.webp); background-size: 520px; }
 +
 +/* the bar at the top of a store */
 +.shbar { position: sticky; top: 0; z-index: 60; background: color-mix(in srgb, var(--sh-bg) 94%, transparent); color: var(--sh-ink); border-bottom: 1px solid var(--sh-line); backdrop-filter: blur(12px); }
@@ -11269,7 +11337,8 @@ index 0000000..62a09cb
 +.shnotice { padding: 9px 16px; background: var(--sh-accent); color: var(--sh-on); text-align: center; font-size: 13.5px; font-weight: 500; }
 +.shhero { position: relative; }
 +.shf { overflow: hidden; background: var(--sh-wall); }
-+.shf svg { display: block; width: 100%; aspect-ratio: 2 / 1; max-height: 430px; overflow: visible; }
++.shf svg { display: block; width: 100%; aspect-ratio: 8 / 5; overflow: visible; }
++.shhero { --fh: min(62.5cqw, max(460px, 31.2cqw)); } .shhero .shf:not(.shf--photo, .shf--earned) svg { aspect-ratio: auto; height: var(--fh); }
 +.shf--photo img { display: block; width: 100%; aspect-ratio: 16 / 10; max-height: 460px; object-fit: cover; }
 +.shhero__in { display: grid; justify-items: center; gap: 9px; padding: 20px 20px 4px; text-align: center; max-width: 720px; margin: 0 auto; }
 +.shhero--name .shhero__in { padding: 56px 20px 24px; }
@@ -11283,7 +11352,7 @@ index 0000000..62a09cb
 +.shhero__say b { color: var(--sh-accent); font-weight: 600; margin-right: 3px; }
 +.shhero__links { display: flex; gap: 18px; font-size: 14px; }
 +.shhero__links a { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--sh-trim); }
-+.shhero__bird { position: absolute; top: calc(min(50cqw, 430px) - min(20cqw, 172px)); width: min(20cqw, 172px); aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; }
++.shhero__bird { position: absolute; top: calc(var(--fh) - min(23cqw, 176px)); width: min(20cqw, 160px); aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; }
 +.shhero__bird.is-left { left: max(0px, calc(50% - 480px)); } .shhero__bird.is-right { right: max(0px, calc(50% - 480px)); }
 +.shhero__bird .chf { width: 100%; height: 100%; }
 +.shhero--photo .shhero__bird { top: auto; bottom: calc(100% - min(62.5cqw, 460px)); }
@@ -11491,3 +11560,63 @@ index 0000000..62a09cb
 +.shhero--earned .shhero__bird { top: auto; bottom: calc(100% - min(75cqw, 400px)); }
 +.dz__tabs, .dz__save, .my__nav, .my__top { flex: none; }
 +.dz__secs h3 { margin: 16px 0 9px; }
++
++/* ---------- 2026-12-22, evening: richer all round ---------- */
++.stb--gold { background: linear-gradient(180deg, #F0D79A, #D5AC5A 55%, #BF9244); border-color: #A87D34; color: #231703 !important; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 250, 232, .7), 0 8px 20px -12px rgba(120, 80, 14, .8); }
++.stb--gold:hover { background: linear-gradient(180deg, #F6E1AD, #DEB667 55%, #C99C4D); }
++.stb--glass { background: rgba(255, 250, 238, .1); border-color: rgba(240, 215, 154, .6); color: #FBF3DF !important; } .stb--glass:hover { background: rgba(255, 250, 238, .2); }
++.stb--skin { background: transparent; border-color: var(--sh-trim); color: var(--sh-ink) !important; } .stb--skin:hover { background: color-mix(in srgb, var(--sh-ink) 8%, transparent); }
++
++/* a store: the plaque under the front, bands, double-lined cards */
++.shhero { padding-bottom: 6px; }
++.sh .shhero__in { position: relative; z-index: 1; width: calc(100% - 28px); margin-top: -26px; padding: 26px 20px 24px; background: var(--sh-surface); border: 1px solid var(--sh-trim); outline: 1px solid color-mix(in srgb, var(--sh-trim) 55%, transparent); outline-offset: -7px; border-radius: calc(var(--sh-r) * .5); box-shadow: 0 22px 44px -30px rgba(20, 12, 2, .8); }
++.sh .shhero--name .shhero__in { margin-top: 34px; padding: 52px 20px 46px; } .sh .shhero__bird { z-index: 2; }
++.shhero__say { background: var(--sh-bg); }
++.shs--picks { max-width: none; margin-top: 26px; padding-block: 34px 30px; background: var(--sh-wall); border-block: 1px solid var(--sh-trim); box-shadow: inset 0 5px 0 -4px color-mix(in srgb, var(--sh-trim) 60%, transparent), inset 0 -5px 0 -4px color-mix(in srgb, var(--sh-trim) 60%, transparent); } .shs--picks > * { max-width: 1192px; margin-inline: auto; } .shs--picks > .shrow { max-width: none; margin-inline: -16px; }
++.shs__head h2 { position: relative; padding-bottom: 9px; } .shs__head h2::after { content: ''; position: absolute; left: 0; bottom: 0; width: 46px; height: 3px; border-block: 1px solid var(--sh-trim); }
++.shg { box-shadow: 0 1px 1px rgba(20, 12, 2, .05), 0 16px 30px -26px rgba(20, 12, 2, .6); }
++.sh--c-framed .shg { background: var(--sh-surface); border-color: var(--sh-trim); padding: 8px; outline: 1px solid color-mix(in srgb, var(--sh-trim) 45%, transparent); outline-offset: -5px; }
++.sh--c-tall .shg, .sh--c-editorial .shgrid .shg { box-shadow: none; } .sh--c-tall .shg__pic { box-shadow: 0 0 0 1px color-mix(in srgb, var(--sh-trim) 45%, transparent); }
++.sh--b-solid .shb { background-image: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(0, 0, 0, .1)); }
++.shcol img, .shcol i { box-shadow: 0 0 0 1px var(--sh-trim), 0 0 0 5px var(--sh-bg), 0 0 0 6px color-mix(in srgb, var(--sh-trim) 55%, transparent); } .shcol { padding-top: 9px; }
++.shtrust { justify-content: safe center; }
++
++/* the owner, on their own store */
++.shown { position: sticky; top: 56px; z-index: 58; display: flex; align-items: center; gap: 6px; padding: 6px 10px; overflow-x: auto; scrollbar-width: none; background: #14281F; color: #F4E6C4; font: 500 14px Inter, sans-serif; } .shown b { flex: 1; font-weight: 500; white-space: nowrap; padding-left: 4px; }
++.shown a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 13px; border-radius: 99px; color: #F4E6C4; text-decoration: none; white-space: nowrap; } .shown a:first-of-type { background: linear-gradient(180deg, #F0D79A, #CFA452); color: #231703; font-weight: 600; } .shown a:hover { text-decoration: underline; }
++
++/* the directory */
++.stp { background: #0F2219 url(/public/img/shop/tex/velvet.webp) 0 0 / 360px; color: #F6EEDC; padding-bottom: 0; overflow-x: clip; }
++.stp__hero { position: relative; } .ststage { position: relative; aspect-ratio: 8 / 5; overflow: hidden; background: #2B0E14; } .ststage > div { position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s ease; } .ststage > div.is-on { opacity: 1; } .ststage .shf { height: 100%; } .ststage .shf svg { width: 100%; height: 100%; aspect-ratio: auto; }
++.ststage__bird { position: absolute; left: 3%; bottom: 7%; width: 20%; max-width: 170px; } .ststage__bird .chf { position: relative; left: 0; width: 100%; margin: 0; display: block; }
++.stp__plaque { position: relative; z-index: 2; width: calc(100% - 28px); max-width: 720px; margin: -30px auto 0; padding: 30px 22px 28px; display: grid; justify-items: center; gap: 13px; text-align: center; background: #14281F url(/public/img/shop/tex/brocade.webp) center / 300px; border: 1px solid #C9A35C; outline: 1px solid rgba(201, 163, 92, .5); outline-offset: -8px; border-radius: 6px; box-shadow: 0 30px 60px -34px #000; }
++.stp__plaque p { margin: 0; color: #E5C684; font-size: 15px; } .stp .stp__plaque h1 { font-size: clamp(33px, 8.6vw, 54px); line-height: 1.1; color: #FBF3DF; } .stp__plaque > span { font-size: 16px; line-height: 1.6; color: #CFD8CC; max-width: 46ch; } .stp__plaque > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
++.stp h2 { color: inherit; } .stp__list { padding-top: 44px; } .stp__none { color: #CFD8CC; } .stp__bar h2::after, .stlooks__head h2::after, .stp__how h2::after { content: ''; display: block; width: 54px; height: 3px; margin-top: 10px; border-block: 1px solid #C9A35C; }
++.stcard { border: 1px solid var(--sh-trim, #C9A35C); border-radius: 8px; box-shadow: 0 30px 50px -34px #000; } .stcard__in { background-color: var(--sh-bg); flex: 1; align-content: start; } .stcard__in i { font-size: 15.5px; } .stcard--new { color: #F0D79A !important; border: 1.5px dashed rgba(201, 163, 92, .7); background: rgba(255, 250, 238, .03); } .stcard--wait { background: #1D3529; border: 0; }
++.stmine { max-width: 1160px; margin: 34px auto 0; width: calc(100% - 28px); display: grid; border: 1px solid var(--sh-trim); border-radius: 8px; overflow: hidden; background: var(--sh-bg); color: var(--sh-ink); box-shadow: 0 34px 60px -36px #000; } .stmine__pic { display: block; } .stmine__in { background-color: var(--sh-bg); padding: 20px 20px 18px; display: grid; gap: 4px; align-content: center; } .stmine__in p { margin: 0; font-size: 14px; color: var(--sh-muted); } .stp .stmine h2 { font: 500 calc(30px * var(--sh-big))/1.15 var(--sh-head); }
++.stmine__in > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; } .stmine__in .stb { padding-inline: 10px; } .stmine nav { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 14px; border-top: 1px solid var(--sh-line); padding-top: 8px; } .stmine nav a { display: grid; justify-items: center; gap: 5px; padding: 9px 2px; color: var(--sh-ink); font: 400 13.5px Inter, sans-serif; text-decoration: none; } .stmine nav svg { color: var(--sh-accent); }
++.stlooks { padding: 46px 0 40px; margin-top: 44px; background: #F4ECDC url(/public/img/shop/tex/marble.webp) 0 0 / 620px; color: #1C2A22; border-block: 1px solid #C9A35C; } .stlooks__head { max-width: 1160px; margin: 0 auto 20px; padding: 0 20px; } .stlooks__head p { margin: 10px 0 0; color: #4C5A50; line-height: 1.55; max-width: 56ch; }
++.stlooks__row { display: grid; grid-auto-flow: column; grid-auto-columns: min(74vw, 330px); gap: 16px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding: 4px max(20px, calc((100vw - 1160px) / 2)) 26px; } .stlooks__row a { scroll-snap-align: center; display: block; border: 1px solid var(--sh-trim); border-radius: 8px; overflow: hidden; background: var(--sh-bg); color: var(--sh-ink); text-decoration: none; box-shadow: 0 24px 40px -30px rgba(40, 24, 4, .9); transition: translate .25s; } .stlooks__row a > span { display: grid; gap: 3px; padding: 14px 16px 16px; font: 400 14.5px var(--sh-body); color: var(--sh-muted); } .stlooks__row b { font: 500 calc(21px * var(--sh-big))/1.2 var(--sh-head); color: var(--sh-ink); }
++@media (hover: hover) { .stlooks__row a:hover { translate: 0 -4px; } }
++.stp__how { margin-top: 0; padding-block: 50px 60px; } .stp__how li { border: 0; padding: 0; justify-items: start; } .stp__how li img { width: 92px; height: 92px; object-fit: contain; margin-bottom: 4px; } .stp__how li b { font: 500 22px 'Playfair Display', Georgia, serif; color: #FBF3DF; } .stp__how li span, .stp__fine { color: #CFD8CC; } .stp__how ol { gap: 30px 26px; margin-top: 26px; }
++@media (max-width: 760px) { .stp__how li { grid-template-columns: 84px 1fr; column-gap: 16px; } .stp__how li img { grid-row: 1 / 3; width: 84px; height: 84px; } .stp__how li b { align-self: end; } }
++@media (min-width: 761px) { .ststage { aspect-ratio: auto; height: min(500px, 42vw); } .ststage__bird { left: 12%; } .stmine { grid-template-columns: 1.25fr 1fr; } .stmine__in { padding: 30px 34px; } .stcard { max-width: 560px; } }
++@media (min-width: 1600px) { .ststage { height: 31.2vw; } }
++
++/* the desk */
++.my { background: #F3EDE0 url(/public/img/shop/tex/marble.webp) 0 0 / 620px; } .my__top { background: #14281F url(/public/img/shop/tex/velvet.webp) 0 0 / 360px; border-bottom: 1px solid #C9A35C; }
++.my__dock { position: fixed; z-index: 45; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 14px 14px; background: linear-gradient(to top, #F3EDE0 72%, transparent); } .my__dock .stb { min-height: 50px; padding-inline: 10px; } .my:has(.my__dock) { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
++.dkfront { position: relative; border: 1px solid #C9A35C; border-radius: 14px; overflow: hidden; background: #14281F; box-shadow: 0 24px 44px -32px rgba(20, 12, 2, .9); } .dkfront > a { display: block; } .dkfront .shf:not(.shf--earned) svg { aspect-ratio: 8 / 5; } .dkfront__bird { position: absolute; left: 3%; top: 38%; width: 17%; max-width: 130px; } .dkfront__bird .chf { position: relative; left: 0; margin: 0; display: block; width: 100%; }
++.dkfront__in { display: grid; gap: 14px; padding: 16px 18px 18px; background: #14281F url(/public/img/shop/tex/brocade.webp) center / 300px; color: #FBF3DF; border-top: 1px solid #C9A35C; } .dkfront__in h1 { color: #FBF3DF; font: 500 27px/1.2 'Playfair Display', Georgia, serif; } .dkfront__in p { color: #E5C684; font-size: 14.5px; margin-top: 3px; } .dkfront__in .dkrow { margin: 0; } .dkfront__in .stb { flex: 1 1 150px; padding-inline: 12px; }
++.dkacts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .dkact { display: flex; align-items: center; gap: 11px; min-height: 76px; padding: 12px 13px; border-radius: 14px; border: 1px solid #DCCFB2; background: #FFFDF8; color: #1C2A22; text-decoration: none; } .dkact > i { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 50%; background: #14281F; color: #F0D79A; } .dkact span { flex: 1; min-width: 0; font-size: 13px; line-height: 1.4; color: #5D6F61; } .dkact b { display: block; font-size: 15.5px; font-weight: 600; color: #1C2A22; } .dkact > svg { display: none; }
++.dkclose { justify-self: center; }
++@media (min-width: 761px) { .my__dock { display: none; } .my:has(.my__dock) { padding-bottom: 40px; } .dkacts { grid-template-columns: repeat(4, 1fr); } .dkfront .shf:not(.shf--earned) svg { aspect-ratio: auto; height: 380px; } .dkfront__bird { top: auto; bottom: 110px; left: 5%; } .dkfront__in { grid-template-columns: 1fr auto; align-items: center; padding: 18px 26px; } .dkfront__in .stb { flex: none; padding-inline: 22px; } }
++.dz__tex { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(30%, 120px), 1fr)); } .dz__tex button { padding: 0 0 9px; border: 1px solid #D9D1BF; border-radius: 12px; overflow: hidden; background: #fff; color: inherit; cursor: pointer; font: 500 14px Inter, sans-serif; } .dz__tex i { display: block; height: 84px; margin-bottom: 8px; background-color: var(--sh-bg); } .dz__tex b { font-weight: 500; } .dz__tex button.is-on { border-color: #14281F; box-shadow: 0 0 0 2px #14281F; }
++.ops__plat { display: grid; gap: 18px; width: 100%; padding: 24px 22px; border: 1px solid #C9A35C; outline: 1px solid rgba(201, 163, 92, .5); outline-offset: -7px; border-radius: 8px; background: #14281F url(/public/img/shop/tex/brocade.webp) center / 300px; color: #FBF3DF; box-sizing: border-box; } .ops .ops__plat p { color: #CFD8CC; margin-top: 8px; } .ops__plat img { width: 150px; height: auto; } @media (min-width: 640px) { .ops__plat { grid-template-columns: auto 1fr; align-items: center; } }
++.stp__fine a { color: #F0D79A; }
++@container shop (min-width: 700px) { .shs--picks > .shrow { margin-inline: -24px; } }
++@container shop (min-width: 1240px) { .shs--picks > .shrow { margin-inline: auto; padding-inline: 0; max-width: 1192px; } }
++/* A Platinum member sees SORA in navy (member-theme.css), and every store owner is one. A store keeps its own colours. */
++.sh .shhero h1 { color: var(--sh-ink) !important; font: 500 calc(clamp(32px, 8.6cqw, 60px) * var(--sh-big))/1.1 var(--sh-head) !important; letter-spacing: var(--sh-track) !important; background: none !important; -webkit-text-fill-color: currentColor; } .sh .shhero--name h1 { font-size: calc(clamp(40px, 12cqw, 92px) * var(--sh-big)) !important; }
++.stp .stp__plaque h1, .dkfront__in h1 { color: #FBF3DF !important; background: none !important; -webkit-text-fill-color: currentColor; } .sh h1::after, .my h1::after { content: none !important; }
++.sh h2, .stmine h2 { color: var(--sh-ink) !important; } .shban h2 { color: #FFFBF2 !important; } .stp__list h2, .stp__how h2 { color: #F6EEDC !important; } .stlooks h2 { color: #1C2A22 !important; }

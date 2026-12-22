@@ -102,11 +102,12 @@ export default function CreatorProgram() {
             <p className="sc-eyebrow"><span />New · SORA Store</p>
             <h2 className="sc-h2" id="sc-store-h">Your own store, <em>your prices</em></h2>
             <ul>
-              <li>Your link, your name, your colours and layout: nine themes, four layouts.</li>
-              <li>Earn 15%–20% on every product, up to 20% with your own prices (never above MRP).</li>
+              <li>Your link, your name, your own shopfront: six 3D shopfronts, twelve colour themes, eight textures.</li>
+              <li>Earn SORA’s margin on every sale, plus whatever you add up to the MRP.</li>
               <li>SORA packs, ships and handles returns. You just share.</li>
+              <li>Opening a store is for Platinum members.</li>
             </ul>
-            <Link className="sc-cta" to="/stores/my"><span className="sc-sheen" aria-hidden="true" />Open my store</Link>
+            <Link className="sc-cta" to="/stores"><span className="sc-sheen" aria-hidden="true" />See SORA Stores</Link>
           </div>
         </section>
 

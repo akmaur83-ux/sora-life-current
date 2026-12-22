@@ -15,18 +15,21 @@ function Qr({ url }) {
   return <svg className="shq" viewBox={`0 0 ${n} ${n}`} role="img" aria-label="QR code for your store" shapeRendering="crispEdges"><rect width={n} height={n} fill="#fff" /><path d={d} fill="#14281F" /></svg>;
 }
 const photo = (src) => new Promise((ok) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => { try { const c = document.createElement('canvas'); const k = Math.min(1, 480 / Math.max(i.naturalWidth, i.naturalHeight)); c.width = i.naturalWidth * k; c.height = i.naturalHeight * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.9)); } catch { ok(null); } }; i.onerror = () => ok(null); i.src = src; });
+// The front's own layers are see-through, so they stay PNG.
+const layer = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); ok(c.toDataURL('image/png')); }; i.onerror = () => ok(null); i.src = src; });
 function lines(ctx, text, width, most) { const out = ['']; for (const w of text.split(' ')) { const t = out[out.length - 1] ? `${out[out.length - 1]} ${w}` : w; if (ctx.measureText(t).width > width && out[out.length - 1]) { if (out.length === most) break; out.push(w); } else out[out.length - 1] = t; } return out; }
 
 async function story(svg, design, store, owner, more) {
   // A partner's photo that can't be copied into a picture gives its window to the next product that can.
-  const s = svg.cloneNode(true); const holes = [...s.querySelectorAll('image')]; const list = [...new Set([...holes.map((im) => im.getAttribute('href')), ...more])]; const got = [];
+  const s = svg.cloneNode(true); for (const im of s.querySelectorAll('image.shf-l')) { const u = await layer(im.getAttribute('href')); if (u) im.setAttribute('href', u); }
+  const holes = [...s.querySelectorAll('image:not(.shf-l)')]; const list = [...new Set([...holes.map((im) => im.getAttribute('href')), ...more])]; const got = [];
   for (let i = 0; i < Math.min(list.length, 24) && got.length < holes.length; i += 4) got.push(...(await Promise.all(list.slice(i, i + 4).map(photo))).filter(Boolean));
   holes.forEach((im, i) => { if (got.length) im.setAttribute('href', got[i % got.length]); else im.remove(); });
-  s.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); s.setAttribute('width', '1600'); s.setAttribute('height', '800');
+  s.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); s.setAttribute('width', '1920'); s.setAttribute('height', '1200');
   const pic = new Image(); await new Promise((ok, no) => { pic.onload = ok; pic.onerror = no; pic.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(s))}`; });
   const p = palette(design); const f = shopFont(design.font); await document.fonts?.load(`64px ${f.head}`).catch(() => {});
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const x = c.getContext('2d'); x.fillStyle = p.bg; x.fillRect(0, 0, 1080, 1920);
-  x.drawImage(pic, 60, 360, 960, 480); x.strokeStyle = p.trim; x.lineWidth = 2; x.strokeRect(48, 48, 984, 1824);
+  x.drawImage(pic, 60, 270, 960, 600); x.strokeStyle = p.trim; x.lineWidth = 2; x.strokeRect(48, 48, 984, 1824);
   x.textAlign = 'center'; x.fillStyle = p.muted; x.font = `500 30px ${f.body}`; x.fillText('A SORA STORE', 540, 190); x.fillStyle = p.ink;
   let size = 104 * (f.big || 1); let t; do { x.font = `500 ${size}px ${f.head}`; t = lines(x, store.title, 880, 3); size -= 6; } while (size > 54 && (t.length > 2 || t.some((l) => x.measureText(l).width > 900)));
   let y = 1060; for (const l of t) { x.fillText(l, 540, y); y += size * 1.15; }

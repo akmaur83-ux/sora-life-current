@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import { useStore } from '../lib/store.jsx';
 import { isStandalone } from '../lib/appMode.js';
@@ -19,11 +19,10 @@ import { logView } from '../lib/popular.js';
 //     the cart or checkout, never by itself;
 //   * as the installed app, the bag count rides on the app icon (where the system
 //     supports badges), and <html> gets .is-app for app-only styling;
-//   * as the installed app, there is no browser back button, so pages other than a
+//   * (the floating Back button is gone since 2026-12-22: it sat over Chirpy) it was for pages other than a
 //     store's home get a Back button above the tab bar.
 // ============================================================
 const QUIET = /^\/(cart|checkout|fashion\/cart|homeliving\/cart|grocery\/cart|grocery\/checkout|admin|invoice)(\/|$)/;
-const HOMES = /^\/(fashion|homeliving|grocery|lifestyle)?\/?$/;
 const CHECK_EVERY_MS = 30 * 60 * 1000;
 const SEARCH_PAGES = [[/^\/shop\/?$/, 'wellness', 'main .v2-pc, main .pcard'], [/^\/fashion\/search\/?$/, 'fashion', 'main .fs-card'], [/^\/homeliving\/search\/?$/, 'homeliving', 'main .hl-card']];
 const REVEAL = '.sora-group, .sora-bc, .hx-wv-range, .hx-taj, .hx-ans, .hx-stores, .fs-sec, .hl .hl-sec, .sora-cats__store, .hx-wed__sec';
@@ -62,7 +61,6 @@ export function registerServiceWorker(win = typeof window !== 'undefined' ? wind
 
 export default function AppShell() {
   const { pathname, search } = useLocation();
-  const navigate = useNavigate();
   const { cartCount } = useStore();
   const [app, setApp] = useState(false);
   const [fresh, setFresh] = useState(false);
@@ -121,8 +119,7 @@ export default function AppShell() {
   }, [pathname]);
 
   const quiet = QUIET.test(pathname);
-  const showBack = app && !quiet && !HOMES.test(pathname);
-  const back = () => { if (window.history.length > 1) navigate(-1); else navigate('/'); };
+  // No floating Back button (owner, 2026-12-22: it sat over Chirpy); the phone's own back gesture does it.
 
   // The search log (2026-11-13, owner feature 36): what was searched in which store and how many
   // results the page showed, read from the page itself once it has settled. Text only, nothing personal.
@@ -161,11 +158,6 @@ export default function AppShell() {
   return (
     <>
       <CompareTray />
-      {showBack && (
-        <button type="button" className="hx-appback" onClick={back} aria-label="Back">
-          <Icon name="chevronLeft" size={20} /><span>Back</span>
-        </button>
-      )}
       {fresh && !quiet && (
         <div className="hx-update" role="status" aria-live="polite">
           <span>A new version of SORA is ready.</span>

@@ -10,12 +10,15 @@
 .sh h1, .sh h2, .sh h3, .sh p { margin: 0; } .sh h1, .sh h2, .sh h3 { color: inherit; }
 .sh .sr-only { position: absolute; }
 .sh :focus-visible, .shbar :focus-visible, .shbird :focus-visible, .my :focus-visible, .stp :focus-visible, .ops :focus-visible { outline: 2px solid var(--sh-accent, #8F6B2E); outline-offset: 2px; }
-/* finishes */
-.sh--t-silk { background-image: linear-gradient(118deg, transparent 0 18%, color-mix(in srgb, var(--sh-surface) 70%, transparent) 26%, transparent 38% 58%, color-mix(in srgb, var(--sh-surface) 60%, transparent) 68%, transparent 82%); background-size: 100% 900px; }
-.sh--t-marble { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .012' numOctaves='5' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 -3.2 1.75'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23m)' opacity='.3'/%3E%3C/svg%3E"); }
-.sh--t-linen { background-image: repeating-linear-gradient(0deg, color-mix(in srgb, var(--sh-ink) 3.5%, transparent) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, color-mix(in srgb, var(--sh-ink) 3%, transparent) 0 1px, transparent 1px 4px); }
-.sh--t-damask { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='108' fill='none' stroke='%23A9864A' stroke-opacity='.17'%3E%3Cpath d='M36 6c10 14 22 20 22 36S46 72 36 84C26 72 14 58 14 42S26 20 36 6z'/%3E%3Cpath d='M36 22c5 8 11 12 11 21s-6 16-11 23c-5-7-11-14-11-23s6-13 11-21zM0 60c10 12 14 18 14 30S8 104 0 108M72 60c-10 12-14 18-14 30s6 14 14 18M36 84v24'/%3E%3C/svg%3E"); }
-.sh--t-dust { background-image: radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--sh-trim) 55%, transparent) 0 1px, transparent 1.6px), radial-gradient(circle at 68% 42%, color-mix(in srgb, var(--sh-trim) 45%, transparent) 0 1.2px, transparent 1.8px), radial-gradient(circle at 38% 78%, color-mix(in srgb, var(--sh-trim) 40%, transparent) 0 .8px, transparent 1.4px); background-size: 130px 130px, 190px 170px, 90px 110px; }
+/* finishes: seamless tiles of light and shade (r3d/tex.py), so each one takes the store's own colour */
+.sh--t-silk { background-image: url(/public/img/shop/tex/silk.webp); background-size: 620px; }
+.sh--t-velvet { background-image: url(/public/img/shop/tex/velvet.webp); background-size: 360px; }
+.sh--t-marble { background-image: url(/public/img/shop/tex/marble.webp); background-size: 620px; }
+.sh--t-damask { background-image: url(/public/img/shop/tex/brocade.webp); background-size: 300px; }
+.sh--t-jaali { background-image: url(/public/img/shop/tex/jaali.webp); background-size: 260px; }
+.sh--t-quilted { background-image: url(/public/img/shop/tex/quilted.webp); background-size: 260px; }
+.sh--t-linen { background-image: url(/public/img/shop/tex/linen.webp); background-size: 300px; }
+.sh--t-dust { background-image: url(/public/img/shop/tex/goldleaf.webp); background-size: 520px; }
 
 /* the bar at the top of a store */
 .shbar { position: sticky; top: 0; z-index: 60; background: color-mix(in srgb, var(--sh-bg) 94%, transparent); color: var(--sh-ink); border-bottom: 1px solid var(--sh-line); backdrop-filter: blur(12px); }
@@ -34,7 +37,8 @@
 .shnotice { padding: 9px 16px; background: var(--sh-accent); color: var(--sh-on); text-align: center; font-size: 13.5px; font-weight: 500; }
 .shhero { position: relative; }
 .shf { overflow: hidden; background: var(--sh-wall); }
-.shf svg { display: block; width: 100%; aspect-ratio: 2 / 1; max-height: 430px; overflow: visible; }
+.shf svg { display: block; width: 100%; aspect-ratio: 8 / 5; overflow: visible; }
+.shhero { --fh: min(62.5cqw, max(460px, 31.2cqw)); } .shhero .shf:not(.shf--photo, .shf--earned) svg { aspect-ratio: auto; height: var(--fh); }
 .shf--photo img { display: block; width: 100%; aspect-ratio: 16 / 10; max-height: 460px; object-fit: cover; }
 .shhero__in { display: grid; justify-items: center; gap: 9px; padding: 20px 20px 4px; text-align: center; max-width: 720px; margin: 0 auto; }
 .shhero--name .shhero__in { padding: 56px 20px 24px; }
@@ -48,7 +52,7 @@
 .shhero__say b { color: var(--sh-accent); font-weight: 600; margin-right: 3px; }
 .shhero__links { display: flex; gap: 18px; font-size: 14px; }
 .shhero__links a { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--sh-trim); }
-.shhero__bird { position: absolute; top: calc(min(50cqw, 430px) - min(20cqw, 172px)); width: min(20cqw, 172px); aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; }
+.shhero__bird { position: absolute; top: calc(var(--fh) - min(23cqw, 176px)); width: min(20cqw, 160px); aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; }
 .shhero__bird.is-left { left: max(0px, calc(50% - 480px)); } .shhero__bird.is-right { right: max(0px, calc(50% - 480px)); }
 .shhero__bird .chf { width: 100%; height: 100%; }
 .shhero--photo .shhero__bird { top: auto; bottom: calc(100% - min(62.5cqw, 460px)); }
@@ -256,3 +260,63 @@ body:has(.shop) .hx-sa, body:has(.my) .hx-sa { display: none; }
 .shhero--earned .shhero__bird { top: auto; bottom: calc(100% - min(75cqw, 400px)); }
 .dz__tabs, .dz__save, .my__nav, .my__top { flex: none; }
 .dz__secs h3 { margin: 16px 0 9px; }
+
+/* ---------- 2026-12-22, evening: richer all round ---------- */
+.stb--gold { background: linear-gradient(180deg, #F0D79A, #D5AC5A 55%, #BF9244); border-color: #A87D34; color: #231703 !important; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 250, 232, .7), 0 8px 20px -12px rgba(120, 80, 14, .8); }
+.stb--gold:hover { background: linear-gradient(180deg, #F6E1AD, #DEB667 55%, #C99C4D); }
+.stb--glass { background: rgba(255, 250, 238, .1); border-color: rgba(240, 215, 154, .6); color: #FBF3DF !important; } .stb--glass:hover { background: rgba(255, 250, 238, .2); }
+.stb--skin { background: transparent; border-color: var(--sh-trim); color: var(--sh-ink) !important; } .stb--skin:hover { background: color-mix(in srgb, var(--sh-ink) 8%, transparent); }
+
+/* a store: the plaque under the front, bands, double-lined cards */
+.shhero { padding-bottom: 6px; }
+.sh .shhero__in { position: relative; z-index: 1; width: calc(100% - 28px); margin-top: -26px; padding: 26px 20px 24px; background: var(--sh-surface); border: 1px solid var(--sh-trim); outline: 1px solid color-mix(in srgb, var(--sh-trim) 55%, transparent); outline-offset: -7px; border-radius: calc(var(--sh-r) * .5); box-shadow: 0 22px 44px -30px rgba(20, 12, 2, .8); }
+.sh .shhero--name .shhero__in { margin-top: 34px; padding: 52px 20px 46px; } .sh .shhero__bird { z-index: 2; }
+.shhero__say { background: var(--sh-bg); }
+.shs--picks { max-width: none; margin-top: 26px; padding-block: 34px 30px; background: var(--sh-wall); border-block: 1px solid var(--sh-trim); box-shadow: inset 0 5px 0 -4px color-mix(in srgb, var(--sh-trim) 60%, transparent), inset 0 -5px 0 -4px color-mix(in srgb, var(--sh-trim) 60%, transparent); } .shs--picks > * { max-width: 1192px; margin-inline: auto; } .shs--picks > .shrow { max-width: none; margin-inline: -16px; }
+.shs__head h2 { position: relative; padding-bottom: 9px; } .shs__head h2::after { content: ''; position: absolute; left: 0; bottom: 0; width: 46px; height: 3px; border-block: 1px solid var(--sh-trim); }
+.shg { box-shadow: 0 1px 1px rgba(20, 12, 2, .05), 0 16px 30px -26px rgba(20, 12, 2, .6); }
+.sh--c-framed .shg { background: var(--sh-surface); border-color: var(--sh-trim); padding: 8px; outline: 1px solid color-mix(in srgb, var(--sh-trim) 45%, transparent); outline-offset: -5px; }
+.sh--c-tall .shg, .sh--c-editorial .shgrid .shg { box-shadow: none; } .sh--c-tall .shg__pic { box-shadow: 0 0 0 1px color-mix(in srgb, var(--sh-trim) 45%, transparent); }
+.sh--b-solid .shb { background-image: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(0, 0, 0, .1)); }
+.shcol img, .shcol i { box-shadow: 0 0 0 1px var(--sh-trim), 0 0 0 5px var(--sh-bg), 0 0 0 6px color-mix(in srgb, var(--sh-trim) 55%, transparent); } .shcol { padding-top: 9px; }
+.shtrust { justify-content: safe center; }
+
+/* the owner, on their own store */
+.shown { position: sticky; top: 56px; z-index: 58; display: flex; align-items: center; gap: 6px; padding: 6px 10px; overflow-x: auto; scrollbar-width: none; background: #14281F; color: #F4E6C4; font: 500 14px Inter, sans-serif; } .shown b { flex: 1; font-weight: 500; white-space: nowrap; padding-left: 4px; }
+.shown a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 13px; border-radius: 99px; color: #F4E6C4; text-decoration: none; white-space: nowrap; } .shown a:first-of-type { background: linear-gradient(180deg, #F0D79A, #CFA452); color: #231703; font-weight: 600; } .shown a:hover { text-decoration: underline; }
+
+/* the directory */
+.stp { background: #0F2219 url(/public/img/shop/tex/velvet.webp) 0 0 / 360px; color: #F6EEDC; padding-bottom: 0; overflow-x: clip; }
+.stp__hero { position: relative; } .ststage { position: relative; aspect-ratio: 8 / 5; overflow: hidden; background: #2B0E14; } .ststage > div { position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s ease; } .ststage > div.is-on { opacity: 1; } .ststage .shf { height: 100%; } .ststage .shf svg { width: 100%; height: 100%; aspect-ratio: auto; }
+.ststage__bird { position: absolute; left: 3%; bottom: 7%; width: 20%; max-width: 170px; } .ststage__bird .chf { position: relative; left: 0; width: 100%; margin: 0; display: block; }
+.stp__plaque { position: relative; z-index: 2; width: calc(100% - 28px); max-width: 720px; margin: -30px auto 0; padding: 30px 22px 28px; display: grid; justify-items: center; gap: 13px; text-align: center; background: #14281F url(/public/img/shop/tex/brocade.webp) center / 300px; border: 1px solid #C9A35C; outline: 1px solid rgba(201, 163, 92, .5); outline-offset: -8px; border-radius: 6px; box-shadow: 0 30px 60px -34px #000; }
+.stp__plaque p { margin: 0; color: #E5C684; font-size: 15px; } .stp .stp__plaque h1 { font-size: clamp(33px, 8.6vw, 54px); line-height: 1.1; color: #FBF3DF; } .stp__plaque > span { font-size: 16px; line-height: 1.6; color: #CFD8CC; max-width: 46ch; } .stp__plaque > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
+.stp h2 { color: inherit; } .stp__list { padding-top: 44px; } .stp__none { color: #CFD8CC; } .stp__bar h2::after, .stlooks__head h2::after, .stp__how h2::after { content: ''; display: block; width: 54px; height: 3px; margin-top: 10px; border-block: 1px solid #C9A35C; }
+.stcard { border: 1px solid var(--sh-trim, #C9A35C); border-radius: 8px; box-shadow: 0 30px 50px -34px #000; } .stcard__in { background-color: var(--sh-bg); flex: 1; align-content: start; } .stcard__in i { font-size: 15.5px; } .stcard--new { color: #F0D79A !important; border: 1.5px dashed rgba(201, 163, 92, .7); background: rgba(255, 250, 238, .03); } .stcard--wait { background: #1D3529; border: 0; }
+.stmine { max-width: 1160px; margin: 34px auto 0; width: calc(100% - 28px); display: grid; border: 1px solid var(--sh-trim); border-radius: 8px; overflow: hidden; background: var(--sh-bg); color: var(--sh-ink); box-shadow: 0 34px 60px -36px #000; } .stmine__pic { display: block; } .stmine__in { background-color: var(--sh-bg); padding: 20px 20px 18px; display: grid; gap: 4px; align-content: center; } .stmine__in p { margin: 0; font-size: 14px; color: var(--sh-muted); } .stp .stmine h2 { font: 500 calc(30px * var(--sh-big))/1.15 var(--sh-head); }
+.stmine__in > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; } .stmine__in .stb { padding-inline: 10px; } .stmine nav { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 14px; border-top: 1px solid var(--sh-line); padding-top: 8px; } .stmine nav a { display: grid; justify-items: center; gap: 5px; padding: 9px 2px; color: var(--sh-ink); font: 400 13.5px Inter, sans-serif; text-decoration: none; } .stmine nav svg { color: var(--sh-accent); }
+.stlooks { padding: 46px 0 40px; margin-top: 44px; background: #F4ECDC url(/public/img/shop/tex/marble.webp) 0 0 / 620px; color: #1C2A22; border-block: 1px solid #C9A35C; } .stlooks__head { max-width: 1160px; margin: 0 auto 20px; padding: 0 20px; } .stlooks__head p { margin: 10px 0 0; color: #4C5A50; line-height: 1.55; max-width: 56ch; }
+.stlooks__row { display: grid; grid-auto-flow: column; grid-auto-columns: min(74vw, 330px); gap: 16px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding: 4px max(20px, calc((100vw - 1160px) / 2)) 26px; } .stlooks__row a { scroll-snap-align: center; display: block; border: 1px solid var(--sh-trim); border-radius: 8px; overflow: hidden; background: var(--sh-bg); color: var(--sh-ink); text-decoration: none; box-shadow: 0 24px 40px -30px rgba(40, 24, 4, .9); transition: translate .25s; } .stlooks__row a > span { display: grid; gap: 3px; padding: 14px 16px 16px; font: 400 14.5px var(--sh-body); color: var(--sh-muted); } .stlooks__row b { font: 500 calc(21px * var(--sh-big))/1.2 var(--sh-head); color: var(--sh-ink); }
+@media (hover: hover) { .stlooks__row a:hover { translate: 0 -4px; } }
+.stp__how { margin-top: 0; padding-block: 50px 60px; } .stp__how li { border: 0; padding: 0; justify-items: start; } .stp__how li img { width: 92px; height: 92px; object-fit: contain; margin-bottom: 4px; } .stp__how li b { font: 500 22px 'Playfair Display', Georgia, serif; color: #FBF3DF; } .stp__how li span, .stp__fine { color: #CFD8CC; } .stp__how ol { gap: 30px 26px; margin-top: 26px; }
+@media (max-width: 760px) { .stp__how li { grid-template-columns: 84px 1fr; column-gap: 16px; } .stp__how li img { grid-row: 1 / 3; width: 84px; height: 84px; } .stp__how li b { align-self: end; } }
+@media (min-width: 761px) { .ststage { aspect-ratio: auto; height: min(500px, 42vw); } .ststage__bird { left: 12%; } .stmine { grid-template-columns: 1.25fr 1fr; } .stmine__in { padding: 30px 34px; } .stcard { max-width: 560px; } }
+@media (min-width: 1600px) { .ststage { height: 31.2vw; } }
+
+/* the desk */
+.my { background: #F3EDE0 url(/public/img/shop/tex/marble.webp) 0 0 / 620px; } .my__top { background: #14281F url(/public/img/shop/tex/velvet.webp) 0 0 / 360px; border-bottom: 1px solid #C9A35C; }
+.my__dock { position: fixed; z-index: 45; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 14px 14px; background: linear-gradient(to top, #F3EDE0 72%, transparent); } .my__dock .stb { min-height: 50px; padding-inline: 10px; } .my:has(.my__dock) { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+.dkfront { position: relative; border: 1px solid #C9A35C; border-radius: 14px; overflow: hidden; background: #14281F; box-shadow: 0 24px 44px -32px rgba(20, 12, 2, .9); } .dkfront > a { display: block; } .dkfront .shf:not(.shf--earned) svg { aspect-ratio: 8 / 5; } .dkfront__bird { position: absolute; left: 3%; top: 38%; width: 17%; max-width: 130px; } .dkfront__bird .chf { position: relative; left: 0; margin: 0; display: block; width: 100%; }
+.dkfront__in { display: grid; gap: 14px; padding: 16px 18px 18px; background: #14281F url(/public/img/shop/tex/brocade.webp) center / 300px; color: #FBF3DF; border-top: 1px solid #C9A35C; } .dkfront__in h1 { color: #FBF3DF; font: 500 27px/1.2 'Playfair Display', Georgia, serif; } .dkfront__in p { color: #E5C684; font-size: 14.5px; margin-top: 3px; } .dkfront__in .dkrow { margin: 0; } .dkfront__in .stb { flex: 1 1 150px; padding-inline: 12px; }
+.dkacts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .dkact { display: flex; align-items: center; gap: 11px; min-height: 76px; padding: 12px 13px; border-radius: 14px; border: 1px solid #DCCFB2; background: #FFFDF8; color: #1C2A22; text-decoration: none; } .dkact > i { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 50%; background: #14281F; color: #F0D79A; } .dkact span { flex: 1; min-width: 0; font-size: 13px; line-height: 1.4; color: #5D6F61; } .dkact b { display: block; font-size: 15.5px; font-weight: 600; color: #1C2A22; } .dkact > svg { display: none; }
+.dkclose { justify-self: center; }
+@media (min-width: 761px) { .my__dock { display: none; } .my:has(.my__dock) { padding-bottom: 40px; } .dkacts { grid-template-columns: repeat(4, 1fr); } .dkfront .shf:not(.shf--earned) svg { aspect-ratio: auto; height: 380px; } .dkfront__bird { top: auto; bottom: 110px; left: 5%; } .dkfront__in { grid-template-columns: 1fr auto; align-items: center; padding: 18px 26px; } .dkfront__in .stb { flex: none; padding-inline: 22px; } }
+.dz__tex { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(30%, 120px), 1fr)); } .dz__tex button { padding: 0 0 9px; border: 1px solid #D9D1BF; border-radius: 12px; overflow: hidden; background: #fff; color: inherit; cursor: pointer; font: 500 14px Inter, sans-serif; } .dz__tex i { display: block; height: 84px; margin-bottom: 8px; background-color: var(--sh-bg); } .dz__tex b { font-weight: 500; } .dz__tex button.is-on { border-color: #14281F; box-shadow: 0 0 0 2px #14281F; }
+.ops__plat { display: grid; gap: 18px; width: 100%; padding: 24px 22px; border: 1px solid #C9A35C; outline: 1px solid rgba(201, 163, 92, .5); outline-offset: -7px; border-radius: 8px; background: #14281F url(/public/img/shop/tex/brocade.webp) center / 300px; color: #FBF3DF; box-sizing: border-box; } .ops .ops__plat p { color: #CFD8CC; margin-top: 8px; } .ops__plat img { width: 150px; height: auto; } @media (min-width: 640px) { .ops__plat { grid-template-columns: auto 1fr; align-items: center; } }
+.stp__fine a { color: #F0D79A; }
+@container shop (min-width: 700px) { .shs--picks > .shrow { margin-inline: -24px; } }
+@container shop (min-width: 1240px) { .shs--picks > .shrow { margin-inline: auto; padding-inline: 0; max-width: 1192px; } }
+/* A Platinum member sees SORA in navy (member-theme.css), and every store owner is one. A store keeps its own colours. */
+.sh .shhero h1 { color: var(--sh-ink) !important; font: 500 calc(clamp(32px, 8.6cqw, 60px) * var(--sh-big))/1.1 var(--sh-head) !important; letter-spacing: var(--sh-track) !important; background: none !important; -webkit-text-fill-color: currentColor; } .sh .shhero--name h1 { font-size: calc(clamp(40px, 12cqw, 92px) * var(--sh-big)) !important; }
+.stp .stp__plaque h1, .dkfront__in h1 { color: #FBF3DF !important; background: none !important; -webkit-text-fill-color: currentColor; } .sh h1::after, .my h1::after { content: none !important; }
+.sh h2, .stmine h2 { color: var(--sh-ink) !important; } .shban h2 { color: #FFFBF2 !important; } .stp__list h2, .stp__how h2 { color: #F6EEDC !important; } .stlooks h2 { color: #1C2A22 !important; }

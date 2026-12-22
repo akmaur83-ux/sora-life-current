@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../Icon.jsx';
 import ChirpyFilm from '../ChirpyFilm.jsx';
+import ShopFront from './ShopFront.jsx';
+import { loadShopFont, normalizeDesign, shopVars } from '../../lib/shopDesign.js';
+import { shopPath } from '../../lib/shopScope.jsx';
 import { money, money2 } from '../../lib/format.js';
 import { useStore } from '../../lib/store.jsx';
-import { setShopLive, shopCustomers, shopNumbers, shopOrders, shopReason } from '../../lib/shopApi.js';
+import { mediaUrl, setShopLive, shopCustomers, shopNumbers, shopOrders, shopReason } from '../../lib/shopApi.js';
 
 // The owner's desk: how the store is doing, its orders, its customers, its money. Every figure is the database's.
 const day = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
@@ -19,26 +22,34 @@ function Bars({ days }) {
   );
 }
 
-export function ShopHome({ d, load }) {
-  const { toast } = useStore(); const s = d.store; const [x, setX] = useState(null); const [busy, setBusy] = useState(false);
+const Act = ({ to, icon, title, hint }) => <Link to={to} className="dkact"><i><Icon name={icon} size={22} /></i><span><b>{title}</b>{hint}</span><Icon name="chevronRight" size={17} /></Link>;
+
+export function ShopHome({ d, load, openIt, opening }) {
+  const { toast } = useStore(); const s = d.store; const [x, setX] = useState(null); const [busy, setBusy] = useState(false); const design = useMemo(() => normalizeDesign(s.design, s), [s]);
   useEffect(() => { let on = true; shopNumbers().then((r) => { if (on) setX(r?.ok ? r : false); }); return () => { on = false; }; }, []);
-  const stocked = s.sell_all || d.goods_n > 0; const designed = Object.keys(s.design || {}).length > 0; const said = !!s.tagline;
-  const go = async (live) => { setBusy(true); const r = await setShopLive(live); setBusy(false); toast(r?.ok ? (r.status === 'live' ? 'Your store is live' : r.status === 'review' ? 'Sent to SORA for a check' : 'Your store is closed for now') : shopReason(r?.reason)); if (r?.ok) load(); };
-  const steps = [[designed, 'Give it a look', '/stores/my/design', 'Colours, shopfront, layout'], [stocked, 'Add products', '/stores/my/products', 'Pick them, or sell the whole SORA catalogue'], [said, 'Write one line about it', '/stores/my/design', 'It shows under your store’s name']];
+  useEffect(() => { loadShopFont(design.font); }, [design.font]);
+  const stocked = s.sell_all || d.goods_n > 0; const designed = Object.keys(s.design || {}).length > 0; const live = s.status === 'live' && !s.held;
+  const close = async () => { setBusy(true); const r = await setShopLive(false); setBusy(false); toast(r?.ok ? 'Your store is closed for now' : shopReason(r?.reason)); if (r?.ok) load(); };
+  const cover = design.cover ? mediaUrl(d.media.find((m) => m.id === design.cover)?.path) : null; const front = design.front === 'name' || (design.front === 'photo' && !cover) ? 'arches' : design.front; const goods = [...d.goods].sort((a, b) => Number(b.featured) - Number(a.featured));
+  const steps = [[designed, 'Give it a look', '/stores/my/design', 'Shopfront, colours, textures'], [stocked, 'Add products', '/stores/my/products', 'Pick them, or sell the whole SORA catalogue'], [!!s.tagline, 'Write one line about it', '/stores/my/design', 'It shows under your store’s name']];
   return (
     <div className="dk">
-      {s.held ? <section className="dkcard dkcard--now"><h2>Your store is on hold</h2><p>{s.note || 'SORA has paused it. Message support and we’ll sort it out.'}</p><Link className="stb" to="/contact">Message SORA</Link></section>
-        : s.status === 'live' ? <section className="dkcard dkcard--now"><span className="dkcard__bird" aria-hidden="true"><ChirpyFilm feel="hover" /></span><div><h2>Your store is open</h2><p>Share your link: whatever sells in there is counted to you.</p><div className="dkrow"><Link className="stb" to="/stores/my/share">Share my store</Link><button type="button" className="stb stb--line" disabled={busy} onClick={() => go(false)}>Close for now</button></div></div></section>
-          : s.status === 'review' ? <section className="dkcard dkcard--now"><span className="dkcard__bird" aria-hidden="true"><ChirpyFilm feel="peek" /></span><div><h2>SORA is checking your store</h2><p>This happens once. You can keep changing things meanwhile; it opens as soon as it’s approved.</p><button type="button" className="stb stb--line" disabled={busy} onClick={() => go(false)}>Take it back to draft</button></div></section>
-            : <section className="dkcard dkcard--now"><div><h2>{steps.every(([ok]) => ok) ? 'Ready when you are' : 'Get your store ready'}</h2>{s.note && <p className="dknote"><b>SORA asked:</b> {s.note}</p>}
-              <ul className="dksteps">{steps.map(([ok, label, to, hint]) => <li key={label} className={ok ? 'is-done' : ''}><Link to={to}><i>{ok && <Icon name="check" size={15} />}</i><span><b>{label}</b>{hint}</span><Icon name="chevronRight" size={17} /></Link></li>)}</ul>
-              <button type="button" className="stb" disabled={busy || !stocked} onClick={() => go(true)}>{s.approved ? 'Open my store' : 'Send for approval'}</button>{!stocked && <p className="dkfine">Add at least one product first.</p>}</div></section>}
+      <section className="dkfront" style={shopVars(design)}>
+        <Link to={live ? shopPath(s.slug) : '/stores/my/design'} aria-label={live ? 'Visit my store' : 'Customise my store'}><ShopFront design={{ ...design, front }} title={s.title} goods={goods} cover={cover} level={s.level} since={s.since} size="w" /></Link>
+        <span className="dkfront__bird" aria-hidden="true"><ChirpyFilm feel="hover" /></span>
+        <div className="dkfront__in"><div><h1>{s.title}</h1><p>{s.held ? 'On hold by SORA' : live ? 'Open to everyone' : stocked ? 'Ready to open' : 'Not open yet'}</p></div>
+          <div className="dkrow"><Link className="stb stb--gold" to="/stores/my/design"><Icon name="sparkle" size={18} /> Customise</Link>{live ? <Link className="stb stb--glass" to={shopPath(s.slug)}><Icon name="store" size={18} /> Visit store</Link> : !s.held && <button type="button" className="stb stb--glass" disabled={opening || !stocked} onClick={openIt}><Icon name="store" size={18} /> {opening ? 'Opening…' : 'Go live'}</button>}</div></div>
+      </section>
+      {s.held && <section className="dkcard"><h2>Your store is on hold</h2><p>{s.note || 'SORA has paused it. Message support and we’ll sort it out.'}</p><Link className="stb" to="/contact">Message SORA</Link></section>}
+      {!live && !s.held && <section className="dkcard"><h2>{stocked ? 'Ready when you are' : 'Get your store ready'}</h2>{s.note && <p className="dknote"><b>SORA asked:</b> {s.note}</p>}<ul className="dksteps">{steps.map(([ok, label, to, hint]) => <li key={label} className={ok ? 'is-done' : ''}><Link to={to}><i>{ok && <Icon name="check" size={15} />}</i><span><b>{label}</b>{hint}</span><Icon name="chevronRight" size={17} /></Link></li>)}</ul><p className="dkfine">{stocked ? 'Tap Go live and it opens straight away.' : 'Add at least one product and you can open it straight away.'}</p></section>}
+      <nav className="dkacts" aria-label="Quick actions"><Act to="/stores/my/products" icon="grid" title="Products" hint={s.sell_all ? 'Everything SORA sells' : `${d.goods_n} in your store`} /><Act to="/stores/my/orders" icon="package" title="Orders" hint={x ? `${n(x.orders)} so far` : 'Who bought what'} /><Act to="/stores/my/share" icon="share" title="Share" hint="Link, QR, story picture" /><Act to="/stores/my/wallet" icon="card" title="Wallet" hint={x ? `${money(x.earned)} earned` : 'Your earnings'} /></nav>
       {x === false ? <p className="dkfine">Your numbers didn’t load. Refresh to try again.</p> : !x ? <div className="dkstats" aria-hidden="true">{[1, 2, 3, 4].map((i) => <i key={i} />)}</div> : (
         <>
           <dl className="dkstats"><div><dt>Orders</dt><dd>{n(x.orders)}</dd></div><div><dt>Sales</dt><dd>{money(x.sales)}</dd></div><div><dt>Customers</dt><dd>{n(x.customers)}</dd></div><div><dt>Earned</dt><dd>{money2(x.earned)}</dd><small>{x.coming > 0 ? `${money2(x.coming)} more after returns close` : 'Confirmed after returns close'}</small></div></dl>
           <section className="dkcard"><Bars days={x.days || []} /></section>
         </>
       )}
+      {live && <button type="button" className="gd__gone dkclose" disabled={busy} onClick={close}>Close my store for now</button>}
     </div>
   );
 }

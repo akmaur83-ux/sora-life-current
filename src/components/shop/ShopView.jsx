@@ -111,6 +111,7 @@ export default function ShopView({ d, design, browse, filter = {}, setFilter = (
   const stars = useMemo(() => { const f = picks.filter((g) => g.featured); return f.length ? f : picks.slice(0, 8); }, [picks]);
   const shelves = d.shelves || []; const categories = d.categories || [];
   const go = (f) => { setFilter(f); window.setTimeout(() => all.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); };
+  const [wide] = useState(() => !preview && typeof window !== 'undefined' && window.innerWidth >= 700); // the wide drawing, wings and all, only where it shows
   const cover = pic(design.cover); const logo = pic(design.logo);
   const front = design.front === 'photo' && !cover ? 'arches' : design.front; const named = NAMED_FRONTS.includes(front);
   const inFront = stars.length ? [...stars, ...picks.filter((g) => !stars.includes(g))] : picks;
@@ -119,7 +120,7 @@ export default function ShopView({ d, design, browse, filter = {}, setFilter = (
     <div className={`sh sh--c-${design.card} sh--b-${design.button} sh--t-${design.texture}${p.dark ? ' sh--dark' : ''}`} style={shopVars(design)}>
       {design.notice && <p className="shnotice">{design.notice}</p>}
       <header className={`shhero shhero--${front}`}>
-        <ShopFront design={{ ...design, front }} title={store.title} goods={inFront} cover={cover} level={store.level} since={store.since} />
+        <ShopFront design={{ ...design, front }} title={store.title} goods={inFront} cover={cover} level={store.level} since={store.since} size={wide ? 'w' : 'm'} />
         {design.chirpy.on && front !== 'name' && <button type="button" className={`shhero__bird is-${design.chirpy.side}`} onClick={onChirpy || undefined} aria-label="Ask Chirpy to help you choose"><ChirpyFilm feel="hover" /></button>}
         <div className="shhero__in">
           {logo && <img className="shhero__logo" src={logo} alt="" width="84" height="84" />}
@@ -134,7 +135,7 @@ export default function ShopView({ d, design, browse, filter = {}, setFilter = (
       <ul className="shtrust" aria-label="How orders work"><li><Icon name="truck" size={17} /> Packed and shipped by SORA, free</li><li><Icon name="lock" size={17} /> You pay SORA, safely</li><li><Icon name="package" size={17} /> 7-day returns with SORA</li></ul>
       {design.sections.filter((s) => s.on).map((s) => {
         const photo = pic(s.photo);
-        if (s.type === 'picks') return stars.length > 0 && <section key={s.id} className="shs"><Head>{s.title || 'Hand-picked'}</Head><div className="shrow">{stars.slice(0, 12).map((g, i) => <GoodCard key={g.ref} g={g} store={store} preview={preview} eager={i < 2} />)}</div></section>;
+        if (s.type === 'picks') return stars.length > 0 && <section key={s.id} className="shs shs--picks"><Head>{s.title || 'Hand-picked'}</Head><div className="shrow">{stars.slice(0, 12).map((g, i) => <GoodCard key={g.ref} g={g} store={store} preview={preview} eager={i < 2} />)}</div></section>;
         if (s.type === 'collections') {
           const list = [...shelves.map((x) => ({ label: x, f: { shelf: x }, img: picks.find((g) => g.shelf === x)?.image })), ...categories.slice(0, 12).map((c) => ({ label: categoryName(c.name), f: { category: c.name }, img: picks.find((g) => g.category === c.name)?.image, n: c.n }))].slice(0, 12);
           return list.length > 1 && <section key={s.id} className="shs"><Head>{s.title || 'Collections'}</Head><div className="shcol">{list.map((c) => <button key={c.label} type="button" onClick={() => go(c.f)}>{c.img ? <img src={cardPhoto(c.img, 240)} alt="" loading="lazy" decoding="async" /> : <i>{c.label.slice(0, 1)}</i>}<span>{c.label}</span></button>)}</div></section>;
