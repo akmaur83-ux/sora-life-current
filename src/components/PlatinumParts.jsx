@@ -4,10 +4,9 @@ import Icon from './Icon.jsx';
 import ProductCard from './ProductCard.jsx';
 import { products } from '../data/products.js';
 import { POINTS_CAP } from '../lib/membership.js';
-import { useBootstrapReady } from '../lib/bootstrapReady.js';
 
 // ============================================================
-// The Platinum member's experience, the parts (loaded on demand by Platinum.jsx, members only, 2026-12-21).
+// The Platinum member's experience, the parts (the homepage lounge was taken off, owner 2026-12-22) (loaded on demand by Platinum.jsx, members only, 2026-12-21).
 // Styles: src/styles/member-theme.css (.pt-*). Every figure shown is the member's own (points, end date) or a
 // standing rule (points pay up to 30% of an order). Nothing here changes a price, an offer or the checkout.
 // ============================================================
@@ -22,16 +21,6 @@ const dateLabel = (iso) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 };
-const greeting = () => {
-  const h = new Date().getHours();
-  return h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-};
-const quiet = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-/** True the first time this session a key is asked for: the lounge plays its opening once per visit. */
-function firstThisSession(key) {
-  try { if (sessionStorage.getItem(key)) return false; sessionStorage.setItem(key, '1'); return true; } catch { return false; }
-}
-
 /** The Platinum crest: gold ring, navy field, a crown that settles. `draw` animates the ring on. */
 export function Crest({ size = 28, draw = false, className = '' }) {
   return (
@@ -92,37 +81,6 @@ function Bar({ member }) {
   );
 }
 
-/** The top of the homepage: the Platinum Lounge, opening with velvet curtains once a visit. */
-function Welcome({ member }) {
-  const intro = useMemo(() => !quiet() && firstThisSession('sora-pt-lounge'), []);
-  // The homepage stays hidden while its catalogue settles (Layout.jsx); the opening waits for it, so it is seen.
-  const ready = useBootstrapReady();
-  const name = firstName(member.name);
-  const until = dateLabel(member.expires);
-  return (
-    <section className={`pt-lounge${intro ? ` is-intro${ready ? ' is-go' : ''}` : ''}`} aria-label="The Platinum Lounge">
-      {intro && <div className="pt-curtain" aria-hidden="true"><i /><i /></div>}
-      <span className="pt-lounge__rays" aria-hidden="true" />
-      <span className="pt-lounge__stars" aria-hidden="true" />
-      <div className="pt-lounge__in">
-        <Crest size={84} draw={intro} className="pt-lounge__crest" />
-        <p className="pt-lounge__eyebrow"><span>The Platinum Lounge</span></p>
-        <h2 className="pt-lounge__h">{greeting()}{name ? <>, <em>{name}</em></> : null}</h2>
-        <p className="pt-lounge__sub">Your private side of SORA. Every store, dressed for you.</p>
-        <div className="pt-lounge__stats">
-          <div><b>{fmt(member.points)}</b><span>SORA Points to spend</span></div>
-          <div><b>Up to {POINTS_CAP}%</b><span>of any order, in points</span></div>
-          {until && <div><b>{until}</b><span>Platinum until</span></div>}
-        </div>
-        <div className="pt-lounge__go">
-          <Link to="/wallet" className="pt-btn pt-btn--gold">Shop with points <Icon name="arrowRight" size={16} /></Link>
-          <a href="#platinum-picks" className="pt-btn pt-btn--line">The Private Collection</a>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /** A members-only rail: the finest of the wellness store, one per brand first, each under a Platinum Pick ribbon. */
 function Picks() {
   const picks = useMemo(() => {
@@ -174,7 +132,6 @@ function Note({ member, kind }) {
 
 export default function PlatinumParts({ part, member, ...rest }) {
   if (part === 'bar') return <Bar member={member} />;
-  if (part === 'welcome') return <Welcome member={member} />;
   if (part === 'picks') return <Picks />;
   if (part === 'cart') return <Note member={member} kind="cart" />;
   if (part === 'order') return <Note member={member} kind="order" {...rest} />;

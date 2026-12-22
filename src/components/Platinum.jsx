@@ -7,7 +7,7 @@ import { testTheme, THEME_OFF, THEME_TIERS } from '../lib/memberTheme.js';
 // ============================================================
 // The Platinum member's experience (owner, 2026-12-21, round 2: "ita time lga ke bs colur or ribbon lgaya
 // tumne?"). More than a recolour: a ribbon bar with their name and points and a small menu under every store
-// header, a welcome lounge on the homepage, a private collection of picks, and luxe notes on the cart and the
+// header, a private collection of picks, and luxe notes on the cart and the
 // order-placed page. This file is tiny and in the main bundle; the parts themselves load on demand
 // (PlatinumParts.jsx), only for a signed-in, active Platinum member. Everyone else gets null and downloads nothing.
 // Look and experience only: no price, offer, points, cart, checkout or payment logic.
@@ -24,7 +24,7 @@ export function usePlatinum() {
   return on ? { on: true, name: w.name || '', points: w.points, expires: w.expires } : { on: false };
 }
 
-/** Where a Platinum part goes: <PlatinumSlot part="bar|welcome|picks|cart|order" />. Null for everyone else. */
+/** Where a Platinum part goes: <PlatinumSlot part="bar|picks|cart|order" />. Null for everyone else. */
 export default function PlatinumSlot({ part, ...rest }) {
   const p = usePlatinum();
   const { pathname } = useLocation();

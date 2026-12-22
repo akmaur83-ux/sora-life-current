@@ -321,19 +321,13 @@ html.mt-plat .v2-ck, html.mt-plat .v2-cart { --slv2-cta-primary-bg: #14275C; }
 /* ============================================================
    ROUND 2 (owner, 2026-12-21: "ita time lga ke bs colur or ribbon lgaya tumne?") — the experience, not only the
    colours: an opening crest (memberTheme.js), a ribbon bar with the member's name, points and a menu, the Platinum
-   Lounge on the homepage, the Private Collection, luxe product cards, serif display headings, cards that rise in
+   Lounge on the homepage (taken off 2026-12-22), the Private Collection, luxe product cards, serif display headings, cards that rise in
    as you scroll, and notes on the empty cart and the order-placed page. Classes .pt-* are drawn only for members
    (Platinum.jsx / PlatinumParts.jsx), so they need no html.mt-plat prefix.
    ============================================================ */
 
 /* ---- shared: the crest, buttons ---- */
 .pt-crest { display: block; flex: 0 0 auto; filter: drop-shadow(0 2px 4px rgba(5, 11, 28, .35)); }
-.pt-crest--draw .pt-crest__ring { stroke-dasharray: 100; stroke-dashoffset: 100; transform: rotate(-90deg); transform-origin: 32px 32px; }
-.pt-crest--draw .pt-crest__crown { opacity: 0; transform: translateY(-10px); transform-box: fill-box; transform-origin: center; }
-.is-go .pt-crest--draw .pt-crest__ring { animation: pt-draw 1.1s cubic-bezier(.6, 0, .2, 1) .55s forwards; }
-.is-go .pt-crest--draw .pt-crest__crown { animation: pt-crown .5s cubic-bezier(.3, 1.5, .5, 1) 1.25s forwards; }
-@keyframes pt-draw { to { stroke-dashoffset: 0; } }
-@keyframes pt-crown { to { opacity: 1; transform: none; } }
 .pt-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 22px;
   border-radius: 999px; font: 700 14px/1 var(--slv2-sans, Inter, system-ui, sans-serif); letter-spacing: .02em; text-decoration: none;
@@ -398,76 +392,6 @@ html.mt-plat:has(.pt-bar) .ls-hdr::before, html.mt-plat:has(.pt-bar) .hl-hdr::be
 .pt-menu a svg { color: #E8CF8E; }
 .pt-menu a i { margin-left: auto; font-style: normal; font-weight: 700; color: #F6E6B4; font-variant-numeric: lining-nums; }
 .pt-menu a:hover, .pt-menu a:focus-visible { background: rgba(232, 207, 142, .1); outline: none; }
-
-/* ---- the Platinum Lounge, top of the homepage ---- */
-.pt-lounge {
-  position: relative; overflow: hidden; isolation: isolate; margin: 0; padding: 26px 16px 24px; text-align: center; color: #FBF6EA;
-  background:
-    radial-gradient(70% 60% at 50% 0%, rgba(154, 37, 71, .45), rgba(154, 37, 71, 0) 70%),
-    radial-gradient(90% 70% at 50% 110%, rgba(30, 58, 122, .8), rgba(30, 58, 122, 0) 70%),
-    linear-gradient(180deg, #0F1D44 0%, #0A1430 60%, #050B1C 100%);
-  box-shadow: inset 0 -1px 0 #C9A24E, inset 0 -4px 0 #7A1736, inset 0 -5px 0 #E8CF8E;
-}
-.pt-lounge__rays {
-  position: absolute; left: 50%; top: 58px; width: 900px; height: 900px; margin-left: -450px; margin-top: -450px; z-index: -1; pointer-events: none; opacity: .5;
-  background: repeating-conic-gradient(from 0deg, rgba(232, 207, 142, .10) 0deg 4deg, rgba(232, 207, 142, 0) 4deg 14deg);
-  -webkit-mask: radial-gradient(circle, #000 0 18%, transparent 52%); mask: radial-gradient(circle, #000 0 18%, transparent 52%);
-  animation: pt-spin 60s linear infinite;
-}
-@keyframes pt-spin { to { transform: rotate(360deg); } }
-.pt-lounge__stars {
-  position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .8;
-  background-image:
-    radial-gradient(1.4px 1.4px at 12% 22%, #F6E6B4 50%, transparent 51%), radial-gradient(1px 1px at 28% 70%, #F6E6B4 50%, transparent 51%),
-    radial-gradient(1.6px 1.6px at 72% 18%, #F6E6B4 50%, transparent 51%), radial-gradient(1px 1px at 86% 62%, #F6E6B4 50%, transparent 51%),
-    radial-gradient(1.2px 1.2px at 52% 88%, #F6E6B4 50%, transparent 51%), radial-gradient(1px 1px at 92% 30%, #F6E6B4 50%, transparent 51%),
-    radial-gradient(1.3px 1.3px at 6% 80%, #F6E6B4 50%, transparent 51%);
-  animation: pt-twinkle 4s ease-in-out infinite alternate;
-}
-@keyframes pt-twinkle { from { opacity: .35; } to { opacity: .9; } }
-.pt-lounge__in { position: relative; max-width: 760px; margin: 0 auto; display: grid; justify-items: center; }
-.pt-lounge__crest { width: 84px; height: 84px; filter: drop-shadow(0 8px 24px rgba(232, 207, 142, .35)); }
-.pt-lounge__eyebrow { display: flex; align-items: center; gap: 12px; margin: 16px 0 8px; font: 600 11px/1 var(--slv2-sans, Inter, system-ui, sans-serif); letter-spacing: .36em; text-transform: uppercase; color: #E8CF8E; }
-.pt-lounge__eyebrow::before, .pt-lounge__eyebrow::after { content: ''; width: 34px; height: 1px; background: linear-gradient(90deg, transparent, #E8CF8E); }
-.pt-lounge__eyebrow::after { transform: scaleX(-1); }
-.pt-lounge__h { margin: 0; font: 500 clamp(30px, 8vw, 52px)/1.08 var(--font-display, 'Playfair Display', Georgia, serif); color: #FBF6EA; letter-spacing: -.01em; }
-.pt-lounge__h em {
-  font-style: italic; background: var(--mt-foil); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: pt-foil 6s ease-in-out infinite;
-}
-.pt-lounge__sub { margin: 10px 0 0; max-width: 34ch; font: italic 400 16px/1.45 var(--font-display, 'Playfair Display', Georgia, serif); color: #D9DFEE; }
-.pt-lounge__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 22px 0 0; width: 100%; max-width: 620px; border-block: 1px solid rgba(232, 207, 142, .28); }
-.pt-lounge__stats > div { display: grid; gap: 4px; padding: 14px 6px; }
-.pt-lounge__stats > div + div { border-left: 1px solid rgba(232, 207, 142, .2); }
-.pt-lounge__stats b { font: 600 clamp(17px, 4.6vw, 24px)/1.1 var(--font-display, 'Playfair Display', Georgia, serif); color: #F6E6B4; font-variant-numeric: lining-nums; }
-.pt-lounge__stats span { font-size: 11px; line-height: 1.3; letter-spacing: .04em; color: #B8C3DC; }
-.pt-lounge__go { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; }
-@media (max-width: 520px) { .pt-lounge__go .pt-btn { flex: 1 1 0; min-width: 0; padding: 0 12px; font-size: 13px; white-space: nowrap; } .pt-lounge__crest { width: 68px; height: 68px; } .pt-lounge__stats { margin-top: 18px; } }
-/* The opening, once a visit: velvet curtains part, then everything rises in */
-.pt-curtain { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
-.pt-curtain i {
-  position: absolute; top: 0; bottom: 0; width: 51%;
-  background:
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, .22) 0 2px, rgba(255, 255, 255, .05) 2px 14px, rgba(0, 0, 0, .16) 14px 26px),
-    linear-gradient(180deg, #9A2547, #6A1330 60%, #3E0A1C);
-}
-.pt-lounge.is-go .pt-curtain i { animation: pt-curtain-l 1.25s cubic-bezier(.7, 0, .2, 1) .25s forwards; }
-.pt-curtain i:first-child { left: 0; box-shadow: inset -2px 0 0 #C9A24E, 8px 0 24px rgba(0, 0, 0, .4); }
-.pt-curtain i:last-child { right: 0; box-shadow: inset 2px 0 0 #C9A24E, -8px 0 24px rgba(0, 0, 0, .4); }
-.pt-lounge.is-go .pt-curtain i:last-child { animation-name: pt-curtain-r; }
-@keyframes pt-curtain-l { 99% { transform: translateX(-118%) skewX(-4deg); } 100% { transform: translateX(-118%); visibility: hidden; } }
-@keyframes pt-curtain-r { 99% { transform: translateX(118%) skewX(4deg); } 100% { transform: translateX(118%); visibility: hidden; } }
-.pt-lounge.is-intro .pt-lounge__eyebrow, .pt-lounge.is-intro .pt-lounge__h, .pt-lounge.is-intro .pt-lounge__sub,
-.pt-lounge.is-intro .pt-lounge__stats, .pt-lounge.is-intro .pt-lounge__go { opacity: 0; transform: translateY(14px); }
-.pt-lounge.is-go .pt-lounge__eyebrow, .pt-lounge.is-go .pt-lounge__h, .pt-lounge.is-go .pt-lounge__sub,
-.pt-lounge.is-go .pt-lounge__stats, .pt-lounge.is-go .pt-lounge__go { animation: pt-rise .7s cubic-bezier(.2, .8, .2, 1) forwards; }
-.pt-lounge.is-go .pt-lounge__eyebrow { animation-delay: 1.1s; }
-.pt-lounge.is-go .pt-lounge__h { animation-delay: 1.25s; }
-.pt-lounge.is-go .pt-lounge__sub { animation-delay: 1.4s; }
-.pt-lounge.is-go .pt-lounge__stats { animation-delay: 1.55s; }
-.pt-lounge.is-go .pt-lounge__go { animation-delay: 1.7s; }
-@keyframes pt-rise { to { opacity: 1; transform: none; } }
-@media (min-width: 900px) { .pt-lounge { padding: 48px 24px 42px; } .pt-lounge__crest { width: 100px; height: 100px; } }
 
 /* ---- the Private Collection rail ---- */
 .pt-picks { margin: 0; padding: 28px 0 30px; background: linear-gradient(180deg, #F8F5EF 0%, #F3ECDF 100%); box-shadow: inset 0 1px 0 rgba(201, 162, 78, .5); }
@@ -545,8 +469,7 @@ html.mt-plat .confirm h1 { color: #131B36; }
 
 /* ---- stillness for round 2 ---- */
 @media (prefers-reduced-motion: reduce) {
-  .pt-bar__btn, .pt-btn--gold, .pt-lounge__rays, .pt-lounge__stars, .pt-lounge__h em, .pt-menu { animation: none !important; }
-  .pt-curtain { display: none; }
+  .pt-bar__btn, .pt-btn--gold, .pt-menu { animation: none !important; }
   html.mt-plat .v2-pc, html.mt-plat .fs-card, html.mt-plat .hl-card, html.mt-plat .gs-card, html.mt-plat .ls-card { transition: none; }
 }
 /* The empty cart's own link and paragraph colours must not reach into the note. */

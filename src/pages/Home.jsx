@@ -86,13 +86,13 @@ export default function Home() {
           home), gifts, shopping by need, the shopper's own picks, and trust. Categories were on the page four
           times, brands three ways and gifting three times; each now appears once. Nothing is lost: the dropped
           rows' products live on their store, brand and category pages. */}
-      {/* A Platinum member's lounge and private collection (Platinum.jsx, 2026-12-21). Null for everyone else. */}
-      <PlatinumSlot part="welcome" />
       <SeasonSwitch />
       <HomeCategories />
       {/* The promises as seals (HomeChapter.jsx), in place of the plain trust strip. */}
       <HomeSeals />
       <GoldRibbon />
+      {/* A Platinum member's private collection (Platinum.jsx, 2026-12-21). Null for everyone else.
+          The Platinum Lounge that stood above the seasonal band was taken off (owner, 2026-12-22). */}
       <PlatinumSlot part="picks" />
       <BagReminder phone={false} />
       <OrderAgain />
