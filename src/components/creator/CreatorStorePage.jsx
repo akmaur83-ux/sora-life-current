@@ -7,6 +7,7 @@ import {
   THEMES, LAYOUTS, STORE_CAP, MAX_ITEMS, STORE_REASON, cleanSlug, storeUnitPrice, earningPerUnit, themeVars,
 } from '../../lib/creatorStore.js';
 import { StoreStickers } from '../StoreArt.jsx';
+import StoreAtelier from './StoreAtelier.jsx';
 
 // ============================================================
 // Creator portal → My Store (0062, owner 2026-12-18). Everything a creator needs in one place: the store link, name and
@@ -231,6 +232,7 @@ export default function CreatorStorePage() {
         </div>
       </section>
       {msg && <p className={msg[0] === 'ok' ? 'cst-ok' : 'cst-warn'} role="status">{msg[1]}</p>}
+      {store && <StoreAtelier title={store.title} storeItems={items} />}
       <Rules />
 
       {store && (

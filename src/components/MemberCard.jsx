@@ -80,8 +80,8 @@ export function PointsCard({ name, points, sample = false }) {
   );
 }
 
-const KIND = { join: 'Joined', bonus: 'Bonus', adjust: 'Adjusted', redeem: 'Spent on an order', refund: 'Returned', expire: 'Expired' };
-const ICON = { join: '★', bonus: '+', adjust: '±', redeem: '−', refund: '↺', expire: '⌛' };
+const KIND = { join: 'Joined', bonus: 'Bonus', adjust: 'Adjusted', redeem: 'Spent on an order', refund: 'Returned', expire: 'Expired', decor: 'Spent on your SORA store' };
+const ICON = { join: '★', bonus: '+', adjust: '±', redeem: '−', refund: '↺', expire: '⌛', decor: '◆' };
 const DAY = 86400000;
 const dateLong = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 const dateShort = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -92,7 +92,8 @@ const dateShort = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'num
 // time, and a statement you can download. Read-only: it shows the ledger, it never changes it.
 // ============================================================
 const FILTERS = [['all', 'All'], ['in', 'Earned'], ['used', 'Used'], ['other', 'Other']];
-const inFilter = (f, h) => f === 'all' || (f === 'in' ? h.delta > 0 : f === 'used' ? h.kind === 'redeem' : h.delta < 0 && h.kind !== 'redeem');
+const SPENT = (k) => k === 'redeem' || k === 'decor';
+const inFilter = (f, h) => f === 'all' || (f === 'in' ? h.delta > 0 : f === 'used' ? SPENT(h.kind) : h.delta < 0 && !SPENT(h.kind));
 const monthOf = (iso) => new Date(iso).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
 const csvCell = (v) => { const x = String(v ?? ''); return /[",\n]/.test(x) || /^[=+\-@]/.test(x) ? `"${x.replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"` : x; };
 
@@ -120,8 +121,9 @@ export function WalletRecords({ points, history, member, live = false, empty }) 
   const tot = rec?.totals || {
     earned: all.reduce((n, h) => n + (h.delta > 0 ? h.delta : 0), 0),
     used: all.reduce((n, h) => n + (h.kind === 'redeem' ? -h.delta : 0), 0),
+    store: all.reduce((n, h) => n + (h.kind === 'decor' ? -h.delta : 0), 0),
     expired: all.reduce((n, h) => n + (h.kind === 'expire' ? -h.delta : 0), 0),
-    adjusted: all.reduce((n, h) => n + (h.delta < 0 && h.kind !== 'redeem' && h.kind !== 'expire' ? -h.delta : 0), 0),
+    adjusted: all.reduce((n, h) => n + (h.delta < 0 && !SPENT(h.kind) && h.kind !== 'expire' ? -h.delta : 0), 0),
     entries: all.length,
   };
   const shown = all.filter((h) => inFilter(filter, h));
@@ -141,6 +143,7 @@ export function WalletRecords({ points, history, member, live = false, empty }) 
         <div><dt>Balance</dt><dd>{fmt(Number(rec?.totals?.balance ?? points) || 0)}</dd></div>
         <div><dt>Earned in all</dt><dd className="is-plus">+{fmt(tot.earned)}</dd></div>
         <div><dt>Used on orders</dt><dd>{fmt(tot.used)}</dd></div>
+        {Number(tot.store) > 0 && <div><dt>Spent on your store</dt><dd>{fmt(tot.store)}</dd></div>}
         <div><dt>Expired or adjusted</dt><dd>{fmt((tot.expired || 0) + (tot.adjusted || 0))}</dd></div>
       </dl>
       {member && (

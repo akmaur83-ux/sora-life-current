@@ -38,7 +38,7 @@ const when = (iso, time = false) => (iso ? new Date(iso).toLocaleString('en-IN',
 const rupees = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 const waHref = (p) => { const d = String(p || '').replace(/\D/g, ''); return d ? `https://wa.me/${d.length === 10 ? `91${d}` : d}` : null; };
 const box = { border: '1px solid #E4E8E1', background: '#fff', padding: 14 };
-const KIND = { join: 'Joined', bonus: 'Bonus', adjust: 'Adjusted', redeem: 'Used on an order', refund: 'Returned', expire: 'Expired' };
+const KIND = { join: 'Joined', bonus: 'Bonus', adjust: 'Adjusted', redeem: 'Used on an order', refund: 'Returned', expire: 'Expired', decor: 'Spent on their SORA store' };
 
 function Detail({ row }) {
   const [d, setD] = useState(null);

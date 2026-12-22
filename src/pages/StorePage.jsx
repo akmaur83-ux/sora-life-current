@@ -6,6 +6,8 @@ import { productById } from '../data/products.js';
 import { storeProducts, themeById, themeVars, layoutById } from '../lib/creatorStore.js';
 import { usePageMeta } from '../lib/pageMeta.js';
 import { StoreStickers } from '../components/StoreArt.jsx';
+import StoreFacade from '../components/StoreFacade.jsx';
+import { hasShopfront, levelById } from '../lib/storeDecor.js';
 
 // ============================================================
 // /s/:slug — a creator's SORA store (0062, owner 2026-12-18). The creator's name, story, colours and layout; SORA's
@@ -41,7 +43,7 @@ function AddButton({ it, store, variant, big = false }) {
 }
 
 /** One product, priced for this store; a pack-size picker when the product has priced variants. */
-function Item({ it, store, kind }) {
+function Item({ it, store, kind, inWindow = false }) {
   const vs = (it.product.variants || []).filter((v) => v && v.price != null);
   const [vid, setVid] = useState(vs[0]?.id ?? null);
   const v = vs.find((x) => x.id === vid) || null;
@@ -51,6 +53,7 @@ function Item({ it, store, kind }) {
     <article className={`st-item st-item--${kind}`}>
       <div className="st-item__media">
         {it.product.image ? <img src={it.product.image} alt="" loading="lazy" decoding="async" /> : <span className="st-item__ph" aria-hidden="true" />}
+        {inWindow && <span className="st-item__window">In the window</span>}
         {it.note && kind !== 'list' && <span className="st-item__quote">“{it.note}”</span>}
       </div>
       <div className="st-item__body">
@@ -106,12 +109,25 @@ export default function StorePage() {
     try { await navigator.clipboard.writeText(url); setCopied(true); window.setTimeout(() => setCopied(false), 1800); } catch { /* nothing to do */ }
   };
   const [first, ...rest] = items;
+  // The shopfront (0071): the store's level and the pieces its owner put on show. A plain Studio keeps the classic header.
+  const front = hasShopfront(store);
+  const level = levelById(store.level);
+  const windowIds = new Set((Array.isArray(store.window) ? store.window : []).map(Number));
+  const windowProducts = (Array.isArray(store.window) ? store.window : []).map((id) => items.find((x) => Number(x.product_id) === Number(id)))
+    .filter(Boolean).map((x) => ({ id: x.product_id, image: x.product.image, name: x.product.name }));
+  const tagged = (it) => windowIds.has(Number(it.product_id));
   return (
-    <div className={`st st--${theme.id} st--${layout}`} style={themeVars(theme.id)}>
-      <header className="st-hero">
-        <StoreStickers kind={theme.sticker} />
-        <span className="st-avatar" aria-hidden="true">{(store.creator || store.title).slice(0, 1).toUpperCase()}</span>
-        <p className="st-eyebrow">A SORA store by {store.creator}</p>
+    <div className={`st st--${theme.id} st--${layout}${front ? ` st--front st--lv-${level.id}` : ''}`} style={themeVars(theme.id)}>
+      <header className={`st-hero${front ? ' st-hero--front' : ''}`}>
+        {front ? (
+          <div className="st-front"><StoreFacade level={store.level} decor={store.decor} windowProducts={windowProducts} title={store.title} since={store.since} /></div>
+        ) : (
+          <>
+            <StoreStickers kind={theme.sticker} />
+            <span className="st-avatar" aria-hidden="true">{(store.creator || store.title).slice(0, 1).toUpperCase()}</span>
+          </>
+        )}
+        <p className="st-eyebrow">{front ? <><span className="st-level">{level.name}</span> A SORA store by {store.creator}</> : <>A SORA store by {store.creator}</>}</p>
         <h1 className="st-title">{store.title}</h1>
         {store.tagline && <p className="st-tagline">{store.tagline}</p>}
         {store.bio && <p className="st-bio">{store.bio}</p>}
@@ -129,10 +145,10 @@ export default function StorePage() {
         <section className={`st-items st-items--${layout}`} aria-label="Products">
           {layout === 'spotlight' && first ? (
             <>
-              <Item it={first} store={store} kind="hero" />
-              <div className="st-items__grid">{rest.map((it) => <Item key={it.product_id} it={it} store={store} kind="grid" />)}</div>
+              <Item it={first} store={store} kind="hero" inWindow={tagged(first)} />
+              <div className="st-items__grid">{rest.map((it) => <Item key={it.product_id} it={it} store={store} kind="grid" inWindow={tagged(it)} />)}</div>
             </>
-          ) : items.map((it) => <Item key={it.product_id} it={it} store={store} kind={layout === 'spotlight' ? 'grid' : layout} />)}
+          ) : items.map((it) => <Item key={it.product_id} it={it} store={store} kind={layout === 'spotlight' ? 'grid' : layout} inWindow={tagged(it)} />)}
         </section>
       )}
       <footer className="st-foot">
