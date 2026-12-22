@@ -246,7 +246,7 @@ export class Chirpy {
     const T = { egg: [0.60, 1.20, 0.42, 0.30, 0.35, 1], hatchling: [0.62, 1.20, 0.42, 0.30, 0.35, 1], chick: [0.74, 1.13, 0.62, 0.55, 0.60, 0.55], young: [0.88, 1.05, 0.84, 0.82, 0.85, 0.15], grown: [1, 1, 1, 1, 1, 0] }[id] || [1, 1, 1, 1, 1, 0];
     this.stage = id; const [all, head, wing, tail, crest, down] = T; const b = this.bones; this.size = all;
     b.root.scale.setScalar(all); b.head.scale.setScalar(head); for (const s of ['shR', 'shL']) b[s].scale.setScalar(wing); b.tail0.scale.setScalar(tail); this.crestSize = crest;
-    CREST.forEach((_, i) => { b[`crest${i}a`].scale.setScalar(crest); }); this.coat.uDown.value = down; this.coat.uLong.value = 1 + down * 0.35;
+    CREST.forEach((_, i) => { b[`crest${i}a`].scale.setScalar(crest); }); this.down = down; this.#fluff(); this.coat.uLong.value = 1 + down * 0.35;
     this.#lidColour(); this.egg.visible = id === 'egg'; for (const o of this.group.children) if (o.isSkinnedMesh) o.visible = id !== 'egg'; if (id === 'egg') { this.lids.forEach((l) => { l.eye.visible = false; }); } else this.lids.forEach((l) => { l.eye.visible = true; });
     this.#wearVisibility();
   }
@@ -256,7 +256,7 @@ export class Chirpy {
     this.coat.uGold.value = c.metal; this.furKind(Boolean(c.metal)); set(this.coat.uTop, c.top); set(this.coat.uBack, c.back); set(this.coat.uCream, c.cream); set(this.coat.uMetA, c.a); set(this.coat.uMetB, c.b);
     set(this.feather.uQ1, c.quill); set(this.feather.uQ2, c.quill2); set(this.feather.uT1, c.tip); set(this.feather.uT2, c.tip2);
     if (c.metal) { this.armMat.color.setRGB(...c.a); this.crestMat.color.setRGB(...c.b); } else { this.armMat.color.setRGB(...c.back.map((v) => v * 1.1)); this.crestMat.color.setRGB(1, 0.68, 0.22); }
-    this.armMat.metalness = c.metal * 0.85; this.armMat.roughness = c.metal ? 0.35 : 0.85; this.metal = c.metal ? c.a : null; this.#lidColour();
+    this.armMat.metalness = c.metal * 0.85; this.armMat.roughness = c.metal ? 0.35 : 0.85; this.metal = c.metal ? c.a : null; this.#fluff(); this.#lidColour();
     const golden = Boolean(c.metal); // a finish, with nothing to put on
     if (id && !golden && !this.looks) {
       const { scene } = await load(`${this.base}chirpy-looks.glb`); this.looks = {};
@@ -269,6 +269,8 @@ export class Chirpy {
     }
     this.#wearVisibility();
   }
+  /** A chick's pale down. A finish someone chose shows through it almost whole, so Peacock is blue at any age. */
+  #fluff() { this.coat.uDown.value = (this.down || 0) * (COATS[this.look] ? 0.18 : 1); }
   #lidColour() { const d = this.coat.uDown.value * 0.42; if (this.metal) this.lidMats[0].color.setRGB(...this.metal.map((v) => v * 0.85)); else this.lidMats[0].color.copy(this.coat.uTop.value).multiplyScalar(0.78).lerp(this.coat.uCream.value, d); }
   #wearVisibility() {
     const hides = ['party', 'flowers', 'santa', 'chef', 'headphones', 'wizard', 'turban', 'crown', 'tophat', 'tiara'].includes(this.look); const out = this.stage !== 'egg';
