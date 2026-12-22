@@ -84,7 +84,7 @@ export function levelOf(earned) {
 export const STAGES = [
   { id: 'egg', name: 'Egg', at: 0 }, { id: 'hatchling', name: 'Hatchling', at: 1 }, { id: 'chick', name: 'Chick', at: 100 }, { id: 'young', name: 'Fledgling', at: 350 }, { id: 'grown', name: 'Grown up', at: 900 },
 ];
-export const stageStill = (id) => `/public/img/mascot/stages/${id}.webp`;
+export const stageStill = (id) => `/public/img/mascot/stages/${id}.webp?v=2`;
 export function stageOf(earned) {
   let i = 0; while (i + 1 < STAGES.length && earned >= STAGES[i + 1].at) i += 1;
   const next = STAGES[i + 1] || null; const from = STAGES[i].at;

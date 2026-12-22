@@ -243,7 +243,7 @@ export class Chirpy {
 
   /** egg, hatchling, chick, young, grown */
   setStage(id) {
-    const T = { egg: [0.60, 1.20, 0.42, 0.30, 0.35, 1], hatchling: [0.62, 1.20, 0.42, 0.30, 0.35, 1], chick: [0.74, 1.13, 0.62, 0.55, 0.60, 0.55], young: [0.88, 1.05, 0.84, 0.82, 0.85, 0.15], grown: [1, 1, 1, 1, 1, 0] }[id] || [1, 1, 1, 1, 1, 0];
+    const T = { egg: [0.60, 1.20, 0.42, 0.30, 0.35, 1], hatchling: [0.62, 1.20, 0.86, 0.55, 0.45, 1], chick: [0.74, 1.13, 1.06, 0.80, 0.68, 0.55], young: [0.88, 1.05, 1.08, 0.95, 0.88, 0.15], grown: [1, 1, 1, 1, 1, 0] }[id] || [1, 1, 1, 1, 1, 0];
     this.stage = id; const [all, head, wing, tail, crest, down] = T; const b = this.bones; this.size = all;
     b.root.scale.setScalar(all); b.head.scale.setScalar(head); for (const s of ['shR', 'shL']) b[s].scale.setScalar(wing); b.tail0.scale.setScalar(tail); this.crestSize = crest;
     CREST.forEach((_, i) => { b[`crest${i}a`].scale.setScalar(crest); }); this.down = down; this.#fluff(); this.coat.uLong.value = 1 + down * 0.35;

@@ -8,10 +8,10 @@
 import { LOOKS } from './chirpyNest.js';
 
 export const FILMS = {
-  hover: [12, 0.72, true], dance: [16, 1.2, true], bhangra: [32, 3.84, true], disco: [18, 1.92, true], twist: [16, 1.6, true], robot: [24, 3.6, true], clap: [12, 1.02, true],
-  ballet: [34, 4.6, false], moonwalk: [24, 2.7, false], flip: [22, 1.6, false], kiss: [24, 2.3, false], wiggle: [24, 2.3, false], bow: [20, 2.3, false], sneeze: [24, 2.2, false], peek: [30, 3.6, false],
-  happy: [28, 2.8, false], excited: [26, 2.4, false], love: [28, 3.2, false], shy: [28, 3.3, false], surprised: [26, 2.6, false], pouty: [28, 3.0, false], teary: [28, 3.0, false],
-  proud: [26, 2.9, false], laughing: [28, 2.6, false], sleepy: [24, 3.0, false], scared: [26, 2.7, false],
+  hover: [12, 0.72, true], dance: [18, 1.2, true], bhangra: [48, 3.84, true], disco: [29, 1.92, true], twist: [24, 1.6, true], robot: [48, 3.6, true], clap: [15, 1.02, true],
+  ballet: [48, 4.6, false], moonwalk: [40, 2.7, false], flip: [24, 1.6, false], kiss: [34, 2.3, false], wiggle: [34, 2.3, false], bow: [34, 2.3, false], sneeze: [33, 2.2, false], peek: [48, 3.6, false],
+  happy: [42, 2.8, false], excited: [36, 2.4, false], love: [48, 3.2, false], shy: [48, 3.3, false], surprised: [39, 2.6, false], pouty: [45, 3.0, false], teary: [45, 3.0, false],
+  proud: [44, 2.9, false], laughing: [39, 2.6, false], sleepy: [45, 3.0, false], scared: [40, 2.7, false],
 };
 export const DRESSED = ['hover', 'happy', 'love', 'surprised', 'pouty', 'teary', 'excited', 'laughing', 'dance', 'bhangra', 'disco'];
 const NEAREST = { twist: 'disco', robot: 'disco', clap: 'happy', ballet: 'dance', moonwalk: 'dance', flip: 'excited', kiss: 'love', wiggle: 'laughing', bow: 'happy', sneeze: 'surprised', peek: 'surprised', shy: 'love', proud: 'happy', sleepy: 'hover', scared: 'surprised' };
@@ -20,7 +20,7 @@ export const DANCES = ['dance', 'bhangra', 'disco', 'twist', 'robot', 'ballet', 
 /** The film to show for a feeling in an outfit: { id, src, frames, secs, loop }. */
 export function film(id, look) {
   const dressed = LOOKS.includes(look); let k = FILMS[id] ? id : 'hover'; if (dressed && !DRESSED.includes(k)) k = NEAREST[k];
-  const [frames, secs, loop] = FILMS[k]; return { id: k, src: `/public/img/mascot/film/${dressed ? look : 'chirpy'}-${k}.webp`, frames, secs, loop };
+  const [frames, secs, loop] = FILMS[k]; return { id: k, src: `/public/img/mascot/film/${dressed ? look : 'chirpy'}-${k}.webp?v=2`, frames, secs, loop };
 }
 
 // ---------- what he feels about what someone does ----------

@@ -82,9 +82,9 @@ await test('every dance, trick and mood on the page can be moved and heard; ever
 });
 await test('his films: every feeling he can have on the site exists, in every outfit, at the right length', async () => {
   const F = await import(`data:text/javascript,${encodeURIComponent(read('src/lib/chirpyFilm.js').replace("import { LOOKS } from './chirpyNest.js';", `const LOOKS = ${JSON.stringify(N.LOOKS)};`))}`);
-  for (const id of new Set(Object.values(F.REACTS).flatMap((r) => r[0]))) { assert.ok(F.FILMS[id], id); for (const look of [null, ...N.LOOKS]) assert.ok(existsSync(new URL(`..${F.film(id, look).src}`, import.meta.url)), F.film(id, look).src); }
+  for (const id of new Set(Object.values(F.REACTS).flatMap((r) => r[0]))) { assert.ok(F.FILMS[id], id); for (const look of [null, ...N.LOOKS]) assert.ok(existsSync(new URL(`..${F.film(id, look).src.split('?')[0]}`, import.meta.url)), F.film(id, look).src); }
   const size = (f) => { const b = readFileSync(new URL(`..${f}`, import.meta.url)); const i = b.indexOf('VP8X'); return [b.readUIntLE(i + 12, 3) + 1, b.readUIntLE(i + 15, 3) + 1]; };
-  for (const id of Object.keys(F.FILMS)) { const f = F.film(id, null); assert.deepEqual(size(f.src), [184, 184 * f.frames], id); }
+  for (const id of Object.keys(F.FILMS)) { const f = F.film(id, null); assert.deepEqual(size(f.src.split('?')[0]), [320, 320 * f.frames], id); }
   for (const [k, r] of Object.entries(F.REACTS)) assert.doesNotMatch((r[1] || []).join(' '), /hurry|last chance|khatam hone|sirf aaj|please buy|kharido|bura laga/i, k);
   assert.equal(F.toastReact({ kind: 'cart', message: 'Added to cart' }), 'cart_add'); assert.equal(F.toastReact({ kind: 'wish', message: 'Removed from wishlist' }), 'wish_remove'); assert.equal(F.toastReact({ kind: 'cart', message: 'Please choose a size first.' }), 'choose');
   const L = (...q) => q.map(([key, qty]) => ({ key, qty })); assert.equal(F.cartChange(null, L(['a', 1])), null); assert.equal(F.cartChange(L(['a', 1]), []), 'cart_remove'); assert.equal(F.cartChange(L(['a', 1]), L(['a', 2])), 'cart_more'); assert.equal(F.cartChange(L(['a', 2]), L(['a', 1])), 'cart_less'); assert.equal(F.cartChange(L(['a', 1]), L(['a', 1], ['b', 1])), null);

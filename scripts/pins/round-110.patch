@@ -1082,7 +1082,7 @@ index 0000000..3dcaa98
 +}
 diff --git a/src/chirpy3d/rig.js b/src/chirpy3d/rig.js
 new file mode 100644
-index 0000000..0cdae72
+index 0000000..f5d199e
 --- /dev/null
 +++ b/src/chirpy3d/rig.js
 @@ -0,0 +1,288 @@
@@ -1331,7 +1331,7 @@ index 0000000..0cdae72
 +
 +  /** egg, hatchling, chick, young, grown */
 +  setStage(id) {
-+    const T = { egg: [0.60, 1.20, 0.42, 0.30, 0.35, 1], hatchling: [0.62, 1.20, 0.42, 0.30, 0.35, 1], chick: [0.74, 1.13, 0.62, 0.55, 0.60, 0.55], young: [0.88, 1.05, 0.84, 0.82, 0.85, 0.15], grown: [1, 1, 1, 1, 1, 0] }[id] || [1, 1, 1, 1, 1, 0];
++    const T = { egg: [0.60, 1.20, 0.42, 0.30, 0.35, 1], hatchling: [0.62, 1.20, 0.86, 0.55, 0.45, 1], chick: [0.74, 1.13, 1.06, 0.80, 0.68, 0.55], young: [0.88, 1.05, 1.08, 0.95, 0.88, 0.15], grown: [1, 1, 1, 1, 1, 0] }[id] || [1, 1, 1, 1, 1, 0];
 +    this.stage = id; const [all, head, wing, tail, crest, down] = T; const b = this.bones; this.size = all;
 +    b.root.scale.setScalar(all); b.head.scale.setScalar(head); for (const s of ['shR', 'shL']) b[s].scale.setScalar(wing); b.tail0.scale.setScalar(tail); this.crestSize = crest;
 +    CREST.forEach((_, i) => { b[`crest${i}a`].scale.setScalar(crest); }); this.down = down; this.#fluff(); this.coat.uLong.value = 1 + down * 0.35;
@@ -1917,7 +1917,7 @@ index e379b56..c0ab009 100644
    );
 diff --git a/src/components/ChirpyFilm.jsx b/src/components/ChirpyFilm.jsx
 new file mode 100644
-index 0000000..2d6d2e6
+index 0000000..231d213
 --- /dev/null
 +++ b/src/components/ChirpyFilm.jsx
 @@ -0,0 +1,16 @@
@@ -1932,8 +1932,8 @@ index 0000000..2d6d2e6
 +    (img.decode ? img.decode() : Promise.resolve()).then(show, () => { if (on && img.complete && img.naturalWidth) show(); }); return () => { on = false; };
 +  }, [want.src, turn]); // eslint-disable-line react-hooks/exhaustive-deps
 +  return (
-+    <span className={`chf ${className}`}>
-+      {now && <img key={`${now.src}-${now.turn}`} src={now.src} alt="" width="184" height={184 * now.frames} style={{ animation: `chf ${now.secs}s steps(${now.loop ? now.frames : now.frames - 1}) ${now.loop ? 'infinite' : '1 forwards'}`, '--to': `${-(now.loop ? 100 : (100 * (now.frames - 1)) / now.frames).toFixed(4)}%` }} />}
++    <span className={`chf ${look === 'peacock' ? 'chf--wide ' : ''}${className}`}>
++      {now && <img key={`${now.src}-${now.turn}`} src={now.src} alt="" width="320" height={320 * now.frames} style={{ animation: `chf ${now.secs}s steps(${now.loop ? now.frames : now.frames - 1}) ${now.loop ? 'infinite' : '1 forwards'}`, '--to': `${-(now.loop ? 100 : (100 * (now.frames - 1)) / now.frames).toFixed(4)}%` }} />}
 +    </span>
 +  );
 +}
@@ -4383,7 +4383,7 @@ index 64212c9..8cb2e6e 100644
  // ---------------------------------------------------------------
 diff --git a/src/lib/chirpyFilm.js b/src/lib/chirpyFilm.js
 new file mode 100644
-index 0000000..3967619
+index 0000000..d23c324
 --- /dev/null
 +++ b/src/lib/chirpyFilm.js
 @@ -0,0 +1,70 @@
@@ -4397,10 +4397,10 @@ index 0000000..3967619
 +import { LOOKS } from './chirpyNest.js';
 +
 +export const FILMS = {
-+  hover: [12, 0.72, true], dance: [16, 1.2, true], bhangra: [32, 3.84, true], disco: [18, 1.92, true], twist: [16, 1.6, true], robot: [24, 3.6, true], clap: [12, 1.02, true],
-+  ballet: [34, 4.6, false], moonwalk: [24, 2.7, false], flip: [22, 1.6, false], kiss: [24, 2.3, false], wiggle: [24, 2.3, false], bow: [20, 2.3, false], sneeze: [24, 2.2, false], peek: [30, 3.6, false],
-+  happy: [28, 2.8, false], excited: [26, 2.4, false], love: [28, 3.2, false], shy: [28, 3.3, false], surprised: [26, 2.6, false], pouty: [28, 3.0, false], teary: [28, 3.0, false],
-+  proud: [26, 2.9, false], laughing: [28, 2.6, false], sleepy: [24, 3.0, false], scared: [26, 2.7, false],
++  hover: [12, 0.72, true], dance: [18, 1.2, true], bhangra: [48, 3.84, true], disco: [29, 1.92, true], twist: [24, 1.6, true], robot: [48, 3.6, true], clap: [15, 1.02, true],
++  ballet: [48, 4.6, false], moonwalk: [40, 2.7, false], flip: [24, 1.6, false], kiss: [34, 2.3, false], wiggle: [34, 2.3, false], bow: [34, 2.3, false], sneeze: [33, 2.2, false], peek: [48, 3.6, false],
++  happy: [42, 2.8, false], excited: [36, 2.4, false], love: [48, 3.2, false], shy: [48, 3.3, false], surprised: [39, 2.6, false], pouty: [45, 3.0, false], teary: [45, 3.0, false],
++  proud: [44, 2.9, false], laughing: [39, 2.6, false], sleepy: [45, 3.0, false], scared: [40, 2.7, false],
 +};
 +export const DRESSED = ['hover', 'happy', 'love', 'surprised', 'pouty', 'teary', 'excited', 'laughing', 'dance', 'bhangra', 'disco'];
 +const NEAREST = { twist: 'disco', robot: 'disco', clap: 'happy', ballet: 'dance', moonwalk: 'dance', flip: 'excited', kiss: 'love', wiggle: 'laughing', bow: 'happy', sneeze: 'surprised', peek: 'surprised', shy: 'love', proud: 'happy', sleepy: 'hover', scared: 'surprised' };
@@ -4409,7 +4409,7 @@ index 0000000..3967619
 +/** The film to show for a feeling in an outfit: { id, src, frames, secs, loop }. */
 +export function film(id, look) {
 +  const dressed = LOOKS.includes(look); let k = FILMS[id] ? id : 'hover'; if (dressed && !DRESSED.includes(k)) k = NEAREST[k];
-+  const [frames, secs, loop] = FILMS[k]; return { id: k, src: `/public/img/mascot/film/${dressed ? look : 'chirpy'}-${k}.webp`, frames, secs, loop };
++  const [frames, secs, loop] = FILMS[k]; return { id: k, src: `/public/img/mascot/film/${dressed ? look : 'chirpy'}-${k}.webp?v=2`, frames, secs, loop };
 +}
 +
 +// ---------- what he feels about what someone does ----------
@@ -4459,7 +4459,7 @@ index 0000000..3967619
 +}
 diff --git a/src/lib/chirpyNest.js b/src/lib/chirpyNest.js
 new file mode 100644
-index 0000000..7a98407
+index 0000000..83e3153
 --- /dev/null
 +++ b/src/lib/chirpyNest.js
 @@ -0,0 +1,166 @@
@@ -4549,7 +4549,7 @@ index 0000000..7a98407
 +export const STAGES = [
 +  { id: 'egg', name: 'Egg', at: 0 }, { id: 'hatchling', name: 'Hatchling', at: 1 }, { id: 'chick', name: 'Chick', at: 100 }, { id: 'young', name: 'Fledgling', at: 350 }, { id: 'grown', name: 'Grown up', at: 900 },
 +];
-+export const stageStill = (id) => `/public/img/mascot/stages/${id}.webp`;
++export const stageStill = (id) => `/public/img/mascot/stages/${id}.webp?v=2`;
 +export function stageOf(earned) {
 +  let i = 0; while (i + 1 < STAGES.length && earned >= STAGES[i + 1].at) i += 1;
 +  const next = STAGES[i + 1] || null; const from = STAGES[i].at;
@@ -4657,7 +4657,7 @@ index 0000000..3dc85a8
 +
 +export const PICK_LINES = ['Ye wala. Pucca.', 'Mera dil toh ispe aa gaya.', 'Main hota toh yahi leta. Haath nahi hain, warna…', 'Chonch se sign karke deta hoon: mast hai.', 'Ghosle mein ek rakha hai maine bhi. (Mazaak!)', 'Dekho toh sahi, dekhne ke paise nahi lagte.', 'Isko dekh ke pankh apne aap hilne lage.', 'Shortlist mein number one, meri taraf se.'];
 diff --git a/src/lib/mascot.js b/src/lib/mascot.js
-index de20b78..3104eb4 100644
+index de20b78..3760136 100644
 --- a/src/lib/mascot.js
 +++ b/src/lib/mascot.js
 @@ -5,8 +5,6 @@
@@ -4666,7 +4666,8 @@ index de20b78..3104eb4 100644
  export const POSES = ['wave', 'happy', 'sad', 'lost', 'shop', 'wink', 'love'];
 -/** Moving Chirpy (animated WebP loops): hover (idle flutter), dance, wave. */
 -export const animSrc = (name) => `/public/img/mascot/chirpy-${['hover', 'dance', 'wave'].includes(name) ? name : 'hover'}.webp`;
- export const mascotSrc = (pose) => `/public/img/mascot/chirpy-${POSES.includes(pose) ? pose : 'wave'}.webp`;
+-export const mascotSrc = (pose) => `/public/img/mascot/chirpy-${POSES.includes(pose) ? pose : 'wave'}.webp`;
++export const mascotSrc = (pose) => `/public/img/mascot/chirpy-${POSES.includes(pose) ? pose : 'wave'}.webp?v=2`;
  /** Chirpy's mood for each kind of page. */
  export const POSE_FOR = { home: 'wave', shop: 'shop', product: 'wink', cart: 'shop', checkout: 'happy', account: 'wave', wishlist: 'love', wallet: 'happy', creator: 'wave', lost: 'lost' };
 diff --git a/src/lib/memberTheme.js b/src/lib/memberTheme.js
@@ -6235,7 +6236,7 @@ index d87cea3..502199d 100644
 +}
 +@media (prefers-reduced-motion: reduce) { .sf-glow { animation: none; } .sat-btn { transition: none; } }
 diff --git a/src/styles/home-elite.css b/src/styles/home-elite.css
-index a0dff6c..91cb0d9 100644
+index a0dff6c..67decca 100644
 --- a/src/styles/home-elite.css
 +++ b/src/styles/home-elite.css
 @@ -706,6 +706,60 @@ a.hc2__link:focus-visible { outline: 2px solid #C9A24B; outline-offset: -6px; }
@@ -6299,7 +6300,7 @@ index a0dff6c..91cb0d9 100644
  /* the rest of the wallet sits on the ivory */
  .wl-view .mc-panel { background: linear-gradient(180deg, #FBF9F6 0%, #F3EFEA 100%); border: 1px solid rgba(255, 255, 255, .9); box-shadow: 0 6px 14px -8px rgba(40, 30, 20, .25); }
  .wl-view .mc-panel, .wl-view .mc-panel h3, .wl-view .mc-panel p, .wl-view .mc-panel li, .wl-view .mc-panel dd { color: var(--wl-row-ink); }
-@@ -1131,3 +1185,238 @@ body:has(.buybar.only-mobile) .chb, body:has(.fs-pdp__bar) .chb, body:has(.hl-pd
+@@ -1131,3 +1185,243 @@ body:has(.buybar.only-mobile) .chb, body:has(.fs-pdp__bar) .chb, body:has(.hl-pd
    .auth--fun .auth__art-in::after { content: ''; display: block; clear: both; }
  }
  @media (max-width: 860px) { .auth--fun .auth__art { display: block; place-items: initial; } .auth--fun { min-height: 0; } }
@@ -6538,6 +6539,11 @@ index a0dff6c..91cb0d9 100644
 +/* the row of dances is wider than a phone; it scrolls inside the card and never widens it */
 +.nest-top { grid-template-columns: minmax(0, 1fr); }
 +.nest-top__bird { min-width: 0; }
++
++/* A peacock's fan takes most of his picture, so that picture is shown larger: Chirpy himself stays the usual size. */
++.chf--wide { left: -10px; width: 176px; margin-left: 0; }
++.chb:has(.chf--wide) .chb__say { left: 104px; bottom: 132px; max-width: min(60vw, 250px); }
++@media (min-width: 900px) { .chf--wide { left: -26px; width: 224px; margin-left: 0; } .chb:has(.chf--wide) .chb__say { left: 128px; bottom: 170px; } }
 diff --git a/src/styles/member-theme.css b/src/styles/member-theme.css
 new file mode 100644
 index 0000000..4607b26

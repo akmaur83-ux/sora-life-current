@@ -9,8 +9,8 @@ export default function ChirpyFilm({ feel, look, turn = 0, className = '' }) {
     (img.decode ? img.decode() : Promise.resolve()).then(show, () => { if (on && img.complete && img.naturalWidth) show(); }); return () => { on = false; };
   }, [want.src, turn]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <span className={`chf ${className}`}>
-      {now && <img key={`${now.src}-${now.turn}`} src={now.src} alt="" width="184" height={184 * now.frames} style={{ animation: `chf ${now.secs}s steps(${now.loop ? now.frames : now.frames - 1}) ${now.loop ? 'infinite' : '1 forwards'}`, '--to': `${-(now.loop ? 100 : (100 * (now.frames - 1)) / now.frames).toFixed(4)}%` }} />}
+    <span className={`chf ${look === 'peacock' ? 'chf--wide ' : ''}${className}`}>
+      {now && <img key={`${now.src}-${now.turn}`} src={now.src} alt="" width="320" height={320 * now.frames} style={{ animation: `chf ${now.secs}s steps(${now.loop ? now.frames : now.frames - 1}) ${now.loop ? 'infinite' : '1 forwards'}`, '--to': `${-(now.loop ? 100 : (100 * (now.frames - 1)) / now.frames).toFixed(4)}%` }} />}
     </span>
   );
 }
