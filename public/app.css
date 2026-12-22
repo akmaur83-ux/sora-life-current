@@ -5785,6 +5785,32 @@ body:has(.auth__chirpy) .chb { display: none; }
 .chb:has(.chf--wide) .chb__say { left: 104px; bottom: 132px; max-width: min(60vw, 250px); }
 @media (min-width: 900px) { .chf--wide { left: -26px; width: 224px; margin-left: 0; } .chb:has(.chf--wide) .chb__say { left: 128px; bottom: 170px; } }
 
+/* ---------- /app: SORA on your phone (2026-12-22) ---------- */
+.hx-ios__steps small { display: block; margin-top: 3px; font-size: 12.5px; color: #6B6455; }
+.hx-ios__link { white-space: nowrap; }
+.hx-ios__copy { width: 100%; min-height: 48px; margin: 0 0 10px; border: 0; border-radius: 12px; background: #B3122F; color: #fff; font: 700 15px Inter, sans-serif; cursor: pointer; }
+.gapp { max-width: 1080px; margin: 0 auto; padding: 28px 18px 56px; display: grid; gap: 30px; color: #14281F; }
+.gapp__top { display: grid; gap: 14px; justify-items: center; text-align: center; }
+.gapp__icon { width: 92px; height: 92px; border-radius: 21px; box-shadow: 0 14px 30px -12px rgba(20, 40, 31, .5); }
+.gapp h1 { margin: 0; font: 700 clamp(34px, 8vw, 56px)/1.04 'Playfair Display', Georgia, serif; letter-spacing: -.01em; }
+.gapp__lede { margin: 0; max-width: 34ch; font: 400 16px/1.55 Inter, sans-serif; color: #4C5A50; }
+.gapp__card { width: 100%; max-width: 460px; padding: 18px; border-radius: 20px; background: #FFFBF2; border: 1px solid #E7D5AC; text-align: left; font-family: Inter, sans-serif; }
+.gapp__card h2 { margin: 0 0 12px; font: 700 18px Inter, sans-serif; }
+.gapp__card .hx-ios__steps { margin-bottom: 0; }
+.gapp__card .hx-ios__steps + .hx-ios__copy { margin: 14px 0 0; }
+.gapp__card .hx-ios__steps li { border-radius: 12px; background: #fff; border-color: #EFE3C6; }
+.gapp__card .hx-ios__n { border-radius: 50%; }
+.gapp__go { width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #1E5A3C; color: #fff; font: 700 16px Inter, sans-serif; cursor: pointer; }
+.gapp__go:focus-visible, .hx-ios__copy:focus-visible { outline: 3px solid #14281F; outline-offset: 3px; }
+.gapp__qr { display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: center; }
+.gapp__qr img { width: 150px; height: 150px; border-radius: 12px; }
+.gapp__qr p { margin: 0; font-size: 15px; line-height: 1.5; }
+.gapp__shot { justify-self: center; width: min(270px, 70vw); aspect-ratio: 9 / 16; padding: 9px; border-radius: 38px; background: #17181C; box-shadow: 0 30px 60px -28px rgba(20, 40, 31, .7); }
+.gapp__shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 30px; }
+.gapp__why { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font: 400 15px/1.5 Inter, sans-serif; color: #4C5A50; }
+.gapp__why b { display: block; color: #14281F; font-size: 16px; }
+@media (min-width: 900px) { .gapp { grid-template-columns: 1.15fr .85fr; align-items: center; gap: 40px 60px; padding-top: 48px; } .gapp__top { justify-items: start; text-align: left; } .gapp__why { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); gap: 28px; } }
+
 /* ═══ src/styles/v2-shop.css ═══ */
 /* ============================================================================
    SORA LIFE V2 — SHOP / PRODUCT LISTING (Phase 2)
