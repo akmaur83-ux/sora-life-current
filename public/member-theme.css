@@ -73,6 +73,9 @@ html.mt-plat .v2-checkout-root .stepper__item.done .stepper__num { background: #
 html.mt-plat .co-trip__line i { background: linear-gradient(90deg, #C9A04E, #7A1736); }
 html.mt-plat .fun__who { color: #7A1736; }
 html.mt-plat .chb__say b { color: #7A1736; }
+html.mt-plat .is-done .nest-m > i { background: #7A1736; border-color: #7A1736; }
+html.mt-plat .nest-q button.is-right { border-color: #7A1736; }
+html.mt-plat .nest-card.is-on { box-shadow: 0 0 0 2px #7A1736; }
 html.mt-plat .v2-pdp-root { --pk-hl: #8C1D3F; }
 html.mt-plat .pdpk-save { color: #7A1736; }
 html.mt-plat .v2-pdp-root { --az-teal: #1E3A7A; --az-red: #962244; --az-green: #7A1736; }
