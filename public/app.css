@@ -5810,6 +5810,9 @@ body:has(.auth__chirpy) .chb { display: none; }
 .gapp__why { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font: 400 15px/1.5 Inter, sans-serif; color: #4C5A50; }
 .gapp__why b { display: block; color: #14281F; font-size: 16px; }
 @media (min-width: 900px) { .gapp { grid-template-columns: 1.15fr .85fr; align-items: center; gap: 40px 60px; padding-top: 48px; } .gapp__top { justify-items: start; text-align: left; } .gapp__why { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); gap: 28px; } }
+/* Checkout: sharing phone and email with the SORA store it was bought in (2026-12-22). */
+.co-share { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0; padding: 14px 16px; border: 1px solid #DCD3BF; border-radius: 12px; font-size: 14.5px; line-height: 1.5; cursor: pointer; }
+.co-share input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: #14281F; }
 
 /* ═══ src/styles/v2-shop.css ═══ */
 /* ============================================================================
