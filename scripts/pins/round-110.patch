@@ -1374,10 +1374,10 @@ index 0000000..d8e3a09
 +export { AdditiveBlending, Float32BufferAttribute, MeshBasicMaterial };
 diff --git a/src/chirpy3d/scene.js b/src/chirpy3d/scene.js
 new file mode 100644
-index 0000000..6b82b65
+index 0000000..8557399
 --- /dev/null
 +++ b/src/chirpy3d/scene.js
-@@ -0,0 +1,196 @@
+@@ -0,0 +1,204 @@
 +// ============================================================
 +// Chirpy's little home on /chirpy: the bird, his nest, a bowl, a ball, a bath, night and day, and touch.
 +// Loaded only on that page (the 3D code is its own chunk). Draws only while it is on screen and the tab is open,
@@ -1524,14 +1524,22 @@ index 0000000..6b82b65
 +  }
 +  #fit() { const w = this.canvas.parentElement.clientWidth; const h = this.canvas.parentElement.clientHeight; if (!w || !h) return; this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
 +  #kick() { if (!this.raf && !this.dead && this.visible && !document.hidden) { this.last = 0; this.raf = requestAnimationFrame((t) => this.#loop(t)); } }
++  /**
++   * One frame at a time (2026-12-22: "smooth nahi hai", measured on the owner's 144 Hz laptop). A fast screen asks for
++   * far more frames than the graphics chip can finish; they queue up and the browser then stops for a third of a
++   * second to let them drain, once a second, for ever. So: never more than about 70 a second, and never a new frame
++   * before the chip says the last one is done.
++   */
 +  #loop(now) {
-+    this.raf = 0; if (this.dead || !this.visible || document.hidden) return; const real = this.last ? (now - this.last) / 1000 : 1 / 60; this.last = now; const dt = Math.min(0.05, real);
-+    this.tick = (this.tick || 0) + 1; this.owed = (this.owed || 0) + dt; this.#pace(real); if (this.every > 1 && this.tick % this.every) { this.raf = requestAnimationFrame((t) => this.#loop(t)); return; }
-+    this.#update(Math.min(0.05, this.owed), now / 1000); this.owed = 0; this.r.render(this.scene, this.cam); this.raf = requestAnimationFrame((t) => this.#loop(t));
++    this.raf = 0; if (this.dead || !this.visible || document.hidden) return; this.raf = requestAnimationFrame((t) => this.#loop(t));
++    const since = this.last ? now - this.last : 1000; if (since < 12.5 * this.every) return;
++    const gl = this.r.getContext(); if (this.fence) { if (since < 400 && gl.getSyncParameter(this.fence, gl.SYNC_STATUS) !== gl.SIGNALED) return; gl.deleteSync(this.fence); this.fence = null; }
++    const real = this.last ? since / 1000 : 1 / 60; this.last = now; this.#pace(real / this.every);
++    this.#update(Math.min(0.05, real), now / 1000); this.r.render(this.scene, this.cam); this.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
 +  }
 +  /** Every half second or so: is it smooth? If not, draw less. If drawing less didn't help, the limit is elsewhere (a phone in battery saver runs at 30): put it back. */
 +  #pace(real) {
-+    if (real > 0.25) { this.sum = 0; this.n = 0; return; } this.sum = (this.sum || 0) + real; this.n = (this.n || 0) + 1; if (this.n < (this.warm ? 36 : 50)) return;
++    if (real > 1) { this.sum = 0; this.n = 0; return; } this.sum = (this.sum || 0) + real; this.n = (this.n || 0) + 1; if (this.n < (this.warm ? 36 : 50)) return;
 +    const avg = this.sum / this.n; this.sum = 0; this.n = 0; if (!this.warm) { this.warm = true; return; }
 +    const go = (i) => { this.step = i; const [q, d, n] = this.steps[i]; this.every = n; this.bird.setQuality(q); if (d !== this.dpr) { this.dpr = d; this.#fit(); } try { sessionStorage.setItem('sora:chirpy-step', String(i)); } catch { /* private mode */ } };
 +    if (this.was) { const better = avg < this.was.avg * 0.9; if (!better && this.steps[this.step][2] === 1) { go(this.was.step); this.settled = true; } this.was = null; if (!better) return; }
