@@ -15,7 +15,7 @@ const QUIET = /^\/(cart|checkout|admin|creator|invoice|passport|login|account|fa
 
 export default function AppNudge({ foot = 0 }) {
   const { pathname } = useLocation();
-  const mode = useInstallMode();
+  const found = useInstallMode(); const mode = found === 'ios-inapp' ? '' : found; // inside Instagram and the like it can't be added, so no card
   const [show, setShow] = useState(false);
   const [guide, setGuide] = useState(false);
 

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { isIosSafari, countVisit, shouldNudge, NUDGE_EVERY_MS } from '../src/lib/appMode.js';
+import { iosKind, isIosSafari, countVisit, shouldNudge, NUDGE_EVERY_MS } from '../src/lib/appMode.js';
 let failed = 0;
 const test = (name, fn) => { try { fn(); console.log(`  PASS  ${name}`); } catch (e) { console.log(`  FAIL  ${name}\n        ${e.message}`); failed++; } };
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -66,6 +66,8 @@ test('manifest: installable — standalone, scope, start URL, any + maskable ico
 });
 test('install: iPhone Safari gets the Share guide; Chrome/in-app browsers on iPhone and Android do not', () => {
   const S = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+  assert.equal(iosKind(S), 'safari'); assert.equal(iosKind(S.replace('Version/18.1', 'CriOS/131.0')), 'browser'); assert.equal(iosKind(`${S} Instagram 300.0`), 'inapp');
+  assert.equal(iosKind(S.replace(/Version\/18\.1 |Safari\/[\d.]+/g, '')), 'inapp', 'a built-in page with no name of its own'); assert.equal(iosKind('Mozilla/5.0 (Linux; Android 14) Chrome/131 Mobile Safari/537.36 Instagram 300.0'), '');
   assert.equal(isIosSafari(S), true);
   assert.equal(isIosSafari(S.replace('Version/18.1', 'CriOS/131.0')), false);
   assert.equal(isIosSafari(`${S} Instagram 300.0`), false);

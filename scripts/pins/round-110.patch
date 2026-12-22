@@ -61,16 +61,23 @@ index 0000000..30c99cf
 +  }
 +}
 diff --git a/api/sitemap.js b/api/sitemap.js
-index 9c9b3f2..81f94b3 100644
+index 9c9b3f2..90e8f17 100644
 --- a/api/sitemap.js
 +++ b/api/sitemap.js
-@@ -14,6 +14,7 @@
+@@ -14,12 +14,13 @@
  // ============================================================
  import { shareHandler } from './_lib/share.js';
  import { feedHandler } from './_lib/feed.js';
 +import { snapshotHandler } from './_lib/storefrontSnapshot.js';
  
  const ORIGIN = 'https://www.soralifestyle.in';
+ 
+ export const STATIC_PATHS = [
+   '/', '/shop', '/offers', '/brands', '/brands/biosash', '/brands/atomy', '/brands/weavers-villa', '/brands/leather-factory', '/brands/taj-leather', '/brands/ansari-fashion', '/help', '/delete-account', '/new', '/categories', '/hamper', '/gifts', '/sell', '/guides', '/guides/leather-care', '/guides/shawl-care', '/brands/diamond-leather', '/fashion/wedding', '/fashion/winter', '/fashion/leather', '/fashion', '/homeliving', '/homeliving/bedroom', '/lifestyle', '/grocery',
+-  '/about', '/contact', '/shipping', '/returns', '/privacy', '/terms',
++  '/about', '/app', '/contact', '/shipping', '/returns', '/privacy', '/terms',
+   '/refund-policy', '/shipping-policy', '/grievance',
+ ];
  
 @@ -71,6 +72,8 @@ export default async function handler(req, res) {
    if (req.query?.kind) return shareHandler(req, res);
@@ -82,18 +89,19 @@ index 9c9b3f2..81f94b3 100644
      res.setHeader('Allow', 'GET, HEAD');
      return res.status(405).end();
 diff --git a/src/App.jsx b/src/App.jsx
-index c0d3032..5943ab3 100644
+index c0d3032..b049f82 100644
 --- a/src/App.jsx
 +++ b/src/App.jsx
-@@ -39,6 +39,7 @@ const MembershipChunk = lazy(() => import('./pages/Membership.jsx'));
+@@ -39,6 +39,8 @@ const MembershipChunk = lazy(() => import('./pages/Membership.jsx'));
  const MembershipPreviewChunk = lazy(() => import('./pages/MembershipPreview.jsx'));
  const CreatorProgramChunk = lazy(() => import('./pages/CreatorProgram.jsx'));
  const WalletChunk = lazy(() => import('./pages/Wallet.jsx'));
 +const ChirpyNestChunk = lazy(() => import('./pages/ChirpyNest.jsx'));
++const GetAppChunk = lazy(() => import('./pages/GetApp.jsx'));
  const StorePageChunk = lazy(() => import('./pages/StorePage.jsx'));
  function CreatorPortal() {
    return <Suspense fallback={<AdminChunkLoading />}><CreatorPortalChunk /></Suspense>;
-@@ -109,10 +110,12 @@ const HomepageSettings = lazy(() => import('./admin/pages/Homepage.jsx'));
+@@ -109,10 +111,12 @@ const HomepageSettings = lazy(() => import('./admin/pages/Homepage.jsx'));
  const AdminReviews = lazy(() => import('./admin/pages/Reviews.jsx'));
  const AdminInsights = lazy(() => import('./admin/pages/Insights.jsx'));
  const AdminMembership = lazy(() => import('./admin/pages/Membership.jsx'));
@@ -106,7 +114,7 @@ index c0d3032..5943ab3 100644
  const StoreCatalogue = lazy(() => import('./admin/pages/StoreCatalogue.jsx'));
  const CategoryExperience = lazy(() => import('./admin/pages/CategoryExperience.jsx'));
  const Branding = lazy(() => import('./admin/pages/Branding.jsx'));
-@@ -226,10 +229,12 @@ export default function App() {
+@@ -226,10 +230,12 @@ export default function App() {
          <Route path="reviews" element={<AdminReviews />} />
          <Route path="insights" element={<AdminInsights />} />
          <Route path="membership" element={<AdminMembership />} />
@@ -119,10 +127,11 @@ index c0d3032..5943ab3 100644
          <Route path="store-catalogue/:store/:productId?" element={<StoreCatalogue />} />
          <Route path="category-experience" element={<CategoryExperience />} />
          <Route path="branding" element={<Branding />} />
-@@ -298,6 +303,7 @@ export default function App() {
+@@ -298,6 +304,8 @@ export default function App() {
          <Route path="/membership" element={<Suspense fallback={null}><MembershipChunk /></Suspense>} />
          <Route path="/creators" element={<Suspense fallback={null}><CreatorProgramChunk /></Suspense>} />
          <Route path="/wallet" element={<Suspense fallback={null}><WalletChunk /></Suspense>} />
++        <Route path="/app" element={<Suspense fallback={null}><GetAppChunk /></Suspense>} />
 +        <Route path="/chirpy" element={<Suspense fallback={null}><ChirpyNestChunk /></Suspense>} />
          <Route path="/s/:slug" element={<Suspense fallback={null}><StorePageChunk /></Suspense>} />
          <Route path="/shop" element={<Shop />} />
@@ -1733,6 +1742,19 @@ index 0000000..fc35279
 +
 +/** For the test: play one into any context. */
 +export function renderInto(c, id) { const keep = [ctx, out, air, noiseBuf]; build(c); const b = ctx.createGain(); b.connect(out); FX[id](b); [ctx, out, air, noiseBuf] = keep; }
+diff --git a/src/components/AppNudge.jsx b/src/components/AppNudge.jsx
+index 8cbf2b8..5f15aeb 100644
+--- a/src/components/AppNudge.jsx
++++ b/src/components/AppNudge.jsx
+@@ -15,7 +15,7 @@ const QUIET = /^\/(cart|checkout|admin|creator|invoice|passport|login|account|fa
+ 
+ export default function AppNudge({ foot = 0 }) {
+   const { pathname } = useLocation();
+-  const mode = useInstallMode();
++  const found = useInstallMode(); const mode = found === 'ios-inapp' ? '' : found; // inside Instagram and the like it can't be added, so no card
+   const [show, setShow] = useState(false);
+   const [guide, setGuide] = useState(false);
+ 
 diff --git a/src/components/ChirpyBuddy.jsx b/src/components/ChirpyBuddy.jsx
 index e379b56..c0ab009 100644
 --- a/src/components/ChirpyBuddy.jsx
@@ -2162,7 +2184,7 @@ index cd41e64..ca7b07a 100644
          <h2 id="cnst-h" className="cnst__h">Cookies? Only the good kind. 🍪</h2>
          <p className="cnst__p">
 diff --git a/src/components/Footer.jsx b/src/components/Footer.jsx
-index b39a17f..97bb037 100644
+index b39a17f..2760c1f 100644
 --- a/src/components/Footer.jsx
 +++ b/src/components/Footer.jsx
 @@ -98,6 +98,7 @@ export default function Footer() {
@@ -2173,6 +2195,14 @@ index b39a17f..97bb037 100644
              {/* Shown only when the browser offers to install the site (InstallApp.jsx). */}
              <InstallApp />
            </div>
+@@ -139,6 +140,7 @@ export default function Footer() {
+             <h4>The SORA app</h4>
+             <p>Install it from this site: one tap from your home screen, and what you’ve browsed opens offline.</p>
+             <InstallApp label="Get the SORA app" />
++            <Link to="/app">iPhone and Android: how to add it</Link>
+           </div>
+         </div>
+ 
 diff --git a/src/components/FunNote.jsx b/src/components/FunNote.jsx
 index d05bcfa..263059d 100644
 --- a/src/components/FunNote.jsx
@@ -2270,6 +2300,114 @@ index 0fec31b..eba1a80 100644
                </span>
              );
            })}
+diff --git a/src/components/InstallApp.jsx b/src/components/InstallApp.jsx
+index 5904f93..cfa7a95 100644
+--- a/src/components/InstallApp.jsx
++++ b/src/components/InstallApp.jsx
+@@ -1,5 +1,5 @@
+ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+-import { isIosSafari, isStandalone } from '../lib/appMode.js';
++import { iosKind, isStandalone } from '../lib/appMode.js';
+ 
+ // ============================================================
+ // "Install the SORA app" (owner, 2026-11-10; deeper 2026-11-13). The site carries a
+@@ -10,6 +10,8 @@ import { isIosSafari, isStandalone } from '../lib/appMode.js';
+ //     can install (beforeinstallprompt); the button opens the browser's own dialog.
+ //   * iPhone / iPad Safari: there is no such dialog, so the button opens a short
+ //     guide: Share → Add to Home Screen → Add.
++//   * iPhone, inside Instagram, Facebook and the like (2026-12-22): these can't add it, so the guide gives the link to
++//     open in Safari. /app (pages/GetApp.jsx) is the one link to share: it shows the right steps on every device.
+ //   * Anywhere else, or already running as the app: nothing is shown.
+ // ============================================================
+ let deferred = null;
+@@ -26,17 +28,20 @@ const never = () => false;
+ 
+ export function useCanInstall() { return useSyncExternalStore(subscribe, canInstall, never); }
+ 
+-/** 'prompt' (the browser's dialog), 'ios' (the Share guide) or '' (nothing to offer here). */
++/** Which kind of iPhone page this is, or '' (also once it runs as the app). */
++export function useIosKind() {
++  const [kind, setKind] = useState('');
++  useEffect(() => { if (typeof navigator !== 'undefined' && !isStandalone()) setKind(iosKind(navigator.userAgent, navigator.maxTouchPoints, navigator.platform)); }, []);
++  return kind;
++}
++
++/** 'prompt' (the browser's dialog), 'ios' (the Share guide), 'ios-inapp' (open it in Safari first) or '' (nothing to offer here). */
+ export function useInstallMode() {
+   const can = useCanInstall();
+-  const [ios, setIos] = useState(false);
+-  useEffect(() => {
+-    if (typeof navigator === 'undefined') return;
+-    setIos(!isStandalone() && isIosSafari(navigator.userAgent, navigator.maxTouchPoints, navigator.platform));
+-  }, []);
++  const ios = useIosKind();
+   if (installedNow) return '';
+   if (can) return 'prompt';
+-  return ios ? 'ios' : '';
++  return ios === 'inapp' ? 'ios-inapp' : ios ? 'ios' : '';
+ }
+ 
+ /** Opens the browser's install dialog; true when the visitor accepted. */
+@@ -58,9 +63,35 @@ const PlusGlyph = () => (
+   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3" /><path d="M12 8v8M8 12h8" /></svg>
+ );
+ 
++export const APP_LINK = 'https://www.soralifestyle.in/app';
++/** The steps for this iPhone page: Safari, another browser, or an app's built-in page. */
++export function IosSteps({ kind = 'safari' }) {
++  const [copied, setCopied] = useState(false);
++  const copy = async () => { try { await navigator.clipboard.writeText(APP_LINK); setCopied(true); window.setTimeout(() => setCopied(false), 2400); } catch { /* the link is written out below */ } };
++  if (kind === 'inapp') {
++    return (
++      <>
++        <ol className="hx-ios__steps">
++          <li><span className="hx-ios__n">1</span><span>This page is open inside another app, and it can only be added from Safari. <b>Copy the link.</b></span></li>
++          <li><span className="hx-ios__n">2</span><span>Open <b>Safari</b> and paste it:<br /><b className="hx-ios__link">soralifestyle.in/app</b></span></li>
++          <li><span className="hx-ios__n">3</span><span>Follow the steps shown there.</span></li>
++        </ol>
++        <button type="button" className="hx-ios__copy" onClick={copy} aria-live="polite">{copied ? 'Link copied. Now open Safari' : 'Copy link'}</button>
++      </>
++    );
++  }
++  return (
++    <ol className="hx-ios__steps">
++      <li><span className="hx-ios__n">1</span><span>Tap <b>Share</b> <i className="hx-ios__glyph"><ShareGlyph /></i> {kind === 'browser' ? 'beside the address at the top' : 'in Safari’s toolbar'}<small>{kind === 'browser' ? 'Not there? Open this page in Safari.' : 'Can’t see it? Tap ••• first.'}</small></span></li>
++      <li><span className="hx-ios__n">2</span><span>Scroll down and tap <b>Add to Home Screen</b> <i className="hx-ios__glyph"><PlusGlyph /></i></span></li>
++      <li><span className="hx-ios__n">3</span><span>Tap <b>Add</b>. SORA appears on your Home Screen.<small>If you see “Open as Web App”, keep it on.</small></span></li>
++    </ol>
++  );
++}
++
+ /** The iPhone guide: three steps, closes on Escape, the backdrop or the button. */
+-export function IosInstallGuide({ onClose }) {
+-  const closer = useRef(null);
++export function IosInstallGuide({ onClose, kind }) {
++  const closer = useRef(null); const here = useIosKind();
+   useEffect(() => {
+     closer.current?.focus();
+     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+@@ -73,11 +104,7 @@ export function IosInstallGuide({ onClose }) {
+         <img src="/assets/app-icon-192.png" alt="" width="64" height="64" className="hx-ios__icon" />
+         <h2 id="hx-ios-h">Install the SORA app</h2>
+         <p className="hx-ios__lede">Add SORA LIFESTYLE to your Home Screen: it opens full screen like an app, and products you’ve seen stay available offline.</p>
+-        <ol className="hx-ios__steps">
+-          <li><span className="hx-ios__n">1</span><span>Tap <b>Share</b> <i className="hx-ios__glyph"><ShareGlyph /></i> in Safari’s toolbar</span></li>
+-          <li><span className="hx-ios__n">2</span><span>Scroll down and tap <b>Add to Home Screen</b> <i className="hx-ios__glyph"><PlusGlyph /></i></span></li>
+-          <li><span className="hx-ios__n">3</span><span>Tap <b>Add</b>. SORA appears on your Home Screen.</span></li>
+-        </ol>
++        <IosSteps kind={kind || here || 'safari'} />
+         <button type="button" ref={closer} className="hx-ios__ok" onClick={onClose}>Got it</button>
+       </div>
+     </div>
+@@ -88,7 +115,7 @@ export default function InstallApp({ className = '', label = 'Install the SORA a
+   const mode = useInstallMode();
+   const [guide, setGuide] = useState(false);
+   if (!mode) return null;
+-  const install = () => { if (mode === 'ios') setGuide(true); else promptInstall(); };
++  const install = () => { if (mode === 'ios' || mode === 'ios-inapp') setGuide(true); else promptInstall(); };
+   return (
+     <>
+       <button type="button" className={`hx-install${className ? ` ${className}` : ''}`} onClick={install}>
 diff --git a/src/components/Layout.jsx b/src/components/Layout.jsx
 index c7db7df..b4968a4 100644
 --- a/src/components/Layout.jsx
@@ -4381,6 +4519,30 @@ index 64212c9..8cb2e6e 100644
  }
  
  // ---------------------------------------------------------------
+diff --git a/src/lib/appMode.js b/src/lib/appMode.js
+index d3d3a06..47bc4e5 100644
+--- a/src/lib/appMode.js
++++ b/src/lib/appMode.js
+@@ -18,6 +18,19 @@ export function isIosSafari(ua = '', maxTouchPoints = 0, platform = '') {
+   return /Safari\//.test(s) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|Line\//.test(s);
+ }
+ 
++/**
++ * Where on an iPhone or iPad this is (2026-12-22): 'safari', 'browser' (Chrome, Edge, Firefox: they add to the Home
++ * Screen from their own Share button since iOS 16.4), 'inapp' (Instagram, Facebook and other apps' built-in pages,
++ * which can't add it: the link has to be opened in Safari) or '' on anything else. Pure.
++ */
++export function iosKind(ua = '', maxTouchPoints = 0, platform = '') {
++  const s = String(ua);
++  if (!/iPhone|iPad|iPod/.test(s) && !(platform === 'MacIntel' && maxTouchPoints > 1)) return '';
++  if (/FBAN|FBAV|Instagram|Line\/|WhatsApp|Snapchat|Pinterest|LinkedInApp|GSA\/|Twitter/.test(s)) return 'inapp';
++  if (/CriOS|FxiOS|EdgiOS|OPiOS|OPT\//.test(s)) return 'browser';
++  return /Safari\//.test(s) ? 'safari' : 'inapp';
++}
++
+ /** Running as the installed app (home-screen icon), not in a browser tab. */
+ export function isStandalone(win = typeof window !== 'undefined' ? window : null) {
+   if (!win) return false;
 diff --git a/src/lib/chirpyFilm.js b/src/lib/chirpyFilm.js
 new file mode 100644
 index 0000000..d23c324
@@ -5982,6 +6144,51 @@ index 0000000..c0f90a0
 +    </div>
 +  );
 +}
+diff --git a/src/pages/GetApp.jsx b/src/pages/GetApp.jsx
+new file mode 100644
+index 0000000..0aef26e
+--- /dev/null
++++ b/src/pages/GetApp.jsx
+@@ -0,0 +1,39 @@
++import { useEffect, useState } from 'react';
++import { Link } from 'react-router-dom';
++import { useInstallMode, useIosKind, promptInstall, IosSteps } from '../components/InstallApp.jsx';
++import { isStandalone } from '../lib/appMode.js';
++import { usePageMeta } from '../lib/pageMeta.js';
++
++// ============================================================
++// /app (owner, 2026-12-22: "sora app iPhone pe available karo"): the one link to share for the SORA app. It shows the
++// steps for the phone it is opened on. The app is this site installed on the Home Screen (manifest + /sw.js); it is
++// not in Apple's App Store, and the page doesn't suggest that it is.
++// ============================================================
++export default function GetApp() {
++  const ios = useIosKind(); const mode = useInstallMode();
++  const [where, setWhere] = useState({ app: false, android: false });
++  useEffect(() => { setWhere({ app: isStandalone(), android: /Android/.test(navigator.userAgent) }); }, []);
++  usePageMeta({ title: 'Get the SORA app for iPhone and Android', description: 'Add SORA LIFESTYLE to your Home Screen: it opens full screen, with nothing to download from a store.', path: '/app' });
++  let card;
++  if (where.app) card = <><h2>You’re already in the app</h2><Link className="v2-btn" to="/">Start shopping</Link></>;
++  else if (ios) card = <><h2>{ios === 'inapp' ? 'Open this in Safari' : 'Add SORA to your iPhone'}</h2><IosSteps kind={ios} /></>;
++  else if (mode === 'prompt') card = <><h2>Ready for this device</h2><button type="button" className="gapp__go" onClick={promptInstall}>Install SORA</button></>;
++  else if (where.android) card = <><h2>Add SORA to your phone</h2><ol className="hx-ios__steps"><li><span className="hx-ios__n">1</span><span>Open this page in <b>Chrome</b> and tap <b>⋮</b> at the top right</span></li><li><span className="hx-ios__n">2</span><span>Tap <b>Install app</b> or <b>Add to Home screen</b></span></li></ol></>;
++  else card = <div className="gapp__qr"><img src="/public/img/app-qr.svg" alt="QR code for soralifestyle.in/app" width="150" height="150" /><p><b>Scan with your phone’s camera.</b><br />It opens soralifestyle.in/app with the steps for your iPhone or Android phone.</p></div>;
++  return (
++    <div className="gapp">
++      <div className="gapp__top">
++        <img className="gapp__icon" src="/assets/apple-touch-icon.png?v=2" alt="" width="92" height="92" />
++        <h1>SORA on your phone</h1>
++        <p className="gapp__lede">Add it to your Home Screen and shop full screen. Free, with no app store needed.</p>
++        <section className="gapp__card" aria-label="How to get the app">{card}</section>
++      </div>
++      <div className="gapp__shot"><img src="/assets/app-shot-home-2.webp" alt="Shopping by category on SORA LIFESTYLE, on a phone" width="1080" height="1920" /></div>
++      <ul className="gapp__why">
++        <li><b>Its own icon</b>Opens from your Home Screen, without the browser’s bars.</li>
++        <li><b>Always current</b>New products and offers show up by themselves. Nothing to update.</li>
++        <li><b>Works on weak signal</b>Pages and products you’ve already seen open even offline.</li>
++      </ul>
++    </div>
++  );
++}
 diff --git a/src/pages/Home.jsx b/src/pages/Home.jsx
 index 24aed9b..ab91f30 100644
 --- a/src/pages/Home.jsx
@@ -6236,7 +6443,7 @@ index d87cea3..502199d 100644
 +}
 +@media (prefers-reduced-motion: reduce) { .sf-glow { animation: none; } .sat-btn { transition: none; } }
 diff --git a/src/styles/home-elite.css b/src/styles/home-elite.css
-index a0dff6c..67decca 100644
+index a0dff6c..7ab77d1 100644
 --- a/src/styles/home-elite.css
 +++ b/src/styles/home-elite.css
 @@ -706,6 +706,60 @@ a.hc2__link:focus-visible { outline: 2px solid #C9A24B; outline-offset: -6px; }
@@ -6300,7 +6507,7 @@ index a0dff6c..67decca 100644
  /* the rest of the wallet sits on the ivory */
  .wl-view .mc-panel { background: linear-gradient(180deg, #FBF9F6 0%, #F3EFEA 100%); border: 1px solid rgba(255, 255, 255, .9); box-shadow: 0 6px 14px -8px rgba(40, 30, 20, .25); }
  .wl-view .mc-panel, .wl-view .mc-panel h3, .wl-view .mc-panel p, .wl-view .mc-panel li, .wl-view .mc-panel dd { color: var(--wl-row-ink); }
-@@ -1131,3 +1185,243 @@ body:has(.buybar.only-mobile) .chb, body:has(.fs-pdp__bar) .chb, body:has(.hl-pd
+@@ -1131,3 +1185,269 @@ body:has(.buybar.only-mobile) .chb, body:has(.fs-pdp__bar) .chb, body:has(.hl-pd
    .auth--fun .auth__art-in::after { content: ''; display: block; clear: both; }
  }
  @media (max-width: 860px) { .auth--fun .auth__art { display: block; place-items: initial; } .auth--fun { min-height: 0; } }
@@ -6544,6 +6751,32 @@ index a0dff6c..67decca 100644
 +.chf--wide { left: -10px; width: 176px; margin-left: 0; }
 +.chb:has(.chf--wide) .chb__say { left: 104px; bottom: 132px; max-width: min(60vw, 250px); }
 +@media (min-width: 900px) { .chf--wide { left: -26px; width: 224px; margin-left: 0; } .chb:has(.chf--wide) .chb__say { left: 128px; bottom: 170px; } }
++
++/* ---------- /app: SORA on your phone (2026-12-22) ---------- */
++.hx-ios__steps small { display: block; margin-top: 3px; font-size: 12.5px; color: #6B6455; }
++.hx-ios__link { white-space: nowrap; }
++.hx-ios__copy { width: 100%; min-height: 48px; margin: 0 0 10px; border: 0; border-radius: 12px; background: #B3122F; color: #fff; font: 700 15px Inter, sans-serif; cursor: pointer; }
++.gapp { max-width: 1080px; margin: 0 auto; padding: 28px 18px 56px; display: grid; gap: 30px; color: #14281F; }
++.gapp__top { display: grid; gap: 14px; justify-items: center; text-align: center; }
++.gapp__icon { width: 92px; height: 92px; border-radius: 21px; box-shadow: 0 14px 30px -12px rgba(20, 40, 31, .5); }
++.gapp h1 { margin: 0; font: 700 clamp(34px, 8vw, 56px)/1.04 'Playfair Display', Georgia, serif; letter-spacing: -.01em; }
++.gapp__lede { margin: 0; max-width: 34ch; font: 400 16px/1.55 Inter, sans-serif; color: #4C5A50; }
++.gapp__card { width: 100%; max-width: 460px; padding: 18px; border-radius: 20px; background: #FFFBF2; border: 1px solid #E7D5AC; text-align: left; font-family: Inter, sans-serif; }
++.gapp__card h2 { margin: 0 0 12px; font: 700 18px Inter, sans-serif; }
++.gapp__card .hx-ios__steps { margin-bottom: 0; }
++.gapp__card .hx-ios__steps + .hx-ios__copy { margin: 14px 0 0; }
++.gapp__card .hx-ios__steps li { border-radius: 12px; background: #fff; border-color: #EFE3C6; }
++.gapp__card .hx-ios__n { border-radius: 50%; }
++.gapp__go { width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #1E5A3C; color: #fff; font: 700 16px Inter, sans-serif; cursor: pointer; }
++.gapp__go:focus-visible, .hx-ios__copy:focus-visible { outline: 3px solid #14281F; outline-offset: 3px; }
++.gapp__qr { display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: center; }
++.gapp__qr img { width: 150px; height: 150px; border-radius: 12px; }
++.gapp__qr p { margin: 0; font-size: 15px; line-height: 1.5; }
++.gapp__shot { justify-self: center; width: min(270px, 70vw); aspect-ratio: 9 / 16; padding: 9px; border-radius: 38px; background: #17181C; box-shadow: 0 30px 60px -28px rgba(20, 40, 31, .7); }
++.gapp__shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 30px; }
++.gapp__why { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font: 400 15px/1.5 Inter, sans-serif; color: #4C5A50; }
++.gapp__why b { display: block; color: #14281F; font-size: 16px; }
++@media (min-width: 900px) { .gapp { grid-template-columns: 1.15fr .85fr; align-items: center; gap: 40px 60px; padding-top: 48px; } .gapp__top { justify-items: start; text-align: left; } .gapp__why { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); gap: 28px; } }
 diff --git a/src/styles/member-theme.css b/src/styles/member-theme.css
 new file mode 100644
 index 0000000..4607b26

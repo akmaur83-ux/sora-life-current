@@ -117,28 +117,14 @@
   ],
   "screenshots": [
     {
-      "src": "/assets/app-shot-home.webp",
+      "src": "/assets/app-shot-home-2.webp",
       "sizes": "1080x1920",
       "type": "image/webp",
       "form_factor": "narrow",
-      "label": "SORA LIFESTYLE home: wellness, fashion and home in one app"
+      "label": "SORA LIFESTYLE: wellness, care, clothing and home in one app"
     },
     {
-      "src": "/assets/app-shot-fashion.webp",
-      "sizes": "1080x1920",
-      "type": "image/webp",
-      "form_factor": "narrow",
-      "label": "Fashion: suits, sarees, shawls and leather"
-    },
-    {
-      "src": "/assets/app-shot-offers.webp",
-      "sizes": "1080x1920",
-      "type": "image/webp",
-      "form_factor": "narrow",
-      "label": "Offers & deals, biggest discounts first"
-    },
-    {
-      "src": "/assets/app-shot-wide.webp",
+      "src": "/assets/app-shot-wide-2.webp",
       "sizes": "1280x800",
       "type": "image/webp",
       "form_factor": "wide",

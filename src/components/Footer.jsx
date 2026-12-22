@@ -140,6 +140,7 @@ export default function Footer() {
             <h4>The SORA app</h4>
             <p>Install it from this site: one tap from your home screen, and what you’ve browsed opens offline.</p>
             <InstallApp label="Get the SORA app" />
+            <Link to="/app">iPhone and Android: how to add it</Link>
           </div>
         </div>
 

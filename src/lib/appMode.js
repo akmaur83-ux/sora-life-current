@@ -18,6 +18,19 @@ export function isIosSafari(ua = '', maxTouchPoints = 0, platform = '') {
   return /Safari\//.test(s) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|Line\//.test(s);
 }
 
+/**
+ * Where on an iPhone or iPad this is (2026-12-22): 'safari', 'browser' (Chrome, Edge, Firefox: they add to the Home
+ * Screen from their own Share button since iOS 16.4), 'inapp' (Instagram, Facebook and other apps' built-in pages,
+ * which can't add it: the link has to be opened in Safari) or '' on anything else. Pure.
+ */
+export function iosKind(ua = '', maxTouchPoints = 0, platform = '') {
+  const s = String(ua);
+  if (!/iPhone|iPad|iPod/.test(s) && !(platform === 'MacIntel' && maxTouchPoints > 1)) return '';
+  if (/FBAN|FBAV|Instagram|Line\/|WhatsApp|Snapchat|Pinterest|LinkedInApp|GSA\/|Twitter/.test(s)) return 'inapp';
+  if (/CriOS|FxiOS|EdgiOS|OPiOS|OPT\//.test(s)) return 'browser';
+  return /Safari\//.test(s) ? 'safari' : 'inapp';
+}
+
 /** Running as the installed app (home-screen icon), not in a browser tab. */
 export function isStandalone(win = typeof window !== 'undefined' ? window : null) {
   if (!win) return false;
