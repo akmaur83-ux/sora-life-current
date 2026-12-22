@@ -5780,6 +5780,11 @@ body:has(.auth__chirpy) .chb { display: none; }
 .nest-top { grid-template-columns: minmax(0, 1fr); }
 .nest-top__bird { min-width: 0; }
 
+/* A peacock's fan takes most of his picture, so that picture is shown larger: Chirpy himself stays the usual size. */
+.chf--wide { left: -10px; width: 176px; margin-left: 0; }
+.chb:has(.chf--wide) .chb__say { left: 104px; bottom: 132px; max-width: min(60vw, 250px); }
+@media (min-width: 900px) { .chf--wide { left: -26px; width: 224px; margin-left: 0; } .chb:has(.chf--wide) .chb__say { left: 128px; bottom: 170px; } }
+
 /* ═══ src/styles/v2-shop.css ═══ */
 /* ============================================================================
    SORA LIFE V2 — SHOP / PRODUCT LISTING (Phase 2)
