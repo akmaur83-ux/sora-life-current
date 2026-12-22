@@ -14,6 +14,7 @@
 // ============================================================
 import { shareHandler } from './_lib/share.js';
 import { feedHandler } from './_lib/feed.js';
+import { snapshotHandler } from './_lib/storefrontSnapshot.js';
 
 const ORIGIN = 'https://www.soralifestyle.in';
 
@@ -71,6 +72,8 @@ export default async function handler(req, res) {
   if (req.query?.kind) return shareHandler(req, res);
   // The product feed for Google Shopping and Meta catalogues (api/_lib/feed.js), here for the same reason.
   if (req.query?.feed === 'products') return feedHandler(req, res);
+  // The storefront's first reads in one edge-cached answer (api/_lib/storefrontSnapshot.js).
+  if (req.query?.feed === 'storefront') return snapshotHandler(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('Allow', 'GET, HEAD');
     return res.status(405).end();

@@ -33,7 +33,7 @@ export default function FunPeek() {
   if (!say) return null;
   return (
     <button type="button" className="fpk" onClick={() => setSay(null)} aria-label={`${say[0]} (close)`}>
-      <img className="fpk__st" src={mascotSrc('wave')} alt="" aria-hidden="true" width="72" height="52" />
+      <img className="fpk__st" src={mascotSrc('wave')} alt="" aria-hidden="true" width="72" height="72" />
       <span className="fpk__bubble" aria-hidden="true">{say[0]}</span>
     </button>
   );

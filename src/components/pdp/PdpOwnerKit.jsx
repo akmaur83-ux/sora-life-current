@@ -6,6 +6,7 @@ import { useCustomerAuth } from '../../lib/customerAuth.jsx';
 import { fetchApprovedReviews, reviewSummary, submitReview } from '../../lib/productReviews.js';
 import { money } from '../../lib/format.js';
 import { PdpQuestions } from './PdpEngage.jsx';
+import { smallPhoto } from '../../lib/productImageVariants.js';
 
 // ============================================================
 // The owner's product-page pieces (2026-11-08), shared by the wellness PDP:
@@ -152,8 +153,8 @@ export function PdpCompare({ items }) {
           <thead>
             <tr><td />{list.map((p) => (
               <th key={p.key} scope="col" className={p.current ? 'is-current' : undefined}>
-                {p.current ? <span className="pdpk-cmp__item">{p.image && <img src={p.image} alt="" width="120" height="120" loading="lazy" />}<span>{p.name}</span><em>This item</em></span>
-                  : <Link to={p.href} className="pdpk-cmp__item">{p.image && <img src={p.image} alt="" width="120" height="120" loading="lazy" />}<span>{p.name}</span></Link>}
+                {p.current ? <span className="pdpk-cmp__item">{p.image && <img src={smallPhoto(p.image)} alt="" width="120" height="120" loading="lazy" />}<span>{p.name}</span><em>This item</em></span>
+                  : <Link to={p.href} className="pdpk-cmp__item">{p.image && <img src={smallPhoto(p.image)} alt="" width="120" height="120" loading="lazy" />}<span>{p.name}</span></Link>}
               </th>
             ))}</tr>
           </thead>
@@ -203,7 +204,7 @@ export function PdpBrandRail({ brand, items }) {
         {list.map((p) => (
           <li key={p.key}>
             <Link to={p.href} className="pdpk-rail__card">
-              <span className="pdpk-rail__img">{p.image && <img src={p.image} alt="" width="180" height="180" loading="lazy" />}</span>
+              <span className="pdpk-rail__img">{p.image && <img src={smallPhoto(p.image)} alt="" width="180" height="180" loading="lazy" />}</span>
               <span className="pdpk-rail__name">{p.name}</span>
               <span className="pdpk-rail__price">{p.pct > 0 && <i>-{p.pct}%</i>}<b>{money(p.price)}</b></span>
               {p.mrp > p.price && <span className="pdpk-rail__mrp">M.R.P.: <s>{money(p.mrp)}</s></span>}
@@ -232,7 +233,7 @@ export function PdpBundle({ items, canAddAll = false, onAddAll = null }) {
             <li key={p.key}>
               {i > 0 && <span className="pdpk-fbt__plus" aria-hidden="true">+</span>}
               <Link to={p.href} className="pdpk-fbt__item">
-                <span className="pdpk-rail__img">{p.image && <img src={p.image} alt="" width="140" height="140" loading="lazy" />}</span>
+                <span className="pdpk-rail__img">{p.image && <img src={smallPhoto(p.image)} alt="" width="140" height="140" loading="lazy" />}</span>
                 <span className="pdpk-rail__name">{i === 0 ? <b>This item: </b> : null}{p.name}</span>
                 <span className="pdpk-rail__price"><b>{money(p.price)}</b></span>
               </Link>
@@ -283,7 +284,7 @@ export function PdpRecent({ items }) {
         {list.map((p) => (
           <li key={p.key}>
             <Link to={p.href} className="pdpk-rail__card">
-              <span className="pdpk-rail__img">{p.image && <img src={p.image} alt="" width="180" height="180" loading="lazy" />}</span>
+              <span className="pdpk-rail__img">{p.image && <img src={smallPhoto(p.image)} alt="" width="180" height="180" loading="lazy" />}</span>
               <span className="pdpk-rail__name">{p.name}</span>
               {p.price > 0 && <span className="pdpk-rail__price"><b>{money(p.price)}</b></span>}
             </Link>
@@ -320,7 +321,7 @@ export function PdpCheaper({ items, current }) {
         {list.map((p) => (
           <li key={p.key}>
             <Link to={p.href} className="pdpk-rail__card">
-              <span className="pdpk-rail__img">{p.image && <img src={p.image} alt="" width="180" height="180" loading="lazy" />}</span>
+              <span className="pdpk-rail__img">{p.image && <img src={smallPhoto(p.image)} alt="" width="180" height="180" loading="lazy" />}</span>
               <span className="pdpk-rail__name">{p.name}</span>
               <span className="pdpk-rail__price"><b>{money(p.price)}</b></span>
               <span className="pdpk-rail__save">{money(p.save)} less</span>
@@ -343,7 +344,7 @@ export function PdpLook({ items }) {
         {list.map((p) => (
           <li key={p.key}>
             <Link to={p.href} className="pdpk-rail__card">
-              <span className="pdpk-rail__img">{p.image && <img src={p.image} alt="" width="180" height="180" loading="lazy" />}</span>
+              <span className="pdpk-rail__img">{p.image && <img src={smallPhoto(p.image)} alt="" width="180" height="180" loading="lazy" />}</span>
               <span className="pdpk-rail__name">{p.name}</span>
               <span className="pdpk-rail__price"><b>{money(p.price)}</b></span>
             </Link>

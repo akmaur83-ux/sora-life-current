@@ -36,9 +36,10 @@ export default function Layout() {
         <Outlet />
       </main>
       {settling && (
-        <div className="v2-data-settle" role="status" aria-live="polite">
-          <span aria-hidden="true" />
-          <em>Preparing the catalogue</em>
+        <div className="pg-skel" role="status" aria-live="polite">
+          <span className="sr-only">Loading the shop</span>
+          <i className="pg-skel__hero" aria-hidden="true" />
+          <div className="pg-skel__grid" aria-hidden="true">{[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <i key={n}><b /><b /><b /></i>)}</div>
         </div>
       )}
       <Footer />

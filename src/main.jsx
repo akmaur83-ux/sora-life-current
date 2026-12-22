@@ -9,6 +9,7 @@ import AppShell from './components/AppShell.jsx';
 import StoreBar from './components/StoreBar.jsx';
 import MemberWelcome from './components/MemberWelcome.jsx';
 import MemberTheme from './components/MemberTheme.jsx';
+import ChirpyMissions from './components/ChirpyMissions.jsx';
 import { StoreProvider } from './lib/store.jsx';
 import { AdminAuthProvider } from './lib/adminAuth.jsx';
 import { CustomerAuthProvider } from './lib/customerAuth.jsx';
@@ -22,8 +23,9 @@ import { startSystemBarColor } from './lib/systemBarColor.js';
 import { bootMemberTheme } from './lib/memberTheme.js';
 import {
   fetchPublicCatalog, fetchPublicCategories, fetchPublicSettings,
-  fetchPublicVariants, fetchPublicProductMedia, fetchPublicPromotions, fetchStorefrontDraftsForPreview,
+  fetchPublicVariants, fetchPublicProductMedia, fetchPublicPromotions, fetchStorefrontDraftsForPreview, snapshotToPublicData,
 } from './lib/adminApi.js';
+import { fetchSnapshot, snapshotIsOld, wantsSnapshot } from './lib/storefrontSnapshot.js';
 
 // Admin / passport / creator styles are no longer linked from index.html.
 // See src/lib/deferredStyles.js for what this loads and when.
@@ -43,8 +45,54 @@ class ErrorBoundary extends React.Component {
   }
 }
 
+// Asked for before React mounts (lib/storefrontSnapshot.js, 2026-12-22).
+const snapshotPromise = wantsSnapshot(window.location) ? fetchSnapshot() : Promise.resolve(null);
+
 function withTimeout(promise, ms) {
   return Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(null), ms))]);
+}
+
+/** The six public reads, straight from Supabase. A read that fails or takes over 4 s is null. */
+async function readPublicData() {
+  const [catalog, categories, settings, variants, media, promotions] = await Promise.all([
+    withTimeout(fetchPublicCatalog().catch(() => null), 4000),
+    withTimeout(fetchPublicCategories().catch(() => null), 4000),
+    withTimeout(fetchPublicSettings().catch(() => null), 4000),
+    withTimeout(fetchPublicVariants().catch(() => null), 4000),
+    withTimeout(fetchPublicProductMedia().catch(() => null), 4000),
+    withTimeout(fetchPublicPromotions().catch(() => null), 4000),
+  ]);
+  return { catalog, categories, settings, variants, media, promotions };
+}
+
+const SHOWN_SETTINGS = ['storefront_theme', 'branding', 'announcement', 'homepage', 'contact'];
+/** Did any read that answered come back different from what the page already shows? */
+function differs(shown, live) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  return ['catalog', 'categories', 'variants', 'media', 'promotions'].some((k) => live[k] && !same(shown[k], live[k]))
+    || Boolean(live.settings) && SHOWN_SETTINGS.some((k) => !same(shown.settings?.[k], live.settings[k]));
+}
+
+/** Put the public data in place; true when something changed. */
+function applyPublicData({ catalog, categories, settings, variants, media, promotions }) {
+  let changed = false;
+  if (catalog && applyCatalog(catalog, 'supabase')) changed = true;
+  // Variants and media must be applied AFTER the catalogue, because
+  // applyCatalog rebuilds the product objects they attach to.
+  if (variants && applyVariants(variants)) changed = true;
+  if (media && applyProductMedia(media)) changed = true;
+  if (categories && applyCategories(categories)) changed = true;
+  // A successful promotions fetch (even []) replaces the local sample
+  // fallback — an empty table then correctly shows no promo sections.
+  if (promotions && applyPromotions(promotions)) changed = true;
+  if (settings) {
+    if (settings.storefront_theme) { applyStorefrontTheme(settings.storefront_theme); changed = true; }
+    if (settings.branding) { applyBranding(settings.branding); changed = true; }
+    if (settings.announcement) { applyAnnouncement(settings.announcement); changed = true; }
+    if (settings.homepage) { applyHomepage(settings.homepage); changed = true; }
+    if (settings.contact) { applyContact(settings.contact); changed = true; }
+  }
+  return changed;
 }
 
 /**
@@ -65,32 +113,16 @@ function Root() {
     let cancelled = false;
     (async () => {
       try {
-        const [catalog, categories, settings, variants, media, promotions] = await Promise.all([
-          withTimeout(fetchPublicCatalog().catch(() => null), 4000),
-          withTimeout(fetchPublicCategories().catch(() => null), 4000),
-          withTimeout(fetchPublicSettings().catch(() => null), 4000),
-          withTimeout(fetchPublicVariants().catch(() => null), 4000),
-          withTimeout(fetchPublicProductMedia().catch(() => null), 4000),
-          withTimeout(fetchPublicPromotions().catch(() => null), 4000),
-        ]);
+        const snap = await snapshotPromise;
         if (cancelled) return;
-
-        let changed = false;
-        if (catalog && applyCatalog(catalog, 'supabase')) changed = true;
-        // Variants and media must be applied AFTER the catalogue, because
-        // applyCatalog rebuilds the product objects they attach to.
-        if (variants && applyVariants(variants)) changed = true;
-        if (media && applyProductMedia(media)) changed = true;
-        if (categories && applyCategories(categories)) changed = true;
-        // A successful promotions fetch (even []) replaces the local sample
-        // fallback — an empty table then correctly shows no promo sections.
-        if (promotions && applyPromotions(promotions)) changed = true;
-        if (settings) {
-          if (settings.storefront_theme) { applyStorefrontTheme(settings.storefront_theme); changed = true; }
-          if (settings.branding) { applyBranding(settings.branding); changed = true; }
-          if (settings.announcement) { applyAnnouncement(settings.announcement); changed = true; }
-          if (settings.homepage) { applyHomepage(settings.homepage); changed = true; }
-          if (settings.contact) { applyContact(settings.contact); changed = true; }
+        const first = snap ? snapshotToPublicData(snap) : await readPublicData();
+        if (cancelled) return;
+        let changed = applyPublicData(first);
+        if (snap && snapshotIsOld(snap)) {
+          // The page can show now; the live rows follow and re-render only if something is different.
+          readPublicData().then((live) => {
+            if (!cancelled && differs(first, live) && applyPublicData(live)) bump((n) => n + 1);
+          }).catch(() => {});
         }
         // ?preview=draft: an admin sees the saved storefront drafts in this tab. The drafts are
         // admin-read, so anyone else gets nothing back and keeps the published version.
@@ -138,6 +170,8 @@ function Root() {
             <MemberWelcome />
             {/* A Platinum member sees every store in navy, wine and gold (MemberTheme.jsx, 2026-12-21). */}
             <MemberTheme />
+            {/* Notices Chirpy's daily missions being done (ChirpyMissions.jsx, 2026-12-22). */}
+            <ChirpyMissions />
           </StoreProvider>
         </CustomerAuthProvider>
         {/* Chat on WhatsApp and back to top on every storefront page (SiteAssist.jsx). */}

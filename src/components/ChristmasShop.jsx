@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PICK_EVERY_MS, TILE_EVERY_MS, RAIL_EVERY_MS, useGiftRail } from '../lib/christmasShop.js';
 import { products as wellnessProducts } from '../data/products.js';
+import { smallPhoto } from '../lib/productImageVariants.js';
 
 // ============================================================
 // The Christmas panel (owner, 2026-12-07, after Blinkit's and Zepto's Christmas pages).
@@ -139,7 +140,7 @@ function GiftPick({ picks }) {
         <strong className="sora-xmas__price">{rupees(p.price)}</strong>
         <span className="sora-xmas__pname">{short(p.name)}</span>
         <span className="sora-xmas__pimg">
-          <img src={p.image} alt="" width="160" height="160" decoding="async" />
+          <img src={smallPhoto(p.image)} alt="" width="160" height="160" decoding="async" />
           <span className="sora-xmas__save">{p.off}% off</span>
         </span>
       </span>
@@ -278,7 +279,7 @@ export default function ChristmasShop({ shop, s }) {
               {rail.map((p, k) => (
                 <li key={p.key} style={{ '--k': Math.min(k, 6) }}>
                   <Link to={p.href} className="sora-xmas__card">
-                    <span className="sora-xmas__cimg"><img src={p.image} alt="" width="180" height="180" loading="lazy" decoding="async" /></span>
+                    <span className="sora-xmas__cimg"><img src={smallPhoto(p.image)} alt="" width="180" height="180" loading="lazy" decoding="async" /></span>
                     <span className="sora-xmas__cname">{short(p.name)}</span>
                     {p.off > 0 && <span className="sora-xmas__coff">{p.off}% OFF</span>}
                     <span className="sora-xmas__cprice"><b>{rupees(p.price)}</b>{p.mrp > 0 && <s aria-label={`MRP ${rupees(p.mrp)}`}>{rupees(p.mrp)}</s>}</span>

@@ -80,7 +80,7 @@ export function PointsCard({ name, points, sample = false }) {
   );
 }
 
-const KIND = { join: 'Joined', bonus: 'Bonus', adjust: 'Adjusted', redeem: 'Spent on an order', refund: 'Returned', expire: 'Expired', decor: 'Spent on your SORA store' };
+const KIND = { join: 'Joined', bonus: 'Bonus', adjust: 'Adjusted', redeem: 'Spent on an order', refund: 'Returned', expire: 'Expired', decor: 'Spent on your SORA store', mission: 'A week with Chirpy', chirpy: 'Spent on Chirpy' };
 const ICON = { join: '★', bonus: '+', adjust: '±', redeem: '−', refund: '↺', expire: '⌛', decor: '◆' };
 const DAY = 86400000;
 const dateLong = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });

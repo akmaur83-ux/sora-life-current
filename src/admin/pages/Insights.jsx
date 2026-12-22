@@ -361,10 +361,11 @@ export default function Insights() {
     let live = true;
     Promise.all([
       supabase.from('catalogue_products').select('name, store, brand, stock, is_active').eq('is_active', true).lte('stock', 3).limit(1000),
-      supabase.from('products').select('name, brand, stock, is_active').lte('stock', 3).limit(1000),
+      // Wellness stock is a yes/no column, not a count: "no" is out of stock, and there is no "running low".
+      supabase.from('products').select('name, stock, is_active').eq('is_active', true).eq('stock', false).limit(1000),
     ]).then(([c, w]) => {
       if (!live) return;
-      const rows = [...(c.data || []), ...(w.data || []).map((r) => ({ ...r, store: 'wellness' }))];
+      const rows = [...(c.data || []), ...(w.data || []).map((r) => ({ ...r, stock: 0, store: 'wellness' }))];
       setStock(stockWatch(rows));
     }, () => { if (live) setStock({ out: [], low: [] }); });
     return () => { live = false; };

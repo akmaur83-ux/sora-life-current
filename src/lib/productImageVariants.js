@@ -1,5 +1,6 @@
+import { PRODUCT_CARD_KEYS } from '../data/productCards.js';
+
 const PRODUCT_OBJECT_MARKER = '/storage/v1/object/public/product-images/products/';
-const CARD_FOLDER = '/storage/v1/object/public/product-images/products-optimized/v1/';
 
 export const PRODUCT_CARD_PROFILE = Object.freeze({ width: 700, quality: 86, version: 1 });
 
@@ -24,14 +25,19 @@ export function productCardObjectName(src, profile = PRODUCT_CARD_PROFILE) {
   return `${key}-card-${profile.width}-q${profile.quality}.webp`;
 }
 
-// Product uploads use random object names with upsert:false, so the source path
-// is immutable. The versioned profile makes its derivative immutable too.
-export function productCardImageUrl(src, profile = PRODUCT_CARD_PROFILE) {
-  const objectName = productCardObjectName(src, profile);
-  if (!objectName) return null;
-  const url = new URL(src);
-  url.pathname = `${CARD_FOLDER}${objectName}`;
-  url.search = '';
-  url.hash = '';
-  return url.toString();
+/** The small copy's file name: the upload's own name, made safe. Same rule as scripts/build-product-cards.py. */
+export function productCardKey(src) {
+  const filename = productObjectFilename(src);
+  return filename ? filename.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/\./g, '-') : null;
 }
+
+// The small copy is served by the site itself (/img/pcard/), not Supabase Storage (2026-12-22). Uploads use
+// random names and are never overwritten, so a copy never goes out of date. A photo with no copy yet returns
+// null, so the page asks for the original once instead of asking for a file that is not there first.
+export function productCardImageUrl(src) {
+  const key = productCardKey(src);
+  return key && PRODUCT_CARD_KEYS.has(key.slice(0, 8)) ? `/img/pcard/${key}.webp` : null;
+}
+
+/** For small pictures (tiles, thumbnails): the small copy when there is one, otherwise the photo as given. */
+export const smallPhoto = (src) => productCardImageUrl(src) || src;

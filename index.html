@@ -52,6 +52,8 @@
          preload because the entry is an ES module now: admin routes are split
          into /public/chunks/ and only fetched when someone opens /admin. -->
     <link rel="modulepreload" href="/public/bundle.js" />
+    <!-- The shop's first data from our own CDN, asked for before the bundle runs (src/lib/storefrontSnapshot.js). -->
+    <link rel="preload" as="fetch" href="/api/storefront" crossorigin />
   </head>
   <body>
     <div id="root">

@@ -20,7 +20,7 @@ export default function FunNote({ set, band = false, seed = 0, pose, className =
   return (
     <aside className={`fun${band ? ' fun--band' : ''} ${className}`.trim()} aria-label="A little note">
       {/* Chirpy says it (the sticker of the line is kept for the band's corners). */}
-      <img className="fun__st fun__chirpy" src={mascotSrc(pose || POSE_FOR[which])} alt="" aria-hidden="true" width="80" height="60" loading="lazy" decoding="async" data-sticker={sticker} />
+      <img className="fun__st fun__chirpy" src={mascotSrc(pose || POSE_FOR[which])} alt="" aria-hidden="true" width="80" height="80" loading="lazy" decoding="async" data-sticker={sticker} />
       <p className="fun__q"><span className="fun__who">{MASCOT_NAME} says</span><span aria-hidden="true" className="fun__mark">“</span>{line}</p>
       {band && (
         <span className="fun__more" aria-hidden="true">

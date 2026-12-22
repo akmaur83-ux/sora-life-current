@@ -53,7 +53,7 @@ test('manifest: installable — standalone, scope, start URL, any + maskable ico
   const m = JSON.parse(read('manifest.webmanifest'));
   assert.equal(m.id, '/', 'the id never changes (installed apps would become a different app)');
   assert.equal(m.display, 'standalone'); assert.equal(m.scope, '/'); assert.ok(m.start_url.startsWith('/'));
-  assert.equal(m.theme_color, '#1E3A2F');
+  assert.equal(m.theme_color, '#0F2349'); // navy since 2026-12-21 (5b3f1cd)
   for (const purpose of ['any', 'maskable']) for (const size of ['192x192', '512x512']) assert.ok(m.icons.some((i) => i.purpose === purpose && i.sizes === size), `${purpose} ${size}`);
   for (const i of m.icons) assert.equal(png(i.src.slice(1)), i.sizes, i.src);
   for (const s of m.shortcuts) for (const i of s.icons) assert.equal(png(i.src.slice(1)), i.sizes, i.src);

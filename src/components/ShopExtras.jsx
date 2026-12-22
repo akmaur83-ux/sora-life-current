@@ -4,6 +4,7 @@ import Icon from './Icon.jsx';
 import { money } from '../lib/format.js';
 import { supabase } from '../lib/supabase.js';
 import { cataloguePrice } from '../lib/newArrivals.js';
+import { smallPhoto } from '../lib/productImageVariants.js';
 
 // ============================================================
 // Shop extras (owner, 2026-11-13: features 28, 29, 30).
@@ -120,7 +121,7 @@ export function LastChance({ wrap = 'hx-wrap', max = 10 }) {
           {cards.map((c) => (
             <li key={c.key}>
               <Link to={c.href} className="hx-deals__card">
-                <span className="hx-deals__img"><img src={c.image} alt="" width="240" height="240" loading="lazy" decoding="async" /><b className="sora-last__left">Only {c.left} left</b></span>
+                <span className="hx-deals__img"><img src={smallPhoto(c.image)} alt="" width="240" height="240" loading="lazy" decoding="async" /><b className="sora-last__left">Only {c.left} left</b></span>
                 <span className="hx-deals__name">{c.name}</span>
                 <span className="hx-deals__price"><b>{money(c.price)}</b></span>
               </Link>

@@ -197,10 +197,13 @@ export async function fetchPublicCategories() {
     .eq('is_active', true)
     .order('sort_order', { ascending: true });
   if (error) throw error;
-  return (data || []).map((c) => ({
+  return (data || []).map(dbCategoryToApp);
+}
+function dbCategoryToApp(c) {
+  return {
     slug: c.slug, name: c.name, tagline: c.tagline || '', blurb: c.blurb || '',
     tone: c.tone || 'forest', icon: 'leaf', image: c.image_url || null,
-  }));
+  };
 }
 
 /** Draft preview (?preview=draft): the storefront drafts. Admin-read only (RLS), so anyone else gets []. */
@@ -213,9 +216,23 @@ export async function fetchStorefrontDraftsForPreview() {
 export async function fetchPublicSettings() {
   const { data, error } = await supabase.from('site_settings').select('key, value');
   if (error) throw error;
+  return dbSettingsToApp(data);
+}
+function dbSettingsToApp(rows) {
   const out = {};
-  (data || []).forEach((row) => { out[row.key] = row.value; });
+  (rows || []).forEach((row) => { out[row.key] = row.value; });
   return out;
+}
+/** The rows of /api/storefront (src/lib/storefrontSnapshot.js) in the same shapes the fetchPublic* reads give. */
+export function snapshotToPublicData(s) {
+  return {
+    catalog: s.products.map(dbRowToProduct),
+    categories: s.categories.map(dbCategoryToApp),
+    settings: dbSettingsToApp(s.settings),
+    variants: s.variants.map(dbVariantToApp),
+    media: s.media.map(dbMediaToApp),
+    promotions: s.promotions,
+  };
 }
 
 // ---- Storefront theme (admin) ----
@@ -750,7 +767,10 @@ export async function fetchPublicVariants() {
     if (error.code === '42P01' || error.code === 'PGRST205') return [];
     throw error;
   }
-  return (data || []).map((v) => ({
+  return (data || []).map(dbVariantToApp);
+}
+function dbVariantToApp(v) {
+  return {
     id: String(v.id),
     productId: v.product_id,
     label: v.label,
@@ -762,7 +782,7 @@ export async function fetchPublicVariants() {
     stock: v.stock != null ? Number(v.stock) : null,
     image: v.image_url || null,
     sortOrder: v.sort_order ?? 0,
-  }));
+  };
 }
 
 // ---------------------------------------------------------------

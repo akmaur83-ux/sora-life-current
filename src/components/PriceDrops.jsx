@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { money } from '../lib/format.js';
+import { smallPhoto } from '../lib/productImageVariants.js';
 
 // ============================================================
 // Price drops on the wishlist (owner, 2026-11-10: more features). The first time a
@@ -52,7 +53,7 @@ export default function PriceDrops({ items, className = '' }) {
         {drops.slice(0, 6).map((d) => (
           <li key={d.key}>
             <Link to={d.href} className="hx-drops__item">
-              {d.image ? <img src={d.image} alt="" width="48" height="48" loading="lazy" /> : <span className="hx-drops__ph" aria-hidden="true" />}
+              {d.image ? <img src={smallPhoto(d.image)} alt="" width="48" height="48" loading="lazy" /> : <span className="hx-drops__ph" aria-hidden="true" />}
               <span className="hx-drops__name">{d.name}</span>
               <span className="hx-drops__price"><b>{money(d.price)}</b> <em>{money(d.less)} less than on {day(d.since)}</em></span>
             </Link>

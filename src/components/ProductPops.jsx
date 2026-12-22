@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { usePopPool } from '../lib/popProducts.js';
 import { money } from '../lib/format.js';
+import { smallPhoto } from '../lib/productImageVariants.js';
 
 /*
  * Real products popping up, one after another at random spots, inside a plate or banner (owner, 2026-12-19).
@@ -81,7 +82,7 @@ export default function ProductPops({ pool = 'mixed', slots, mirror = false, ton
         return (
           <span key={k} className={`pp__pop${still ? ' is-still' : ''}`}
             style={{ left: mirror ? `calc(${100 - x}% - ${size}px)` : `${x}%`, top: `${y}%`, '--pp': `${size}px`, '--tilt': `${((i * 7) % 13) - 6}deg` }}>
-            <span className="pp__ring"><img src={it.image} alt="" decoding="async" /></span>
+            <span className="pp__ring"><img src={smallPhoto(it.image)} alt="" decoding="async" /></span>
             {off >= 5 && <i className="pp__off">−{off}%</i>}
             <b className="pp__price">{money(it.price)}</b>
           </span>
@@ -120,7 +121,7 @@ export function DealParade({ pool = 'offers', title = 'On sale right now', sale 
                 return (
                   <li key={`${it.key}-${i}`} aria-hidden={dup || undefined}>
                     <Link to={it.href} className="dp__card" tabIndex={dup ? -1 : undefined}>
-                      <span className="dp__img"><img src={it.image} alt="" loading="lazy" decoding="async" />{off > 0 && <i>−{off}%</i>}</span>
+                      <span className="dp__img"><img src={smallPhoto(it.image)} alt="" loading="lazy" decoding="async" />{off > 0 && <i>−{off}%</i>}</span>
                       <span className="dp__txt">
                         {it.brand && <small>{it.brand}</small>}
                         <span className="dp__name">{it.name}</span>

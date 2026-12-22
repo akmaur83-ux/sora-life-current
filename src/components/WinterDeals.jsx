@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useWinterDeals, HERO_EVERY_MS } from '../lib/winterDeals.js';
 import { Sleigh, Hat } from './ChristmasShop.jsx';
+import { smallPhoto } from '../lib/productImageVariants.js';
 
 // ============================================================
 // The winter band (owner, 2026-11-20). Night-blue; snow in three layers swaying in the
@@ -323,7 +324,7 @@ export default function WinterDeals() {
                 : <span className="sora-winter__badge sora-winter__badge--pick"><b>Gift pick</b></span>}
               <span className="sora-winter__tname">{t.title}</span>
               <span className="sora-winter__pile">
-                {t.images.map((src, k) => <img key={k} src={src} alt="" width="72" height="72" loading="lazy" decoding="async" style={{ '--k': k }} />)}
+                {t.images.map((src, k) => <img key={k} src={smallPhoto(src)} alt="" width="72" height="72" loading="lazy" decoding="async" style={{ '--k': k }} />)}
               </span>
             </Link>
           ))}

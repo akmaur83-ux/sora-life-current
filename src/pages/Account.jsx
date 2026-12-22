@@ -87,6 +87,7 @@ const NAV = [
   { id: 'profile', label: 'Profile', icon: 'user' },
   // Opens the full wallet page, not a panel here (owner, 2026-12-19: "waha membership wallet name kro and usko click krte hi pura wallet open hona chahiye").
   { id: 'membership', label: 'Membership & Wallet', icon: 'crown', to: '/wallet' },
+  { id: 'chirpy', label: 'Chirpy’s Nest', icon: 'sparkle', to: '/chirpy' },
   { id: 'creator', label: 'Creator Program', icon: 'award' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ];
@@ -412,7 +413,7 @@ function AuthView() {
     <div className="auth auth--fun">
       <div className="auth__art">
         <div className="auth__art-in">
-          <img className="auth__chirpy" src={pose === 'lost' ? '/public/img/mascot/chirpy-lost.webp' : `/public/img/mascot/chirpy-${pose}.webp`} alt="" aria-hidden="true" width="200" height="160" />
+          <img className="auth__chirpy" src={pose === 'lost' ? '/public/img/mascot/chirpy-lost.webp' : `/public/img/mascot/chirpy-${pose}.webp`} alt="" aria-hidden="true" width="200" height="200" />
           <p className="auth__bubble">{line}</p>
           <h2 className="serif auth__art-h">{mode === 'signup' ? 'Your rituals, remembered.' : 'Good to see you again.'}</h2>
           {/* Every line here is a feature that exists. */}

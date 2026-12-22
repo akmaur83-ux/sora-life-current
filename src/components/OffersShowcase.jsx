@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAllPopItems } from '../lib/popProducts.js';
 import { money } from '../lib/format.js';
 import ProductPops, { DealParade } from './ProductPops.jsx';
+import { smallPhoto } from '../lib/productImageVariants.js';
 
 /*
  * The homepage offers showcase (owner, 2026-12-19: "preview offer ko more detailed bnao, simple lag rha hai").
@@ -81,7 +82,7 @@ export default function OffersShowcase() {
             <Spark className="os-s1" /><Spark className="os-s2" /><Spark className="os-s3" /><Spark className="os-s4" />
             <ProductPops pool="offers" tone="light" slots={POSTER_POPS} />
             <span className="os__ribbon">Spotlight deal</span>
-            <span className="os__pic" key={`p-${deal.key}`}><span className="os__halo" aria-hidden="true" /><img src={deal.image} alt="" decoding="async" /></span>
+            <span className="os__pic" key={`p-${deal.key}`}><span className="os__halo" aria-hidden="true" /><img src={smallPhoto(deal.image)} alt="" decoding="async" /></span>
             <span className="os__copy" key={`c-${deal.key}`}>
               {deal.brand && <small className="os__brand">{deal.brand}</small>}
               <span className="os__name">{deal.name}</span>

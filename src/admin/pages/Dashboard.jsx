@@ -34,7 +34,7 @@ function Today() {
       supabase.from('orders').select('status, payment_status, payment_method, fulfillment_status, delivered_at').order('created_at', { ascending: false }).limit(2000),
       supabase.from('enquiries').select('id', { count: 'exact', head: true }).eq('status', 'new'),
       supabase.from('catalogue_products').select('id', { count: 'exact', head: true }).eq('is_active', true).lte('stock', 0),
-      supabase.from('products').select('id', { count: 'exact', head: true }).neq('is_active', false).lte('stock', 0),
+      supabase.from('products').select('id', { count: 'exact', head: true }).eq('is_active', true).eq('stock', false),
     ]).then(([o, e, c, w]) => {
       if (!live) return;
       setT({ ...orderTodo(o.data || []), enquiries: e.count || 0, out: (c.count || 0) + (w.count || 0) });

@@ -1035,9 +1035,12 @@ test('AD2 items carry stable ids and can be reordered', () => {
   assert.equal(makeSpotlightId('shampoo-a', ['shampoo-a']), 'shampoo-a-2');
   const pkg = JSON.parse(src('../package.json'));
   const deps2 = { ...pkg.dependencies, ...pkg.devDependencies };
-  for (const banned of ['framer-motion', 'react-beautiful-dnd', 'dnd-kit', '@dnd-kit/core', 'gsap', 'three']) {
+  for (const banned of ['framer-motion', 'react-beautiful-dnd', 'dnd-kit', '@dnd-kit/core', 'gsap']) {
     assert.ok(!deps2[banned], `${banned} must not have been added`);
   }
+  // three came with the living Chirpy (owner, 2026-12-22). It may only ever load with his page:
+  // see scripts/test-chirpy-nest.mjs, which checks nothing else reaches it.
+  assert.doesNotMatch(admin, /from ['"]three/);
 });
 
 test('AD3 the admin route and nav entry exist', () => {

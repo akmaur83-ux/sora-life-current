@@ -39,6 +39,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/storefront",
+      "destination": "/api/sitemap?feed=storefront"
+    },
+    {
       "source": "/api/email/:action",
       "destination": "/api/newsletter/subscribe?email_action=:action"
     },

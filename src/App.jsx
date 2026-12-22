@@ -39,6 +39,7 @@ const MembershipChunk = lazy(() => import('./pages/Membership.jsx'));
 const MembershipPreviewChunk = lazy(() => import('./pages/MembershipPreview.jsx'));
 const CreatorProgramChunk = lazy(() => import('./pages/CreatorProgram.jsx'));
 const WalletChunk = lazy(() => import('./pages/Wallet.jsx'));
+const ChirpyNestChunk = lazy(() => import('./pages/ChirpyNest.jsx'));
 const StorePageChunk = lazy(() => import('./pages/StorePage.jsx'));
 function CreatorPortal() {
   return <Suspense fallback={<AdminChunkLoading />}><CreatorPortalChunk /></Suspense>;
@@ -300,6 +301,7 @@ export default function App() {
         <Route path="/membership" element={<Suspense fallback={null}><MembershipChunk /></Suspense>} />
         <Route path="/creators" element={<Suspense fallback={null}><CreatorProgramChunk /></Suspense>} />
         <Route path="/wallet" element={<Suspense fallback={null}><WalletChunk /></Suspense>} />
+        <Route path="/chirpy" element={<Suspense fallback={null}><ChirpyNestChunk /></Suspense>} />
         <Route path="/s/:slug" element={<Suspense fallback={null}><StorePageChunk /></Suspense>} />
         <Route path="/shop" element={<Shop />} />
         <Route path="/category/:slug" element={<Category />} />
