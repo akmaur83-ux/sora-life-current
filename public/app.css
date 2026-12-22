@@ -5640,11 +5640,12 @@ body:has(.buybar.only-mobile) .chb, body:has(.fs-pdp__bar) .chb, body:has(.hl-pd
 .nest-stage__still { position: absolute; z-index: 2; inset: 0; margin: auto; width: auto; height: 88%; object-fit: contain; }
 .nest-stage__still.is-waking { opacity: .5; animation: nest-wake 1.4s ease-in-out infinite alternate; }
 @keyframes nest-wake { to { opacity: .8; } }
-.nest-loud { position: absolute; z-index: 4; top: 12px; left: 12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 253, 246, .92); color: #14281F; cursor: pointer; box-shadow: 0 4px 12px rgba(20, 30, 20, .18); }
-.nest-purse { position: absolute; z-index: 4; top: 12px; right: 12px; display: grid; gap: 6px; justify-items: end; margin: 0; }
-.nest-purse span { padding: 6px 11px; border-radius: 999px; background: rgba(255, 253, 246, .92); color: #14281F; font: 700 13.5px/1.2 Inter, sans-serif; font-variant-numeric: lining-nums tabular-nums; box-shadow: 0 4px 12px rgba(20, 30, 20, .14); white-space: nowrap; }
+.nest-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0 0; min-height: 44px; }
+.nest-loud { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #E3CF9B; border-radius: 50%; background: #FFFDF6; color: #14281F; cursor: pointer; }
+.nest-purse { display: flex; gap: 8px; margin: 0; }
+.nest-purse span { padding: 6px 11px; border-radius: 999px; background: #FFFDF6; border: 1px solid #E3CF9B; color: #14281F; font: 700 13.5px/1.2 Inter, sans-serif; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .nest-purse i { font-style: normal; font-weight: 500; color: #5F5236; }
-.nest-trial { position: absolute; z-index: 4; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); padding: 7px 8px 7px 16px; border-radius: 999px; background: rgba(20, 40, 31, .95); color: #FBF3DD; font: 500 13.5px Inter, sans-serif; white-space: nowrap; box-shadow: 0 8px 22px rgba(10, 20, 14, .35); }
+.nest-trial { display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; margin: 10px auto 0; padding: 7px 8px 7px 16px; border-radius: 999px; background: #14281F; color: #FBF3DD; font: 500 13.5px Inter, sans-serif; white-space: nowrap; }
 .nest-trial span { overflow: hidden; text-overflow: ellipsis; }
 .nest-trial .btn { flex: none; min-height: 36px; background: #F0CB7A; border-color: #F0CB7A; color: #2A1D05; }
 .nest-trial > button:last-child { flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #FBF3DD; font-size: 20px; line-height: 1; cursor: pointer; }
@@ -5657,9 +5658,9 @@ body:has(.buybar.only-mobile) .chb, body:has(.fs-pdp__bar) .chb, body:has(.hl-pd
 .nest-play button.is-open svg { color: #F0CB7A; }
 .nest-play button:disabled { opacity: .45; cursor: default; }
 .nest-play svg { display: block; width: 24px; height: 24px; color: #8A6116; }
-.nest-more { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 10px 14px 14px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.nest-more { display: flex; gap: 8px; margin: 10px -18px 0; padding: 2px 18px 4px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
 .nest-more::-webkit-scrollbar { display: none; }
-.nest-more button { flex: none; min-height: 42px; padding: 8px 17px; border-radius: 999px; border: 0; background: rgba(255, 253, 246, .95); color: #14281F; font: 600 14px Inter, sans-serif; cursor: pointer; transition: transform .15s; scroll-snap-align: center; box-shadow: 0 4px 12px rgba(20, 30, 20, .18); }
+.nest-more button { flex: none; min-height: 42px; padding: 8px 17px; border-radius: 999px; border: 0; background: #14281F; color: #FBF3DD; font: 600 14px Inter, sans-serif; cursor: pointer; transition: transform .15s; scroll-snap-align: center; }
 .nest-card__pic { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 14px; overflow: hidden; -webkit-tap-highlight-color: transparent; }
 span.nest-card__pic { cursor: default; }
 .nest-card__pic img { margin: 0 auto; }
@@ -5692,8 +5693,9 @@ span.nest-card__pic { cursor: default; }
   .nest-top__txt { max-width: 620px; margin: 6px auto 0; text-align: center; padding: 0 20px; }
   .nest-top__txt p, .nest-stats { margin-left: auto; margin-right: auto; }
   .nest-play { grid-template-columns: repeat(8, 1fr); max-width: 700px; }
-  .nest-more { justify-content: center; flex-wrap: wrap; }
-  .nest-play button:hover:not(:disabled):not(.is-open), .nest-more button:hover { background: #FFF3D2; }
+  .nest-more { justify-content: center; flex-wrap: wrap; margin: 12px 0 0; }
+  .nest-bar { padding: 0 24px; }
+  .nest-play button:hover:not(:disabled):not(.is-open), .nest-more button:hover { filter: brightness(1.25); }
   .nest-tabs { margin: 0 0 16px; padding: 2px 0; }
 }
 @media (max-width: 420px) { .nest-purse i { display: none; } }
@@ -5701,6 +5703,82 @@ span.nest-card__pic { cursor: default; }
 
 /* the sign-in page has its own Chirpy; the floating one was sitting on the Log in button */
 body:has(.auth__chirpy) .chb { display: none; }
+
+/* Speed (2026-12-22, "site lag kar rahi hai"): see installRest in lib/motion.js and Snow in WinterDeals.jsx */
+.mo-rest, .mo-rest *, .mo-rest *::before, .mo-rest *::after, .mo-hold, .mo-hold *, .mo-hold *::before, .mo-hold *::after { animation-play-state: paused !important; }
+.sora-winter__snow { overflow: hidden; contain: strict; }
+.sora-winter__snow b { position: absolute; left: 0; right: 0; top: calc(var(--h) * -1); bottom: 0; background-size: 100% var(--h); background-repeat: repeat-y; opacity: .85; will-change: transform; animation: sw-sheet var(--d) linear infinite; }
+.sora-winter__snow--far b { opacity: .55; }
+.sora-winter__snow--near b { opacity: .6; }
+@keyframes sw-sheet { to { transform: translate3d(0, var(--h), 0); } }
+/* a blurred shadow under something that moves is drawn again every frame: moving pictures go without */
+.hc2__art img, .hc2__art .hc2__sprig, .hc2__art .hc2__prop, .hc2-deco img, .os__tile-art, .fun__st, .fun__chirpy, .fpk__st, .cnst__st, .chb__bird, .auth__chirpy, .confirm__chirpy, .sora-winter__orn svg, .sora-winter__waver, .sora-winter__santa--3d { filter: none; }
+/* a sheen that crosses a button slides instead of being laid out again */
+@keyframes hc2-cta-sheen { 0%, 55% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(480%, 0, 0); } }
+@media (max-width: 859px) {
+  /* gradients that crawl through big headings repaint the whole heading each frame: on a phone they hold their colour */
+  .hc2 .hc2__t, .hp__h em, .v2-home .hp-offers .promo-poster__callout-val, .os__pct b, .hp-glint { animation: none; }
+  .sora-winter__glint, .sora-winter__twinkle:nth-of-type(n+7) { display: none; }
+}
+
+/* Chirpy's films in the corner, what he points at, and his picks on his own page (2026-12-22) */
+.chf { position: absolute; left: 50%; bottom: 0; width: 132px; margin-left: -66px; aspect-ratio: 1; overflow: hidden; pointer-events: none; }
+.chf img { position: absolute; left: 0; top: 0; width: 100%; height: auto; max-width: none; will-change: transform; }
+@keyframes chf { to { transform: translate3d(0, var(--to), 0); } }
+.chb { left: 14px; width: 70px; }
+.chb__bird { position: relative; width: 70px; height: 92px; }
+.chb__bird .chf img { width: 100%; }
+.chb__bird > img { width: 70px; }
+@media (min-width: 900px) { .chb { left: 34px; width: 84px; } .chb__bird { width: 84px; height: 112px; } .chf { width: 160px; margin-left: -80px; } }
+@media (prefers-reduced-motion: no-preference) { .chb .chb__bird, .chb.is-dancing .chb__bird { animation: none; } }
+.chb__say { left: 58px; bottom: 80px; width: max-content; max-width: min(66vw, 250px); }
+.chb__pick { display: flex; align-items: center; gap: 8px; margin-top: 7px; padding: 6px; border-radius: 12px; background: #FBF3DF; color: #14281F; text-decoration: none; }
+.chb__pick img { flex: none; width: 44px; height: 44px; border-radius: 8px; object-fit: contain; background: #fff; }
+.chb__pick span { min-width: 0; display: grid; gap: 1px; }
+.chb__pick i { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 500 12px/1.3 Inter, sans-serif; font-style: normal; }
+.chb__pick strong { font: 700 13px Inter, sans-serif; }
+.chb__pick em { font: 500 11px/1.3 Inter, sans-serif; font-style: normal; color: #7A5310; }
+.nest-h button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #E3CF9B; background: #FFFDF6; color: #14281F; font: 600 13px Inter, sans-serif; cursor: pointer; }
+.nest-picks__pts { margin: 0 0 14px; font-size: 13.5px; line-height: 1.5; color: #4E5C54; }
+.nest-picks__pts a { color: #7A5310; font-weight: 600; }
+.nest-picks ul { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: 158px; gap: 10px; margin: 0 -16px 14px; padding: 2px 16px 6px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+.nest-picks ul::-webkit-scrollbar { display: none; }
+.nest-picks li { scroll-snap-align: center; }
+.nest-picks li a { display: grid; gap: 5px; height: 100%; align-content: start; padding: 8px 8px 12px; border-radius: 16px; background: #FBF7EC; border: 1px solid #EFE6CF; color: #22302A; text-decoration: none; }
+.nest-picks__img { display: grid; place-items: center; aspect-ratio: 1; border-radius: 12px; background: #fff; overflow: hidden; }
+.nest-picks__img img { width: 100%; height: 100%; object-fit: contain; }
+.nest-picks li i { font: italic 500 12.5px/1.35 'Playfair Display', Georgia, serif; color: #6A5B34; }
+.nest-picks li b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 600 13px/1.35 Inter, sans-serif; }
+.nest-picks__price { display: flex; align-items: baseline; gap: 7px; font-size: 12.5px; color: #6B7A71; }
+.nest-picks__price strong { font: 700 15.5px Inter, sans-serif; color: #14281F; }
+.nest-picks li em { padding: 6px 8px; border-radius: 10px; background: #F6E9C6; color: #4F3907; font: 500 12px/1.35 Inter, sans-serif; font-style: normal; }
+@media (min-width: 860px) { .nest-picks ul { grid-auto-flow: row; grid-template-columns: repeat(6, 1fr); grid-auto-columns: auto; margin: 0 0 14px; padding: 0; overflow: visible; } }
+/* a message at the foot of the screen: he hops up over it instead of hiding behind it */
+.chb { transition: translate .35s cubic-bezier(.2, 1.4, .4, 1); }
+@media (max-width: 899px) { body:has(.toast) .chb { translate: 0 -64px; } body:has(.toast--cart) .chb { translate: 0 -96px; } }
+/* what is off the screen doesn't slide either (the carousels keep turning, without the glide) */
+.mo-rest, .mo-rest *, .mo-rest *::before, .mo-rest *::after { transition: none !important; }
+@media (max-width: 859px) {
+  /* on a phone the Christmas band keeps what people notice: the snow, Santa's wave, the bulbs and one sleigh */
+  .sora-winter__star, .sora-winter__orn, .sora-winter__orn svg, .sora-winter__gift, .sora-winter__wave, .sora-winter__gloss, .sora-winter__price, .sora-winter__string, .sora-winter__badge, .sora-winter__badge *, .sora-winter__badge::after, .sora-winter__santa--3d, .sora-muffler__slide { animation: none !important; }
+  .sora-winter__wind, .sora-winter__sky--2, .sora-winter__badge > span:empty { display: none; }
+  .fun .fun__chirpy, .fun .fun__st, .fun .fun__more img, .fxs__s { animation: none; }
+}
+/* the long home pages: a part of the page that is far off the screen isn't drawn until it is near (the browser remembers its height) */
+@supports (content-visibility: auto) {
+  @media (max-width: 859px) { .v2-home > :nth-child(n+4):not(.rv-in) { content-visibility: auto; contain-intrinsic-size: auto 340px; } }
+}
+@media (max-width: 859px) {
+  .nest-stage { height: min(100vw, 430px); }
+  .nest-bar { margin-top: 8px; min-height: 40px; }
+  .nest-loud { width: 40px; height: 40px; }
+  .nest-top__bird .nest-say { margin-top: 6px; padding: 7px 14px; font-size: 14.5px; }
+  .nest-play { margin: 10px auto 8px; gap: 7px; }
+  .nest-play button { min-height: 54px; padding: 7px 0 6px; gap: 3px; border-radius: 16px; }
+}
+/* the row of dances is wider than a phone; it scrolls inside the card and never widens it */
+.nest-top { grid-template-columns: minmax(0, 1fr); }
+.nest-top__bird { min-width: 0; }
 
 /* ═══ src/styles/v2-shop.css ═══ */
 /* ============================================================================
