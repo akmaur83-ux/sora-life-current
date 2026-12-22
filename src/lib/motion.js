@@ -206,10 +206,30 @@ export function snowFlurry(count = 14) {
   window.setTimeout(() => box.remove(), 3000);
 }
 
+// ---- 16 · decoration rests when nobody can see it (2026-12-22, speed) -------------
+// Every ornament off the screen stops moving, and while a finger scrolls the page the ornaments on it hold still too,
+// so the phone's whole effort goes into the scroll. Buttons, menus and anything being used are never touched.
+export const RESTS = 'main section, main .hc2, main .hc2-deco, main .hc2-ribbon, main .fun, .sora-muffler, footer';
+const DECOR = '.sora-winter, .sora-muffler, .hc2, .hc2-deco, .hc2-ribbon, .hc2-seals, .fun, .fxs, .hp, .os';
+function installRest() {
+  if (typeof IntersectionObserver !== 'function') return () => {};
+  const root = document.documentElement; const seen = new WeakSet();
+  const io = new IntersectionObserver((es) => { for (const e of es) e.target.classList.toggle('mo-rest', !e.isIntersecting); }, { rootMargin: '120px 0px' });
+  const scan = () => { for (const el of document.querySelectorAll(RESTS)) if (!seen.has(el)) { seen.add(el); io.observe(el); } };
+  let queued = 0; const mo = new MutationObserver(() => { if (!queued) queued = window.setTimeout(() => { queued = 0; scan(); }, 400); }); mo.observe(document.body, { childList: true, subtree: true }); scan();
+  let still = 0; let held = [];
+  const onScroll = () => {
+    if (!still) { held = [...document.querySelectorAll(DECOR)].filter((el) => !el.closest('.mo-rest')); held.forEach((el) => el.classList.add('mo-hold')); }
+    window.clearTimeout(still); still = window.setTimeout(() => { still = 0; held.forEach((el) => el.classList.remove('mo-hold')); held = []; }, 180);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  return () => { io.disconnect(); mo.disconnect(); window.clearTimeout(queued); window.clearTimeout(still); window.removeEventListener('scroll', onScroll); root.querySelectorAll('.mo-rest, .mo-hold').forEach((el) => el.classList.remove('mo-rest', 'mo-hold')); };
+}
+
 /** Install everything once; returns the undo. Nothing at all under reduced motion. */
 export function installMotion() {
   if (typeof window === 'undefined' || reducedMotion()) return () => {};
-  const undo = [installReveal(), installHeaderShrink(), installRipple(), installHearts(), installSheetDrag()];
+  const undo = [installReveal(), installHeaderShrink(), installRipple(), installHearts(), installSheetDrag(), installRest()];
   if (isWinterSeason()) undo.push(installPullSnow());
   return () => undo.forEach((u) => u && u());
 }

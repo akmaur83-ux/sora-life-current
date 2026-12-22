@@ -2,11 +2,12 @@
 // Chirpy's voice and his music (owner, 2026-12-22: "sound effects har cheez ke"). Everything is made in the browser
 // from oscillators and noise, note by note: no sound files, nothing copied, nothing to download.
 // Browsers only allow sound after a touch, so nothing plays until someone taps. One button turns it all off, and
-// that choice is remembered on the device.
+// that choice is remembered on the device. There is no background sound at all (owner, 2026-12-22): he makes a sound only
+// when someone does something with him.
 // ============================================================
 const KEY = 'sora:chirpy-sound';
 const hz = (n) => 440 * 2 ** ((n - 69) / 12); // midi note → frequency
-let ctx = null; let out = null; let air = null; let noiseBuf = null; let bus = null; let ambience = null; let place = null;
+let ctx = null; let out = null; let air = null; let noiseBuf = null; let bus = null;
 let on = (() => { try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; } })();
 export const soundOn = () => on;
 
@@ -22,9 +23,9 @@ export function wake() {
   if (!on) return false;
   if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return false; try { build(new A()); } catch { return false; } }
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-  if (place && !ambience) startAir(place); return true;
+  return true;
 }
-export function setSound(v) { on = v; try { localStorage.setItem(KEY, v ? 'on' : 'off'); } catch { /* private mode */ } if (!v) { hush(); stopAir(); ctx?.suspend?.().catch(() => {}); } else wake(); }
+export function setSound(v) { on = v; try { localStorage.setItem(KEY, v ? 'on' : 'off'); } catch { /* private mode */ } if (!v) { hush(); ctx?.suspend?.().catch(() => {}); } else wake(); }
 
 // ---------- building blocks: t is seconds from now ----------
 const at = (t) => ctx.currentTime + 0.02 + t;
@@ -101,7 +102,7 @@ const FX = {
   sneeze: (b) => { tone(b, 0.35, 1500 * size.k, 2700 * size.k, 0.8, 0.10, 'triangle', { a: 0.3 }); noise(b, 1.28, 0.16, 0.30, { f0: 4200, f1: 1500, q: 0.8, a: 0.004, wet: true }); cheep(b, 1.28, 2300, 0.24, 0.10); trill(b, 1.75, 3, 2400, 0.07, 0.1); },
   yawn: (b) => tone(b, 0.4, 700 * size.k, 0, 1.9, 0.13, 'triangle', { a: 0.35, vib: 10, vibHz: 5, curve: [[0.4, 1250 * size.k], [1, 480 * size.k]] }),
   wiggle: (b) => { for (let i = 0; i < 12; i++) tone(b, 0.35 + i * 0.165, i % 2 ? 620 : 520, i % 2 ? 760 : 640, 0.07, 0.10, 'triangle'); },
-  sleep: (b) => { [76, 74, 72, 67, 72, 74, 72, 67, 64].forEach((n, i) => bell(b, 0.1 + i * 0.42, n, 0.06, 1.2)); for (let i = 0; i < 4; i++) { noise(b, 2.6 + i * 2.6, 0.9, 0.022, { type: 'lowpass', f0: 380, f1: 620, a: 0.5 }); tone(b, 3.7 + i * 2.6, 1500, 1100, 0.45, 0.022, 'sine', { a: 0.15 }); } },
+  sleep: (b) => { [76, 74, 72, 67, 72, 74, 72, 67, 64].forEach((n, i) => bell(b, 0.1 + i * 0.42, n, 0.06, 1.2)); for (let i = 0; i < 1; i++) { noise(b, 2.6 + i * 2.6, 0.9, 0.022, { type: 'lowpass', f0: 380, f1: 620, a: 0.5 }); tone(b, 3.7 + i * 2.6, 1500, 1100, 0.45, 0.022, 'sine', { a: 0.15 }); } },
   wake: (b) => { cheep(b, 0.1, 2300, 0.13); trill(b, 0.45, 6, 2800, 0.14); [72, 76, 79].forEach((n, i) => bell(b, i * 0.1, n, 0.07)); },
   dress: (b) => { whoosh(b, 0, 0.3, 0.15); sparkle(b, 0.18, 8, 0.075); },
   place: (b) => { thud(b, 0, 0.16, 240); sparkle(b, 0.08, 6, 0.065); },
@@ -135,20 +136,8 @@ export function setPurr(v) {
   if (v && on && ctx && !purr) { const o = ctx.createOscillator(); const g = ctx.createGain(); const l = ctx.createOscillator(); const lg = ctx.createGain(); const f = ctx.createBiquadFilter(); o.type = 'triangle'; o.frequency.value = 330 * size.k; l.frequency.value = 23; lg.gain.value = 0.05; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0.0001; g.gain.setTargetAtTime(0.06, ctx.currentTime, 0.12); l.connect(lg); lg.connect(g.gain); o.connect(f); f.connect(g); g.connect(out); o.start(); l.start(); purr = { o, l, g }; } else if (!v && purr) { const p = purr; purr = null; p.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08); p.o.stop(ctx.currentTime + 0.5); p.l.stop(ctx.currentTime + 0.5); }
 }
 
-// ---------- the place around him, very quiet ----------
-const AIR = {
-  garden: { f: 620, v: 0.010, birds: 1 }, beach: { f: 480, v: 0.050, swell: 0.12 }, snow: { f: 340, v: 0.026, swell: 0.07 }, festival: { f: 300, v: 0.006, pops: 1 }, palace: { f: 900, v: 0.012 }, clouds: { f: 520, v: 0.012, chimes: 1 },
-};
-function startAir(id) {
-  const a = AIR[id]; if (!a || !ctx) return; const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = a.f; const g = ctx.createGain(); g.gain.value = 0.0001; g.gain.setTargetAtTime(a.v, ctx.currentTime, 0.8); s.connect(f); f.connect(g); g.connect(out); s.start(); let l = null;
-  if (a.swell) { l = ctx.createOscillator(); const lg = ctx.createGain(); l.frequency.value = a.swell; lg.gain.value = a.v * 0.7; l.connect(lg); lg.connect(g.gain); l.start(); }
-  const timer = window.setInterval(() => { if (!on || document.hidden || ctx.state !== 'running') return; const b = ctx.createGain(); b.connect(out); window.setTimeout(() => b.disconnect(), 5000); const k = size.k; size.k = 1; if (a.birds) { if (Math.random() < 0.6) trill(b, Math.random(), 3 + Math.floor(Math.random() * 4), 3300 + Math.random() * 900, 0.012, 0.09); } else if (a.pops) { const t = Math.random(); tone(b, t, 500, 1500, 0.5, 0.008); noise(b, t + 0.55, 0.5, 0.035, { type: 'lowpass', f0: 700, f1: 160, wet: true }); } else if (a.chimes) bell(b, Math.random(), [84, 86, 88, 91, 93][Math.floor(Math.random() * 5)], 0.012, 1.6); size.k = k; }, 3800);
-  ambience = { stop() { window.clearInterval(timer); g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.25); s.stop(ctx.currentTime + 1.5); l?.stop(ctx.currentTime + 1.5); } };
-}
-function stopAir() { ambience?.stop(); ambience = null; }
-export function setAir(id) { if (place === id) return; place = id; if (ambience) { stopAir(); if (id) startAir(id); } else if (id && ctx && on) startAir(id); }
 /** Leaving the page: everything quiet. */
-export function quiet() { hush(); setPurr(false); stopAir(); place = null; }
+export function quiet() { hush(); setPurr(false); }
 
 /** For the test: play one into any context. */
 export function renderInto(c, id) { const keep = [ctx, out, air, noiseBuf]; build(c); const b = ctx.createGain(); b.connect(out); FX[id](b); [ctx, out, air, noiseBuf] = keep; }

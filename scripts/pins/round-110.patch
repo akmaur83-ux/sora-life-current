@@ -898,7 +898,7 @@ index 0000000..030f4d3
 +export { MeshoptDecoder };
 diff --git a/src/chirpy3d/motion.js b/src/chirpy3d/motion.js
 new file mode 100644
-index 0000000..019307a
+index 0000000..3dcaa98
 --- /dev/null
 +++ b/src/chirpy3d/motion.js
 @@ -0,0 +1,178 @@
@@ -962,7 +962,7 @@ index 0000000..019307a
 +  peek: { d: 4.2, f(p, t) { const h = ease(t / 0.35) * ease((2.3 - t) / 0.16); const o = env(t - 2.2, 1.9, 0.12, 0.5); p.wR += h * 108 + o * 132; p.wL += h * 108 + o * 132; p.bR += h * 78 - o * 20; p.bL += h * 78 - o * 20; p.headP += h * 16 - o * 8; p.squash += -0.07 * h + 0.07 * o; p.lidU += h * 0.9; p.jaw += o * 20; p.y += o * 0.12 * abs(sin(t * 9)); p.headR += h * 4 * sin(t * 9); } },
 +  giggle: { d: 2.4, f(p, t) { const e = env(t, 2.4, 0.15, 0.4); const q = sin(t * 27); p.squash += e * 0.035 * q; p.headP += e * (6 + 3 * q); p.headR += e * 9 * sin(t * 4); p.wR += e * 62; p.wL += e * 62; p.bR += e * 58; p.bL += e * 58; p.lidL += e * 0.98; p.jaw += e * (8 + 5 * q); p.y += e * 0.015 * q; } },
 +  bow: { d: 2.4, f(p, t) { const e = env(t, 2.4, 0.6, 0.6); p.pitch += e * 26; p.chestP += e * 8; p.headP += e * 10; p.wR += e * 88; p.bR -= e * 36; p.wL += e * 40; p.bL += e * 66; p.lidU += e * 0.95; p.tail += e * 20; } },
-+  flip: { d: 1.7, f(p, t) { const u = ease((t - 0.36) / 0.78); const h = max(0, sin(PI * min(1, max(0, (t - 0.32) / 0.86)))); p.y += 1.05 * h; p.flip = 360 * u; p.squash += -0.20 * bump(t, 0.22, 0.10) - 0.18 * bump(t, 1.26, 0.08); p.wR += 40 * h; p.wL += 40 * h; p.lidL += 0.9 * env(t - 1.15, 0.55, 0.1, 0.2); p.stepR += 0.12 * h; p.stepL += 0.12 * h; } },
++  flip: { d: 1.7, f(p, t) { const u = ease((t - 0.36) / 0.78); const h = max(0, sin(PI * min(1, max(0, (t - 0.32) / 0.86)))); p.y += 0.62 * h; p.flip = 360 * u; p.squash += -0.20 * bump(t, 0.22, 0.10) - 0.18 * bump(t, 1.26, 0.08); p.wR += 40 * h; p.wL += 40 * h; p.lidL += 0.9 * env(t - 1.15, 0.55, 0.1, 0.2); p.stepR += 0.12 * h; p.stepL += 0.12 * h; } },
 +  sneeze: { d: 2.4, f(p, t) { const a = ease(t / 1.05) * ease((1.22 - t) / 0.10); const o = bump(t, 1.34, 0.12); p.headP += -20 * a + 34 * o; p.lidU += 0.75 * a + 0.9 * o; p.jaw += 15 * a + 12 * o; p.squash += 0.07 * a - 0.10 * o; p.pitch += 14 * o; p.wR += 60 * o; p.wL += 60 * o; p.headR += 10 * env(t - 1.6, 0.8, 0.2, 0.2) * sin(t * 26); } },
 +  yawn: { d: 3.0, f(p, t) { const e = env(t, 3, 0.9, 0.7); p.jaw += e * 30; p.lidU += e * 0.95; p.headP -= e * 15; p.squash += e * 0.05; p.wR += e * 66; p.bR += e * 64; p.headR += e * 7; } },
 +  wiggle: { d: 2.6, f(p, t) { const e = env(t, 2.6, 0.2, 0.3); const s = sin(t * 19); p.yaw += e * 150 * ease(t / 0.45) * ease((2.6 - t) / 0.45); p.headY += e * -62 * ease(t / 0.6) * ease((2.4 - t) / 0.4); p.roll += e * 9 * s; p.tailY += e * 34 * s; p.tail += e * 16; p.squash -= e * 0.05; p.wR += e * 26; p.wL += e * 26; p.lidL += e * 0.6; } },
@@ -1057,7 +1057,7 @@ index 0000000..019307a
 +  #apply(q, v, p) {
 +    const b = this.b.bones; const R = (n, x, y, z) => b[n].rotation.set(x * D, y * D, z * D); const u = (n) => b[n].userData.rest;
 +    const size = this.b.size || 1; const yy = q.y; b.root.position.set(u('root').x + q.x, u('root').y, u('root').z + q.z); b.root.rotation.y = (q.yaw + p.spin) * D; b.root.rotation.x = 0;
-+    if (p.flip) { const a = p.flip * D; const c = 0.95 * size; b.root.rotation.set(a, 0, 0); b.root.position.y += c * (1 - cos(a)); b.root.position.z -= c * sin(a); }
++    if (p.flip) { const a = p.flip * D; const c = 1.45 * size; b.root.rotation.set(a, 0, 0); b.root.position.y += c * (1 - cos(a)); b.root.position.z -= c * sin(a); }
 +    const low = min(0, yy); const sq = max(0.75, min(1.25, q.squash));
 +    b.hips.position.set(u('hips').x, u('hips').y + max(0, yy) + low + (sq - 1) * 0.5, u('hips').z); b.hips.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq)); R('hips', q.pitch, 0, q.roll);
 +    R('chest', q.chestP, q.chestY, -q.roll * 0.3); R('neck', q.headP * 0.35 - q.pitch * 0.25, q.headY * 0.35, q.headR * 0.3); R('head', q.headP * 0.65 - q.pitch * 0.35, q.headY * 0.65, q.headR * 0.7 - q.roll * 0.4);
@@ -1082,10 +1082,10 @@ index 0000000..019307a
 +}
 diff --git a/src/chirpy3d/rig.js b/src/chirpy3d/rig.js
 new file mode 100644
-index 0000000..938d3b9
+index 0000000..d8e3a09
 --- /dev/null
 +++ b/src/chirpy3d/rig.js
-@@ -0,0 +1,296 @@
+@@ -0,0 +1,286 @@
 +// ============================================================
 +// Chirpy, alive (owner, 2026-12-22: "bahut advanced … skeleton movement … paal sakte hain").
 +// The parts come from Blender (r3d/chirpy3.py → public/models/); everything that makes him live is here:
@@ -1096,7 +1096,7 @@ index 0000000..938d3b9
 +// How he moves is in motion.js. Nothing here knows about the page, points or the shop.
 +// ============================================================
 +import {
-+  AdditiveBlending, Bone, CustomBlending, OneFactor, ZeroFactor, BufferAttribute, CircleGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
++  AdditiveBlending, Bone, CustomBlending, OneFactor, ZeroFactor, BufferAttribute, CircleGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshPhysicalMaterial,
 +  MeshStandardMaterial, NormalBlending, ShaderMaterial, Skeleton, SkinnedMesh, SphereGeometry, TorusGeometry, Vector3,
 +} from 'three';
 +import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -1159,38 +1159,27 @@ index 0000000..938d3b9
 +  platinum: { metal: 1, a: [0.50, 0.57, 0.68], b: [0.93, 0.95, 1], quill: [0.34, 0.40, 0.50], quill2: [0.76, 0.82, 0.92], tip: [0.72, 0.78, 0.88], tip2: [0.96, 0.98, 1] },
 +  peacock: { top: [0.004, 0.075, 0.42], back: [0.0, 0.13, 0.20], cream: [0.88, 0.76, 0.56], quill: [0.0, 0.14, 0.24], quill2: [0.0, 0.42, 0.44] },
 +};
-+const COAT = /* glsl */`
-+varying vec3 vBind; varying float vH;
-+uniform vec3 uTop, uBack, uCream, uBlush, uMetA, uMetB; uniform float uGold, uDown, uFlush;
-+float hash3(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
-+float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z); }
-+vec3 coat(vec3 p){
-+  float wob = (n3(p * 7.) - .5) * .16;
-+  vec3 c = mix(uTop, uBack, smoothstep(.25, -.75, p.z + wob) * .85);
-+  c = mix(c, uTop * 1.22, smoothstep(.35, .95, p.y + wob) * .5);
-+  float ax = abs(p.x);
-+  float belly = length((p - vec3(0., -1.30, .52)) * vec3(1.62, 1.36, 1.1)) + wob;
-+  float throat = length((p - vec3(0., -.62, .52)) * vec3(1.75, 2.5, 1.5)) + wob;
-+  float face = length((vec3(ax, p.y, p.z) - vec3(.26, -.30, .74)) * vec3(2.15, 2.6, 1.5)) + wob * .7;
-+  float cream = max(max(smoothstep(1., .8, belly), smoothstep(1., .76, throat)), smoothstep(1., .72, face));
-+  c = mix(c, uCream, cream * step(0., p.z));
-+  float bl = length((vec3(ax, p.y, p.z) - vec3(.56, -.27, .60)) * vec3(4.6, 6., 3.2));
-+  c = mix(c, uBlush, min(1., smoothstep(1.05 + uFlush * .55, .25, bl) * (.85 + uFlush * .5)));
-+  c = mix(c, mix(uMetA, uMetB, cream), uGold);
-+  return mix(c, mix(c, uCream, .42), uDown);
-+}`;
-+const FUR_LEN = /* glsl */`
-+float furLen(vec3 p){ // short round the eyes and beak, long on the crown and tummy
-+  float ax = abs(p.x);
-+  float eye = length((vec3(ax, p.y, p.z) - vec3(.345, .0, .72)) * vec3(1., .95, .8));
-+  float bk = length((p - vec3(0., -.21, .80)) * vec3(1., 1.2, .8));
-+  float l = .115 + .035 * smoothstep(.3, .9, p.y) + .03 * smoothstep(-.9, -1.3, p.y);
-+  l *= mix(.16, 1., smoothstep(.20, .50, eye)); l *= mix(.12, 1., smoothstep(.10, .38, bk));
-+  l *= mix(.25, 1., smoothstep(-1.72, -1.5, p.y)); return l;
-+}`;
++// Where each colour goes and how long the fur is there. This is worked out once per vertex when he loads, not for every
++// strand of every frame: it is what lets a phone draw him smoothly (2026-12-22).
++const hash3 = (x, y, z) => { const fr = (v) => v - Math.floor(v); let a = fr(x * 0.1031); let b = fr(y * 0.1030); let c = fr(z * 0.0973); const d = a * (b + 33.33) + b * (a + 33.33) + c * (c + 33.33); a += d; b += d; c += d; return fr((a + b) * c); };
++const n3 = (x, y, z) => { const i = Math.floor(x); const j = Math.floor(y); const k = Math.floor(z); const f = (v) => v * v * (3 - 2 * v); const u = f(x - i); const v = f(y - j); const w = f(z - k); const m = (a, b, t) => a + (b - a) * t; const q = (dz) => m(m(hash3(i, j, k + dz), hash3(i + 1, j, k + dz), u), m(hash3(i, j + 1, k + dz), hash3(i + 1, j + 1, k + dz), u), v); return m(q(0), q(1), w); };
++function furLen(x, y, z) { // short round the eyes and beak, long on the crown and tummy
++  const ax = Math.abs(x); const eye = Math.hypot(ax - 0.345, y * 0.95, (z - 0.72) * 0.8); const bk = Math.hypot(x, (y + 0.21) * 1.2, (z - 0.80) * 0.8); const mix = (a, t) => a + (1 - a) * t;
++  return (0.115 + 0.035 * smooth(0.3, 0.9, y) + 0.03 * smooth(-0.9, -1.3, y)) * mix(0.16, smooth(0.20, 0.50, eye)) * mix(0.12, smooth(0.10, 0.38, bk)) * mix(0.25, smooth(-1.72, -1.5, y));
++}
++function paint(g) {
++  const p = g.getAttribute('position'); const A = new Float32Array(p.count * 4); const B = new Float32Array(p.count * 4);
++  for (let i = 0; i < p.count; i++) {
++    const x = p.getX(i); const y = p.getY(i); const z = p.getZ(i); const ax = Math.abs(x); const wob = (n3(x * 7, y * 7, z * 7) - 0.5) * 0.16;
++    const belly = Math.hypot(x * 1.62, (y + 1.30) * 1.36, (z - 0.52) * 1.1) + wob; const throat = Math.hypot(x * 1.75, (y + 0.62) * 2.5, (z - 0.52) * 1.5) + wob; const face = Math.hypot((ax - 0.26) * 2.15, (y + 0.30) * 2.6, (z - 0.74) * 1.5) + wob * 0.7;
++    A.set([z >= 0 ? Math.max(smooth(1, 0.8, belly), smooth(1, 0.76, throat), smooth(1, 0.72, face)) : 0, smooth(0.25, -0.75, z + wob) * 0.85, smooth(0.35, 0.95, y + wob) * 0.5, Math.hypot((ax - 0.56) * 4.6, (y + 0.27) * 6, (z - 0.60) * 3.2)], i * 4);
++    B.set([furLen(x, y, z), n3(x * 11, y * 11, z * 11), n3(x * 5, y * 5, z * 5), 0.62 + 0.38 * smooth(0, 0.22, Math.abs(y + 0.68) + smooth(-0.1, 0.5, z) * 0.12)], i * 4); // the last: the shade under his chin
++  }
++  g.setAttribute('aA', new BufferAttribute(A, 4)); g.setAttribute('aB', new BufferAttribute(B, 4)); return g;
++}
 +
 +export class Chirpy {
-+  constructor({ shells = 18 } = {}) { this.group = new Group(); this.bones = {}; this.shellCount = shells; this.time = 0; this.looks = null; this.look = null; this.stage = 'grown'; this.wind = new Vector3(); }
++  constructor({ shells = 18, shadows = true } = {}) { this.shadows = shadows; this.group = new Group(); this.bones = {}; this.shellCount = shells; this.time = 0; this.looks = null; this.look = null; this.stage = 'grown'; this.wind = new Vector3(); }
 +
 +  async load(base = '/public/models/') {
 +    this.base = base;
@@ -1209,46 +1198,47 @@ index 0000000..938d3b9
 +    const g = weigh(plain(this.part.skin), FOLLOW.skin);
 +    this.coat = { uTop: { value: new Color(0.012, 0.245, 0.125) }, uBack: { value: new Color(0.003, 0.095, 0.085) }, uCream: { value: new Color(0.92, 0.72, 0.48) }, uBlush: { value: new Color(0.95, 0.20, 0.24) }, uMetA: { value: new Color() }, uMetB: { value: new Color() }, uGold: { value: 0 }, uDown: { value: 0 }, uFlush: { value: 0 }, uCheek: { value: 0 }, uPuff: { value: 0 }, uTrail: { value: 0 },
 +      uWind: { value: this.wind }, uWet: { value: 0 }, uLong: { value: 1 } };
-+    const make = (h) => {
-+      const m = new MeshPhysicalMaterial({ roughness: 0.78, metalness: 0, sheen: 0.3, sheenRoughness: 0.45, sheenColor: new Color(0.55, 0.85, 0.6), envMapIntensity: 0.7 });
++    paint(g); const kind = {};
++    const make = (h, metal) => {
++      // soft fur needs only simple light; the gold, rose gold and platinum finishes need reflections
++      const m = metal ? new MeshStandardMaterial({ roughness: 0.4, metalness: 0.82, envMapIntensity: 0.8 }) : new MeshLambertMaterial({ envMap: null });
 +      m.onBeforeCompile = (s) => {
 +        Object.assign(s.uniforms, this.coat, { uH: { value: h } });
-+        s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vBind; varying float vH; uniform float uH, uWet, uLong, uCheek, uPuff; uniform vec3 uWind;${FUR_LEN}`)
++        s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
++          attribute vec4 aA, aB; varying vec3 vBind, vCoat; varying vec2 vTall; uniform float uH, uWet, uLong, uCheek, uPuff, uGold, uDown, uFlush; uniform vec3 uWind, uTop, uBack, uCream, uBlush, uMetA, uMetB;`)
 +          .replace('#include <begin_vertex>', `#include <begin_vertex>
-+            vBind = position; vH = uH; float fl = furLen(position) * uLong * mix(1., .55, uWet) * (1. + uPuff * .55);
++            vBind = position; float fl = aB.x * uLong * mix(1., .55, uWet) * (1. + uPuff * .55);
 +            // cheeks lift in a smile; hair stands on end (uPuff) when he is frightened
 +            vec3 ck = vec3(abs(position.x), position.yz) - vec3(.50, -.30, .58); transformed += vec3(sign(position.x) * .030, .070, .035) * exp(-dot(ck, ck) * 13.) * uCheek;
-+            vec3 comb = vec3(0., -.62, -.22) * (1. - max(0., uPuff) * .85) + uWind; transformed += (normal * uH + comb * uH * uH * .75) * fl;`);
-+        s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${COAT}\nuniform float uWet, uTrail;${FUR_LEN}`)
++            vec3 comb = vec3(0., -.62, -.22) * (1. - max(0., uPuff) * .85) + uWind; transformed += (normal * uH + comb * uH * uH * .75) * fl;
++            vec3 co = mix(mix(uTop, uBack, aA.y), uTop * 1.22, aA.z); co = mix(co, uCream, aA.x); co = mix(co, uBlush, min(1., smoothstep(1.05 + uFlush * .55, .25, aA.w) * (.85 + uFlush * .5))); co = mix(co, mix(uMetA, uMetB, aA.x), uGold); co = mix(co, mix(co, uCream, .42), uDown);
++            float shade = mix(1., mix(.46, 1.14, pow(uH, .75)), smoothstep(.01, .07, aB.x)); vCoat = co * shade * (.92 + .16 * aB.z) * aB.w * mix(1., .72, uWet);
++            vTall = vec2(mix(1., .62 + .62 * aB.y, .5 + .45 * uWet), aA.x);`);
++        s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
++          varying vec3 vBind, vCoat; varying vec2 vTall; uniform float uH, uGold, uTrail;
++          vec4 hash4(vec3 p){ vec4 q = fract(vec4(p.xyzx) * vec4(.1031, .1030, .0973, .1099)); q += dot(q, q.wzxy + 33.33); return fract((q.xxyz + q.yzzw) * q.zywx); }`)
 +          .replace('#include <color_fragment>', `
-+            float L = furLen(vBind); float furAlpha = 1.;
-+            if (vH > .001) {
-+              vec3 q = vBind * 58.; vec3 c = floor(q); vec3 f = fract(q) - .5; float r1 = hash3(c), r2 = hash3(c + 7.1), r3 = hash3(c + 13.7);
-+              float tall = .58 + .42 * r1; float d = length(f - (vec3(r2, r3, r1) - .5) * .5);
-+              float clump = n3(vBind * 11.); tall *= mix(1., .62 + .62 * clump, .5 + .45 * uWet);
-+              float wide = .66 * (1. - pow(clamp(vH / tall, 0., 1.), 1.6)) + .03; float soft = max(fwidth(d), .02);
-+              float cover = clamp((wide - d) / soft + .5, 0., 1.) * step(vH, tall); if (cover < .06) discard; furAlpha = cover;
-+            }
-+            vec3 base = coat(vBind); float shade = mix(.46, 1.14, pow(vH, .75)); shade = mix(1., shade, smoothstep(.01, .07, L));
-+            float hair = hash3(floor(vBind * 58.)); base *= shade * (.90 + .2 * hair) * (.92 + .16 * n3(vBind * 5.));
-+            base = mix(base, base * 1.25 + vec3(.02, .035, .015), smoothstep(.86, 1., hair) * vH * .6); // a few lighter hairs catch the sun
-+            base *= mix(.62, 1., smoothstep(.0, .22, abs(vBind.y + .68) + smoothstep(-.1, .5, vBind.z) * .12)); // the shade under his chin
-+            vec2 tr = vec2(abs(vBind.x) - (.335 + .10 * smoothstep(-.24, -.62, vBind.y)), vBind.y); float trail = smoothstep(.055, .015, abs(tr.x)) * smoothstep(-.66, -.56, tr.y) * smoothstep(-.20, -.27, tr.y) * step(.4, vBind.z); base *= 1. - .34 * trail * uTrail; // fur the tears have wetted
-+            base *= mix(1., .72, uWet); diffuseColor.rgb = base; diffuseColor.a = furAlpha;`)
-+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .34, max(uGold, uWet * .7));')
-+          .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(0., .82, uGold);')
++            vec3 q = vBind * 58.; vec3 cell = floor(q); vec4 rnd = hash4(cell); float furAlpha = 1.;
++            #ifdef FUR
++              float tall = (.58 + .42 * rnd.x) * vTall.x; if (uH > tall) discard;
++              float d = length(q - cell - .5 - (rnd.yzw - .5) * .5); float k = uH / tall; float wide = .66 * (1. - k * sqrt(k)) + .03;
++              furAlpha = clamp((wide - d) / max(fwidth(d), .02) + .5, 0., 1.); if (furAlpha < .06) discard;
++            #endif
++            vec3 base = vCoat * (.90 + .2 * rnd.w); base += (base * .25 + vec3(.02, .035, .015)) * smoothstep(.86, 1., rnd.w) * uH * .6; // a few lighter hairs catch the sun
++            if (uTrail > .01) { vec2 tr = vec2(abs(vBind.x) - (.335 + .10 * smoothstep(-.24, -.62, vBind.y)), vBind.y); base *= 1. - .34 * uTrail * smoothstep(.055, .015, abs(tr.x)) * smoothstep(-.66, -.56, tr.y) * smoothstep(-.20, -.27, tr.y) * step(.4, vBind.z); } // fur the tears have wetted
++            diffuseColor.rgb = base; diffuseColor.a = furAlpha;`)
 +          .replace('#include <opaque_fragment>', `
-+            float fr = pow(1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.), 2.6);
-+            float green = clamp((base.g - base.r) * 3.2, 0., 1.);
-+            outgoingLight += mix(vec3(.02,.05,.03), mix(vec3(.05,.34,.30), vec3(.42,.36,.05), .5 + .5 * sin(vBind.y * 5. + vBind.x * 3.)), green) * fr * (.35 + .65 * vH) * (1. - uGold);
++            float fr = 1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.); fr *= fr * sqrt(fr);
++            outgoingLight += mix(mix(vec3(.05,.34,.30), vec3(.42,.36,.05), .5 + .5 * sin(vBind.y * 5. + vBind.x * 3.)), vec3(.02,.05,.03), vTall.y) * fr * (.35 + .65 * uH) * (1. - uGold);
 +            #include <opaque_fragment>`);
 +      };
 +      if (h > 0) { // strand edges are blended by the screen's own anti-aliasing, so thin hairs stay hairs instead of specks
-+        m.alphaToCoverage = true; m.blending = CustomBlending; m.blendSrc = OneFactor; m.blendDst = ZeroFactor; m.blendSrcAlpha = OneFactor; m.blendDstAlpha = OneFactor;
++        m.defines = { ...m.defines, FUR: 1 }; m.alphaToCoverage = true; m.blending = CustomBlending; m.blendSrc = OneFactor; m.blendDst = ZeroFactor; m.blendSrcAlpha = OneFactor; m.blendDstAlpha = OneFactor;
 +      }
-+      m.customProgramCacheKey = () => `chirpy-fur-${h > 0}`; return m;
++      m.customProgramCacheKey = () => `chirpy-fur-${h > 0}-${metal}`; return m;
 +    };
-+    this.shells = []; for (let i = 0; i <= this.shellCount; i++) { const m = this.#bind(g, make(i / this.shellCount), i); m.castShadow = i === 0; m.receiveShadow = true; this.shells.push(m); }
++    this.furKind = (metal) => { kind[metal] ||= Array.from({ length: this.shellCount + 1 }, (_, i) => make(i / this.shellCount, metal)); this.shells.forEach((m, i) => { m.material = kind[metal][i]; }); };
++    this.shells = []; for (let i = 0; i <= this.shellCount; i++) { const m = this.#bind(g, null, i); m.castShadow = i === 0; m.receiveShadow = this.shadows; this.shells.push(m); } this.furKind(false);
 +  }
 +  /** Fewer shells on a phone that is struggling. */
 +  setQuality(n) { this.shells.forEach((m, i) => { m.visible = i === 0 || i % Math.max(1, Math.round(this.shellCount / n)) === 0; }); }
@@ -1351,7 +1341,7 @@ index 0000000..938d3b9
 +
 +  async wear(id) {
 +    this.look = id || null; const c = { ...OWN, ...(COATS[id] || {}) }; const set = (u, v) => u.value.setRGB(...v);
-+    this.coat.uGold.value = c.metal; set(this.coat.uTop, c.top); set(this.coat.uBack, c.back); set(this.coat.uCream, c.cream); set(this.coat.uMetA, c.a); set(this.coat.uMetB, c.b);
++    this.coat.uGold.value = c.metal; this.furKind(Boolean(c.metal)); set(this.coat.uTop, c.top); set(this.coat.uBack, c.back); set(this.coat.uCream, c.cream); set(this.coat.uMetA, c.a); set(this.coat.uMetB, c.b);
 +    set(this.feather.uQ1, c.quill); set(this.feather.uQ2, c.quill2); set(this.feather.uT1, c.tip); set(this.feather.uT2, c.tip2);
 +    if (c.metal) { this.armMat.color.setRGB(...c.a); this.crestMat.color.setRGB(...c.b); } else { this.armMat.color.setRGB(...c.back.map((v) => v * 1.1)); this.crestMat.color.setRGB(1, 0.68, 0.22); }
 +    this.armMat.metalness = c.metal * 0.85; this.armMat.roughness = c.metal ? 0.35 : 0.85; this.metal = c.metal ? c.a : null; this.#lidColour();
@@ -1384,10 +1374,10 @@ index 0000000..938d3b9
 +export { AdditiveBlending, Float32BufferAttribute, MeshBasicMaterial };
 diff --git a/src/chirpy3d/scene.js b/src/chirpy3d/scene.js
 new file mode 100644
-index 0000000..7db4188
+index 0000000..6b82b65
 --- /dev/null
 +++ b/src/chirpy3d/scene.js
-@@ -0,0 +1,182 @@
+@@ -0,0 +1,196 @@
 +// ============================================================
 +// Chirpy's little home on /chirpy: the bird, his nest, a bowl, a ball, a bath, night and day, and touch.
 +// Loaded only on that page (the 3D code is its own chunk). Draws only while it is on screen and the tab is open,
@@ -1464,8 +1454,10 @@ index 0000000..7db4188
 +    } catch { this.cb.onFail?.(); return false; }
 +    this.canvas.addEventListener('webglcontextlost', this.lost = (e) => { e.preventDefault(); this.cb.onFail?.(); });
 +    this.scene = new Scene(); this.light = lights(this.r, this.scene); this.cam = new PerspectiveCamera(24, 1, 0.1, 50);
-+    const small = Math.min(window.innerWidth, window.innerHeight) < 600; this.quality = small ? 18 : 26; this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-+    const bird = new Chirpy({ shells: this.quality }); this.bird = bird; await bird.load(); if (this.dead) return false; if (look) await bird.wear(look); if (this.dead) return false; bird.setStage(stage); this.scene.add(bird.group);
++    const small = Math.min(window.innerWidth, window.innerHeight) < 600; // how much this device is asked to draw: [layers of fur, pixels, draw every nth frame]. It starts where it last ran well.
++    const most = window.devicePixelRatio || 1; this.steps = (small ? [[12, 1.6, 1], [9, 1.3, 1], [8, 1.0, 1], [8, 1.0, 2]] : [[20, 1.75, 1], [14, 1.4, 1], [10, 1.0, 1], [8, 1.0, 2]]).map(([a, d, n]) => [a, Math.min(d, most), n]);
++    this.small = small; this.step = 0; try { this.step = Math.min(3, Math.max(0, Number(sessionStorage.getItem('sora:chirpy-step')) || 0)); } catch { /* private mode */ } [this.quality, this.dpr, this.every] = this.steps[this.step];
++    const bird = new Chirpy({ shells: this.steps[0][0], shadows: !small }); this.bird = bird; await bird.load(); if (this.dead) return false; if (look) await bird.wear(look); if (this.dead) return false; bird.setStage(stage); this.scene.add(bird.group);
 +    this.m = new Motion(bird); this.m.still = this.calm; this.m.onMove = (id) => this.#ended(id); this.m.onMood = (id) => this.cb.onMood?.(id); this.m.onDrop = (sd) => { const w = new Vector3(0.43 * sd, FLOOR + 1.22 * this.bird.size + this.lift, 0.80 * this.bird.size); w.x += this.m.pos.headR * -0.004; this.#bit('tear', w, new Vector3(0.02 * sd, -1.7, 0.05), 0.62, 0.11 * this.bird.size); };
 +    this.floor = new Mesh(new PlaneGeometry(14, 10), new ShadowMaterial({ opacity: 0.34, color: 0x1a1206 })); this.floor.rotation.x = -Math.PI / 2; this.floor.position.y = FLOOR + 0.002; this.floor.receiveShadow = true; this.scene.add(this.floor);
 +    this.glow = new PointLight(0xffb765, 0, 7, 1.6); this.scene.add(this.glow);
@@ -1474,12 +1466,12 @@ index 0000000..7db4188
 +    this.ball = new Mesh(new SphereGeometry(0.2, 28, 20), new MeshPhysicalMaterial({ color: 0xc92a45, roughness: 0.35, clearcoat: 0.7 })); const band = new Mesh(new SphereGeometry(0.203, 28, 4, 0, 6.2832, 1.35, 0.44), new MeshPhysicalMaterial({ color: 0xffe9b0, roughness: 0.4 })); this.ball.add(band); this.ball.visible = false; this.scene.add(this.ball);
 +    this.tex = { heart: glyph(HEART), bubble: glyph(BUBBLE), zed: glyph(ZED), note: glyph(NOTE), star: glyph(STAR), petal: glyph(PETAL), flake: glyph(FLAKE), glow: glyph(GLOW), tear: glyph(TEAR), puff: glyph(PUFF) };
 +    sound.setVoice(stage); this.setPlace(home.place); await this.furnish(home, true); if (this.dead) return false;
-+    this.#touch(); this.#watch(); this.#fit(); this.#loop(performance.now()); return true;
++    if (small) this.light.key.shadow.mapSize.set(512, 512); bird.setQuality(this.quality); this.#touch(); this.#watch(); this.#fit(); this.#update(0.016, 0); if (this.r.extensions.has('KHR_parallel_shader_compile')) await this.r.compileAsync(this.scene, this.cam).catch(() => {}); if (this.dead) return false; this.#loop(performance.now()); return true;
 +  }
 +  setStage(id) { if (!this.bird || this.bird.stage === id) return; sound.setVoice(id); if (this.bird.stage === 'egg' && id !== 'egg') { this.hatchTo = id; this.hatching = 0.001; sound.play('crack'); return; } const grew = this.bird.stage !== 'egg'; this.bird.setStage(id); if (grew) { this.act('spin'); sound.play('grow'); this.#burst('star', 16); } }
 +  async wear(id) { if (!this.bird) return; await this.bird.wear(id); if (!this.dead && id) { this.act('spin'); sound.play('dress'); this.#burst('star', 10); this.m.feel('proud'); } }
 +
-+  setPlace(id) { this.place = PLACES[id] ? id : 'garden'; sound.setAir(this.place); this.bits.forEach((b) => { if (b.air) b.t = Math.max(b.t, b.life - 0.4); }); }
++  setPlace(id) { this.place = PLACES[id] ? id : 'garden'; this.bits.forEach((b) => { if (b.air) b.t = Math.max(b.t, b.life - 0.4); }); }
 +  /** Put the pieces of his home where they go. Only the pieces chosen are ever shown; the file loads the first time one is. */
 +  async furnish(home, quietly) {
 +    this.home = { ...home }; const want = SLOTS.map((k) => home[k]).filter(Boolean);
@@ -1534,9 +1526,16 @@ index 0000000..7db4188
 +  #kick() { if (!this.raf && !this.dead && this.visible && !document.hidden) { this.last = 0; this.raf = requestAnimationFrame((t) => this.#loop(t)); } }
 +  #loop(now) {
 +    this.raf = 0; if (this.dead || !this.visible || document.hidden) return; const real = this.last ? (now - this.last) / 1000 : 1 / 60; this.last = now; const dt = Math.min(0.05, real);
-+    // a phone that can't keep up gets fewer fur layers, then fewer pixels
-+    if (real > 0.030 && real < 0.5) this.slow += 1; else this.slow = Math.max(0, this.slow - 0.5); if (this.slow > 45) { this.slow = 0; if (this.quality > 8) { this.quality -= 4; this.bird.setQuality(this.quality); } else if (this.dpr > 1) { this.dpr = Math.max(1, this.dpr - 0.34); this.#fit(); } }
-+    this.#update(dt, now / 1000); this.r.render(this.scene, this.cam); this.raf = requestAnimationFrame((t) => this.#loop(t));
++    this.tick = (this.tick || 0) + 1; this.owed = (this.owed || 0) + dt; this.#pace(real); if (this.every > 1 && this.tick % this.every) { this.raf = requestAnimationFrame((t) => this.#loop(t)); return; }
++    this.#update(Math.min(0.05, this.owed), now / 1000); this.owed = 0; this.r.render(this.scene, this.cam); this.raf = requestAnimationFrame((t) => this.#loop(t));
++  }
++  /** Every half second or so: is it smooth? If not, draw less. If drawing less didn't help, the limit is elsewhere (a phone in battery saver runs at 30): put it back. */
++  #pace(real) {
++    if (real > 0.25) { this.sum = 0; this.n = 0; return; } this.sum = (this.sum || 0) + real; this.n = (this.n || 0) + 1; if (this.n < (this.warm ? 36 : 50)) return;
++    const avg = this.sum / this.n; this.sum = 0; this.n = 0; if (!this.warm) { this.warm = true; return; }
++    const go = (i) => { this.step = i; const [q, d, n] = this.steps[i]; this.every = n; this.bird.setQuality(q); if (d !== this.dpr) { this.dpr = d; this.#fit(); } try { sessionStorage.setItem('sora:chirpy-step', String(i)); } catch { /* private mode */ } };
++    if (this.was) { const better = avg < this.was.avg * 0.9; if (!better && this.steps[this.step][2] === 1) { go(this.was.step); this.settled = true; } this.was = null; if (!better) return; }
++    if (!this.settled && avg > 0.0215 && this.step < 3) { this.was = { avg, step: this.step }; go(this.step + 1); }
 +  }
 +  #update(dt, t) {
 +    const { m, bird } = this; const g = this.gaze; m.lookAt(g?.x || 0, g?.y || 0, g && m.t < g.until && !this.nightTo ? 1 : 0); m.step(dt); const k = bird.size || 1;
@@ -1559,8 +1558,13 @@ index 0000000..7db4188
 +    this.lift += ((LIFT[this.home.nest] || 0) - this.lift) * Math.min(1, dt * 8); bird.group.position.y = this.lift;
 +    const air = Math.max(0, m.pos.y); this.shadow.scale.setScalar(k * (0.92 + air * 0.35)); this.shadow.position.y = FLOOR + 0.045 + this.lift * 1.6; this.shadow.material.uniforms.uA.value = 0.36 / (1 + air * 2.4);
 +    this.spinNow += (this.spinTo - this.spinNow) * Math.min(1, dt * 7); bird.group.rotation.y = this.spinNow;
++    // Furniture has to fit a narrow phone: he and his things step back together towards the same spot on the floor, rugs draw in, and
++    // what hangs goes up to the top edge, clear of his head.
++    const a = this.cam.aspect; const H = this.home; const need = Math.min(1, H.left || H.right ? a / 0.95 : 1, H.hang ? (a < 1 ? 0.78 : 0.84) : 1, this.bird.look === 'peacock' ? Math.max(0.78, a) : 1); this.fitNow = this.fitNow ? this.fitNow + (need - this.fitNow) * Math.min(1, dt * 4) : need; const fit = this.fitNow;
 +    // the same camera the backdrops were painted through (r3d/places.py); a small bird brings it nearer, and the page moves the picture to match
-+    const want = 0.62 + 0.38 * Math.max(k, Object.keys(this.home).length > 1 ? 0.72 : 0); this.zoom = this.zoom ? this.zoom + (want - this.zoom) * Math.min(1, dt * 2) : want; const z = this.zoom; const mid = FLOOR + 1.62 * z; this.cam.position.set(0, mid + 0.55 * z, 9.9 * z); this.cam.lookAt(0, mid, 0);
++    const want = 0.62 + 0.38 * Math.max(k, Object.keys(this.home).length > 1 ? 0.72 : 0); this.zoom = this.zoom ? this.zoom + (want - this.zoom) * Math.min(1, dt * 2) : want; const z = this.zoom; const mid = FLOOR + 1.62 * z; this.cam.position.set(0, mid + 0.55 * z, 9.9 * z); this.cam.lookAt(0, mid, 0); this.cam.position.set(0, FLOOR + (this.cam.position.y - FLOOR) / fit, this.cam.position.z / fit); this.cam.updateMatrixWorld();
++    if (this.pieces && (H.hang || H.rug)) { const e = this.edge ||= new Vector3(); const ray = (nx, ny, dz) => { e.set(nx, ny, 0.5).unproject(this.cam).sub(this.cam.position); return e.multiplyScalar((dz - this.cam.position.z) / e.z).add(this.cam.position); };
++      if (H.hang && this.pieces[H.hang]) this.pieces[H.hang].position.y = ray(0, 1, -1.9).y - (H.hang === 'chandelier' ? 2.02 : 2.06); if (H.rug && this.pieces[H.rug]) this.pieces[H.rug].scale.x = Math.min(1, ray(1, -0.6, 1.3).x / 2.4); }
 +    const css = (1 / z).toFixed(3); if (css !== this.css) { this.css = css; this.canvas.parentElement?.style.setProperty('--near', css); }
 +  }
 +  /** His picture right now, for sharing. */
@@ -1572,19 +1576,20 @@ index 0000000..7db4188
 +}
 diff --git a/src/chirpy3d/sound.js b/src/chirpy3d/sound.js
 new file mode 100644
-index 0000000..53ef436
+index 0000000..fc35279
 --- /dev/null
 +++ b/src/chirpy3d/sound.js
-@@ -0,0 +1,154 @@
+@@ -0,0 +1,143 @@
 +// ============================================================
 +// Chirpy's voice and his music (owner, 2026-12-22: "sound effects har cheez ke"). Everything is made in the browser
 +// from oscillators and noise, note by note: no sound files, nothing copied, nothing to download.
 +// Browsers only allow sound after a touch, so nothing plays until someone taps. One button turns it all off, and
-+// that choice is remembered on the device.
++// that choice is remembered on the device. There is no background sound at all (owner, 2026-12-22): he makes a sound only
++// when someone does something with him.
 +// ============================================================
 +const KEY = 'sora:chirpy-sound';
 +const hz = (n) => 440 * 2 ** ((n - 69) / 12); // midi note → frequency
-+let ctx = null; let out = null; let air = null; let noiseBuf = null; let bus = null; let ambience = null; let place = null;
++let ctx = null; let out = null; let air = null; let noiseBuf = null; let bus = null;
 +let on = (() => { try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; } })();
 +export const soundOn = () => on;
 +
@@ -1600,9 +1605,9 @@ index 0000000..53ef436
 +  if (!on) return false;
 +  if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return false; try { build(new A()); } catch { return false; } }
 +  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-+  if (place && !ambience) startAir(place); return true;
++  return true;
 +}
-+export function setSound(v) { on = v; try { localStorage.setItem(KEY, v ? 'on' : 'off'); } catch { /* private mode */ } if (!v) { hush(); stopAir(); ctx?.suspend?.().catch(() => {}); } else wake(); }
++export function setSound(v) { on = v; try { localStorage.setItem(KEY, v ? 'on' : 'off'); } catch { /* private mode */ } if (!v) { hush(); ctx?.suspend?.().catch(() => {}); } else wake(); }
 +
 +// ---------- building blocks: t is seconds from now ----------
 +const at = (t) => ctx.currentTime + 0.02 + t;
@@ -1679,7 +1684,7 @@ index 0000000..53ef436
 +  sneeze: (b) => { tone(b, 0.35, 1500 * size.k, 2700 * size.k, 0.8, 0.10, 'triangle', { a: 0.3 }); noise(b, 1.28, 0.16, 0.30, { f0: 4200, f1: 1500, q: 0.8, a: 0.004, wet: true }); cheep(b, 1.28, 2300, 0.24, 0.10); trill(b, 1.75, 3, 2400, 0.07, 0.1); },
 +  yawn: (b) => tone(b, 0.4, 700 * size.k, 0, 1.9, 0.13, 'triangle', { a: 0.35, vib: 10, vibHz: 5, curve: [[0.4, 1250 * size.k], [1, 480 * size.k]] }),
 +  wiggle: (b) => { for (let i = 0; i < 12; i++) tone(b, 0.35 + i * 0.165, i % 2 ? 620 : 520, i % 2 ? 760 : 640, 0.07, 0.10, 'triangle'); },
-+  sleep: (b) => { [76, 74, 72, 67, 72, 74, 72, 67, 64].forEach((n, i) => bell(b, 0.1 + i * 0.42, n, 0.06, 1.2)); for (let i = 0; i < 4; i++) { noise(b, 2.6 + i * 2.6, 0.9, 0.022, { type: 'lowpass', f0: 380, f1: 620, a: 0.5 }); tone(b, 3.7 + i * 2.6, 1500, 1100, 0.45, 0.022, 'sine', { a: 0.15 }); } },
++  sleep: (b) => { [76, 74, 72, 67, 72, 74, 72, 67, 64].forEach((n, i) => bell(b, 0.1 + i * 0.42, n, 0.06, 1.2)); for (let i = 0; i < 1; i++) { noise(b, 2.6 + i * 2.6, 0.9, 0.022, { type: 'lowpass', f0: 380, f1: 620, a: 0.5 }); tone(b, 3.7 + i * 2.6, 1500, 1100, 0.45, 0.022, 'sine', { a: 0.15 }); } },
 +  wake: (b) => { cheep(b, 0.1, 2300, 0.13); trill(b, 0.45, 6, 2800, 0.14); [72, 76, 79].forEach((n, i) => bell(b, i * 0.1, n, 0.07)); },
 +  dress: (b) => { whoosh(b, 0, 0.3, 0.15); sparkle(b, 0.18, 8, 0.075); },
 +  place: (b) => { thud(b, 0, 0.16, 240); sparkle(b, 0.08, 6, 0.065); },
@@ -1713,68 +1718,157 @@ index 0000000..53ef436
 +  if (v && on && ctx && !purr) { const o = ctx.createOscillator(); const g = ctx.createGain(); const l = ctx.createOscillator(); const lg = ctx.createGain(); const f = ctx.createBiquadFilter(); o.type = 'triangle'; o.frequency.value = 330 * size.k; l.frequency.value = 23; lg.gain.value = 0.05; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0.0001; g.gain.setTargetAtTime(0.06, ctx.currentTime, 0.12); l.connect(lg); lg.connect(g.gain); o.connect(f); f.connect(g); g.connect(out); o.start(); l.start(); purr = { o, l, g }; } else if (!v && purr) { const p = purr; purr = null; p.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08); p.o.stop(ctx.currentTime + 0.5); p.l.stop(ctx.currentTime + 0.5); }
 +}
 +
-+// ---------- the place around him, very quiet ----------
-+const AIR = {
-+  garden: { f: 620, v: 0.010, birds: 1 }, beach: { f: 480, v: 0.050, swell: 0.12 }, snow: { f: 340, v: 0.026, swell: 0.07 }, festival: { f: 300, v: 0.006, pops: 1 }, palace: { f: 900, v: 0.012 }, clouds: { f: 520, v: 0.012, chimes: 1 },
-+};
-+function startAir(id) {
-+  const a = AIR[id]; if (!a || !ctx) return; const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = a.f; const g = ctx.createGain(); g.gain.value = 0.0001; g.gain.setTargetAtTime(a.v, ctx.currentTime, 0.8); s.connect(f); f.connect(g); g.connect(out); s.start(); let l = null;
-+  if (a.swell) { l = ctx.createOscillator(); const lg = ctx.createGain(); l.frequency.value = a.swell; lg.gain.value = a.v * 0.7; l.connect(lg); lg.connect(g.gain); l.start(); }
-+  const timer = window.setInterval(() => { if (!on || document.hidden || ctx.state !== 'running') return; const b = ctx.createGain(); b.connect(out); window.setTimeout(() => b.disconnect(), 5000); const k = size.k; size.k = 1; if (a.birds) { if (Math.random() < 0.6) trill(b, Math.random(), 3 + Math.floor(Math.random() * 4), 3300 + Math.random() * 900, 0.012, 0.09); } else if (a.pops) { const t = Math.random(); tone(b, t, 500, 1500, 0.5, 0.008); noise(b, t + 0.55, 0.5, 0.035, { type: 'lowpass', f0: 700, f1: 160, wet: true }); } else if (a.chimes) bell(b, Math.random(), [84, 86, 88, 91, 93][Math.floor(Math.random() * 5)], 0.012, 1.6); size.k = k; }, 3800);
-+  ambience = { stop() { window.clearInterval(timer); g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.25); s.stop(ctx.currentTime + 1.5); l?.stop(ctx.currentTime + 1.5); } };
-+}
-+function stopAir() { ambience?.stop(); ambience = null; }
-+export function setAir(id) { if (place === id) return; place = id; if (ambience) { stopAir(); if (id) startAir(id); } else if (id && ctx && on) startAir(id); }
 +/** Leaving the page: everything quiet. */
-+export function quiet() { hush(); setPurr(false); stopAir(); place = null; }
++export function quiet() { hush(); setPurr(false); }
 +
 +/** For the test: play one into any context. */
 +export function renderInto(c, id) { const keep = [ctx, out, air, noiseBuf]; build(c); const b = ctx.createGain(); b.connect(out); FX[id](b); [ctx, out, air, noiseBuf] = keep; }
 diff --git a/src/components/ChirpyBuddy.jsx b/src/components/ChirpyBuddy.jsx
-index e379b56..17d7ac8 100644
+index e379b56..c0ab009 100644
 --- a/src/components/ChirpyBuddy.jsx
 +++ b/src/components/ChirpyBuddy.jsx
-@@ -1,9 +1,10 @@
+@@ -1,34 +1,46 @@
  import { useEffect, useRef, useState } from 'react';
 -import { useLocation } from 'react-router-dom';
 +import { Link, useLocation } from 'react-router-dom';
  import { useStore } from '../lib/store.jsx';
- import { QUOTES, quoteSetFor, CHIRPY_LINES, CHIRPY_CART } from '../lib/funQuotes.js';
- import { animSrc, mascotSrc, MASCOT_NAME } from '../lib/mascot.js';
+-import { QUOTES, quoteSetFor, CHIRPY_LINES, CHIRPY_CART } from '../lib/funQuotes.js';
+-import { animSrc, mascotSrc, MASCOT_NAME } from '../lib/mascot.js';
++import { products } from '../data/products.js';
++import { QUOTES, quoteSetFor, CHIRPY_LINES } from '../lib/funQuotes.js';
++import { mascotSrc, MASCOT_NAME } from '../lib/mascot.js';
  import { readConsent, CONSENT_EVENT } from '../lib/consent.js';
-+import { lookAnim, lookStill, SAY_EVENT, useNest } from '../lib/chirpyNest.js';
++import { lookStill, SAY_EVENT, useNest } from '../lib/chirpyNest.js';
++import { cartChange, film, react, reactFor, toastReact } from '../lib/chirpyFilm.js';
++import { chirpyPicks, PICK_LINES, withPoints } from '../lib/chirpyPicks.js';
++import { smallPhoto } from '../lib/productImageVariants.js';
++import { money } from '../lib/format.js';
++import ChirpyFilm from './ChirpyFilm.jsx';
  
  // ============================================================
- // Chirpy on every page (owner, 2026-12-19: "yeh muje har page pe har jgah nazar a jani chahiye apni cute cute lines
-@@ -13,7 +14,7 @@ import { readConsent, CONSENT_EVENT } from '../lib/consent.js';
- // never on the admin. Under reduced motion it stands still and only speaks when tapped.
+-// Chirpy on every page (owner, 2026-12-19: "yeh muje har page pe har jgah nazar a jani chahiye apni cute cute lines
+-// ke sath ... movement do dher sari and dance bhi"). Floats in the bottom-left corner, wings fluttering; every
+-// little while says a line for the page; dances when tapped and when something lands in the cart. Out of the way:
+-// above the bottom bar and any buy bar, waits while the cookie choices are open, can be sent away for the visit,
+-// never on the admin. Under reduced motion it stands still and only speaks when tapped.
++// Chirpy on every page (owner, 2026-12-19; feelings everywhere 2026-12-22: "product pe click kiya to emotion, add to
++// cart, remove … har cheez ka different emotion, and dance randomly"). Floats in the bottom-left corner. He feels
++// something about what is being done (lib/chirpyFilm.js), dances or fools about every so often, and now and then
++// points at a product he likes, at its real price. Out of the way: above the bottom bar and any buy bar, waits while
++// the cookie choices are open, can be sent away for the visit, quiet on the checkout, never on the admin. He makes no
++// sound outside his own page. Under reduced motion he stands still and only speaks when tapped.
  // ============================================================
  const HIDE_KEY = 'sora:chirpy-away';
 -const SKIP = /^\/(?:admin|invoice|login|signin)/;
 +const SKIP = /^\/(?:admin|invoice|login|signin|chirpy)/;
++const QUIET = /^\/(?:checkout|account|passport|creator)/; // someone is filling something in: feelings only, no chatter or picks
  const pick = (list) => list[Math.floor(Math.random() * list.length)];
  
  export default function ChirpyBuddy() {
-@@ -23,6 +24,7 @@ export default function ChirpyBuddy() {
+   const { pathname } = useLocation();
+-  const { toasts } = useStore();
++  const { toasts, cart } = useStore();
+   const [away, setAway] = useState(() => { try { return sessionStorage.getItem(HIDE_KEY) === '1'; } catch { return false; } });
    const [waiting, setWaiting] = useState(() => !readConsent());
-   const [say, setSay] = useState(null);
-   const [move, setMove] = useState('hover');
+-  const [say, setSay] = useState(null);
+-  const [move, setMove] = useState('hover');
++  const [say, setSay] = useState(null);           // { text, product? }
++  const [act, setAct] = useState({ feel: 'hover', turn: 0 });
 +  const { nest, look } = useNest(); // what he's wearing, and today's missions (lib/chirpyNest.js)
    const reduced = useRef(false);
    const seen = useRef(new Set());
-   const timers = useRef([]);
-@@ -66,27 +68,37 @@ export default function ChirpyBuddy() {
+-  const timers = useRef([]);
+-  const later = (fn, ms) => { const t = window.setTimeout(fn, ms); timers.current.push(t); return t; };
++  const last = useRef(null);
++  const back = useRef(0); const quiet = useRef(0); const busyTill = useRef(0);
++  const added = useRef(0);
++  const lookNow = useRef(look); lookNow.current = look;
+ 
+-  useEffect(() => { reduced.current = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false; }, []);
++  useEffect(() => { reduced.current = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false; return () => { window.clearTimeout(back.current); window.clearTimeout(quiet.current); }; }, []);
+   // Wait until the cookie choices are made, then come in.
+   useEffect(() => {
+     if (!waiting) return undefined;
+@@ -38,55 +50,87 @@ export default function ChirpyBuddy() {
+     return () => { window.clearInterval(t); window.removeEventListener(CONSENT_EVENT, check); };
+   }, [waiting]);
+ 
+-  const lineFor = () => {
+-    const page = QUOTES[quoteSetFor(pathname)] || [];
+-    return Math.random() < 0.5 && page.length ? pick(page)[0] : pick(CHIRPY_LINES);
++  const speak = (text, ms = 5000, product = null) => { if (!text) return; setSay({ text, product }); window.clearTimeout(quiet.current); quiet.current = window.setTimeout(() => setSay(null), ms); };
++  /** Show a feeling for a moment, then go back to hovering. */
++  const feel = (id) => {
++    last.current = id; if (reduced.current) return; const f = film(id, lookNow.current); const ms = 700 + (f.loop ? Math.max(2, Math.round(3.4 / f.secs)) * f.secs : f.secs + 0.5) * 1000;
++    setAct((a) => ({ feel: id, turn: a.turn + 1 })); busyTill.current = Date.now() + ms; window.clearTimeout(back.current); back.current = window.setTimeout(() => setAct((a) => ({ feel: 'hover', turn: a.turn + 1 })), ms);
+   };
+-  const speak = (text, ms = 5200) => { setSay(text); later(() => setSay((s) => (s === text ? null : s)), ms); };
+-  const dance = (ms = 3200) => { if (reduced.current) return; setMove('dance'); later(() => setMove('hover'), ms); };
++  const on = (what, { talk = 1, ms } = {}) => { const r = react(what, last.current); feel(r.feel); if (r.line && Math.random() < talk) speak(r.line, ms); return r; };
++  const suggest = () => {
++    const [p] = chirpyPicks(products, { seed: `${Date.now()}`, count: 1 }); if (!p || pathname.endsWith(`/${p.slug}`)) return false;
++    feel(pick(['love', 'excited', 'proud', 'surprised'])); speak(pick(PICK_LINES), 8000, { name: p.name, href: `/product/${p.slug}`, image: p.image, price: p.price, off: withPoints(p.price).off }); return true;
++  };
++  const off = away || waiting || SKIP.test(pathname);
+ 
+-  // A line soon after each page opens, then every so often while the page stays open.
++  // A page opened: how he feels about it, or a line for it. Then, while it stays open, something every so often.
+   useEffect(() => {
+-    if (away || waiting || SKIP.test(pathname) || reduced.current) return undefined;
+-    setSay(null); setMove('wave');
+-    later(() => setMove('hover'), 2600);
+-    const first = later(() => speak(lineFor()), 3500);
+-    const every = window.setInterval(() => { speak(lineFor()); if (Math.random() < 0.35) dance(2400); }, 26000);
+-    return () => { window.clearTimeout(first); window.clearInterval(every); timers.current.forEach(window.clearTimeout); timers.current = []; };
++    if (off || reduced.current) return undefined;
++    setSay(null); const calm = QUIET.test(pathname); const kind = reactFor(pathname) || (document.querySelector('.fun__chirpy[src*="lost"]') ? 'lost' : null);
++    const first = window.setTimeout(() => { if (kind) on(kind, { talk: kind === 'product' ? 0.75 : 1 }); else feel('happy'); if (!calm && (!kind || kind === 'home')) { const page = QUOTES[quoteSetFor(pathname)] || []; speak(Math.random() < 0.5 && page.length ? pick(page)[0] : pick(CHIRPY_LINES)); } }, kind === 'product' ? 900 : 2200);
++    let n = 0; let next = 0;
++    const later = () => { next = window.setTimeout(() => {
++      if (!document.hidden && Date.now() > busyTill.current) { n += 1; if (calm) feel(react('random', last.current).feel); else if (n % 4 === 2 && suggest()) { /* he pointed at something */ } else if (n % 4 === 0) { feel(react('random', last.current).feel); speak(pick(CHIRPY_LINES)); } else feel(react('random', last.current).feel); }
++      later(); }, 11000 + Math.random() * 9000); };
++    later();
++    return () => { window.clearTimeout(first); window.clearTimeout(next); };
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+-  }, [pathname, away, waiting]);
++  }, [pathname, off]);
+ 
+-  // Something landed in the cart: a little dance.
++  // Something was added, saved, or couldn't be: the message on the screen says which.
+   useEffect(() => {
+-    for (const t of toasts || []) {
+-      if (seen.current.has(t.id)) continue;
+-      seen.current.add(t.id);
+-      if (t.kind === 'cart' && /^Added to cart/.test(String(t.message))) { dance(3000); speak(pick(CHIRPY_CART), 3200); }
+-    }
++    for (const t of toasts || []) { if (seen.current.has(t.id)) continue; seen.current.add(t.id); const what = toastReact(t); if (what === 'cart_add') added.current = Date.now(); if (what && !off) on(what, { ms: 3800 }); }
      // eslint-disable-next-line react-hooks/exhaustive-deps
    }, [toasts]);
- 
++  // Something left the cart, or there is more or less of it.
++  const before = useRef(null); const at = useRef('');
++  useEffect(() => {
++    const now = (cart || []).map((l) => ({ key: l.key, qty: l.qty })); const what = cartChange(before.current, now); before.current = now;
++    if (what && !off && !(what === 'cart_more' && Date.now() - added.current < 800) && !(what === 'cart_remove' && /^\/checkout|^\/order/.test(pathname)) && !(now.length === 0 && at.current !== pathname)) { on(what, { ms: 3800, talk: what === 'cart_remove' ? 1 : 0.6 }); }
++    at.current = pathname;
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [cart]);
++  // Coming back to the tab, or sitting still for a long while.
++  useEffect(() => {
++    if (off || reduced.current) return undefined; let left = 0; let idle = 0;
++    const seenAgain = () => { if (document.hidden) { left = Date.now(); return; } if (left && Date.now() - left > 20000) on('back'); left = 0; };
++    const awake = () => { window.clearTimeout(idle); idle = window.setTimeout(() => { if (!document.hidden) on('idle'); }, 75000); }; awake();
++    document.addEventListener('visibilitychange', seenAgain); for (const e of ['pointerdown', 'scroll', 'keydown']) window.addEventListener(e, awake, { passive: true });
++    return () => { window.clearTimeout(idle); document.removeEventListener('visibilitychange', seenAgain); for (const e of ['pointerdown', 'scroll', 'keydown']) window.removeEventListener(e, awake); };
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [off]);
 +  // A mission was just done: he says so, on any page.
 +  useEffect(() => {
-+    const on = (e) => { dance(3000); speak(String(e.detail), 5200); };
-+    window.addEventListener(SAY_EVENT, on);
-+    return () => window.removeEventListener(SAY_EVENT, on);
++    const done = (e) => { on('mission'); speak(String(e.detail), 5200); };
++    window.addEventListener(SAY_EVENT, done);
++    return () => window.removeEventListener(SAY_EVENT, done);
 +    // eslint-disable-next-line react-hooks/exhaustive-deps
 +  }, []);
-+
+ 
    if (SKIP.test(pathname) || waiting) return null;
    if (away) {
      return (
@@ -1784,27 +1878,55 @@ index e379b56..17d7ac8 100644
        </button>
      );
    }
-   const onTap = () => { dance(); speak(pick(CHIRPY_LINES), 4600); };
+-  const onTap = () => { dance(); speak(pick(CHIRPY_LINES), 4600); };
++  const onTap = () => { on('tap'); speak(pick(CHIRPY_LINES), 4600); };
    const sendAway = () => { setAway(true); try { sessionStorage.setItem(HIDE_KEY, '1'); } catch { /* ignore */ } };
 -  const src = reduced.current ? mascotSrc(move === 'dance' ? 'happy' : 'wave') : animSrc(move);
-+  const left = nest ? nest.missions.length - nest.done.length : 0;
-+  const src = look ? (reduced.current ? lookStill(look) : lookAnim(look, move)) : reduced.current ? mascotSrc(move === 'dance' ? 'happy' : 'wave') : animSrc(move);
++  const todo = nest ? nest.missions.length - nest.done.length : 0; const it = say?.product;
    return (
 -    <div className={`chb${say ? ' has-say' : ''}${move === 'dance' ? ' is-dancing' : ''}`}>
-+    <div className={`chb${look ? ' chb--dressed' : ''}${say ? ' has-say' : ''}${move === 'dance' ? ' is-dancing' : ''}`}>
++    <div className={`chb${say ? ' has-say' : ''}`} data-feel={act.feel}>
        {say && (
-         <p className="chb__say" role="status">
-           <b>{MASCOT_NAME}</b> {say}
-+          <Link to="/chirpy" className="chb__nest">{left > 0 ? `${left} mission${left === 1 ? '' : 's'} today` : 'Visit my nest'}</Link>
+-        <p className="chb__say" role="status">
+-          <b>{MASCOT_NAME}</b> {say}
++        <div className="chb__say" role="status">
++          <b>{MASCOT_NAME}</b> {say.text}
++          {it ? (
++            <Link to={it.href} className="chb__pick" onClick={() => setSay(null)}><img src={smallPhoto(it.image)} alt="" width="44" height="44" /><span><i>{it.name}</i><strong>{money(it.price)}</strong>{it.off > 0 && <em>Members: up to {money(it.off)} off with SORA Points</em>}</span></Link>
++          ) : <Link to="/chirpy" className="chb__nest">{todo > 0 ? `${todo} mission${todo === 1 ? '' : 's'} today` : 'Visit my nest'}</Link>}
            <button type="button" className="chb__x" onClick={sendAway} aria-label={`Hide ${MASCOT_NAME} for this visit`}>×</button>
-         </p>
+-        </p>
++        </div>
        )}
-       <button type="button" className="chb__bird" onClick={onTap} aria-label={`${MASCOT_NAME}, the SORA mascot. Tap to make him dance.`}>
+-      <button type="button" className="chb__bird" onClick={onTap} aria-label={`${MASCOT_NAME}, the SORA mascot. Tap to make him dance.`}>
 -        <img src={src} alt="" width="86" height="64" />
-+        <img src={src} alt="" width="86" height="86" />
++      <button type="button" className="chb__bird" onClick={onTap} aria-label={`${MASCOT_NAME}, the SORA mascot. Tap him and see.`}>
++        {reduced.current ? <img src={look ? lookStill(look) : mascotSrc('wave')} alt="" width="96" height="96" /> : <ChirpyFilm feel={act.feel} look={look} turn={act.turn} />}
        </button>
      </div>
    );
+diff --git a/src/components/ChirpyFilm.jsx b/src/components/ChirpyFilm.jsx
+new file mode 100644
+index 0000000..2d6d2e6
+--- /dev/null
++++ b/src/components/ChirpyFilm.jsx
+@@ -0,0 +1,16 @@
++import { useEffect, useState } from 'react';
++import { film } from '../lib/chirpyFilm.js';
++
++/** One of Chirpy's films. The new one is fetched and unpacked before it replaces the old, so he never blinks out. */
++export default function ChirpyFilm({ feel, look, turn = 0, className = '' }) {
++  const want = film(feel, look); const [now, setNow] = useState(null);
++  useEffect(() => {
++    let on = true; const img = new Image(); img.src = want.src; const show = () => { if (on) setNow({ ...want, turn }); };
++    (img.decode ? img.decode() : Promise.resolve()).then(show, () => { if (on && img.complete && img.naturalWidth) show(); }); return () => { on = false; };
++  }, [want.src, turn]); // eslint-disable-line react-hooks/exhaustive-deps
++  return (
++    <span className={`chf ${className}`}>
++      {now && <img key={`${now.src}-${now.turn}`} src={now.src} alt="" width="184" height={184 * now.frames} style={{ animation: `chf ${now.secs}s steps(${now.loop ? now.frames : now.frames - 1}) ${now.loop ? 'infinite' : '1 forwards'}`, '--to': `${-(now.loop ? 100 : (100 * (now.frames - 1)) / now.frames).toFixed(4)}%` }} />}
++    </span>
++  );
++}
 diff --git a/src/components/ChirpyMissions.jsx b/src/components/ChirpyMissions.jsx
 new file mode 100644
 index 0000000..5e614e4
@@ -1856,6 +1978,54 @@ index 0000000..5e614e4
 +    }
 +  }, [toasts]);
 +  return null;
++}
+diff --git a/src/components/ChirpyPicks.jsx b/src/components/ChirpyPicks.jsx
+new file mode 100644
+index 0000000..ddd45a5
+--- /dev/null
++++ b/src/components/ChirpyPicks.jsx
+@@ -0,0 +1,42 @@
++import { useMemo, useState } from 'react';
++import { Link } from 'react-router-dom';
++import { products, getCatalogVersion } from '../data/products.js';
++import { chirpyPicks, PICK_LINES, withPoints } from '../lib/chirpyPicks.js';
++import { indiaDay } from '../lib/chirpyNest.js';
++import { smallPhoto } from '../lib/productImageVariants.js';
++import { money } from '../lib/format.js';
++import { POINTS_CAP } from '../lib/membership.js';
++
++// ============================================================
++// Chirpy's picks on his own page: six real products a day, what each costs, and what it costs with SORA Points. A
++// member sees their own balance at work; anyone else sees what a member could save at most, and is told so.
++// ============================================================
++export default function ChirpyPicks({ member, points, onMore, onLook }) {
++  const [round, setRound] = useState(0); const version = getCatalogVersion(); const day = indiaDay();
++  const list = useMemo(() => chirpyPicks(products, { seed: `${day}-${round}` }), [version, day, round]);
++  if (list.length < 3) return null;
++  const mine = member && points > 0;
++  return (
++    <section className="nest-box nest-picks" aria-labelledby="nest-picks">
++      <div className="nest-h"><h2 id="nest-picks">Chirpy’s picks</h2><button type="button" onClick={() => { setRound(round + 1); onMore?.(); }}>Show more</button></div>
++      <p className="nest-picks__pts">{mine ? <>You have <b>{points.toLocaleString('en-IN')} SORA Points</b>. Each one takes ₹1 off, up to {POINTS_CAP}% of an order paid online.</> : <>Members use SORA Points like money here: ₹1 off for each, up to {POINTS_CAP}% of an order. <Link to="/membership">See membership</Link></>}</p>
++      <ul>
++        {list.map((p, i) => {
++          const w = withPoints(p.price, mine ? points : null); const was = Number(p.mrp) > Number(p.price) ? p.mrp : 0;
++          return (
++            <li key={p.id}>
++              <Link to={`/product/${p.slug}`} onClick={() => onLook?.()}>
++                <span className="nest-picks__img"><img src={smallPhoto(p.image)} alt="" width="220" height="220" loading="lazy" decoding="async" /></span>
++                <i>“{PICK_LINES[(i + round) % PICK_LINES.length]}”</i>
++                <b>{p.name}</b>
++                <span className="nest-picks__price"><strong>{money(p.price)}</strong>{was > 0 && <s aria-label={`MRP ${money(was)}`}>{money(was)}</s>}</span>
++                {w.off > 0 && <em>{mine ? <>With your points <strong>{money(w.pay)}</strong></> : <>Members pay from <strong>{money(w.pay)}</strong></>}</em>}
++              </Link>
++            </li>
++          );
++        })}
++      </ul>
++      <p className="nest-fine">Chirpy likes these; he isn’t paid to say so. Points prices are for that item on its own, paid online by an active member. The checkout shows the final figure.</p>
++    </section>
++  );
 +}
 diff --git a/src/components/ChirpyStage.jsx b/src/components/ChirpyStage.jsx
 new file mode 100644
@@ -3645,7 +3815,7 @@ index 0000000..4826778
 +  );
 +}
 diff --git a/src/components/WinterDeals.jsx b/src/components/WinterDeals.jsx
-index 7251f3b..7eeb012 100644
+index 7251f3b..137646c 100644
 --- a/src/components/WinterDeals.jsx
 +++ b/src/components/WinterDeals.jsx
 @@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
@@ -3656,7 +3826,29 @@ index 7251f3b..7eeb012 100644
  
  // ============================================================
  // The winter band (owner, 2026-11-20). Night-blue; snow in three layers swaying in the
-@@ -323,7 +324,7 @@ export default function WinterDeals() {
+@@ -44,12 +45,18 @@ function Flake() {
+   );
+ }
+ 
++// One sheet of snow per layer (2026-12-22, speed: "site lag kar rahi hai"). Sixty flakes each moving by themselves kept
++// a phone's processor busy all the time. The same flakes are now painted once on a sheet that repeats every SHEET
++// pixels, and only the sheet slides down: three moving things instead of sixty, and the snow looks the same.
++export const SHEET = 420;
++export function snowSheet(flakes) {
++  return flakes.map(([x, s, d, delay]) => { const y = Math.round(((delay * 97 + x * 53 + d * 31) % 100) * (SHEET / 100)); const r = s / 2; return `radial-gradient(circle at ${x}% ${Math.min(SHEET - s, Math.max(s, y))}px, #fff 0 ${(r * 0.45).toFixed(1)}px, rgba(255,255,255,.55) ${(r * 0.8).toFixed(1)}px, transparent ${(r * 1.25).toFixed(1)}px)`; }).join(',');
++}
+ function Snow({ flakes, className }) {
++  const secs = flakes.reduce((n, f) => n + f[2], 0) / flakes.length;
+   return (
+     <div className={`sora-winter__snow ${className}`} aria-hidden="true">
+-      {flakes.map(([x, s, d, delay, drift], k) => (
+-        <i key={k} style={{ '--x': `${x}%`, '--s': `${s}px`, '--d': `${d}s`, '--delay': `-${delay}s`, '--drift': `${drift}px` }} />
+-      ))}
++      <b style={{ backgroundImage: snowSheet(flakes), '--d': `${((secs * SHEET) / 760).toFixed(1)}s`, '--h': `${SHEET}px` }} />
+     </div>
+   );
+ }
+@@ -323,7 +330,7 @@ export default function WinterDeals() {
                  : <span className="sora-winter__badge sora-winter__badge--pick"><b>Gift pick</b></span>}
                <span className="sora-winter__tname">{t.title}</span>
                <span className="sora-winter__pile">
@@ -4179,12 +4371,88 @@ index 64212c9..8cb2e6e 100644
  }
  
  // ---------------------------------------------------------------
+diff --git a/src/lib/chirpyFilm.js b/src/lib/chirpyFilm.js
+new file mode 100644
+index 0000000..3967619
+--- /dev/null
++++ b/src/lib/chirpyFilm.js
+@@ -0,0 +1,70 @@
++// ============================================================
++// Chirpy's little films for the corner of every page (owner, 2026-12-22: "emotions … puri site pe"). Each is one tall
++// picture of frames, filmed from the 3D Chirpy, that slides past a window: only a transform moves, so it costs a phone
++// next to nothing (the animated pictures used before were redrawn all the time). A film is fetched the first time it
++// is wanted. Dressed, he has the main feelings; a film he doesn't have in that outfit falls back to its nearest.
++//   id: [frames, seconds, loops]
++// ============================================================
++import { LOOKS } from './chirpyNest.js';
++
++export const FILMS = {
++  hover: [12, 0.72, true], dance: [16, 1.2, true], bhangra: [32, 3.84, true], disco: [18, 1.92, true], twist: [16, 1.6, true], robot: [24, 3.6, true], clap: [12, 1.02, true],
++  ballet: [34, 4.6, false], moonwalk: [24, 2.7, false], flip: [22, 1.6, false], kiss: [24, 2.3, false], wiggle: [24, 2.3, false], bow: [20, 2.3, false], sneeze: [24, 2.2, false], peek: [30, 3.6, false],
++  happy: [28, 2.8, false], excited: [26, 2.4, false], love: [28, 3.2, false], shy: [28, 3.3, false], surprised: [26, 2.6, false], pouty: [28, 3.0, false], teary: [28, 3.0, false],
++  proud: [26, 2.9, false], laughing: [28, 2.6, false], sleepy: [24, 3.0, false], scared: [26, 2.7, false],
++};
++export const DRESSED = ['hover', 'happy', 'love', 'surprised', 'pouty', 'teary', 'excited', 'laughing', 'dance', 'bhangra', 'disco'];
++const NEAREST = { twist: 'disco', robot: 'disco', clap: 'happy', ballet: 'dance', moonwalk: 'dance', flip: 'excited', kiss: 'love', wiggle: 'laughing', bow: 'happy', sneeze: 'surprised', peek: 'surprised', shy: 'love', proud: 'happy', sleepy: 'hover', scared: 'surprised' };
++export const DANCES = ['dance', 'bhangra', 'disco', 'twist', 'robot', 'ballet', 'moonwalk'];
++
++/** The film to show for a feeling in an outfit: { id, src, frames, secs, loop }. */
++export function film(id, look) {
++  const dressed = LOOKS.includes(look); let k = FILMS[id] ? id : 'hover'; if (dressed && !DRESSED.includes(k)) k = NEAREST[k];
++  const [frames, secs, loop] = FILMS[k]; return { id: k, src: `/public/img/mascot/film/${dressed ? look : 'chirpy'}-${k}.webp`, frames, secs, loop };
++}
++
++// ---------- what he feels about what someone does ----------
++// Playful, never a guilt trip: taking something out is always fine by him, and he says so.
++export const REACTS = {
++  home: [['happy', 'kiss', 'bow', 'wiggle']],
++  product: [['surprised', 'love', 'excited', 'peek', 'happy', 'shy'], ['Ooh! Achhi nazar hai aapki.', 'Haww, ye toh mujhe bhi pasand hai!', 'Zoom karke dekho, main ruka hoon.', 'Isko dekh ke mera dil “chirp” ho gaya.', 'Sharma raha hoon, itni pyaari cheez hai.', 'Details padh lo, main bhi padh raha hoon.']],
++  cart_add: [['excited', 'bhangra', 'flip', 'clap', 'disco', 'kiss'], ['Yesss! Cart mein gaya!', 'Balle balle! Kya choice hai!', 'Iss khushi mein ek backflip!', 'Taaliyan! Taaliyan!', 'Party shuru! DJ, gaana bajao!', 'Mwah! Taste ho toh aisa.']],
++  cart_remove: [['surprised', 'teary', 'pouty', 'shy'], ['Haww, nikal diya? Koi baat nahi, choice aapki.', 'Bye bye, dost… film jaisa scene ho gaya.', 'Hmph. Chalo, isse bhi achha dhoondte hain.', 'Theek hai theek hai, main samajhta hoon.']],
++  cart_more: [['happy', 'laughing', 'clap'], ['Ek se bhale do!', 'Aur ek? Main gin raha hoon.', 'Ghar walon ke liye bhi? Sweet!']],
++  cart_less: [['happy', 'proud'], ['Hisaab kitaab bhi zaroori hai.', 'Smart shopping. Respect.']],
++  wish_add: [['love', 'kiss', 'shy'], ['Dil de diya? Sambhal ke rakhunga.', 'Aww. Pehli nazar ka pyaar.', 'Wishlist mein safe hai, promise.']],
++  wish_remove: [['surprised', 'pouty'], ['Itni jaldi breakup?', 'Koi nahi, dil bada hai aapka.']],
++  sorry: [['teary', 'scared'], ['Ye wala khatam ho gaya. Main bhi dukhi hoon.', 'Uff. Koi aur dekhte hain saath mein?']],
++  choose: [['shy', 'peek'], ['Size toh bata do… sharmao mat.', 'Pehle size chuno, phir main naachunga.']],
++  cart: [['excited', 'happy', 'proud'], ['Cart dekh ke dil khush ho gaya.', 'Sab theek hai? Aaram se dekho.']],
++  wishlist: [['love', 'shy'], ['Ye sab aapki pasand? Mast hai.']],
++  offers: [['excited', 'surprised', 'disco'], ['Offers! Mera favourite page!']],
++  lost: [['scared', 'teary', 'peek'], ['Hum kahan aa gaye? Haath pakdo mera.', 'Ye page toh hai hi nahi. Chalo ghar.']],
++  back: [['excited', 'love', 'happy'], ['Aa gaye wapas! Yahin tha main.', 'Welcome back! Kuch miss nahi kiya.']],
++  idle: [['sleepy'], ['Zzz… nahi nahi, jaag raha hoon.', 'Paanch minute ki jhapki…']],
++  mission: [['clap', 'flip', 'bhangra']],
++  tap: [['laughing', 'wiggle', 'flip', 'kiss', 'sneeze', 'pouty', 'peek', 'bow', 'shy', 'bhangra', 'robot', 'moonwalk', 'ballet', 'twist']],
++  random: [['bhangra', 'disco', 'twist', 'robot', 'ballet', 'moonwalk', 'dance', 'happy', 'wiggle', 'peek', 'sneeze', 'laughing', 'flip', 'kiss', 'proud', 'shy', 'clap']],
++};
++/** Pick a feeling and a line for something that happened; never the same feeling twice in a row. Pure but for `rnd`. */
++export function react(what, last = null, rnd = Math.random) {
++  const [feels, lines] = REACTS[what] || REACTS.random; const pool = feels.length > 1 ? feels.filter((f) => f !== last) : feels; const f = pool[Math.floor(rnd() * pool.length)];
++  return { feel: f, line: lines ? lines[feels.length === lines.length ? feels.indexOf(f) : Math.floor(rnd() * lines.length)] : null };
++}
++/** What a page makes him feel. Null: nothing special. */
++export function reactFor(pathname) {
++  if (pathname === '/') return 'home'; if (/^\/(?:product|fashion\/p|homeliving\/p|grocery\/p)\//.test(pathname)) return 'product';
++  if (/^\/cart/.test(pathname)) return 'cart'; if (/^\/wishlist/.test(pathname)) return 'wishlist'; if (/^\/offers/.test(pathname)) return 'offers'; return null;
++}
++/** What changed in the cart: 'cart_remove', 'cart_more', 'cart_less' or null (adding has its own toast). lines: [{ key, qty }]. */
++export function cartChange(before, now) {
++  if (!before) return null; const n = new Map(now.map((l) => [l.key, l.qty])); let less = false; let more = false;
++  for (const l of before) { if (!n.has(l.key)) return 'cart_remove'; if (n.get(l.key) < l.qty) less = true; if (n.get(l.key) > l.qty) more = true; }
++  return more ? 'cart_more' : less ? 'cart_less' : null;
++}
++/** What a message at the foot of the screen means to him. */
++export function toastReact(t) {
++  const m = String(t?.message || '');
++  if (t?.kind === 'cart') { if (/^Added to cart/.test(m)) return 'cart_add'; if (/out of stock|available to buy/i.test(m)) return 'sorry'; if (/choose a/i.test(m)) return 'choose'; }
++  if (t?.kind === 'wish') { if (/^Saved to/.test(m)) return 'wish_add'; if (/^Removed from/.test(m)) return 'wish_remove'; } return null;
++}
 diff --git a/src/lib/chirpyNest.js b/src/lib/chirpyNest.js
 new file mode 100644
-index 0000000..119304c
+index 0000000..7a98407
 --- /dev/null
 +++ b/src/lib/chirpyNest.js
-@@ -0,0 +1,167 @@
+@@ -0,0 +1,166 @@
 +// ============================================================
 +// Chirpy's Nest in the browser (owner, 2026-12-22; rules live in migration 0072): today's missions, the streak,
 +// Seeds, and what Chirpy is wearing. One shared copy for the page (/chirpy), the floating Chirpy and the quiet
@@ -4198,7 +4466,6 @@ index 0000000..119304c
 +const SEEN_KEY = 'sora:chirpy-seen';
 +export const LOOKS = ['bowtie', 'santa', 'party', 'flowers', 'shades', 'chef', 'headphones', 'wizard', 'turban', 'crown', 'golden', 'tophat', 'tiara', 'peacock', 'rosegold', 'platinum'];
 +export const lookStill = (id) => `/public/img/mascot/looks/${id}.webp`;
-+export const lookAnim = (id, move) => `/public/img/mascot/looks/${id}-${move === 'dance' ? 'dance' : 'hover'}.webp`;
 +
 +// His home (0073): one spot of each kind. The garden and the twig nest are his from the start.
 +export const HOME = {
@@ -4352,6 +4619,46 @@ index 0000000..119304c
 +  if (r.full) return `All three done! +${r.paid} Seeds. See you tomorrow!`;
 +  return `+${r.paid} Seeds! ${r.missions.length - r.done.length} more to go today.`;
 +}
+diff --git a/src/lib/chirpyPicks.js b/src/lib/chirpyPicks.js
+new file mode 100644
+index 0000000..3dc85a8
+--- /dev/null
++++ b/src/lib/chirpyPicks.js
+@@ -0,0 +1,21 @@
++// ============================================================
++// What Chirpy suggests (owner, 2026-12-22: "products rakho jinko chirpy suggest karega aur sora points se discount bhi
++// batayega"). Real products from the catalogue that can be bought right now, at their real price, in an order that
++// changes each day (and when someone asks for more), no more than two from one category. The points figure is the
++// checkout's own sum (pointsSplit: up to 30% of the order, one point one rupee, never more than the balance).
++// He only says he likes a thing. He makes no claim about what it does, and invents no discount.
++// ============================================================
++import { isPurchasable } from '../data/products.js';
++import { pointsSplit } from './membership.js';
++
++const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h ^ (h >>> 15)) >>> 0; };
++export function chirpyPicks(list, { seed = '', count = 6, skip = [], perCategory = 2 } = {}) {
++  const ok = (Array.isArray(list) ? list : []).filter((p) => p?.slug && p.image && Number(p.stock) > 0 && p.priceVerified !== false && isPurchasable(p) && Number(p.price) > 0 && !(Array.isArray(p.variants) && p.variants.length) && !skip.includes(p.id));
++  const order = ok.map((p) => [hash(`${seed}|${p.id}`), p]).sort((a, b) => a[0] - b[0]); const seen = {}; const out = [];
++  for (const [, p] of order) { const c = p.category || 'x'; if ((seen[c] = (seen[c] || 0) + 1) > perCategory) continue; out.push(p); if (out.length >= count) break; }
++  return out;
++}
++/** What a product costs with SORA Points. balance null: what a member could save at most. */
++export function withPoints(price, balance = null) { const s = pointsSplit(price, balance === null ? Infinity : balance); return { off: s.points, pay: s.cash }; }
++
++export const PICK_LINES = ['Ye wala. Pucca.', 'Mera dil toh ispe aa gaya.', 'Main hota toh yahi leta. Haath nahi hain, warna…', 'Chonch se sign karke deta hoon: mast hai.', 'Ghosle mein ek rakha hai maine bhi. (Mazaak!)', 'Dekho toh sahi, dekhne ke paise nahi lagte.', 'Isko dekh ke pankh apne aap hilne lage.', 'Shortlist mein number one, meri taraf se.'];
+diff --git a/src/lib/mascot.js b/src/lib/mascot.js
+index de20b78..3104eb4 100644
+--- a/src/lib/mascot.js
++++ b/src/lib/mascot.js
+@@ -5,8 +5,6 @@
+ // ============================================================
+ export const MASCOT_NAME = 'Chirpy';
+ export const POSES = ['wave', 'happy', 'sad', 'lost', 'shop', 'wink', 'love'];
+-/** Moving Chirpy (animated WebP loops): hover (idle flutter), dance, wave. */
+-export const animSrc = (name) => `/public/img/mascot/chirpy-${['hover', 'dance', 'wave'].includes(name) ? name : 'hover'}.webp`;
+ export const mascotSrc = (pose) => `/public/img/mascot/chirpy-${POSES.includes(pose) ? pose : 'wave'}.webp`;
+ /** Chirpy's mood for each kind of page. */
+ export const POSE_FOR = { home: 'wave', shop: 'shop', product: 'wink', cart: 'shop', checkout: 'happy', account: 'wave', wishlist: 'love', wallet: 'happy', creator: 'wave', lost: 'lost' };
 diff --git a/src/lib/memberTheme.js b/src/lib/memberTheme.js
 new file mode 100644
 index 0000000..f6db244
@@ -4514,6 +4821,42 @@ index abe83ba..d54fd02 100644
    gold: { id: 'gold', i: 1, name: 'Gold', fee: 999, price: '₹999', seats: 300, points: 2000, h1a: 'Wellness,', h1b: 'elevated.', tag: 'Most loved',
      intro: 'Pay ₹999, get 2,000 SORA Points, points back on big orders and every month, Gold-only drops and a priority line to us.' },
    platinum: { id: 'platinum', i: 2, name: 'Platinum', fee: 1999, price: '₹1,999', seats: 50, points: 4000, h1a: 'The private', h1b: 'circle.', tag: 'Fifty seats only',
+diff --git a/src/lib/motion.js b/src/lib/motion.js
+index 0d67dbd..7196cfa 100644
+--- a/src/lib/motion.js
++++ b/src/lib/motion.js
+@@ -206,10 +206,30 @@ export function snowFlurry(count = 14) {
+   window.setTimeout(() => box.remove(), 3000);
+ }
+ 
++// ---- 16 · decoration rests when nobody can see it (2026-12-22, speed) -------------
++// Every ornament off the screen stops moving, and while a finger scrolls the page the ornaments on it hold still too,
++// so the phone's whole effort goes into the scroll. Buttons, menus and anything being used are never touched.
++export const RESTS = 'main section, main .hc2, main .hc2-deco, main .hc2-ribbon, main .fun, .sora-muffler, footer';
++const DECOR = '.sora-winter, .sora-muffler, .hc2, .hc2-deco, .hc2-ribbon, .hc2-seals, .fun, .fxs, .hp, .os';
++function installRest() {
++  if (typeof IntersectionObserver !== 'function') return () => {};
++  const root = document.documentElement; const seen = new WeakSet();
++  const io = new IntersectionObserver((es) => { for (const e of es) e.target.classList.toggle('mo-rest', !e.isIntersecting); }, { rootMargin: '120px 0px' });
++  const scan = () => { for (const el of document.querySelectorAll(RESTS)) if (!seen.has(el)) { seen.add(el); io.observe(el); } };
++  let queued = 0; const mo = new MutationObserver(() => { if (!queued) queued = window.setTimeout(() => { queued = 0; scan(); }, 400); }); mo.observe(document.body, { childList: true, subtree: true }); scan();
++  let still = 0; let held = [];
++  const onScroll = () => {
++    if (!still) { held = [...document.querySelectorAll(DECOR)].filter((el) => !el.closest('.mo-rest')); held.forEach((el) => el.classList.add('mo-hold')); }
++    window.clearTimeout(still); still = window.setTimeout(() => { still = 0; held.forEach((el) => el.classList.remove('mo-hold')); held = []; }, 180);
++  };
++  window.addEventListener('scroll', onScroll, { passive: true });
++  return () => { io.disconnect(); mo.disconnect(); window.clearTimeout(queued); window.clearTimeout(still); window.removeEventListener('scroll', onScroll); root.querySelectorAll('.mo-rest, .mo-hold').forEach((el) => el.classList.remove('mo-rest', 'mo-hold')); };
++}
++
+ /** Install everything once; returns the undo. Nothing at all under reduced motion. */
+ export function installMotion() {
+   if (typeof window === 'undefined' || reducedMotion()) return () => {};
+-  const undo = [installReveal(), installHeaderShrink(), installRipple(), installHearts(), installSheetDrag()];
++  const undo = [installReveal(), installHeaderShrink(), installRipple(), installHearts(), installSheetDrag(), installRest()];
+   if (isWinterSeason()) undo.push(installPullSnow());
+   return () => undo.forEach((u) => u && u());
+ }
 diff --git a/src/lib/notifications.js b/src/lib/notifications.js
 new file mode 100644
 index 0000000..ce8f9a0
@@ -5333,14 +5676,15 @@ index dc46011..b64347d 100644
              <div className="confirm__row"><span>{pay === 'cod' ? 'To pay on delivery' : confirming ? 'Amount' : 'Total paid'}</span><strong>{money(orderTotal)}</strong></div>
 diff --git a/src/pages/ChirpyNest.jsx b/src/pages/ChirpyNest.jsx
 new file mode 100644
-index 0000000..112be6b
+index 0000000..c0f90a0
 --- /dev/null
 +++ b/src/pages/ChirpyNest.jsx
-@@ -0,0 +1,286 @@
+@@ -0,0 +1,291 @@
 +import { useCallback, useEffect, useRef, useState } from 'react';
 +import { Link } from 'react-router-dom';
 +import { useCustomerAuth } from '../lib/customerAuth.jsx';
 +import { usePageMeta } from '../lib/pageMeta.js';
++import ChirpyPicks from '../components/ChirpyPicks.jsx';
 +import ChirpyStage from '../components/ChirpyStage.jsx';
 +import {
 +  HOME, LOOKS, STAGES, buyLook, doMission, indiaDay, knownHome, loadShop, setHome, thingStill, placeSrc, levelOf, loadNest, lookStill, missionInfo, nestReason, noteProduct, paidLine, riddleOf, stageOf, stageStill, useNest, wearLook,
@@ -5508,13 +5852,15 @@ index 0000000..112be6b
 +      <section className={`nest-top${night ? ' is-night' : ''}`}>
 +        <div className="nest-top__bird">
 +          <ChirpyStage ref={bird} stage={waiting ? 'grown' : stage.id} look={shownLook} home={shownHome} night={night} onTouch={touched} onNight={nightSet} key={waiting ? 'w' : 'r'}>
++          </ChirpyStage>
++          <div className="nest-bar">
 +            <button type="button" className="nest-loud" onClick={sound} aria-pressed={loud} aria-label={loud ? 'Turn sound off' : 'Turn sound on'}>
 +              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" />{loud ? <path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" /> : <path d="M16 9.500l5 5M21 9.500l-5 5" />}</svg>
 +            </button>
 +            {!guest && !waiting && <p className="nest-purse"><span><Coin /> {fmt(points)}<i> SORA Points</i></span><span><Seed /> {fmt(nest.seeds)}<i> Seeds</i></span></p>}
++          </div>
 +            {open && !egg && !trial && <div className="nest-more" role="group" aria-label={{ dances: 'Dances', tricks: 'Tricks', moods: 'Moods' }[open]}>{MORE[open].map(([k, name, said]) => <button key={k} type="button" onClick={() => { if (open === 'moods') { bird.current?.feel(k); setSay(said); } else do_(k, said); }}>{name}</button>)}</div>}
 +            {trial && <div className="nest-trial"><span>Trying: <b>{trial.name}</b></span>{guest ? <Link to="/account" className="btn btn-sm">Sign in</Link> : <button type="button" className="btn btn-sm" onClick={() => setAsk(trial)}>Get it</button>}<button type="button" onClick={() => setTrial(null)} aria-label="Stop trying it">×</button></div>}
-+          </ChirpyStage>
 +          <p className="nest-say" role="status">{say || (guest ? 'Main Chirpy. Sehlao mujhe, sharmao mat.' : waiting ? 'Ek second, tayyar ho raha hoon…' : egg ? '(andar se aawaaz) Bhook lagi hai!' : nest.done.length === 3 ? 'Aaj ka kaam khatam. Ab aaram!' : 'Aa gaye? Main wait kar raha tha!')}</p>
 +          {!waiting && (
 +            <div className="nest-play" role="group" aria-label="Play with Chirpy">
@@ -5578,6 +5924,8 @@ index 0000000..112be6b
 +        </div>
 +        <p className="nest-fine">All three pay 5 extra. Seven days in a row pay 50 extra Seeds{nest.member_active ? ' and 10 SORA Points' : ', and 10 SORA Points if you’re a member'}. Miss a day? Chirpy forgives one a week.</p>
 +      </section>
++
++      {!waiting && <ChirpyPicks member={!guest && nest.member_active} points={points} onMore={() => { bird.current?.ring('tick'); setSay(pick(['Aur? Abhi lo, dukaan khuli hai!', 'Ye waale toh aur bhi mast hain.', 'Main dhoondh ke laya hoon, special aapke liye.'])); }} />}
 +
 +      <section className="nest-box" aria-labelledby="nest-ward">
 +        <div className="nest-h"><h2 id="nest-ward">Wardrobe</h2><span>Tap a picture to try it on</span></div>
@@ -5877,7 +6225,7 @@ index d87cea3..502199d 100644
 +}
 +@media (prefers-reduced-motion: reduce) { .sf-glow { animation: none; } .sat-btn { transition: none; } }
 diff --git a/src/styles/home-elite.css b/src/styles/home-elite.css
-index a0dff6c..db112dd 100644
+index a0dff6c..91cb0d9 100644
 --- a/src/styles/home-elite.css
 +++ b/src/styles/home-elite.css
 @@ -706,6 +706,60 @@ a.hc2__link:focus-visible { outline: 2px solid #C9A24B; outline-offset: -6px; }
@@ -5941,7 +6289,7 @@ index a0dff6c..db112dd 100644
  /* the rest of the wallet sits on the ivory */
  .wl-view .mc-panel { background: linear-gradient(180deg, #FBF9F6 0%, #F3EFEA 100%); border: 1px solid rgba(255, 255, 255, .9); box-shadow: 0 6px 14px -8px rgba(40, 30, 20, .25); }
  .wl-view .mc-panel, .wl-view .mc-panel h3, .wl-view .mc-panel p, .wl-view .mc-panel li, .wl-view .mc-panel dd { color: var(--wl-row-ink); }
-@@ -1131,3 +1185,160 @@ body:has(.buybar.only-mobile) .chb, body:has(.fs-pdp__bar) .chb, body:has(.hl-pd
+@@ -1131,3 +1185,238 @@ body:has(.buybar.only-mobile) .chb, body:has(.fs-pdp__bar) .chb, body:has(.hl-pd
    .auth--fun .auth__art-in::after { content: ''; display: block; clear: both; }
  }
  @media (max-width: 860px) { .auth--fun .auth__art { display: block; place-items: initial; } .auth--fun { min-height: 0; } }
@@ -6041,11 +6389,12 @@ index a0dff6c..db112dd 100644
 +.nest-stage__still { position: absolute; z-index: 2; inset: 0; margin: auto; width: auto; height: 88%; object-fit: contain; }
 +.nest-stage__still.is-waking { opacity: .5; animation: nest-wake 1.4s ease-in-out infinite alternate; }
 +@keyframes nest-wake { to { opacity: .8; } }
-+.nest-loud { position: absolute; z-index: 4; top: 12px; left: 12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 253, 246, .92); color: #14281F; cursor: pointer; box-shadow: 0 4px 12px rgba(20, 30, 20, .18); }
-+.nest-purse { position: absolute; z-index: 4; top: 12px; right: 12px; display: grid; gap: 6px; justify-items: end; margin: 0; }
-+.nest-purse span { padding: 6px 11px; border-radius: 999px; background: rgba(255, 253, 246, .92); color: #14281F; font: 700 13.5px/1.2 Inter, sans-serif; font-variant-numeric: lining-nums tabular-nums; box-shadow: 0 4px 12px rgba(20, 30, 20, .14); white-space: nowrap; }
++.nest-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0 0; min-height: 44px; }
++.nest-loud { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #E3CF9B; border-radius: 50%; background: #FFFDF6; color: #14281F; cursor: pointer; }
++.nest-purse { display: flex; gap: 8px; margin: 0; }
++.nest-purse span { padding: 6px 11px; border-radius: 999px; background: #FFFDF6; border: 1px solid #E3CF9B; color: #14281F; font: 700 13.5px/1.2 Inter, sans-serif; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 +.nest-purse i { font-style: normal; font-weight: 500; color: #5F5236; }
-+.nest-trial { position: absolute; z-index: 4; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); padding: 7px 8px 7px 16px; border-radius: 999px; background: rgba(20, 40, 31, .95); color: #FBF3DD; font: 500 13.5px Inter, sans-serif; white-space: nowrap; box-shadow: 0 8px 22px rgba(10, 20, 14, .35); }
++.nest-trial { display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; margin: 10px auto 0; padding: 7px 8px 7px 16px; border-radius: 999px; background: #14281F; color: #FBF3DD; font: 500 13.5px Inter, sans-serif; white-space: nowrap; }
 +.nest-trial span { overflow: hidden; text-overflow: ellipsis; }
 +.nest-trial .btn { flex: none; min-height: 36px; background: #F0CB7A; border-color: #F0CB7A; color: #2A1D05; }
 +.nest-trial > button:last-child { flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #FBF3DD; font-size: 20px; line-height: 1; cursor: pointer; }
@@ -6058,9 +6407,9 @@ index a0dff6c..db112dd 100644
 +.nest-play button.is-open svg { color: #F0CB7A; }
 +.nest-play button:disabled { opacity: .45; cursor: default; }
 +.nest-play svg { display: block; width: 24px; height: 24px; color: #8A6116; }
-+.nest-more { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 10px 14px 14px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
++.nest-more { display: flex; gap: 8px; margin: 10px -18px 0; padding: 2px 18px 4px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
 +.nest-more::-webkit-scrollbar { display: none; }
-+.nest-more button { flex: none; min-height: 42px; padding: 8px 17px; border-radius: 999px; border: 0; background: rgba(255, 253, 246, .95); color: #14281F; font: 600 14px Inter, sans-serif; cursor: pointer; transition: transform .15s; scroll-snap-align: center; box-shadow: 0 4px 12px rgba(20, 30, 20, .18); }
++.nest-more button { flex: none; min-height: 42px; padding: 8px 17px; border-radius: 999px; border: 0; background: #14281F; color: #FBF3DD; font: 600 14px Inter, sans-serif; cursor: pointer; transition: transform .15s; scroll-snap-align: center; }
 +.nest-card__pic { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 14px; overflow: hidden; -webkit-tap-highlight-color: transparent; }
 +span.nest-card__pic { cursor: default; }
 +.nest-card__pic img { margin: 0 auto; }
@@ -6093,8 +6442,9 @@ index a0dff6c..db112dd 100644
 +  .nest-top__txt { max-width: 620px; margin: 6px auto 0; text-align: center; padding: 0 20px; }
 +  .nest-top__txt p, .nest-stats { margin-left: auto; margin-right: auto; }
 +  .nest-play { grid-template-columns: repeat(8, 1fr); max-width: 700px; }
-+  .nest-more { justify-content: center; flex-wrap: wrap; }
-+  .nest-play button:hover:not(:disabled):not(.is-open), .nest-more button:hover { background: #FFF3D2; }
++  .nest-more { justify-content: center; flex-wrap: wrap; margin: 12px 0 0; }
++  .nest-bar { padding: 0 24px; }
++  .nest-play button:hover:not(:disabled):not(.is-open), .nest-more button:hover { filter: brightness(1.25); }
 +  .nest-tabs { margin: 0 0 16px; padding: 2px 0; }
 +}
 +@media (max-width: 420px) { .nest-purse i { display: none; } }
@@ -6102,6 +6452,82 @@ index a0dff6c..db112dd 100644
 +
 +/* the sign-in page has its own Chirpy; the floating one was sitting on the Log in button */
 +body:has(.auth__chirpy) .chb { display: none; }
++
++/* Speed (2026-12-22, "site lag kar rahi hai"): see installRest in lib/motion.js and Snow in WinterDeals.jsx */
++.mo-rest, .mo-rest *, .mo-rest *::before, .mo-rest *::after, .mo-hold, .mo-hold *, .mo-hold *::before, .mo-hold *::after { animation-play-state: paused !important; }
++.sora-winter__snow { overflow: hidden; contain: strict; }
++.sora-winter__snow b { position: absolute; left: 0; right: 0; top: calc(var(--h) * -1); bottom: 0; background-size: 100% var(--h); background-repeat: repeat-y; opacity: .85; will-change: transform; animation: sw-sheet var(--d) linear infinite; }
++.sora-winter__snow--far b { opacity: .55; }
++.sora-winter__snow--near b { opacity: .6; }
++@keyframes sw-sheet { to { transform: translate3d(0, var(--h), 0); } }
++/* a blurred shadow under something that moves is drawn again every frame: moving pictures go without */
++.hc2__art img, .hc2__art .hc2__sprig, .hc2__art .hc2__prop, .hc2-deco img, .os__tile-art, .fun__st, .fun__chirpy, .fpk__st, .cnst__st, .chb__bird, .auth__chirpy, .confirm__chirpy, .sora-winter__orn svg, .sora-winter__waver, .sora-winter__santa--3d { filter: none; }
++/* a sheen that crosses a button slides instead of being laid out again */
++@keyframes hc2-cta-sheen { 0%, 55% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(480%, 0, 0); } }
++@media (max-width: 859px) {
++  /* gradients that crawl through big headings repaint the whole heading each frame: on a phone they hold their colour */
++  .hc2 .hc2__t, .hp__h em, .v2-home .hp-offers .promo-poster__callout-val, .os__pct b, .hp-glint { animation: none; }
++  .sora-winter__glint, .sora-winter__twinkle:nth-of-type(n+7) { display: none; }
++}
++
++/* Chirpy's films in the corner, what he points at, and his picks on his own page (2026-12-22) */
++.chf { position: absolute; left: 50%; bottom: 0; width: 132px; margin-left: -66px; aspect-ratio: 1; overflow: hidden; pointer-events: none; }
++.chf img { position: absolute; left: 0; top: 0; width: 100%; height: auto; max-width: none; will-change: transform; }
++@keyframes chf { to { transform: translate3d(0, var(--to), 0); } }
++.chb { left: 14px; width: 70px; }
++.chb__bird { position: relative; width: 70px; height: 92px; }
++.chb__bird .chf img { width: 100%; }
++.chb__bird > img { width: 70px; }
++@media (min-width: 900px) { .chb { left: 34px; width: 84px; } .chb__bird { width: 84px; height: 112px; } .chf { width: 160px; margin-left: -80px; } }
++@media (prefers-reduced-motion: no-preference) { .chb .chb__bird, .chb.is-dancing .chb__bird { animation: none; } }
++.chb__say { left: 58px; bottom: 80px; width: max-content; max-width: min(66vw, 250px); }
++.chb__pick { display: flex; align-items: center; gap: 8px; margin-top: 7px; padding: 6px; border-radius: 12px; background: #FBF3DF; color: #14281F; text-decoration: none; }
++.chb__pick img { flex: none; width: 44px; height: 44px; border-radius: 8px; object-fit: contain; background: #fff; }
++.chb__pick span { min-width: 0; display: grid; gap: 1px; }
++.chb__pick i { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 500 12px/1.3 Inter, sans-serif; font-style: normal; }
++.chb__pick strong { font: 700 13px Inter, sans-serif; }
++.chb__pick em { font: 500 11px/1.3 Inter, sans-serif; font-style: normal; color: #7A5310; }
++.nest-h button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #E3CF9B; background: #FFFDF6; color: #14281F; font: 600 13px Inter, sans-serif; cursor: pointer; }
++.nest-picks__pts { margin: 0 0 14px; font-size: 13.5px; line-height: 1.5; color: #4E5C54; }
++.nest-picks__pts a { color: #7A5310; font-weight: 600; }
++.nest-picks ul { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: 158px; gap: 10px; margin: 0 -16px 14px; padding: 2px 16px 6px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
++.nest-picks ul::-webkit-scrollbar { display: none; }
++.nest-picks li { scroll-snap-align: center; }
++.nest-picks li a { display: grid; gap: 5px; height: 100%; align-content: start; padding: 8px 8px 12px; border-radius: 16px; background: #FBF7EC; border: 1px solid #EFE6CF; color: #22302A; text-decoration: none; }
++.nest-picks__img { display: grid; place-items: center; aspect-ratio: 1; border-radius: 12px; background: #fff; overflow: hidden; }
++.nest-picks__img img { width: 100%; height: 100%; object-fit: contain; }
++.nest-picks li i { font: italic 500 12.5px/1.35 'Playfair Display', Georgia, serif; color: #6A5B34; }
++.nest-picks li b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 600 13px/1.35 Inter, sans-serif; }
++.nest-picks__price { display: flex; align-items: baseline; gap: 7px; font-size: 12.5px; color: #6B7A71; }
++.nest-picks__price strong { font: 700 15.5px Inter, sans-serif; color: #14281F; }
++.nest-picks li em { padding: 6px 8px; border-radius: 10px; background: #F6E9C6; color: #4F3907; font: 500 12px/1.35 Inter, sans-serif; font-style: normal; }
++@media (min-width: 860px) { .nest-picks ul { grid-auto-flow: row; grid-template-columns: repeat(6, 1fr); grid-auto-columns: auto; margin: 0 0 14px; padding: 0; overflow: visible; } }
++/* a message at the foot of the screen: he hops up over it instead of hiding behind it */
++.chb { transition: translate .35s cubic-bezier(.2, 1.4, .4, 1); }
++@media (max-width: 899px) { body:has(.toast) .chb { translate: 0 -64px; } body:has(.toast--cart) .chb { translate: 0 -96px; } }
++/* what is off the screen doesn't slide either (the carousels keep turning, without the glide) */
++.mo-rest, .mo-rest *, .mo-rest *::before, .mo-rest *::after { transition: none !important; }
++@media (max-width: 859px) {
++  /* on a phone the Christmas band keeps what people notice: the snow, Santa's wave, the bulbs and one sleigh */
++  .sora-winter__star, .sora-winter__orn, .sora-winter__orn svg, .sora-winter__gift, .sora-winter__wave, .sora-winter__gloss, .sora-winter__price, .sora-winter__string, .sora-winter__badge, .sora-winter__badge *, .sora-winter__badge::after, .sora-winter__santa--3d, .sora-muffler__slide { animation: none !important; }
++  .sora-winter__wind, .sora-winter__sky--2, .sora-winter__badge > span:empty { display: none; }
++  .fun .fun__chirpy, .fun .fun__st, .fun .fun__more img, .fxs__s { animation: none; }
++}
++/* the long home pages: a part of the page that is far off the screen isn't drawn until it is near (the browser remembers its height) */
++@supports (content-visibility: auto) {
++  @media (max-width: 859px) { .v2-home > :nth-child(n+4):not(.rv-in) { content-visibility: auto; contain-intrinsic-size: auto 340px; } }
++}
++@media (max-width: 859px) {
++  .nest-stage { height: min(100vw, 430px); }
++  .nest-bar { margin-top: 8px; min-height: 40px; }
++  .nest-loud { width: 40px; height: 40px; }
++  .nest-top__bird .nest-say { margin-top: 6px; padding: 7px 14px; font-size: 14.5px; }
++  .nest-play { margin: 10px auto 8px; gap: 7px; }
++  .nest-play button { min-height: 54px; padding: 7px 0 6px; gap: 3px; border-radius: 16px; }
++}
++/* the row of dances is wider than a phone; it scrolls inside the card and never widens it */
++.nest-top { grid-template-columns: minmax(0, 1fr); }
++.nest-top__bird { min-width: 0; }
 diff --git a/src/styles/member-theme.css b/src/styles/member-theme.css
 new file mode 100644
 index 0000000..4607b26

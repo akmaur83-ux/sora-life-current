@@ -11,7 +11,6 @@ const LOOK_KEY = 'sora:chirpy-look';
 const SEEN_KEY = 'sora:chirpy-seen';
 export const LOOKS = ['bowtie', 'santa', 'party', 'flowers', 'shades', 'chef', 'headphones', 'wizard', 'turban', 'crown', 'golden', 'tophat', 'tiara', 'peacock', 'rosegold', 'platinum'];
 export const lookStill = (id) => `/public/img/mascot/looks/${id}.webp`;
-export const lookAnim = (id, move) => `/public/img/mascot/looks/${id}-${move === 'dance' ? 'dance' : 'hover'}.webp`;
 
 // His home (0073): one spot of each kind. The garden and the twig nest are his from the start.
 export const HOME = {

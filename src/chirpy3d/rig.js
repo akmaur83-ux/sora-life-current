@@ -8,7 +8,7 @@
 // How he moves is in motion.js. Nothing here knows about the page, points or the shop.
 // ============================================================
 import {
-  AdditiveBlending, Bone, CustomBlending, OneFactor, ZeroFactor, BufferAttribute, CircleGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
+  AdditiveBlending, Bone, CustomBlending, OneFactor, ZeroFactor, BufferAttribute, CircleGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshPhysicalMaterial,
   MeshStandardMaterial, NormalBlending, ShaderMaterial, Skeleton, SkinnedMesh, SphereGeometry, TorusGeometry, Vector3,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -71,38 +71,27 @@ export const COATS = {
   platinum: { metal: 1, a: [0.50, 0.57, 0.68], b: [0.93, 0.95, 1], quill: [0.34, 0.40, 0.50], quill2: [0.76, 0.82, 0.92], tip: [0.72, 0.78, 0.88], tip2: [0.96, 0.98, 1] },
   peacock: { top: [0.004, 0.075, 0.42], back: [0.0, 0.13, 0.20], cream: [0.88, 0.76, 0.56], quill: [0.0, 0.14, 0.24], quill2: [0.0, 0.42, 0.44] },
 };
-const COAT = /* glsl */`
-varying vec3 vBind; varying float vH;
-uniform vec3 uTop, uBack, uCream, uBlush, uMetA, uMetB; uniform float uGold, uDown, uFlush;
-float hash3(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
-float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z); }
-vec3 coat(vec3 p){
-  float wob = (n3(p * 7.) - .5) * .16;
-  vec3 c = mix(uTop, uBack, smoothstep(.25, -.75, p.z + wob) * .85);
-  c = mix(c, uTop * 1.22, smoothstep(.35, .95, p.y + wob) * .5);
-  float ax = abs(p.x);
-  float belly = length((p - vec3(0., -1.30, .52)) * vec3(1.62, 1.36, 1.1)) + wob;
-  float throat = length((p - vec3(0., -.62, .52)) * vec3(1.75, 2.5, 1.5)) + wob;
-  float face = length((vec3(ax, p.y, p.z) - vec3(.26, -.30, .74)) * vec3(2.15, 2.6, 1.5)) + wob * .7;
-  float cream = max(max(smoothstep(1., .8, belly), smoothstep(1., .76, throat)), smoothstep(1., .72, face));
-  c = mix(c, uCream, cream * step(0., p.z));
-  float bl = length((vec3(ax, p.y, p.z) - vec3(.56, -.27, .60)) * vec3(4.6, 6., 3.2));
-  c = mix(c, uBlush, min(1., smoothstep(1.05 + uFlush * .55, .25, bl) * (.85 + uFlush * .5)));
-  c = mix(c, mix(uMetA, uMetB, cream), uGold);
-  return mix(c, mix(c, uCream, .42), uDown);
-}`;
-const FUR_LEN = /* glsl */`
-float furLen(vec3 p){ // short round the eyes and beak, long on the crown and tummy
-  float ax = abs(p.x);
-  float eye = length((vec3(ax, p.y, p.z) - vec3(.345, .0, .72)) * vec3(1., .95, .8));
-  float bk = length((p - vec3(0., -.21, .80)) * vec3(1., 1.2, .8));
-  float l = .115 + .035 * smoothstep(.3, .9, p.y) + .03 * smoothstep(-.9, -1.3, p.y);
-  l *= mix(.16, 1., smoothstep(.20, .50, eye)); l *= mix(.12, 1., smoothstep(.10, .38, bk));
-  l *= mix(.25, 1., smoothstep(-1.72, -1.5, p.y)); return l;
-}`;
+// Where each colour goes and how long the fur is there. This is worked out once per vertex when he loads, not for every
+// strand of every frame: it is what lets a phone draw him smoothly (2026-12-22).
+const hash3 = (x, y, z) => { const fr = (v) => v - Math.floor(v); let a = fr(x * 0.1031); let b = fr(y * 0.1030); let c = fr(z * 0.0973); const d = a * (b + 33.33) + b * (a + 33.33) + c * (c + 33.33); a += d; b += d; c += d; return fr((a + b) * c); };
+const n3 = (x, y, z) => { const i = Math.floor(x); const j = Math.floor(y); const k = Math.floor(z); const f = (v) => v * v * (3 - 2 * v); const u = f(x - i); const v = f(y - j); const w = f(z - k); const m = (a, b, t) => a + (b - a) * t; const q = (dz) => m(m(hash3(i, j, k + dz), hash3(i + 1, j, k + dz), u), m(hash3(i, j + 1, k + dz), hash3(i + 1, j + 1, k + dz), u), v); return m(q(0), q(1), w); };
+function furLen(x, y, z) { // short round the eyes and beak, long on the crown and tummy
+  const ax = Math.abs(x); const eye = Math.hypot(ax - 0.345, y * 0.95, (z - 0.72) * 0.8); const bk = Math.hypot(x, (y + 0.21) * 1.2, (z - 0.80) * 0.8); const mix = (a, t) => a + (1 - a) * t;
+  return (0.115 + 0.035 * smooth(0.3, 0.9, y) + 0.03 * smooth(-0.9, -1.3, y)) * mix(0.16, smooth(0.20, 0.50, eye)) * mix(0.12, smooth(0.10, 0.38, bk)) * mix(0.25, smooth(-1.72, -1.5, y));
+}
+function paint(g) {
+  const p = g.getAttribute('position'); const A = new Float32Array(p.count * 4); const B = new Float32Array(p.count * 4);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i); const y = p.getY(i); const z = p.getZ(i); const ax = Math.abs(x); const wob = (n3(x * 7, y * 7, z * 7) - 0.5) * 0.16;
+    const belly = Math.hypot(x * 1.62, (y + 1.30) * 1.36, (z - 0.52) * 1.1) + wob; const throat = Math.hypot(x * 1.75, (y + 0.62) * 2.5, (z - 0.52) * 1.5) + wob; const face = Math.hypot((ax - 0.26) * 2.15, (y + 0.30) * 2.6, (z - 0.74) * 1.5) + wob * 0.7;
+    A.set([z >= 0 ? Math.max(smooth(1, 0.8, belly), smooth(1, 0.76, throat), smooth(1, 0.72, face)) : 0, smooth(0.25, -0.75, z + wob) * 0.85, smooth(0.35, 0.95, y + wob) * 0.5, Math.hypot((ax - 0.56) * 4.6, (y + 0.27) * 6, (z - 0.60) * 3.2)], i * 4);
+    B.set([furLen(x, y, z), n3(x * 11, y * 11, z * 11), n3(x * 5, y * 5, z * 5), 0.62 + 0.38 * smooth(0, 0.22, Math.abs(y + 0.68) + smooth(-0.1, 0.5, z) * 0.12)], i * 4); // the last: the shade under his chin
+  }
+  g.setAttribute('aA', new BufferAttribute(A, 4)); g.setAttribute('aB', new BufferAttribute(B, 4)); return g;
+}
 
 export class Chirpy {
-  constructor({ shells = 18 } = {}) { this.group = new Group(); this.bones = {}; this.shellCount = shells; this.time = 0; this.looks = null; this.look = null; this.stage = 'grown'; this.wind = new Vector3(); }
+  constructor({ shells = 18, shadows = true } = {}) { this.shadows = shadows; this.group = new Group(); this.bones = {}; this.shellCount = shells; this.time = 0; this.looks = null; this.look = null; this.stage = 'grown'; this.wind = new Vector3(); }
 
   async load(base = '/public/models/') {
     this.base = base;
@@ -121,46 +110,47 @@ export class Chirpy {
     const g = weigh(plain(this.part.skin), FOLLOW.skin);
     this.coat = { uTop: { value: new Color(0.012, 0.245, 0.125) }, uBack: { value: new Color(0.003, 0.095, 0.085) }, uCream: { value: new Color(0.92, 0.72, 0.48) }, uBlush: { value: new Color(0.95, 0.20, 0.24) }, uMetA: { value: new Color() }, uMetB: { value: new Color() }, uGold: { value: 0 }, uDown: { value: 0 }, uFlush: { value: 0 }, uCheek: { value: 0 }, uPuff: { value: 0 }, uTrail: { value: 0 },
       uWind: { value: this.wind }, uWet: { value: 0 }, uLong: { value: 1 } };
-    const make = (h) => {
-      const m = new MeshPhysicalMaterial({ roughness: 0.78, metalness: 0, sheen: 0.3, sheenRoughness: 0.45, sheenColor: new Color(0.55, 0.85, 0.6), envMapIntensity: 0.7 });
+    paint(g); const kind = {};
+    const make = (h, metal) => {
+      // soft fur needs only simple light; the gold, rose gold and platinum finishes need reflections
+      const m = metal ? new MeshStandardMaterial({ roughness: 0.4, metalness: 0.82, envMapIntensity: 0.8 }) : new MeshLambertMaterial({ envMap: null });
       m.onBeforeCompile = (s) => {
         Object.assign(s.uniforms, this.coat, { uH: { value: h } });
-        s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vBind; varying float vH; uniform float uH, uWet, uLong, uCheek, uPuff; uniform vec3 uWind;${FUR_LEN}`)
+        s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+          attribute vec4 aA, aB; varying vec3 vBind, vCoat; varying vec2 vTall; uniform float uH, uWet, uLong, uCheek, uPuff, uGold, uDown, uFlush; uniform vec3 uWind, uTop, uBack, uCream, uBlush, uMetA, uMetB;`)
           .replace('#include <begin_vertex>', `#include <begin_vertex>
-            vBind = position; vH = uH; float fl = furLen(position) * uLong * mix(1., .55, uWet) * (1. + uPuff * .55);
+            vBind = position; float fl = aB.x * uLong * mix(1., .55, uWet) * (1. + uPuff * .55);
             // cheeks lift in a smile; hair stands on end (uPuff) when he is frightened
             vec3 ck = vec3(abs(position.x), position.yz) - vec3(.50, -.30, .58); transformed += vec3(sign(position.x) * .030, .070, .035) * exp(-dot(ck, ck) * 13.) * uCheek;
-            vec3 comb = vec3(0., -.62, -.22) * (1. - max(0., uPuff) * .85) + uWind; transformed += (normal * uH + comb * uH * uH * .75) * fl;`);
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${COAT}\nuniform float uWet, uTrail;${FUR_LEN}`)
+            vec3 comb = vec3(0., -.62, -.22) * (1. - max(0., uPuff) * .85) + uWind; transformed += (normal * uH + comb * uH * uH * .75) * fl;
+            vec3 co = mix(mix(uTop, uBack, aA.y), uTop * 1.22, aA.z); co = mix(co, uCream, aA.x); co = mix(co, uBlush, min(1., smoothstep(1.05 + uFlush * .55, .25, aA.w) * (.85 + uFlush * .5))); co = mix(co, mix(uMetA, uMetB, aA.x), uGold); co = mix(co, mix(co, uCream, .42), uDown);
+            float shade = mix(1., mix(.46, 1.14, pow(uH, .75)), smoothstep(.01, .07, aB.x)); vCoat = co * shade * (.92 + .16 * aB.z) * aB.w * mix(1., .72, uWet);
+            vTall = vec2(mix(1., .62 + .62 * aB.y, .5 + .45 * uWet), aA.x);`);
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+          varying vec3 vBind, vCoat; varying vec2 vTall; uniform float uH, uGold, uTrail;
+          vec4 hash4(vec3 p){ vec4 q = fract(vec4(p.xyzx) * vec4(.1031, .1030, .0973, .1099)); q += dot(q, q.wzxy + 33.33); return fract((q.xxyz + q.yzzw) * q.zywx); }`)
           .replace('#include <color_fragment>', `
-            float L = furLen(vBind); float furAlpha = 1.;
-            if (vH > .001) {
-              vec3 q = vBind * 58.; vec3 c = floor(q); vec3 f = fract(q) - .5; float r1 = hash3(c), r2 = hash3(c + 7.1), r3 = hash3(c + 13.7);
-              float tall = .58 + .42 * r1; float d = length(f - (vec3(r2, r3, r1) - .5) * .5);
-              float clump = n3(vBind * 11.); tall *= mix(1., .62 + .62 * clump, .5 + .45 * uWet);
-              float wide = .66 * (1. - pow(clamp(vH / tall, 0., 1.), 1.6)) + .03; float soft = max(fwidth(d), .02);
-              float cover = clamp((wide - d) / soft + .5, 0., 1.) * step(vH, tall); if (cover < .06) discard; furAlpha = cover;
-            }
-            vec3 base = coat(vBind); float shade = mix(.46, 1.14, pow(vH, .75)); shade = mix(1., shade, smoothstep(.01, .07, L));
-            float hair = hash3(floor(vBind * 58.)); base *= shade * (.90 + .2 * hair) * (.92 + .16 * n3(vBind * 5.));
-            base = mix(base, base * 1.25 + vec3(.02, .035, .015), smoothstep(.86, 1., hair) * vH * .6); // a few lighter hairs catch the sun
-            base *= mix(.62, 1., smoothstep(.0, .22, abs(vBind.y + .68) + smoothstep(-.1, .5, vBind.z) * .12)); // the shade under his chin
-            vec2 tr = vec2(abs(vBind.x) - (.335 + .10 * smoothstep(-.24, -.62, vBind.y)), vBind.y); float trail = smoothstep(.055, .015, abs(tr.x)) * smoothstep(-.66, -.56, tr.y) * smoothstep(-.20, -.27, tr.y) * step(.4, vBind.z); base *= 1. - .34 * trail * uTrail; // fur the tears have wetted
-            base *= mix(1., .72, uWet); diffuseColor.rgb = base; diffuseColor.a = furAlpha;`)
-          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .34, max(uGold, uWet * .7));')
-          .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(0., .82, uGold);')
+            vec3 q = vBind * 58.; vec3 cell = floor(q); vec4 rnd = hash4(cell); float furAlpha = 1.;
+            #ifdef FUR
+              float tall = (.58 + .42 * rnd.x) * vTall.x; if (uH > tall) discard;
+              float d = length(q - cell - .5 - (rnd.yzw - .5) * .5); float k = uH / tall; float wide = .66 * (1. - k * sqrt(k)) + .03;
+              furAlpha = clamp((wide - d) / max(fwidth(d), .02) + .5, 0., 1.); if (furAlpha < .06) discard;
+            #endif
+            vec3 base = vCoat * (.90 + .2 * rnd.w); base += (base * .25 + vec3(.02, .035, .015)) * smoothstep(.86, 1., rnd.w) * uH * .6; // a few lighter hairs catch the sun
+            if (uTrail > .01) { vec2 tr = vec2(abs(vBind.x) - (.335 + .10 * smoothstep(-.24, -.62, vBind.y)), vBind.y); base *= 1. - .34 * uTrail * smoothstep(.055, .015, abs(tr.x)) * smoothstep(-.66, -.56, tr.y) * smoothstep(-.20, -.27, tr.y) * step(.4, vBind.z); } // fur the tears have wetted
+            diffuseColor.rgb = base; diffuseColor.a = furAlpha;`)
           .replace('#include <opaque_fragment>', `
-            float fr = pow(1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.), 2.6);
-            float green = clamp((base.g - base.r) * 3.2, 0., 1.);
-            outgoingLight += mix(vec3(.02,.05,.03), mix(vec3(.05,.34,.30), vec3(.42,.36,.05), .5 + .5 * sin(vBind.y * 5. + vBind.x * 3.)), green) * fr * (.35 + .65 * vH) * (1. - uGold);
+            float fr = 1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.); fr *= fr * sqrt(fr);
+            outgoingLight += mix(mix(vec3(.05,.34,.30), vec3(.42,.36,.05), .5 + .5 * sin(vBind.y * 5. + vBind.x * 3.)), vec3(.02,.05,.03), vTall.y) * fr * (.35 + .65 * uH) * (1. - uGold);
             #include <opaque_fragment>`);
       };
       if (h > 0) { // strand edges are blended by the screen's own anti-aliasing, so thin hairs stay hairs instead of specks
-        m.alphaToCoverage = true; m.blending = CustomBlending; m.blendSrc = OneFactor; m.blendDst = ZeroFactor; m.blendSrcAlpha = OneFactor; m.blendDstAlpha = OneFactor;
+        m.defines = { ...m.defines, FUR: 1 }; m.alphaToCoverage = true; m.blending = CustomBlending; m.blendSrc = OneFactor; m.blendDst = ZeroFactor; m.blendSrcAlpha = OneFactor; m.blendDstAlpha = OneFactor;
       }
-      m.customProgramCacheKey = () => `chirpy-fur-${h > 0}`; return m;
+      m.customProgramCacheKey = () => `chirpy-fur-${h > 0}-${metal}`; return m;
     };
-    this.shells = []; for (let i = 0; i <= this.shellCount; i++) { const m = this.#bind(g, make(i / this.shellCount), i); m.castShadow = i === 0; m.receiveShadow = true; this.shells.push(m); }
+    this.furKind = (metal) => { kind[metal] ||= Array.from({ length: this.shellCount + 1 }, (_, i) => make(i / this.shellCount, metal)); this.shells.forEach((m, i) => { m.material = kind[metal][i]; }); };
+    this.shells = []; for (let i = 0; i <= this.shellCount; i++) { const m = this.#bind(g, null, i); m.castShadow = i === 0; m.receiveShadow = this.shadows; this.shells.push(m); } this.furKind(false);
   }
   /** Fewer shells on a phone that is struggling. */
   setQuality(n) { this.shells.forEach((m, i) => { m.visible = i === 0 || i % Math.max(1, Math.round(this.shellCount / n)) === 0; }); }
@@ -263,7 +253,7 @@ export class Chirpy {
 
   async wear(id) {
     this.look = id || null; const c = { ...OWN, ...(COATS[id] || {}) }; const set = (u, v) => u.value.setRGB(...v);
-    this.coat.uGold.value = c.metal; set(this.coat.uTop, c.top); set(this.coat.uBack, c.back); set(this.coat.uCream, c.cream); set(this.coat.uMetA, c.a); set(this.coat.uMetB, c.b);
+    this.coat.uGold.value = c.metal; this.furKind(Boolean(c.metal)); set(this.coat.uTop, c.top); set(this.coat.uBack, c.back); set(this.coat.uCream, c.cream); set(this.coat.uMetA, c.a); set(this.coat.uMetB, c.b);
     set(this.feather.uQ1, c.quill); set(this.feather.uQ2, c.quill2); set(this.feather.uT1, c.tip); set(this.feather.uT2, c.tip2);
     if (c.metal) { this.armMat.color.setRGB(...c.a); this.crestMat.color.setRGB(...c.b); } else { this.armMat.color.setRGB(...c.back.map((v) => v * 1.1)); this.crestMat.color.setRGB(1, 0.68, 0.22); }
     this.armMat.metalness = c.metal * 0.85; this.armMat.roughness = c.metal ? 0.35 : 0.85; this.metal = c.metal ? c.a : null; this.#lidColour();

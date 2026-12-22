@@ -74,8 +74,10 @@ export class Home {
     } catch { this.cb.onFail?.(); return false; }
     this.canvas.addEventListener('webglcontextlost', this.lost = (e) => { e.preventDefault(); this.cb.onFail?.(); });
     this.scene = new Scene(); this.light = lights(this.r, this.scene); this.cam = new PerspectiveCamera(24, 1, 0.1, 50);
-    const small = Math.min(window.innerWidth, window.innerHeight) < 600; this.quality = small ? 18 : 26; this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const bird = new Chirpy({ shells: this.quality }); this.bird = bird; await bird.load(); if (this.dead) return false; if (look) await bird.wear(look); if (this.dead) return false; bird.setStage(stage); this.scene.add(bird.group);
+    const small = Math.min(window.innerWidth, window.innerHeight) < 600; // how much this device is asked to draw: [layers of fur, pixels, draw every nth frame]. It starts where it last ran well.
+    const most = window.devicePixelRatio || 1; this.steps = (small ? [[12, 1.6, 1], [9, 1.3, 1], [8, 1.0, 1], [8, 1.0, 2]] : [[20, 1.75, 1], [14, 1.4, 1], [10, 1.0, 1], [8, 1.0, 2]]).map(([a, d, n]) => [a, Math.min(d, most), n]);
+    this.small = small; this.step = 0; try { this.step = Math.min(3, Math.max(0, Number(sessionStorage.getItem('sora:chirpy-step')) || 0)); } catch { /* private mode */ } [this.quality, this.dpr, this.every] = this.steps[this.step];
+    const bird = new Chirpy({ shells: this.steps[0][0], shadows: !small }); this.bird = bird; await bird.load(); if (this.dead) return false; if (look) await bird.wear(look); if (this.dead) return false; bird.setStage(stage); this.scene.add(bird.group);
     this.m = new Motion(bird); this.m.still = this.calm; this.m.onMove = (id) => this.#ended(id); this.m.onMood = (id) => this.cb.onMood?.(id); this.m.onDrop = (sd) => { const w = new Vector3(0.43 * sd, FLOOR + 1.22 * this.bird.size + this.lift, 0.80 * this.bird.size); w.x += this.m.pos.headR * -0.004; this.#bit('tear', w, new Vector3(0.02 * sd, -1.7, 0.05), 0.62, 0.11 * this.bird.size); };
     this.floor = new Mesh(new PlaneGeometry(14, 10), new ShadowMaterial({ opacity: 0.34, color: 0x1a1206 })); this.floor.rotation.x = -Math.PI / 2; this.floor.position.y = FLOOR + 0.002; this.floor.receiveShadow = true; this.scene.add(this.floor);
     this.glow = new PointLight(0xffb765, 0, 7, 1.6); this.scene.add(this.glow);
@@ -84,12 +86,12 @@ export class Home {
     this.ball = new Mesh(new SphereGeometry(0.2, 28, 20), new MeshPhysicalMaterial({ color: 0xc92a45, roughness: 0.35, clearcoat: 0.7 })); const band = new Mesh(new SphereGeometry(0.203, 28, 4, 0, 6.2832, 1.35, 0.44), new MeshPhysicalMaterial({ color: 0xffe9b0, roughness: 0.4 })); this.ball.add(band); this.ball.visible = false; this.scene.add(this.ball);
     this.tex = { heart: glyph(HEART), bubble: glyph(BUBBLE), zed: glyph(ZED), note: glyph(NOTE), star: glyph(STAR), petal: glyph(PETAL), flake: glyph(FLAKE), glow: glyph(GLOW), tear: glyph(TEAR), puff: glyph(PUFF) };
     sound.setVoice(stage); this.setPlace(home.place); await this.furnish(home, true); if (this.dead) return false;
-    this.#touch(); this.#watch(); this.#fit(); this.#loop(performance.now()); return true;
+    if (small) this.light.key.shadow.mapSize.set(512, 512); bird.setQuality(this.quality); this.#touch(); this.#watch(); this.#fit(); this.#update(0.016, 0); if (this.r.extensions.has('KHR_parallel_shader_compile')) await this.r.compileAsync(this.scene, this.cam).catch(() => {}); if (this.dead) return false; this.#loop(performance.now()); return true;
   }
   setStage(id) { if (!this.bird || this.bird.stage === id) return; sound.setVoice(id); if (this.bird.stage === 'egg' && id !== 'egg') { this.hatchTo = id; this.hatching = 0.001; sound.play('crack'); return; } const grew = this.bird.stage !== 'egg'; this.bird.setStage(id); if (grew) { this.act('spin'); sound.play('grow'); this.#burst('star', 16); } }
   async wear(id) { if (!this.bird) return; await this.bird.wear(id); if (!this.dead && id) { this.act('spin'); sound.play('dress'); this.#burst('star', 10); this.m.feel('proud'); } }
 
-  setPlace(id) { this.place = PLACES[id] ? id : 'garden'; sound.setAir(this.place); this.bits.forEach((b) => { if (b.air) b.t = Math.max(b.t, b.life - 0.4); }); }
+  setPlace(id) { this.place = PLACES[id] ? id : 'garden'; this.bits.forEach((b) => { if (b.air) b.t = Math.max(b.t, b.life - 0.4); }); }
   /** Put the pieces of his home where they go. Only the pieces chosen are ever shown; the file loads the first time one is. */
   async furnish(home, quietly) {
     this.home = { ...home }; const want = SLOTS.map((k) => home[k]).filter(Boolean);
@@ -144,9 +146,16 @@ export class Home {
   #kick() { if (!this.raf && !this.dead && this.visible && !document.hidden) { this.last = 0; this.raf = requestAnimationFrame((t) => this.#loop(t)); } }
   #loop(now) {
     this.raf = 0; if (this.dead || !this.visible || document.hidden) return; const real = this.last ? (now - this.last) / 1000 : 1 / 60; this.last = now; const dt = Math.min(0.05, real);
-    // a phone that can't keep up gets fewer fur layers, then fewer pixels
-    if (real > 0.030 && real < 0.5) this.slow += 1; else this.slow = Math.max(0, this.slow - 0.5); if (this.slow > 45) { this.slow = 0; if (this.quality > 8) { this.quality -= 4; this.bird.setQuality(this.quality); } else if (this.dpr > 1) { this.dpr = Math.max(1, this.dpr - 0.34); this.#fit(); } }
-    this.#update(dt, now / 1000); this.r.render(this.scene, this.cam); this.raf = requestAnimationFrame((t) => this.#loop(t));
+    this.tick = (this.tick || 0) + 1; this.owed = (this.owed || 0) + dt; this.#pace(real); if (this.every > 1 && this.tick % this.every) { this.raf = requestAnimationFrame((t) => this.#loop(t)); return; }
+    this.#update(Math.min(0.05, this.owed), now / 1000); this.owed = 0; this.r.render(this.scene, this.cam); this.raf = requestAnimationFrame((t) => this.#loop(t));
+  }
+  /** Every half second or so: is it smooth? If not, draw less. If drawing less didn't help, the limit is elsewhere (a phone in battery saver runs at 30): put it back. */
+  #pace(real) {
+    if (real > 0.25) { this.sum = 0; this.n = 0; return; } this.sum = (this.sum || 0) + real; this.n = (this.n || 0) + 1; if (this.n < (this.warm ? 36 : 50)) return;
+    const avg = this.sum / this.n; this.sum = 0; this.n = 0; if (!this.warm) { this.warm = true; return; }
+    const go = (i) => { this.step = i; const [q, d, n] = this.steps[i]; this.every = n; this.bird.setQuality(q); if (d !== this.dpr) { this.dpr = d; this.#fit(); } try { sessionStorage.setItem('sora:chirpy-step', String(i)); } catch { /* private mode */ } };
+    if (this.was) { const better = avg < this.was.avg * 0.9; if (!better && this.steps[this.step][2] === 1) { go(this.was.step); this.settled = true; } this.was = null; if (!better) return; }
+    if (!this.settled && avg > 0.0215 && this.step < 3) { this.was = { avg, step: this.step }; go(this.step + 1); }
   }
   #update(dt, t) {
     const { m, bird } = this; const g = this.gaze; m.lookAt(g?.x || 0, g?.y || 0, g && m.t < g.until && !this.nightTo ? 1 : 0); m.step(dt); const k = bird.size || 1;
@@ -169,8 +178,13 @@ export class Home {
     this.lift += ((LIFT[this.home.nest] || 0) - this.lift) * Math.min(1, dt * 8); bird.group.position.y = this.lift;
     const air = Math.max(0, m.pos.y); this.shadow.scale.setScalar(k * (0.92 + air * 0.35)); this.shadow.position.y = FLOOR + 0.045 + this.lift * 1.6; this.shadow.material.uniforms.uA.value = 0.36 / (1 + air * 2.4);
     this.spinNow += (this.spinTo - this.spinNow) * Math.min(1, dt * 7); bird.group.rotation.y = this.spinNow;
+    // Furniture has to fit a narrow phone: he and his things step back together towards the same spot on the floor, rugs draw in, and
+    // what hangs goes up to the top edge, clear of his head.
+    const a = this.cam.aspect; const H = this.home; const need = Math.min(1, H.left || H.right ? a / 0.95 : 1, H.hang ? (a < 1 ? 0.78 : 0.84) : 1, this.bird.look === 'peacock' ? Math.max(0.78, a) : 1); this.fitNow = this.fitNow ? this.fitNow + (need - this.fitNow) * Math.min(1, dt * 4) : need; const fit = this.fitNow;
     // the same camera the backdrops were painted through (r3d/places.py); a small bird brings it nearer, and the page moves the picture to match
-    const want = 0.62 + 0.38 * Math.max(k, Object.keys(this.home).length > 1 ? 0.72 : 0); this.zoom = this.zoom ? this.zoom + (want - this.zoom) * Math.min(1, dt * 2) : want; const z = this.zoom; const mid = FLOOR + 1.62 * z; this.cam.position.set(0, mid + 0.55 * z, 9.9 * z); this.cam.lookAt(0, mid, 0);
+    const want = 0.62 + 0.38 * Math.max(k, Object.keys(this.home).length > 1 ? 0.72 : 0); this.zoom = this.zoom ? this.zoom + (want - this.zoom) * Math.min(1, dt * 2) : want; const z = this.zoom; const mid = FLOOR + 1.62 * z; this.cam.position.set(0, mid + 0.55 * z, 9.9 * z); this.cam.lookAt(0, mid, 0); this.cam.position.set(0, FLOOR + (this.cam.position.y - FLOOR) / fit, this.cam.position.z / fit); this.cam.updateMatrixWorld();
+    if (this.pieces && (H.hang || H.rug)) { const e = this.edge ||= new Vector3(); const ray = (nx, ny, dz) => { e.set(nx, ny, 0.5).unproject(this.cam).sub(this.cam.position); return e.multiplyScalar((dz - this.cam.position.z) / e.z).add(this.cam.position); };
+      if (H.hang && this.pieces[H.hang]) this.pieces[H.hang].position.y = ray(0, 1, -1.9).y - (H.hang === 'chandelier' ? 2.02 : 2.06); if (H.rug && this.pieces[H.rug]) this.pieces[H.rug].scale.x = Math.min(1, ray(1, -0.6, 1.3).x / 2.4); }
     const css = (1 / z).toFixed(3); if (css !== this.css) { this.css = css; this.canvas.parentElement?.style.setProperty('--near', css); }
   }
   /** His picture right now, for sharing. */

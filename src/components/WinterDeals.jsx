@@ -45,12 +45,18 @@ function Flake() {
   );
 }
 
+// One sheet of snow per layer (2026-12-22, speed: "site lag kar rahi hai"). Sixty flakes each moving by themselves kept
+// a phone's processor busy all the time. The same flakes are now painted once on a sheet that repeats every SHEET
+// pixels, and only the sheet slides down: three moving things instead of sixty, and the snow looks the same.
+export const SHEET = 420;
+export function snowSheet(flakes) {
+  return flakes.map(([x, s, d, delay]) => { const y = Math.round(((delay * 97 + x * 53 + d * 31) % 100) * (SHEET / 100)); const r = s / 2; return `radial-gradient(circle at ${x}% ${Math.min(SHEET - s, Math.max(s, y))}px, #fff 0 ${(r * 0.45).toFixed(1)}px, rgba(255,255,255,.55) ${(r * 0.8).toFixed(1)}px, transparent ${(r * 1.25).toFixed(1)}px)`; }).join(',');
+}
 function Snow({ flakes, className }) {
+  const secs = flakes.reduce((n, f) => n + f[2], 0) / flakes.length;
   return (
     <div className={`sora-winter__snow ${className}`} aria-hidden="true">
-      {flakes.map(([x, s, d, delay, drift], k) => (
-        <i key={k} style={{ '--x': `${x}%`, '--s': `${s}px`, '--d': `${d}s`, '--delay': `-${delay}s`, '--drift': `${drift}px` }} />
-      ))}
+      <b style={{ backgroundImage: snowSheet(flakes), '--d': `${((secs * SHEET) / 760).toFixed(1)}s`, '--h': `${SHEET}px` }} />
     </div>
   );
 }

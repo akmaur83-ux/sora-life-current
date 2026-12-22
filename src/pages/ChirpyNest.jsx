@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCustomerAuth } from '../lib/customerAuth.jsx';
 import { usePageMeta } from '../lib/pageMeta.js';
+import ChirpyPicks from '../components/ChirpyPicks.jsx';
 import ChirpyStage from '../components/ChirpyStage.jsx';
 import {
   HOME, LOOKS, STAGES, buyLook, doMission, indiaDay, knownHome, loadShop, setHome, thingStill, placeSrc, levelOf, loadNest, lookStill, missionInfo, nestReason, noteProduct, paidLine, riddleOf, stageOf, stageStill, useNest, wearLook,
@@ -169,13 +170,15 @@ export default function ChirpyNest() {
       <section className={`nest-top${night ? ' is-night' : ''}`}>
         <div className="nest-top__bird">
           <ChirpyStage ref={bird} stage={waiting ? 'grown' : stage.id} look={shownLook} home={shownHome} night={night} onTouch={touched} onNight={nightSet} key={waiting ? 'w' : 'r'}>
+          </ChirpyStage>
+          <div className="nest-bar">
             <button type="button" className="nest-loud" onClick={sound} aria-pressed={loud} aria-label={loud ? 'Turn sound off' : 'Turn sound on'}>
               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" />{loud ? <path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" /> : <path d="M16 9.500l5 5M21 9.500l-5 5" />}</svg>
             </button>
             {!guest && !waiting && <p className="nest-purse"><span><Coin /> {fmt(points)}<i> SORA Points</i></span><span><Seed /> {fmt(nest.seeds)}<i> Seeds</i></span></p>}
+          </div>
             {open && !egg && !trial && <div className="nest-more" role="group" aria-label={{ dances: 'Dances', tricks: 'Tricks', moods: 'Moods' }[open]}>{MORE[open].map(([k, name, said]) => <button key={k} type="button" onClick={() => { if (open === 'moods') { bird.current?.feel(k); setSay(said); } else do_(k, said); }}>{name}</button>)}</div>}
             {trial && <div className="nest-trial"><span>Trying: <b>{trial.name}</b></span>{guest ? <Link to="/account" className="btn btn-sm">Sign in</Link> : <button type="button" className="btn btn-sm" onClick={() => setAsk(trial)}>Get it</button>}<button type="button" onClick={() => setTrial(null)} aria-label="Stop trying it">×</button></div>}
-          </ChirpyStage>
           <p className="nest-say" role="status">{say || (guest ? 'Main Chirpy. Sehlao mujhe, sharmao mat.' : waiting ? 'Ek second, tayyar ho raha hoon…' : egg ? '(andar se aawaaz) Bhook lagi hai!' : nest.done.length === 3 ? 'Aaj ka kaam khatam. Ab aaram!' : 'Aa gaye? Main wait kar raha tha!')}</p>
           {!waiting && (
             <div className="nest-play" role="group" aria-label="Play with Chirpy">
@@ -239,6 +242,8 @@ export default function ChirpyNest() {
         </div>
         <p className="nest-fine">All three pay 5 extra. Seven days in a row pay 50 extra Seeds{nest.member_active ? ' and 10 SORA Points' : ', and 10 SORA Points if you’re a member'}. Miss a day? Chirpy forgives one a week.</p>
       </section>
+
+      {!waiting && <ChirpyPicks member={!guest && nest.member_active} points={points} onMore={() => { bird.current?.ring('tick'); setSay(pick(['Aur? Abhi lo, dukaan khuli hai!', 'Ye waale toh aur bhi mast hain.', 'Main dhoondh ke laya hoon, special aapke liye.'])); }} />}
 
       <section className="nest-box" aria-labelledby="nest-ward">
         <div className="nest-h"><h2 id="nest-ward">Wardrobe</h2><span>Tap a picture to try it on</span></div>

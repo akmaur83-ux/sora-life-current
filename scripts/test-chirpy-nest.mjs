@@ -29,10 +29,10 @@ await test('riddles: three options, a real answer; every page mission links to a
   const app = read('src/App.jsx');
   for (let i = 0; i < 9; i++) assert.ok(app.includes(`path="${N.storeOfDay(`2026-12-${21 + i}`)[0]}"`));
 });
-await test('every look sold has its three pictures, and the page and database agree on the list', () => {
+await test('every look sold has its picture, and the page and database agree on the list', () => {
   const ids = [...sql.matchAll(/^ {2}\('([a-z]+)',\s+'/gm), ...read('supabase/migrations/0073_chirpy_home.sql').matchAll(/^ {2}\('([a-z]+)',\s+'[^']+',\s+'look'/gm)].map((m) => m[1]);
   assert.deepEqual([...ids].sort(), [...N.LOOKS].sort());
-  for (const id of ids) for (const f of [N.lookStill(id), N.lookAnim(id, 'hover'), N.lookAnim(id, 'dance')]) assert.ok(existsSync(new URL(`..${f}`, import.meta.url)), f);
+  for (const id of ids) for (const f of [N.lookStill(id)]) assert.ok(existsSync(new URL(`..${f}`, import.meta.url)), f);
 });
 await test('honest by design: no paid reviews, no buying to earn, points only from a member’s full week', () => {
   assert.equal([...sql.matchAll(/insert into public\.sora_points_ledger/g)].length, 2);
@@ -79,6 +79,26 @@ await test('every dance, trick and mood on the page can be moved and heard; ever
   assert.deepEqual(sold.map((x) => x[0]).sort(), [...ids].sort()); for (const [id, slot] of sold) assert.ok(N.HOME[slot].ids.includes(id), id);
   for (const id of ids) for (const f of N.HOME.place.ids.includes(id) ? [N.placeSrc(id), N.placeSrc(id, true)] : [N.thingStill(id)]) assert.ok(existsSync(new URL(`..${f}`, import.meta.url)), f);
   assert.deepEqual(N.knownHome({ place: 'palace', nest: 'palace', x: 1 }), { place: 'palace' });
+});
+await test('his films: every feeling he can have on the site exists, in every outfit, at the right length', async () => {
+  const F = await import(`data:text/javascript,${encodeURIComponent(read('src/lib/chirpyFilm.js').replace("import { LOOKS } from './chirpyNest.js';", `const LOOKS = ${JSON.stringify(N.LOOKS)};`))}`);
+  for (const id of new Set(Object.values(F.REACTS).flatMap((r) => r[0]))) { assert.ok(F.FILMS[id], id); for (const look of [null, ...N.LOOKS]) assert.ok(existsSync(new URL(`..${F.film(id, look).src}`, import.meta.url)), F.film(id, look).src); }
+  const size = (f) => { const b = readFileSync(new URL(`..${f}`, import.meta.url)); const i = b.indexOf('VP8X'); return [b.readUIntLE(i + 12, 3) + 1, b.readUIntLE(i + 15, 3) + 1]; };
+  for (const id of Object.keys(F.FILMS)) { const f = F.film(id, null); assert.deepEqual(size(f.src), [184, 184 * f.frames], id); }
+  for (const [k, r] of Object.entries(F.REACTS)) assert.doesNotMatch((r[1] || []).join(' '), /hurry|last chance|khatam hone|sirf aaj|please buy|kharido|bura laga/i, k);
+  assert.equal(F.toastReact({ kind: 'cart', message: 'Added to cart' }), 'cart_add'); assert.equal(F.toastReact({ kind: 'wish', message: 'Removed from wishlist' }), 'wish_remove'); assert.equal(F.toastReact({ kind: 'cart', message: 'Please choose a size first.' }), 'choose');
+  const L = (...q) => q.map(([key, qty]) => ({ key, qty })); assert.equal(F.cartChange(null, L(['a', 1])), null); assert.equal(F.cartChange(L(['a', 1]), []), 'cart_remove'); assert.equal(F.cartChange(L(['a', 1]), L(['a', 2])), 'cart_more'); assert.equal(F.cartChange(L(['a', 2]), L(['a', 1])), 'cart_less'); assert.equal(F.cartChange(L(['a', 1]), L(['a', 1], ['b', 1])), null);
+  for (let i = 0; i < 30; i++) assert.notEqual(F.react('cart_add', 'flip').feel, 'flip'); assert.equal(F.reactFor('/product/x'), 'product'); assert.equal(F.reactFor('/shop'), null);
+});
+await test('his picks: things that can be bought, at their price, with the checkout’s own points sum', async () => {
+  const P = await import(`data:text/javascript,${encodeURIComponent(read('src/lib/chirpyPicks.js').replace(/^import .*products.js';$/m, 'const isPurchasable = (p) => p.price > 0;').replace(/^import .*membership.js';$/m, 'const pointsSplit = (t, b) => { const points = Math.min(Math.floor(t * 30 / 100), b); return { points, cash: t - points }; };'))}`);
+  const mk = (id, x = {}) => ({ id, slug: `s${id}`, image: 'i', stock: 5, price: 100, category: `c${id % 5}`, ...x }); const list = [...Array(40)].map((_, i) => mk(i)).concat([mk(90, { stock: 0 }), mk(91, { price: 0 }), mk(92, { priceVerified: false }), mk(93, { variants: [1] }), mk(94, { image: '' })]);
+  const a = P.chirpyPicks(list, { seed: 'd1' }); assert.equal(a.length, 6); assert.ok(a.every((p) => p.id < 90)); assert.deepEqual(a, P.chirpyPicks(list, { seed: 'd1' })); assert.notDeepEqual(a, P.chirpyPicks(list, { seed: 'd2' }));
+  const by = {}; for (const p of a) by[p.category] = (by[p.category] || 0) + 1; assert.ok(Math.max(...Object.values(by)) <= 2); assert.deepEqual(P.withPoints(1000, 120), { off: 120, pay: 880 }); assert.deepEqual(P.withPoints(1000), { off: 300, pay: 700 });
+  assert.doesNotMatch(P.PICK_LINES.join(' '), /cure|heal|weight|skin problem|doctor|guarantee/i);
+});
+await test('he makes no sound unless someone does something with him, and none outside his page', () => {
+  const sound = read('src/chirpy3d/sound.js'); assert.doesNotMatch(sound, /setInterval|ambien|startAir/i); assert.doesNotMatch(read('src/components/ChirpyBuddy.jsx'), /sound\.js|chirpy3d/);
 });
 await test('points are spent only at the price shown, and only the owner sets prices', () => {
   const sql2 = read('supabase/migrations/0073_chirpy_home.sql'); assert.match(sql2, /p_expect <> price then return/); assert.equal([...sql2.matchAll(/if not public\.is_sora_admin\(\) then raise exception/g)].length, 2);
