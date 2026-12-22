@@ -475,3 +475,134 @@ html.mt-plat .confirm h1 { color: #131B36; }
 /* The empty cart's own link and paragraph colours must not reach into the note. */
 .pt-note p { color: #D9DFEE !important; }
 .pt-note .pt-btn--gold, .pt-note .pt-btn--gold:hover { color: #2A0614 !important; text-decoration: none; }
+
+/* ============================================================
+   ROUND 3 (owner, 2026-12-22: Add to cart jaise blue-wine buttons "thoda polish kar do ... AI se na lage", golden
+   badges back on the products, and the header "aur luxury" with the lights of the Platinum wallet's top, on the
+   homepage too). Restraint over effects: the floating sparkles and the sweeping sheens are gone; what stays is
+   material — satin, a gold hairline, light that falls from above.
+   ============================================================ */
+
+/* ---- the header: the wallet's navy satin, lit from above in wine and blue ---- */
+html.mt-plat:not(.sora-hub) .v2-hdr, html.mt-plat:not(.sora-hub) .v2-hdr.is-scrolled,
+html.mt-plat .fs-hdr, html.mt-plat .gs-hdr, html.mt-plat .ls-hdr, html.mt-plat .hl-hdr, html.mt-plat .hl-hdr.hl-hdr--over.is-solid {
+  background:
+    radial-gradient(55% 160% at 10% -30%, rgba(178, 58, 90, .55), rgba(178, 58, 90, 0) 62%),
+    radial-gradient(50% 170% at 92% -35%, rgba(86, 128, 222, .42), rgba(86, 128, 222, 0) 62%),
+    radial-gradient(38% 120% at 50% -45%, rgba(255, 238, 205, .22), rgba(255, 238, 205, 0) 70%),
+    url('/public/img/wallet/silk-platinum.webp') 50% 14% / max(140%, 900px) auto no-repeat,
+    #0B1430;
+}
+/* Light falling from above: three soft beams that breathe, nothing that moves across the page */
+html.mt-plat:not(.sora-hub) .v2-hdr::after, html.mt-plat .fs-hdr::after, html.mt-plat .gs-hdr::after,
+html.mt-plat .ls-hdr::after, html.mt-plat .hl-hdr::after {
+  inset: 0 0 5px; animation: mt-breathe 7s ease-in-out infinite alternate;
+  background:
+    radial-gradient(14% 130% at 24% -20%, rgba(255, 228, 196, .20), rgba(255, 228, 196, 0) 72%),
+    radial-gradient(18% 140% at 50% -25%, rgba(255, 240, 214, .18), rgba(255, 240, 214, 0) 72%),
+    radial-gradient(14% 130% at 76% -20%, rgba(196, 214, 255, .20), rgba(196, 214, 255, 0) 72%);
+}
+@keyframes mt-breathe { from { opacity: .55; } to { opacity: 1; } }
+/* The store bar above it: the same satin, darker, so the two read as one canopy */
+html.mt-plat .sora-storebar {
+  /* One gradient layer only: the phone's status bar reads its first colour (systemBarColor.js). The light is a shadow. */
+  background: linear-gradient(90deg, #081129 0%, #0E1C46 50%, #081129 100%);
+  box-shadow: inset 0 18px 26px -18px rgba(255, 238, 205, .16);
+  border-color: rgba(201, 162, 78, .22);
+}
+/* The homepage: the canopy is lit a little more */
+html.mt-plat.sora-wintertop:not(.sora-hub) .v2-hdr {
+  background:
+    radial-gradient(60% 180% at 8% -30%, rgba(178, 58, 90, .7), rgba(178, 58, 90, 0) 64%),
+    radial-gradient(55% 190% at 94% -35%, rgba(86, 128, 222, .5), rgba(86, 128, 222, 0) 64%),
+    radial-gradient(42% 140% at 50% -45%, rgba(255, 238, 205, .3), rgba(255, 238, 205, 0) 70%),
+    url('/public/img/wallet/silk-platinum.webp') 50% 14% / max(140%, 900px) auto no-repeat,
+    #0B1430;
+}
+
+/* ---- the ribbon bar: still satin, no sweeping shine ---- */
+.pt-bar__btn {
+  animation: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, 0) 48%, rgba(0, 0, 0, .2)),
+    radial-gradient(40% 160% at 50% 0%, rgba(255, 210, 220, .18), rgba(255, 210, 220, 0) 70%),
+    linear-gradient(90deg, #4A0C21 0%, #7A1736 28%, #8C1D3F 50%, #7A1736 72%, #4A0C21 100%);
+}
+
+/* ---- buttons: crafted, not gimmicky ----
+   Deep navy satin with a gold hairline just inside the edge; small capitals with air between them; turns to wine
+   on hover; sinks a pixel when pressed; a clear gold focus ring for the keyboard. No moving shine. */
+html.mt-plat .v2-btn:not(.v2-btn--out):not(.v2-btn--ghost):not(.v2-btn--gold),
+html.mt-plat .v2-pc__cta:not(.v2-pc__cta--out):not(:disabled),
+html.mt-plat .btn:not(.btn-outline):not(.btn-ghost):not(.btn-light):not(.btn-accent),
+html.mt-plat .fs-btn:not([class*="--ghost"]):not([class*="--out"]),
+html.mt-plat .v2-pdp-root .pdp__buy > button:first-child,
+html.mt-plat .v2-pdp-root .buybar button:first-of-type {
+  background: linear-gradient(180deg, #1B3270 0%, #122458 48%, #0D1B45 100%) padding-box;
+  border: 1px solid #0A1532; color: #FBF6EA;
+  box-shadow: inset 0 0 0 1px rgba(214, 180, 104, .55), inset 0 1px 0 rgba(255, 255, 255, .14), 0 1px 0 rgba(255, 255, 255, .6), 0 6px 14px -9px rgba(10, 21, 50, .75);
+  font-weight: 600; letter-spacing: .085em; text-transform: uppercase; font-size: 12px;
+  transition: background .35s ease, box-shadow .35s ease, transform .12s ease, color .2s ease;
+}
+html.mt-plat .v2-btn:not(.v2-btn--out):not(.v2-btn--ghost):not(.v2-btn--gold) svg,
+html.mt-plat .v2-pc__cta:not(.v2-pc__cta--out):not(:disabled) svg,
+html.mt-plat .v2-pdp-root .buybar button:first-of-type svg { color: #E2C47E; }
+html.mt-plat .v2-btn:not(.v2-btn--out):not(.v2-btn--ghost):not(.v2-btn--gold)::after,
+html.mt-plat .v2-pc__cta:not(.v2-pc__cta--out):not(:disabled)::after,
+html.mt-plat .btn:not(.btn-outline):not(.btn-ghost):not(.btn-light):not(.btn-accent)::after { content: none; }
+@media (hover: hover) {
+  html.mt-plat .v2-btn:not(.v2-btn--out):not(.v2-btn--ghost):not(.v2-btn--gold):hover,
+  html.mt-plat .v2-pc__cta:not(.v2-pc__cta--out):not(:disabled):hover,
+  html.mt-plat .btn:not(.btn-outline):not(.btn-ghost):not(.btn-light):not(.btn-accent):hover,
+  html.mt-plat .v2-pdp-root .buybar button:first-of-type:hover {
+    background: linear-gradient(180deg, #8E2046 0%, #74163A 50%, #5A0F2B 100%) padding-box; border-color: #3E0A1C; color: #FFFFFF;
+    box-shadow: inset 0 0 0 1px rgba(232, 207, 142, .75), inset 0 1px 0 rgba(255, 255, 255, .16), 0 8px 18px -10px rgba(92, 16, 41, .8);
+  }
+}
+html.mt-plat .v2-btn:not(.v2-btn--out):not(.v2-btn--ghost):not(.v2-btn--gold):active,
+html.mt-plat .v2-pc__cta:not(.v2-pc__cta--out):not(:disabled):active,
+html.mt-plat .btn:not(.btn-outline):not(.btn-ghost):not(.btn-light):not(.btn-accent):active,
+html.mt-plat .v2-pdp-root .buybar button:first-of-type:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 0 0 1px rgba(214, 180, 104, .6), inset 0 2px 6px rgba(0, 0, 0, .35);
+}
+html.mt-plat .v2-btn:focus-visible, html.mt-plat .v2-pc__cta:focus-visible, html.mt-plat .btn:focus-visible, html.mt-plat .pt-btn:focus-visible,
+html.mt-plat [class*="buynow"]:focus-visible, html.mt-plat .buybar__buy:focus-visible { outline: 2px solid #C9A24E; outline-offset: 2px; }
+/* Buy now: wine satin, the same hairline, the same capitals */
+html.mt-plat .v2-pdp-root .pdp__buynow, html.mt-plat .v2-pdp-root .buybar .pdp__buynow, html.mt-plat [class*="buynow"],
+html.mt-plat .buybar__buy, html.mt-plat .buybar__buy:hover {
+  background: linear-gradient(180deg, #8E2046 0%, #74163A 50%, #5A0F2B 100%) padding-box !important;
+  border: 1px solid #3E0A1C !important; color: #FBF6EA !important;
+  box-shadow: inset 0 0 0 1px rgba(214, 180, 104, .6), inset 0 1px 0 rgba(255, 255, 255, .14), 0 6px 14px -9px rgba(62, 10, 28, .8);
+  font-weight: 600; letter-spacing: .085em; text-transform: uppercase; font-size: 12px;
+}
+html.mt-plat [class*="buynow"]:active, html.mt-plat .buybar__buy:active { transform: translateY(1px); }
+/* The gold button (Shop with points, Private Collection): brushed gold, not a moving foil */
+.pt-btn--gold {
+  animation: none; background: linear-gradient(180deg, #F3DE9C 0%, #D8B563 48%, #B8913E 100%); color: #2A0614;
+  box-shadow: inset 0 0 0 1px rgba(255, 246, 214, .55), 0 1px 0 rgba(255, 255, 255, .5), 0 8px 18px -12px rgba(122, 90, 18, .9);
+  letter-spacing: .06em; text-transform: uppercase; font-size: 12.5px;
+}
+
+/* ---- gold badges back on the products ----
+   The discount badge in brushed gold with wine lettering, and the Platinum crest kept small and quiet. */
+html.mt-plat .v2-pc .v2-badge:not(.v2-badge--out):not(.v2-badge--soft):not(.v2-badge--forest),
+html.mt-plat .fs-card [class*="badge"], html.mt-plat .hl-card [class*="badge"], html.mt-plat .gs-card [class*="badge"], html.mt-plat .ls-card [class*="badge"] {
+  background: linear-gradient(180deg, #F6E6B4 0%, #E2C47E 50%, #C9A24E 100%); color: #4A0C21;
+  box-shadow: inset 0 0 0 1px rgba(255, 250, 230, .6), 0 1px 2px rgba(62, 10, 28, .25); border-color: transparent;
+}
+html.mt-plat .v2-badge--forest { background: linear-gradient(180deg, #F6E6B4 0%, #E2C47E 50%, #C9A24E 100%); color: #4A0C21; }
+html.mt-plat .v2-pc__media::after, html.mt-plat .fs-card__media::after, html.mt-plat .hl-card__media::after,
+html.mt-plat .gs-card__media::after, html.mt-plat .ls-card__media::after { width: 22px; height: 22px; right: 7px; bottom: 7px; opacity: .92; }
+/* In the Private Collection the gold badge sits under the Platinum Pick ribbon */
+.pt-pick .v2-badge { display: inline-flex; }
+.pt-pick .v2-pc__badges { top: 40px; left: 8px; }
+
+/* ---- fewer effects: no floating sparkles, no sweep across the card picture ---- */
+.mt-dust { display: none !important; }
+html.mt-plat .v2-pc__media::before, html.mt-plat .fs-card__media::before, html.mt-plat .hl-card__media::before,
+html.mt-plat .gs-card__media::before, html.mt-plat .ls-card__media::before { content: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.mt-plat .v2-hdr::after, html.mt-plat .fs-hdr::after, html.mt-plat .gs-hdr::after, html.mt-plat .ls-hdr::after, html.mt-plat .hl-hdr::after { animation: none; opacity: .8; }
+}

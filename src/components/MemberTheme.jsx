@@ -47,6 +47,7 @@ export default function MemberTheme() {
     applyMemberTheme(off ? null : tier);
   }, [tier, off, test]);
 
-  if (!tier || off || QUIET.test(pathname) || typeof document === 'undefined') return null;
-  return createPortal(<Sparkles />, document.body);
+  // The drifting sparkles were taken off (owner, 2026-12-22: luxury without the effects); Sparkles stays for reuse.
+  void Sparkles; void createPortal; void QUIET; void pathname;
+  return null;
 }
