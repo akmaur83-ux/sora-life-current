@@ -20,6 +20,7 @@ const NAV = [
   { to: '/admin/payouts', label: 'Creator Payouts' },
   { to: '/admin/creator-tiers', label: 'Creator Tiers & Rewards' },
   { to: '/admin/membership', label: 'Membership' },
+  { to: '/admin/chirpy', label: 'Chirpy' },
   { to: '/admin/notifications', label: 'Notifications' },
   { to: '/admin/creator-stores', label: 'Creator Stores' },
   { to: '/admin/categories', label: 'Categories' },

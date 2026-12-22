@@ -8,7 +8,7 @@
 // How he moves is in motion.js. Nothing here knows about the page, points or the shop.
 // ============================================================
 import {
-  AdditiveBlending, Bone, BufferAttribute, CircleGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
+  AdditiveBlending, Bone, CustomBlending, OneFactor, ZeroFactor, BufferAttribute, CircleGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
   MeshStandardMaterial, NormalBlending, ShaderMaterial, Skeleton, SkinnedMesh, SphereGeometry, TorusGeometry, Vector3,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -17,6 +17,7 @@ import { MeshoptDecoder } from './meshoptDecoder.js';
 
 const loader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const load = (url) => new Promise((ok, no) => { loader().load(url, ok, undefined, no); });
+export const loadModel = async (url) => (await load(url)).scene;
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
@@ -62,9 +63,17 @@ function weigh(g, follow) {
 }
 
 // ---------- his colours, painted where he is, not on a texture ----------
+/** The finishes he can wear all over. metal: how metallic; a/b: the metal's two tones; the rest replace his own colours. */
+const OWN = { top: [0.012, 0.245, 0.125], back: [0.003, 0.095, 0.085], cream: [0.92, 0.72, 0.48], quill: [0.010, 0.17, 0.10], quill2: [0.03, 0.42, 0.23], tip: [0.80, 0.40, 0.07], tip2: [1, 0.70, 0.25], metal: 0, a: [1, 0.66, 0.2], b: [1, 0.86, 0.55] };
+export const COATS = {
+  golden: { metal: 1, quill: [0.80, 0.40, 0.07], quill2: [1, 0.70, 0.25] },
+  rosegold: { metal: 1, a: [0.96, 0.44, 0.36], b: [1, 0.80, 0.72], quill: [0.72, 0.22, 0.18], quill2: [0.98, 0.52, 0.44], tip: [0.92, 0.42, 0.34], tip2: [1, 0.76, 0.68] },
+  platinum: { metal: 1, a: [0.50, 0.57, 0.68], b: [0.93, 0.95, 1], quill: [0.34, 0.40, 0.50], quill2: [0.76, 0.82, 0.92], tip: [0.72, 0.78, 0.88], tip2: [0.96, 0.98, 1] },
+  peacock: { top: [0.004, 0.075, 0.42], back: [0.0, 0.13, 0.20], cream: [0.88, 0.76, 0.56], quill: [0.0, 0.14, 0.24], quill2: [0.0, 0.42, 0.44] },
+};
 const COAT = /* glsl */`
 varying vec3 vBind; varying float vH;
-uniform vec3 uTop, uBack, uCream, uBlush; uniform float uGold, uDown;
+uniform vec3 uTop, uBack, uCream, uBlush, uMetA, uMetB; uniform float uGold, uDown, uFlush;
 float hash3(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z); }
 vec3 coat(vec3 p){
@@ -78,8 +87,8 @@ vec3 coat(vec3 p){
   float cream = max(max(smoothstep(1., .8, belly), smoothstep(1., .76, throat)), smoothstep(1., .72, face));
   c = mix(c, uCream, cream * step(0., p.z));
   float bl = length((vec3(ax, p.y, p.z) - vec3(.56, -.27, .60)) * vec3(4.6, 6., 3.2));
-  c = mix(c, uBlush, smoothstep(1.05, .25, bl) * .85);
-  c = mix(c, mix(vec3(1.,.66,.2), vec3(1.,.86,.55), cream), uGold);
+  c = mix(c, uBlush, min(1., smoothstep(1.05 + uFlush * .55, .25, bl) * (.85 + uFlush * .5)));
+  c = mix(c, mix(uMetA, uMetB, cream), uGold);
   return mix(c, mix(c, uCream, .42), uDown);
 }`;
 const FUR_LEN = /* glsl */`
@@ -99,7 +108,7 @@ export class Chirpy {
     this.base = base;
     const { scene } = await load(`${base}chirpy-core.glb`);
     const part = {}; scene.traverse((o) => { if (o.isMesh) part[o.name] = o; else if (o.name && o.children[0]?.isMesh) part[o.name] = part[o.name] || o.children[0]; });
-    this.part = part; this.#skeleton(); this.#skin(); this.#face(); this.#feathers(); this.#feet(); this.#egg(); this.setStage('grown'); return this;
+    this.part = part; this.#skeleton(); this.#skin(); this.#face(); this.#feathers(); this.#feet(); this.#egg(); await this.wear(null); this.setStage('grown'); return this;
   }
 
   #skeleton() {
@@ -110,50 +119,59 @@ export class Chirpy {
 
   #skin() {
     const g = weigh(plain(this.part.skin), FOLLOW.skin);
-    this.coat = { uTop: { value: new Color(0.012, 0.245, 0.125) }, uBack: { value: new Color(0.003, 0.095, 0.085) }, uCream: { value: new Color(0.92, 0.72, 0.48) }, uBlush: { value: new Color(0.95, 0.20, 0.24) }, uGold: { value: 0 }, uDown: { value: 0 },
+    this.coat = { uTop: { value: new Color(0.012, 0.245, 0.125) }, uBack: { value: new Color(0.003, 0.095, 0.085) }, uCream: { value: new Color(0.92, 0.72, 0.48) }, uBlush: { value: new Color(0.95, 0.20, 0.24) }, uMetA: { value: new Color() }, uMetB: { value: new Color() }, uGold: { value: 0 }, uDown: { value: 0 }, uFlush: { value: 0 }, uCheek: { value: 0 }, uPuff: { value: 0 }, uTrail: { value: 0 },
       uWind: { value: this.wind }, uWet: { value: 0 }, uLong: { value: 1 } };
     const make = (h) => {
       const m = new MeshPhysicalMaterial({ roughness: 0.78, metalness: 0, sheen: 0.3, sheenRoughness: 0.45, sheenColor: new Color(0.55, 0.85, 0.6), envMapIntensity: 0.7 });
       m.onBeforeCompile = (s) => {
         Object.assign(s.uniforms, this.coat, { uH: { value: h } });
-        s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vBind; varying float vH; uniform float uH, uWet, uLong; uniform vec3 uWind;${FUR_LEN}`)
+        s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vBind; varying float vH; uniform float uH, uWet, uLong, uCheek, uPuff; uniform vec3 uWind;${FUR_LEN}`)
           .replace('#include <begin_vertex>', `#include <begin_vertex>
-            vBind = position; vH = uH; float fl = furLen(position) * uLong * mix(1., .55, uWet);
-            vec3 comb = vec3(0., -.62, -.22) + uWind; transformed += (normal * uH + comb * uH * uH * .75) * fl;`);
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${COAT}\nuniform float uWet;${FUR_LEN}`)
+            vBind = position; vH = uH; float fl = furLen(position) * uLong * mix(1., .55, uWet) * (1. + uPuff * .55);
+            // cheeks lift in a smile; hair stands on end (uPuff) when he is frightened
+            vec3 ck = vec3(abs(position.x), position.yz) - vec3(.50, -.30, .58); transformed += vec3(sign(position.x) * .030, .070, .035) * exp(-dot(ck, ck) * 13.) * uCheek;
+            vec3 comb = vec3(0., -.62, -.22) * (1. - max(0., uPuff) * .85) + uWind; transformed += (normal * uH + comb * uH * uH * .75) * fl;`);
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${COAT}\nuniform float uWet, uTrail;${FUR_LEN}`)
           .replace('#include <color_fragment>', `
-            float L = furLen(vBind);
+            float L = furLen(vBind); float furAlpha = 1.;
             if (vH > .001) {
-              vec3 q = vBind * 50.; vec3 c = floor(q); vec3 f = fract(q) - .5; float r1 = hash3(c), r2 = hash3(c + 7.1), r3 = hash3(c + 13.7);
-              float tall = .55 + .45 * r1; float d = length(f - (vec3(r2, r3, r1) - .5) * .5);
-              float clump = n3(vBind * 13.); tall *= mix(1., .55 + .75 * clump, .55 + .4 * uWet);
-              if (vH > tall || d > .64 * (1. - pow(vH / tall, 1.7)) + .05) discard;
+              vec3 q = vBind * 58.; vec3 c = floor(q); vec3 f = fract(q) - .5; float r1 = hash3(c), r2 = hash3(c + 7.1), r3 = hash3(c + 13.7);
+              float tall = .58 + .42 * r1; float d = length(f - (vec3(r2, r3, r1) - .5) * .5);
+              float clump = n3(vBind * 11.); tall *= mix(1., .62 + .62 * clump, .5 + .45 * uWet);
+              float wide = .66 * (1. - pow(clamp(vH / tall, 0., 1.), 1.6)) + .03; float soft = max(fwidth(d), .02);
+              float cover = clamp((wide - d) / soft + .5, 0., 1.) * step(vH, tall); if (cover < .06) discard; furAlpha = cover;
             }
-            vec3 base = coat(vBind); float shade = mix(.50, 1.16, pow(vH, .8)); shade = mix(1., shade, smoothstep(.01, .07, L));
-            base *= shade * (.90 + .2 * hash3(floor(vBind * 50.)));
+            vec3 base = coat(vBind); float shade = mix(.46, 1.14, pow(vH, .75)); shade = mix(1., shade, smoothstep(.01, .07, L));
+            float hair = hash3(floor(vBind * 58.)); base *= shade * (.90 + .2 * hair) * (.92 + .16 * n3(vBind * 5.));
+            base = mix(base, base * 1.25 + vec3(.02, .035, .015), smoothstep(.86, 1., hair) * vH * .6); // a few lighter hairs catch the sun
             base *= mix(.62, 1., smoothstep(.0, .22, abs(vBind.y + .68) + smoothstep(-.1, .5, vBind.z) * .12)); // the shade under his chin
-            base *= mix(1., .72, uWet); diffuseColor.rgb = base;`)
+            vec2 tr = vec2(abs(vBind.x) - (.335 + .10 * smoothstep(-.24, -.62, vBind.y)), vBind.y); float trail = smoothstep(.055, .015, abs(tr.x)) * smoothstep(-.66, -.56, tr.y) * smoothstep(-.20, -.27, tr.y) * step(.4, vBind.z); base *= 1. - .34 * trail * uTrail; // fur the tears have wetted
+            base *= mix(1., .72, uWet); diffuseColor.rgb = base; diffuseColor.a = furAlpha;`)
           .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .34, max(uGold, uWet * .7));')
-          .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(0., .92, uGold);')
+          .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(0., .82, uGold);')
           .replace('#include <opaque_fragment>', `
             float fr = pow(1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.), 2.6);
             float green = clamp((base.g - base.r) * 3.2, 0., 1.);
             outgoingLight += mix(vec3(.02,.05,.03), mix(vec3(.05,.34,.30), vec3(.42,.36,.05), .5 + .5 * sin(vBind.y * 5. + vBind.x * 3.)), green) * fr * (.35 + .65 * vH) * (1. - uGold);
             #include <opaque_fragment>`);
       };
-      m.customProgramCacheKey = () => 'chirpy-fur'; return m;
+      if (h > 0) { // strand edges are blended by the screen's own anti-aliasing, so thin hairs stay hairs instead of specks
+        m.alphaToCoverage = true; m.blending = CustomBlending; m.blendSrc = OneFactor; m.blendDst = ZeroFactor; m.blendSrcAlpha = OneFactor; m.blendDstAlpha = OneFactor;
+      }
+      m.customProgramCacheKey = () => `chirpy-fur-${h > 0}`; return m;
     };
-    this.shells = []; for (let i = 0; i <= this.shellCount; i++) this.shells.push(this.#bind(g, make(i / this.shellCount), i));
+    this.shells = []; for (let i = 0; i <= this.shellCount; i++) { const m = this.#bind(g, make(i / this.shellCount), i); m.castShadow = i === 0; m.receiveShadow = true; this.shells.push(m); }
   }
   /** Fewer shells on a phone that is struggling. */
   setQuality(n) { this.shells.forEach((m, i) => { m.visible = i === 0 || i % Math.max(1, Math.round(this.shellCount / n)) === 0; }); }
 
   #face() {
     const head = this.bones.head; const at = (o, x, y, z) => { const r = J.head; o.position.set(x - r[1], y - r[2], z - r[3]); return o; };
-    this.eyes = { look: { value: new Vector3() }, pupil: { value: 1 }, shine: { value: 1 } }; this.lids = [];
-    const eyeMat = new ShaderMaterial({ uniforms: { uLook: this.eyes.look, uPupil: this.eyes.pupil, uShine: this.eyes.shine, uSide: { value: 1 } },
+    this.eyes = { look: { value: new Vector3() }, pupil: { value: 1 }, shine: { value: 1 }, heart: { value: 0 }, tear: { value: 0 }, t: { value: 0 } }; this.lids = [];
+    const eyeMat = new ShaderMaterial({ uniforms: { uLook: this.eyes.look, uPupil: this.eyes.pupil, uShine: this.eyes.shine, uHeart: this.eyes.heart, uTear: this.eyes.tear, uT: this.eyes.t, uSide: { value: 1 } },
       vertexShader: 'varying vec3 vP; varying vec3 vN; varying vec3 vV; void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-      fragmentShader: `varying vec3 vP; varying vec3 vN; varying vec3 vV; uniform vec3 uLook; uniform float uPupil, uShine;
+      fragmentShader: `varying vec3 vP; varying vec3 vN; varying vec3 vV; uniform vec3 uLook; uniform float uPupil, uShine, uHeart, uTear, uT;
+        float heart(vec2 p){ p.y += .12; p.x = abs(p.x); p *= 1.25; float a = length(p - vec2(.27, .22)) - .30; float d = max(dot(p - vec2(0., -.52), vec2(.74, -.67)), p.y - .22); return min(a, max(d, -p.y - .62)); }
         float blob(vec2 p, vec2 c, vec2 r){ return smoothstep(1.12, .82, length((p - c) / r)); }
         void main(){ vec2 p = vP.xy; vec2 q = p - uLook.xy * .20; float r = length(q);
           vec3 white = vec3(.055,.04,.045);
@@ -161,9 +179,13 @@ export class Chirpy {
           vec3 iris = mix(vec3(.10,.035,.012), vec3(.72,.33,.075), smoothstep(.35, -.8, q.y + .1)) * rays * mix(.55, 1.15, smoothstep(.3, .8, r));
           vec3 c = mix(iris, white, smoothstep(.76, .90, r)); float pu = .47 * uPupil; c = mix(vec3(.008,.006,.01), c, smoothstep(pu, pu + .10, r));
           c += vec3(.55,.24,.06) * smoothstep(.62, .1, length((q - vec2(0., -.52)) / vec2(1.3, .62))) * .55;
+          if (uHeart > .01) { float hd = heart(q / (.80 + .42 * uHeart)); vec3 hc = mix(vec3(.90,.05,.14), vec3(1.,.32,.42), smoothstep(-.5, .5, q.y)); c = mix(c, vec3(.30,.10,.05), uHeart * .5 * smoothstep(.9, .7, r)); c = mix(c, hc, uHeart * smoothstep(.03, -.03, hd)); }
+          if (uTear > .01) { // water gathering on the lower lid, trembling, with the light caught in it
+            float lvl = -.80 + .34 * uTear + .025 * sin(p.x * 9. + uT * 5.) + .02 * sin(p.x * 17. - uT * 7.); float w = smoothstep(lvl + .05, lvl - .03, p.y); float edge = smoothstep(.05, .0, abs(p.y - lvl)) ;
+            c = mix(c, c * 1.35 + vec3(.10, .13, .16), w * .75 * uTear); c += vec3(.75, .85, .95) * edge * .55 * uTear; c += vec3(1.) * smoothstep(.10, .03, length((p - vec2(-.10 + .05 * sin(uT * 3.), lvl - .13)) / vec2(1.8, 1.))) * .8 * uTear; c += vec3(.16, .02, .02) * smoothstep(.72, 1., length(p)) * uTear; }
           float f = pow(1. - max(dot(vN, vV), 0.), 3.); c += vec3(.35,.45,.5) * f * .35;
           vec2 h = p - uLook.xy * .05;
-          c = mix(c, vec3(1.), blob(h, vec2(-.27, .37), vec2(.27, .31)) * uShine); c = mix(c, vec3(1.), blob(h, vec2(.33, -.32), vec2(.12, .13)) * .9 * uShine); c = mix(c, vec3(1.), blob(h, vec2(.24, .50), vec2(.08, .08)) * .8 * uShine);
+          c = mix(c, vec3(1.), blob(h, vec2(-.27, .37), vec2(.27, .31) * (1. - .55 * uHeart)) * uShine); c = mix(c, vec3(1.), blob(h, vec2(.33, -.32), vec2(.12, .13)) * .9 * uShine); c = mix(c, vec3(1.), blob(h, vec2(.24, .50), vec2(.08, .08)) * .8 * uShine);
           gl_FragColor = vec4(c, 1.);
 #include <colorspace_fragment>
         }` });
@@ -178,22 +200,28 @@ export class Chirpy {
       const lo = new Group(); const d = new Mesh(cap, lidLow); d.rotation.x = Math.PI; lo.add(d); const rim2 = new Mesh(new TorusGeometry(1.045, 0.07, 8, 40, Math.PI), line); rim2.rotation.x = Math.PI / 2; lo.add(rim2);
       e.add(up, lo); this.lids.push({ eye: e, up, lo, rim2, s });
     }
+    // brows, seen only when he feels something: a short soft stroke above each eye
+    this.brows = []; const browMat = new MeshStandardMaterial({ color: new Color(0.012, 0.045, 0.03), roughness: 0.9 });
+    for (const s of [1, -1]) { const g = at(new Group(), 0.30 * s, 0.335, 0.800); g.rotation.y = 0.30 * s; const m = new Mesh(new SphereGeometry(1, 20, 12), browMat); m.scale.set(0.125, 0.030, 0.035); g.add(m); g.visible = false; head.add(g); this.brows.push({ g, m, s, y: g.position.y }); }
+    // tears: glossy drops that start at the lid and run down over the cheek
+    this.drops = []; const wet = new MeshPhysicalMaterial({ color: 0xc4e8ff, emissive: 0x2c6488, emissiveIntensity: 0.55, roughness: 0.02, metalness: 0, transparent: true, opacity: 0.8, clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 2.6, specularIntensity: 1, depthWrite: false });
+    for (let i = 0; i < 6; i++) { const m = new Mesh(new SphereGeometry(0.036, 16, 12), wet); m.visible = false; m.renderOrder = 40; head.add(m); this.drops.push({ m, s: i % 2 ? 1 : -1, t: -1 }); }
     const beak = new MeshPhysicalMaterial({ color: new Color(0.86, 0.29, 0.02), roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.25, side: DoubleSide }); this.beakMat = beak;
     this.#bind(weigh(plain(this.part.beakUp), FOLLOW.one('head')), beak); this.#bind(weigh(plain(this.part.beakLow), FOLLOW.one('jaw')), beak);
     this.#bind(weigh(plain(this.part.mouth), FOLLOW.one('jaw')), new MeshStandardMaterial({ color: new Color(0.45, 0.05, 0.06), roughness: 0.6 }));
   }
 
   #feathers() {
-    this.feather = { uGold: this.coat.uGold };
+    this.feather = { uGold: this.coat.uGold, uQ1: { value: new Color() }, uQ2: { value: new Color() }, uT1: { value: new Color() }, uT2: { value: new Color() } };
     const mat = new MeshPhysicalMaterial({ roughness: 0.42, metalness: 0.35, side: DoubleSide, iridescence: 0.35, iridescenceIOR: 1.35, clearcoat: 0.15, envMapIntensity: 1.1 });
     mat.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.feather);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aF; varying vec3 vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF = aF;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vF; uniform float uGold; float gFe;').replace('#include <color_fragment>', `
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vF; uniform float uGold; uniform vec3 uQ1, uQ2, uT1, uT2; float gFe;').replace('#include <color_fragment>', `
         float tag = vF.x, t = vF.y, u = abs(vF.z * 2. - 1.);
         float barb = .5 + .5 * sin((t * 46. - u * 11.)); float shaft = smoothstep(.10, .02, u) * (1. - t * .6);
-        vec3 em = mix(vec3(.010,.17,.10), vec3(.03,.42,.23), t); vec3 go = mix(vec3(.80,.40,.07), vec3(1.,.70,.25), t);
-        gFe = max(smoothstep(.34, .80, t + (tag - 1.) * .34 - u * .10), uGold); vec3 c = mix(em, go, gFe);
+        vec3 em = mix(uQ1, uQ2, t); vec3 go = mix(uT1, uT2, t);
+        gFe = max(smoothstep(.34, .80, t + (tag - 1.) * .34 - u * .10), uGold); vec3 c = mix(em, go, smoothstep(.34, .80, t + (tag - 1.) * .34 - u * .10));
         c = mix(c, go * 1.1, shaft * .8); c *= .80 + .24 * barb; c *= mix(.62, 1., smoothstep(0., .35, t)); c *= mix(1., .80, smoothstep(.72, 1., u)); diffuseColor.rgb = c;`)
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(.12, .78, gFe);').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(.52, .33, gFe);');
     };
@@ -201,7 +229,7 @@ export class Chirpy {
     this.#bind(weigh(tagged(plain(this.part.wingR)), FOLLOW.wing('R')), mat); this.#bind(weigh(tagged(plain(this.part.wingR, true)), FOLLOW.wing('L')), mat); this.#bind(weigh(tagged(plain(this.part.tail)), FOLLOW.tail), mat);
     const arm = new MeshStandardMaterial({ color: new Color(0.006, 0.13, 0.075), roughness: 0.95 }); this.armMat = arm;
     this.#bind(weigh(plain(this.part.armR), FOLLOW.wing('R')), arm); this.#bind(weigh(plain(this.part.armR, true), FOLLOW.wing('L')), arm);
-    const gold = new MeshPhysicalMaterial({ color: new Color(1, 0.68, 0.22), metalness: 0.85, roughness: 0.28 });
+    const gold = new MeshPhysicalMaterial({ color: new Color(1, 0.68, 0.22), metalness: 0.85, roughness: 0.28 }); this.crestMat = gold;
     this.crest = CREST.map((_, i) => this.#bind(weigh(plain(this.part[`crest${i}`]), FOLLOW.crest(i)), gold));
   }
 
@@ -220,6 +248,9 @@ export class Chirpy {
     this.eggTop.position.copy(pivot); this.eggTop.add(new Mesh(top, m)); this.egg.add(this.eggTop, new Mesh(plain(this.part.eggLow), m)); this.egg.visible = false; this.group.add(this.egg);
   }
 
+  /** One tear's way down the cheek, u from 0 (at the lid) to 1 (off his chin). */
+  tearAt(d, u) { const r = J.head; const y = -0.245 - 0.42 * u; const x = d.s * (0.335 + 0.10 * smooth(0, 1, u)); const z = 0.86 + 0.07 * Math.sin(Math.min(1, u * 1.25) * 3.14) - 0.10 * u; const st = 1 + 0.9 * Math.min(1, u * 3); d.m.position.set(x - r[1], y - r[2], z - r[3]); d.m.scale.set(0.9, st, 0.62); }
+
   /** egg, hatchling, chick, young, grown */
   setStage(id) {
     const T = { egg: [0.60, 1.20, 0.42, 0.30, 0.35, 1], hatchling: [0.62, 1.20, 0.42, 0.30, 0.35, 1], chick: [0.74, 1.13, 0.62, 0.55, 0.60, 0.55], young: [0.88, 1.05, 0.84, 0.82, 0.85, 0.15], grown: [1, 1, 1, 1, 1, 0] }[id] || [1, 1, 1, 1, 1, 0];
@@ -231,23 +262,26 @@ export class Chirpy {
   }
 
   async wear(id) {
-    this.look = id || null; this.coat.uGold.value = id === 'golden' ? 1 : 0;
-    const golden = id === 'golden'; this.armMat.color.setRGB(...(golden ? [0.9, 0.55, 0.14] : [0.006, 0.13, 0.075])); this.armMat.metalness = golden ? 0.85 : 0; this.armMat.roughness = golden ? 0.35 : 0.85;
-    this.#lidColour();
+    this.look = id || null; const c = { ...OWN, ...(COATS[id] || {}) }; const set = (u, v) => u.value.setRGB(...v);
+    this.coat.uGold.value = c.metal; set(this.coat.uTop, c.top); set(this.coat.uBack, c.back); set(this.coat.uCream, c.cream); set(this.coat.uMetA, c.a); set(this.coat.uMetB, c.b);
+    set(this.feather.uQ1, c.quill); set(this.feather.uQ2, c.quill2); set(this.feather.uT1, c.tip); set(this.feather.uT2, c.tip2);
+    if (c.metal) { this.armMat.color.setRGB(...c.a); this.crestMat.color.setRGB(...c.b); } else { this.armMat.color.setRGB(...c.back.map((v) => v * 1.1)); this.crestMat.color.setRGB(1, 0.68, 0.22); }
+    this.armMat.metalness = c.metal * 0.85; this.armMat.roughness = c.metal ? 0.35 : 0.85; this.metal = c.metal ? c.a : null; this.#lidColour();
+    const golden = Boolean(c.metal); // a finish, with nothing to put on
     if (id && !golden && !this.looks) {
       const { scene } = await load(`${this.base}chirpy-looks.glb`); this.looks = {};
       const list = []; scene.traverse((o) => { if (o.isMesh) list.push(o); });
       for (const o of list) {
-        const name = o.name.startsWith('look_') ? o.name : o.parent.name; const [, look, where] = name.match(/^look_([a-z]+)__(head|neck)/) || []; if (!look) continue;
+        const name = o.name.startsWith('look_') ? o.name : o.parent.name; const [, look, where] = name.match(/^look_([a-z]+)__(head|neck|back)/) || []; if (!look) continue;
         const g = plain(o); if (look === 'shades') { g.translate(0, 0, -0.9); g.scale(1.2, 1.16, 1); g.translate(0, -0.075, 0.94); } if (o.material.metalness < 0.5) { o.material = o.material.clone(); o.material.envMapIntensity = 0.8; } o.material.side = DoubleSide;
-        const m = this.#bind(weigh(g, FOLLOW.one(where === 'neck' ? 'chest' : 'head')), o.material); m.visible = false; m.userData.where = where; (this.looks[look] ||= []).push(m);
+        const m = this.#bind(weigh(g, FOLLOW.one({ neck: 'chest', back: 'hips' }[where] || 'head')), o.material); m.visible = false; m.castShadow = m.receiveShadow = true; m.userData.where = where; (this.looks[look] ||= []).push(m);
       }
     }
     this.#wearVisibility();
   }
-  #lidColour() { const d = this.coat.uDown.value * 0.42; if (this.coat.uGold.value) this.lidMats[0].color.setRGB(0.85, 0.5, 0.13); else this.lidMats[0].color.setRGB(0.010, 0.19, 0.10).lerp(this.coat.uCream.value, d); }
+  #lidColour() { const d = this.coat.uDown.value * 0.42; if (this.metal) this.lidMats[0].color.setRGB(...this.metal.map((v) => v * 0.85)); else this.lidMats[0].color.copy(this.coat.uTop.value).multiplyScalar(0.78).lerp(this.coat.uCream.value, d); }
   #wearVisibility() {
-    const hides = ['party', 'flowers', 'santa', 'chef', 'headphones', 'wizard', 'turban', 'crown'].includes(this.look); const out = this.stage !== 'egg';
+    const hides = ['party', 'flowers', 'santa', 'chef', 'headphones', 'wizard', 'turban', 'crown', 'tophat', 'tiara'].includes(this.look); const out = this.stage !== 'egg';
     this.crest?.forEach((m) => { m.visible = out && !hides; });
     if (this.looks) for (const [k, l] of Object.entries(this.looks)) for (const m of l) m.visible = out && k === this.look;
   }

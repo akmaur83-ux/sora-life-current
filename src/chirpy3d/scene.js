@@ -5,20 +5,22 @@
 // show his picture instead.
 // ============================================================
 import {
-  CanvasTexture, Color, CylinderGeometry, DirectionalLight, Group, HemisphereLight, InstancedMesh, LatheGeometry, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, NeutralToneMapping, Object3D,
+  CanvasTexture, Color, PCFShadowMap, PlaneGeometry, PointLight, ShadowMaterial, CylinderGeometry, DirectionalLight, Group, HemisphereLight, InstancedMesh, LatheGeometry, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, NeutralToneMapping, Object3D,
   PerspectiveCamera, PMREMGenerator, Quaternion, Scene, SphereGeometry, Sprite, SpriteMaterial, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { Chirpy, softShadow } from './rig.js';
-import { Motion, seeded } from './motion.js';
+import { Chirpy, loadModel, softShadow } from './rig.js';
+import { Motion, MOVES, seeded } from './motion.js';
+import * as sound from './sound.js';
 
 const FLOOR = -1.87;
 export function lights(renderer, scene) {
   renderer.toneMapping = NeutralToneMapping; const pm = new PMREMGenerator(renderer); const env = pm.fromScene(new RoomEnvironment(), 0.04); scene.environment = env.texture; scene.environmentIntensity = 0.55; pm.dispose();
-  const key = new DirectionalLight(0xfff1d8, 2.3); key.position.set(-2.2, 3.2, 3.4); const rim = new DirectionalLight(0xbfe6ff, 1.6); rim.position.set(2.8, 2, -3); const sky = new HemisphereLight(0xfff7e6, 0xc9a76a, 0.7); scene.add(key, rim, sky);
+  const key = new DirectionalLight(0xfff1d8, 2.3); key.position.set(-2.2, 3.2, 3.4); renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap;
+  key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 5; key.shadow.bias = -0.0012; key.shadow.normalBias = 0.05; Object.assign(key.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -3.4, near: 0.5, far: 14 }); const rim = new DirectionalLight(0xbfe6ff, 1.6); rim.position.set(2.8, 2, -3); const sky = new HemisphereLight(0xfff7e6, 0xc9a76a, 0.7); scene.add(key, rim, sky);
   return { key, rim, sky, env };
 }
-function nest() {
+export function nest() {
   const g = new Group(); const r = seeded(11); const n = 260; const m = new InstancedMesh(new CylinderGeometry(0.016, 0.022, 1, 5), new MeshStandardMaterial({ roughness: 0.95 }), n); const o = new Object3D(); const c = new Color(); const up = new Vector3(0, 1, 0); const dir = new Vector3(); const q = new Quaternion();
   for (let i = 0; i < n; i++) {
     const a = r() * Math.PI * 2; const lay = r(); const R = 1.08 + lay * 0.34 + (r() - 0.5) * 0.12; o.position.set(Math.cos(a) * R, FLOOR - 0.02 + lay * 0.30 + r() * 0.08, Math.sin(a) * R * 0.92);
@@ -41,37 +43,83 @@ const ZED = (x) => { x.fillStyle = '#FFF3D0'; x.font = '700 104px Georgia, serif
 const NOTE = (x) => { x.fillStyle = '#B87D1C'; x.font = '110px Georgia, serif'; x.textAlign = 'center'; x.fillText('♪', 64, 100); };
 const STAR = (x) => { x.fillStyle = '#F3BF4B'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5; const r = i % 2 ? 24 : 58; x.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } x.fill(); };
 
+const PETAL = (x) => { x.translate(64, 64); x.rotate(0.6); const g = x.createLinearGradient(0, -44, 0, 44); g.addColorStop(0, '#FFE3EA'); g.addColorStop(1, '#F08BA6'); x.fillStyle = g; x.beginPath(); x.moveTo(0, -46); x.bezierCurveTo(40, -20, 34, 34, 0, 46); x.bezierCurveTo(-34, 34, -40, -20, 0, -46); x.fill(); };
+const FLAKE = (x) => { const g = x.createRadialGradient(64, 64, 4, 64, 64, 52); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); };
+const TEAR = (x) => { const g = x.createLinearGradient(0, 20, 0, 116); g.addColorStop(0, 'rgba(225,243,255,.95)'); g.addColorStop(1, 'rgba(120,190,240,.95)'); x.fillStyle = g; x.beginPath(); x.moveTo(64, 10); x.bezierCurveTo(74, 44, 100, 58, 100, 84); x.arc(64, 84, 36, 0, Math.PI); x.bezierCurveTo(28, 58, 54, 44, 64, 10); x.fill(); x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.ellipse(50, 88, 8, 13, 0.4, 0, 7); x.fill(); };
+const PUFF = (x) => { x.fillStyle = 'rgba(255,255,255,.92)'; for (const [a, b, r] of [[44, 70, 26], [76, 66, 30], [62, 48, 24], [92, 78, 20]]) { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); } };
+const GLOW = (x) => { const g = x.createRadialGradient(64, 64, 2, 64, 64, 60); g.addColorStop(0, 'rgba(255,246,214,1)'); g.addColorStop(0.18, 'rgba(255,214,120,.95)'); g.addColorStop(0.5, 'rgba(255,170,60,.25)'); g.addColorStop(1, 'rgba(255,150,40,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); };
+
+// The light of each place, and what drifts through its air: [picture, how many a second, falling speed, size, seconds].
+export const PLACES = {
+  garden: { key: [1, 0.93, 0.80], k: 2.5, rim: [0.80, 0.95, 1], rk: 2.0, sky: 0.75, env: 0.55, air: ['petal', 0.9, -0.42, 0.13, 7] },
+  beach: { key: [1, 0.72, 0.48], k: 2.2, rim: [1, 0.55, 0.42], rk: 3.0, sky: 0.65, env: 0.45, air: ['glow', 0.7, 0.10, 0.07, 5] },
+  snow: { key: [1, 0.88, 0.80], k: 2.0, rim: [0.62, 0.80, 1], rk: 2.6, sky: 0.80, env: 0.55, air: ['flake', 9, -0.62, 0.075, 7] },
+  festival: { key: [1, 0.70, 0.42], k: 1.9, rim: [0.75, 0.50, 1], rk: 2.6, sky: 0.42, env: 0.34, air: ['glow', 2.2, 0.34, 0.08, 6] },
+  palace: { key: [1, 0.86, 0.68], k: 2.2, rim: [1, 0.78, 0.62], rk: 2.2, sky: 0.70, env: 0.60, air: ['glow', 1.3, 0.06, 0.055, 6] },
+  clouds: { key: [1, 0.86, 0.88], k: 2.2, rim: [0.80, 0.70, 1], rk: 2.6, sky: 0.85, env: 0.55, air: ['star', 1.1, 0.10, 0.10, 6] },
+};
+// Things that give light, and where from.
+const LAMPS = { lamp: [-1.62, -0.1, -0.45, 1.5], fairylights: [0, 1.4, -0.9, 0.9], lanterns: [0, 1.3, -0.9, 1.1], chandelier: [0, 1.25, -1.3, 1.6] };
+const SLOTS = ['nest', 'left', 'right', 'hang', 'rug'];
+const LIFT = { cushion: 0.17 };
+
+export { sound };
 export class Home {
-  constructor(canvas, { onFail, onTouch, onDone, calm = false } = {}) {
-    this.canvas = canvas; this.cb = { onFail, onTouch, onDone }; this.calm = calm; this.dead = false; this.bits = []; this.night = 0; this.nightTo = 0; this.visible = true; this.last = 0; this.slow = 0; this.spinTo = 0; this.spinNow = 0; this.zoom = 1; this.hatching = 0;
+  constructor(canvas, { onFail, onTouch, onDone, onMood, calm = false } = {}) {
+    this.canvas = canvas; this.cb = { onFail, onTouch, onDone, onMood }; this.calm = calm; this.dead = false; this.bits = []; this.night = 0; this.nightTo = 0; this.visible = true; this.last = 0; this.slow = 0; this.spinTo = 0; this.spinNow = 0; this.zoom = 0; this.hatching = 0; this.home = {}; this.pieces = null; this.place = 'garden'; this.lift = 0; this.lamp = 0;
   }
-  async start({ stage, look }) {
+  async start({ stage, look, home = {} }) {
     try {
       this.r = new WebGLRenderer({ canvas: this.canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
     } catch { this.cb.onFail?.(); return false; }
     this.canvas.addEventListener('webglcontextlost', this.lost = (e) => { e.preventDefault(); this.cb.onFail?.(); });
     this.scene = new Scene(); this.light = lights(this.r, this.scene); this.cam = new PerspectiveCamera(24, 1, 0.1, 50);
-    const small = Math.min(window.innerWidth, window.innerHeight) < 600; this.quality = small ? 14 : 18; this.dpr = Math.min(window.devicePixelRatio || 1, small ? 2 : 1.75);
+    const small = Math.min(window.innerWidth, window.innerHeight) < 600; this.quality = small ? 18 : 26; this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     const bird = new Chirpy({ shells: this.quality }); this.bird = bird; await bird.load(); if (this.dead) return false; if (look) await bird.wear(look); if (this.dead) return false; bird.setStage(stage); this.scene.add(bird.group);
-    this.m = new Motion(bird); this.m.still = this.calm; this.m.onMove = (id) => this.#ended(id);
+    this.m = new Motion(bird); this.m.still = this.calm; this.m.onMove = (id) => this.#ended(id); this.m.onMood = (id) => this.cb.onMood?.(id); this.m.onDrop = (sd) => { const w = new Vector3(0.43 * sd, FLOOR + 1.22 * this.bird.size + this.lift, 0.80 * this.bird.size); w.x += this.m.pos.headR * -0.004; this.#bit('tear', w, new Vector3(0.02 * sd, -1.7, 0.05), 0.62, 0.11 * this.bird.size); };
+    this.floor = new Mesh(new PlaneGeometry(14, 10), new ShadowMaterial({ opacity: 0.34, color: 0x1a1206 })); this.floor.rotation.x = -Math.PI / 2; this.floor.position.y = FLOOR + 0.002; this.floor.receiveShadow = true; this.scene.add(this.floor);
+    this.glow = new PointLight(0xffb765, 0, 7, 1.6); this.scene.add(this.glow);
     this.shadow = softShadow(1.05); this.shadow.position.y = FLOOR + 0.004; this.scene.add(this.shadow);
-    this.nest = nest(); this.scene.add(this.nest); this.bowl = bowl(); this.bowl.position.set(0, FLOOR, 1.28); this.bowl.visible = false; this.scene.add(this.bowl);
+    this.nest = nest(); this.nest.children[0].castShadow = this.nest.children[0].receiveShadow = true; this.scene.add(this.nest); this.bowl = bowl(); this.bowl.position.set(0, FLOOR, 1.28); this.bowl.visible = false; this.scene.add(this.bowl);
     this.ball = new Mesh(new SphereGeometry(0.2, 28, 20), new MeshPhysicalMaterial({ color: 0xc92a45, roughness: 0.35, clearcoat: 0.7 })); const band = new Mesh(new SphereGeometry(0.203, 28, 4, 0, 6.2832, 1.35, 0.44), new MeshPhysicalMaterial({ color: 0xffe9b0, roughness: 0.4 })); this.ball.add(band); this.ball.visible = false; this.scene.add(this.ball);
-    this.tex = { heart: glyph(HEART), bubble: glyph(BUBBLE), zed: glyph(ZED), note: glyph(NOTE), star: glyph(STAR) };
+    this.tex = { heart: glyph(HEART), bubble: glyph(BUBBLE), zed: glyph(ZED), note: glyph(NOTE), star: glyph(STAR), petal: glyph(PETAL), flake: glyph(FLAKE), glow: glyph(GLOW), tear: glyph(TEAR), puff: glyph(PUFF) };
+    sound.setVoice(stage); this.setPlace(home.place); await this.furnish(home, true); if (this.dead) return false;
     this.#touch(); this.#watch(); this.#fit(); this.#loop(performance.now()); return true;
   }
-  setStage(id) { if (!this.bird || this.bird.stage === id) return; if (this.bird.stage === 'egg' && id !== 'egg') { this.hatchTo = id; this.hatching = 0.001; return; } const grew = this.bird.stage !== 'egg'; this.bird.setStage(id); if (grew) { this.act('spin'); this.#burst('star', 14); } }
-  async wear(id) { if (!this.bird) return; await this.bird.wear(id); if (!this.dead && id) this.act('spin'); }
-  setNight(on) { this.nightTo = on ? 1 : 0; this.m?.sleep(on); }
-  act(id) {
-    if (!this.m || this.bird.stage === 'egg') { if (this.m) this.wobble = 1; return; }
-    if (id !== 'sleep' && this.nightTo) this.setNight(false);
-    this.bowl.visible = id === 'eat'; if (id === 'eat') { this.bowl.userData.seeds.count = 46; this.food = 0.001; } this.ball.visible = false;
-    if (id === 'ball') { this.ball.visible = true; this.ballT = 0; this.m.play('catch'); return; }
-    if (id === 'bath') { this.m.wet = 1; this.foam = 3.2; } this.m.play(id); if (id === 'love') this.#burst('heart', 7);
+  setStage(id) { if (!this.bird || this.bird.stage === id) return; sound.setVoice(id); if (this.bird.stage === 'egg' && id !== 'egg') { this.hatchTo = id; this.hatching = 0.001; sound.play('crack'); return; } const grew = this.bird.stage !== 'egg'; this.bird.setStage(id); if (grew) { this.act('spin'); sound.play('grow'); this.#burst('star', 16); } }
+  async wear(id) { if (!this.bird) return; await this.bird.wear(id); if (!this.dead && id) { this.act('spin'); sound.play('dress'); this.#burst('star', 10); this.m.feel('proud'); } }
+
+  setPlace(id) { this.place = PLACES[id] ? id : 'garden'; sound.setAir(this.place); this.bits.forEach((b) => { if (b.air) b.t = Math.max(b.t, b.life - 0.4); }); }
+  /** Put the pieces of his home where they go. Only the pieces chosen are ever shown; the file loads the first time one is. */
+  async furnish(home, quietly) {
+    this.home = { ...home }; const want = SLOTS.map((k) => home[k]).filter(Boolean);
+    if (want.length && !this.pieces) {
+      const g = await loadModel('/public/models/chirpy-home.glb'); if (this.dead) return; this.pieces = {};
+      const list = []; g.traverse((o) => { if (o.isMesh) list.push(o); });
+      for (const o of list) { const id = ((o.name.startsWith('home_') ? o.name : o.parent.name).match(/^home_([a-z]+)__/) || [])[1]; if (!id) continue; o.updateWorldMatrix(true, false); o.matrix.copy(o.matrixWorld); o.matrixAutoUpdate = false; const m = o.material; m.envMapIntensity = m.metalness > 0.4 ? 1.5 : 0.9; o.castShadow = !['fairylights', 'lanterns', 'chandelier', 'rug', 'carpet'].includes(id); o.receiveShadow = true; const h = (this.pieces[id] ||= new Group()); h.add(o); }
+      for (const h of Object.values(this.pieces)) { h.visible = false; this.scene.add(h); }
+    }
+    if (this.pieces) for (const [id, h] of Object.entries(this.pieces)) { const show = want.includes(id); if (show && !h.visible && !quietly) h.userData.pop = 0.001; h.visible = show; }
+    this.nest.visible = !home.nest; const l = want.map((id) => LAMPS[id]).find(Boolean); this.lamp = l ? l[3] : 0; if (l) this.glow.position.set(l[0], l[1], l[2]);
+    if (!quietly) sound.play('place', { over: true });
   }
-  #ended(id) { if (id === 'eat') this.bowl.visible = false; if (id === 'bath') this.m.wet = 0; this.cb.onDone?.(id); }
-  #bit(kind, at, v, life, size) { if (this.bits.length > 50) return; const s = new Sprite(new SpriteMaterial({ map: this.tex[kind], transparent: true, depthWrite: false })); s.position.copy(at); s.scale.setScalar(size); this.scene.add(s); this.bits.push({ s, v, life, t: 0, size, wob: Math.random() * 6 }); }
+
+  setNight(on, say = true) { if (Boolean(this.nightTo) === on) return; this.nightTo = on ? 1 : 0; this.m?.sleep(on); if (say) sound.play(on ? 'sleep' : 'wake'); }
+  act(id) {
+    sound.wake();
+    if (!this.m || this.bird.stage === 'egg') { if (this.m) { this.wobble = 1; sound.play('knock'); } return; }
+    if (id !== 'sleep' && this.nightTo) this.setNight(false, false);
+    this.bowl.visible = id === 'eat'; if (id === 'eat') { this.bowl.userData.seeds.count = 46; this.food = 0.001; } this.ball.visible = false;
+    if (id === 'ball') { this.ball.visible = true; this.ballT = 0; this.m.play('catch'); sound.play('catch'); return; }
+    if (id === 'bath') { this.m.wet = 1; this.foam = 3.2; } if (!MOVES[id]) return; this.m.play(id); sound.play(id); if (id === 'kiss') this.kissAt = 1.08; if (id === 'love') this.#burst('heart', 7);
+  }
+  /** How he feels for the next few seconds; the page hears it too. */
+  feel(id, { quiet = false } = {}) {
+    if (!this.m || this.bird.stage === 'egg') return; if (this.nightTo) this.setNight(false, false); if (!quiet) this.m.move = null; this.m.feel(id); if (!id) return; if (!quiet) sound.play(id);
+    if (id === 'love' || id === 'happy') this.#burst('heart', id === 'love' ? 9 : 3); if (id === 'surprised' || id === 'excited' || id === 'proud') this.#burst('star', 8);
+  }
+  #ended(id) { if (id === 'eat') this.bowl.visible = false; if (id === 'bath') this.m.wet = 0; const after = { eat: 'happy', bath: 'shy', catch: 'excited', hatch: 'surprised', flip: 'proud', bhangra: 'excited', ballet: 'proud', sneeze: 'shy' }[id]; if (after && !this.nightTo) this.feel(after, { quiet: true }); this.cb.onDone?.(id); }
+  #bit(kind, at, v, life, size, air) { if (this.bits.length > 110) return; const s = new Sprite(new SpriteMaterial({ map: this.tex[kind], transparent: true, depthWrite: false })); s.position.copy(at); s.scale.setScalar(size); this.scene.add(s); this.bits.push({ s, v, life, air, t: 0, size, wob: Math.random() * 6 }); }
   #burst(kind, n) { const k = this.bird.size; for (let i = 0; i < n; i++) { const a = (i / n) * 6.283; this.#bit(kind, new Vector3(Math.cos(a) * 0.8 * k, FLOOR + 2.0 * k + Math.sin(a) * 0.5 * k, 0.7), new Vector3(Math.cos(a) * 0.45, 0.5 + Math.random() * 0.5, 0), 1.5 + Math.random() * 0.6, 0.16 + Math.random() * 0.12); } }
 
   #touch() {
@@ -79,11 +127,13 @@ export class Home {
     const on = (n, f, o) => { c.addEventListener(n, f, o); (this.off ||= []).push(() => c.removeEventListener(n, f, o)); };
     const onBird = (p) => { const k = this.bird.size; const top = this.#screenY(FLOOR + 2.85 * k); const bot = this.#screenY(FLOOR); return p.y < top && p.y > bot && Math.abs(p.x) < 0.62 * k * this.#screenX(1) * 1.7; };
     on('pointermove', (e) => { const p = at(e); this.gaze = { x: p.x, y: p.y + 0.05, until: this.m.t + 2.4 };
-      if (down) { const dx = e.clientX - down.x; const dy = e.clientY - down.y; down.way += Math.hypot(e.clientX - down.lx, e.clientY - down.ly); down.lx = e.clientX; down.ly = e.clientY; if (down.bird) { if (down.way > 14) { if (!down.pet) { down.pet = true; this.m.pet(true); this.cb.onTouch?.('pet'); } down.h = (down.h || 0) + 1; if (down.h % 9 === 0) { const k = this.bird.size; this.#bit('heart', new Vector3((Math.random() - 0.5) * 1.2 * k, FLOOR + 2.7 * k, 0.6), new Vector3((Math.random() - 0.5) * 0.2, 0.55, 0), 1.4, 0.16 + Math.random() * 0.08); } } } else if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) this.spinTo = down.s + dx * 0.012; } });
-    on('pointerdown', (e) => { const p = at(e); down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, way: 0, bird: onBird(p), s: this.spinTo }; this.gaze = { x: p.x, y: p.y, until: this.m.t + 2.4 }; });
-    const up = () => { if (!down) return; if (down.pet) this.m.pet(false); else if (down.way < 10 && down.bird) { if (this.bird.stage === 'egg') { this.wobble = 1; this.cb.onTouch?.('egg'); } else if (this.nightTo) this.cb.onTouch?.('shh'); else { this.act(['hop', 'love', 'greet', 'curious'][Math.floor(Math.random() * 4)]); this.cb.onTouch?.('tap'); } } if (!down.bird) this.spinTo = 0; down = null; };
+      if (down) { const dx = e.clientX - down.x; const dy = e.clientY - down.y; down.way += Math.hypot(e.clientX - down.lx, e.clientY - down.ly); down.lx = e.clientX; down.ly = e.clientY; if (down.bird) { if (down.way > 14) { if (!down.pet) { down.pet = true; this.m.pet(true); this.petAt = this.m.t; if (this.m.mood === 'pouty') this.m.feel(null); sound.wake(); sound.setPurr(true); this.cb.onTouch?.('pet'); } down.h = (down.h || 0) + 1; if (down.h % 9 === 0) { const k = this.bird.size; this.#bit('heart', new Vector3((Math.random() - 0.5) * 1.2 * k, FLOOR + 2.7 * k, 0.6), new Vector3((Math.random() - 0.5) * 0.2, 0.55, 0), 1.4, 0.16 + Math.random() * 0.08); } } } else if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) this.spinTo = down.s + dx * 0.012; } });
+    on('pointerdown', (e) => { sound.wake(); const p = at(e); down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, way: 0, bird: onBird(p), s: this.spinTo }; this.gaze = { x: p.x, y: p.y, until: this.m.t + 2.4 }; });
+    const up = () => { if (!down) return; if (down.pet) { this.m.pet(false); sound.setPurr(false); if (this.m.t - this.petAt > 2.2) this.feel(this.m.t - this.petAt > 5 ? 'love' : 'shy'); } else if (down.way < 10 && down.bird) { if (this.bird.stage === 'egg') { this.wobble = 1; sound.play('knock'); this.cb.onTouch?.('egg'); } else if (this.nightTo) this.cb.onTouch?.('shh'); else if (this.#poked()) { this.feel('pouty'); this.cb.onTouch?.('pout'); } else { this.act(['hop', 'love', 'greet', 'curious', 'giggle', 'wiggle'][Math.floor(Math.random() * 6)]); if (this.m.move?.id === 'curious') sound.play('tap', { over: true }); this.cb.onTouch?.('tap'); } } if (!down.bird) this.spinTo = 0; down = null; };
     on('pointerup', up); on('pointercancel', up); on('pointerleave', up);
   }
+  /** Six taps in a few seconds is a lot for a small bird. Stroking him makes it up at once. */
+  #poked() { const t = this.m.t; this.pokes = (this.pokes || []).filter((x) => t - x < 5); this.pokes.push(t); if (this.pokes.length < 6) return false; this.pokes = []; return true; }
   #screenY(y) { return new Vector3(0, y, 0).project(this.cam).y; }
   #screenX(x) { return new Vector3(x, FLOOR + 1.2, 0).project(this.cam).x; }
 
@@ -95,13 +145,13 @@ export class Home {
   #loop(now) {
     this.raf = 0; if (this.dead || !this.visible || document.hidden) return; const real = this.last ? (now - this.last) / 1000 : 1 / 60; this.last = now; const dt = Math.min(0.05, real);
     // a phone that can't keep up gets fewer fur layers, then fewer pixels
-    if (real > 0.030 && real < 0.5) this.slow += 1; else this.slow = Math.max(0, this.slow - 0.5); if (this.slow > 45) { this.slow = 0; if (this.quality > 8) { this.quality -= 4; this.bird.setQuality(this.quality); } else if (this.dpr > 1) { this.dpr = Math.max(1, this.dpr - 0.5); this.#fit(); } }
+    if (real > 0.030 && real < 0.5) this.slow += 1; else this.slow = Math.max(0, this.slow - 0.5); if (this.slow > 45) { this.slow = 0; if (this.quality > 8) { this.quality -= 4; this.bird.setQuality(this.quality); } else if (this.dpr > 1) { this.dpr = Math.max(1, this.dpr - 0.34); this.#fit(); } }
     this.#update(dt, now / 1000); this.r.render(this.scene, this.cam); this.raf = requestAnimationFrame((t) => this.#loop(t));
   }
   #update(dt, t) {
     const { m, bird } = this; const g = this.gaze; m.lookAt(g?.x || 0, g?.y || 0, g && m.t < g.until && !this.nightTo ? 1 : 0); m.step(dt); const k = bird.size || 1;
     if (bird.stage === 'egg') { this.wobble = Math.max(0, (this.wobble || 0) - dt * 0.9); const w = this.wobble; const beat = Math.max(0, Math.sin(t * 1.3)) ** 8; bird.egg.rotation.z = Math.sin(t * 19) * (0.10 * w + 0.03 * beat); bird.egg.position.set(0, -0.02, 0);
-      if (this.hatching > 0) { this.hatching += dt; const h = this.hatching; bird.egg.rotation.z = Math.sin(t * 34) * 0.09 * Math.min(1, h); if (h > 1.3) { this.hatching = 0; bird.setStage(this.hatchTo); bird.egg.visible = true; this.shell = 0.001; m.play('hatch'); this.#burst('star', 16); } } }
+      if (this.hatching > 0) { this.hatching += dt; const h = this.hatching; bird.egg.rotation.z = Math.sin(t * 34) * 0.09 * Math.min(1, h); if (h > 1.3) { this.hatching = 0; bird.setStage(this.hatchTo); bird.egg.visible = true; this.shell = 0.001; m.play('hatch'); sound.play('hatch'); this.#burst('star', 16); } } }
     if (this.shell > 0) { this.shell += dt; const s = Math.min(1, this.shell / 1.1); const e = s * s * (3 - 2 * s); bird.egg.rotation.z = 0; bird.eggTop.position.y = -0.72 + e * 1.0; bird.eggTop.position.x = e * 1.5; bird.eggTop.rotation.z = -e * 2.2; bird.egg.scale.set(1, Math.max(0.001, 1 - Math.max(0, this.shell - 0.9) * 1.5), 1); bird.egg.position.y = -1.95 * (1 - bird.egg.scale.y); if (this.shell > 1.55) { bird.egg.visible = false; this.shell = 0; } }
     if (this.food && m.move?.id === 'eat') this.bowl.userData.seeds.count = Math.max(6, Math.round(46 - m.move.t * 11));
     if (this.bowl.visible) { this.bowl.position.z = 0.55 + 0.80 * k; const s = 0.55 + 0.45 * k; this.bowl.scale.setScalar(s); }
@@ -109,15 +159,24 @@ export class Home {
     if (this.foam > 0) { this.foam -= dt; if (Math.random() < dt * 22) this.#bit('bubble', new Vector3((Math.random() - 0.5) * 2 * k, FLOOR + Math.random() * 2.2 * k, 0.7), new Vector3((Math.random() - 0.5) * 0.3, 0.35 + Math.random() * 0.4, 0), 1.6 + Math.random(), 0.12 + Math.random() * 0.22); }
     if (m.asleep > 0.8 && Math.random() < dt * 0.75) this.#bit('zed', new Vector3(0.55 * k, FLOOR + 2.35 * k, 0.5), new Vector3(0.22, 0.36, 0), 2.6, 0.24); if (m.move?.id === 'sing' && Math.random() < dt * 2.4) this.#bit('note', new Vector3((Math.random() - 0.3) * 1.3 * k, FLOOR + 2.3 * k, 0.6), new Vector3(0.2, 0.5, 0), 1.7, 0.24);
     this.bits = this.bits.filter((b) => { b.t += dt; const u = b.t / b.life; b.s.position.addScaledVector(b.v, dt); b.s.position.x += Math.sin(b.t * 4 + b.wob) * 0.10 * dt; b.s.material.opacity = Math.min(1, b.t * 6) * (1 - u ** 3); b.s.scale.setScalar(b.size * (0.7 + 0.5 * u)); if (u >= 1) { this.scene.remove(b.s); b.s.material.dispose(); return false; } return true; });
-    this.night += (this.nightTo - this.night) * Math.min(1, dt * 1.8); const n = this.night; this.light.key.intensity = 2.3 - 1.75 * n; this.light.key.color.setRGB(1 - 0.45 * n, 0.89 - 0.28 * n, 0.70 + 0.25 * n); this.light.sky.intensity = 0.7 - 0.45 * n; this.scene.environmentIntensity = 0.55 - 0.38 * n;
-    const air = Math.max(0, m.pos.y); this.shadow.scale.setScalar(k * (1 + air * 0.35)); this.shadow.material.uniforms.uA.value = 0.42 / (1 + air * 2.4);
+    this.night += (this.nightTo - this.night) * Math.min(1, dt * 1.8); const n = this.night; const L = PLACES[this.place]; const { key, rim, sky } = this.light; const mix = (a, c, u) => a + (c - a) * u;
+    key.intensity = L.k * (1 - 0.74 * n); key.color.setRGB(mix(L.key[0], 0.55, n), mix(L.key[1], 0.62, n), mix(L.key[2], 0.95, n)); rim.intensity = L.rk * (1 - 0.45 * n); rim.color.setRGB(...L.rim); sky.intensity = L.sky * (1 - 0.6 * n); this.scene.environmentIntensity = L.env * (1 - 0.66 * n);
+    this.glow.intensity += (this.lamp * (this.place === 'festival' ? 5 : 2.2 + 6 * n) - this.glow.intensity) * Math.min(1, dt * 3); this.floor.material.opacity = 0.36 * (1 - 0.6 * n);
+    const [pic, rate, fall, big, life] = L.air; if (!this.calm && Math.random() < dt * rate) this.#bit(pic, new Vector3((Math.random() - 0.5) * 5.4, fall < 0 ? 2.3 : FLOOR + Math.random() * 3, -1.6 + Math.random() * 3), new Vector3((Math.random() - 0.4) * 0.22, fall * (0.7 + Math.random() * 0.6), 0), life, big * (0.6 + Math.random() * 0.8), true);
+    if (m.mood === 'pouty' && Math.random() < dt * 1.5) { const sd = Math.random() < 0.5 ? -1 : 1; this.#bit('puff', new Vector3(0.85 * sd * k, FLOOR + 2.35 * k, 0.2), new Vector3(0.45 * sd, 0.35, 0), 0.8, 0.22); }
+    if (this.kissAt > 0 && m.move?.id === 'kiss' && m.move.t > this.kissAt) { this.kissAt = 0; for (let i = 0; i < 4; i++) this.#bit('heart', new Vector3(0.15 * k, FLOOR + 1.62 * k, 0.95 * k), new Vector3(0.25 + i * 0.12, 0.30 + i * 0.16, 1.1 - i * 0.2), 1.9, 0.20 + i * 0.05); }
+    if (this.pieces) for (const h of Object.values(this.pieces)) if (h.userData.pop) { h.userData.pop += dt; const u = Math.min(1, h.userData.pop / 0.5); const e = 1 + 0.16 * Math.sin(u * 9) * (1 - u); h.scale.set(1 / Math.sqrt(e), e, 1 / Math.sqrt(e)); h.position.y = FLOOR * (1 - e) + 0.5 * (1 - u) ** 2; if (u >= 1) { h.userData.pop = 0; h.scale.set(1, 1, 1); h.position.y = 0; } }
+    this.lift += ((LIFT[this.home.nest] || 0) - this.lift) * Math.min(1, dt * 8); bird.group.position.y = this.lift;
+    const air = Math.max(0, m.pos.y); this.shadow.scale.setScalar(k * (0.92 + air * 0.35)); this.shadow.position.y = FLOOR + 0.045 + this.lift * 1.6; this.shadow.material.uniforms.uA.value = 0.36 / (1 + air * 2.4);
     this.spinNow += (this.spinTo - this.spinNow) * Math.min(1, dt * 7); bird.group.rotation.y = this.spinNow;
-    const want = 0.60 + 0.40 * k; this.zoom += (want - this.zoom) * Math.min(1, dt * 2); const z = this.zoom; const a = this.cam.aspect; const dist = 9.9 * z * Math.max(1, 0.92 / a); const mid = FLOOR + 1.62 * z; this.cam.position.set(0, mid + 0.95 * z, dist); this.cam.lookAt(0, mid, 0);
+    // the same camera the backdrops were painted through (r3d/places.py); a small bird brings it nearer, and the page moves the picture to match
+    const want = 0.62 + 0.38 * Math.max(k, Object.keys(this.home).length > 1 ? 0.72 : 0); this.zoom = this.zoom ? this.zoom + (want - this.zoom) * Math.min(1, dt * 2) : want; const z = this.zoom; const mid = FLOOR + 1.62 * z; this.cam.position.set(0, mid + 0.55 * z, 9.9 * z); this.cam.lookAt(0, mid, 0);
+    const css = (1 / z).toFixed(3); if (css !== this.css) { this.css = css; this.canvas.parentElement?.style.setProperty('--near', css); }
   }
   /** His picture right now, for sharing. */
   picture() { this.r.render(this.scene, this.cam); return this.canvas; }
   stop() {
-    this.dead = true; cancelAnimationFrame(this.raf); this.off?.forEach((f) => f()); this.ro?.disconnect(); this.io?.disconnect(); if (this.vis) document.removeEventListener('visibilitychange', this.vis); if (this.lost) this.canvas.removeEventListener('webglcontextlost', this.lost);
+    this.dead = true; sound.quiet(); cancelAnimationFrame(this.raf); this.off?.forEach((f) => f()); this.ro?.disconnect(); this.io?.disconnect(); if (this.vis) document.removeEventListener('visibilitychange', this.vis); if (this.lost) this.canvas.removeEventListener('webglcontextlost', this.lost);
     this.bird?.dispose(); this.scene?.traverse((o) => { o.geometry?.dispose?.(); if (o.material && !Array.isArray(o.material)) o.material.dispose(); }); this.light?.env.dispose(); if (this.tex) Object.values(this.tex).forEach((x) => x.dispose()); this.r?.dispose();
   }
 }

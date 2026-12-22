@@ -30,7 +30,7 @@ await test('riddles: three options, a real answer; every page mission links to a
   for (let i = 0; i < 9; i++) assert.ok(app.includes(`path="${N.storeOfDay(`2026-12-${21 + i}`)[0]}"`));
 });
 await test('every look sold has its three pictures, and the page and database agree on the list', () => {
-  const ids = [...sql.matchAll(/^ {2}\('([a-z]+)',\s+'/gm)].map((m) => m[1]);
+  const ids = [...sql.matchAll(/^ {2}\('([a-z]+)',\s+'/gm), ...read('supabase/migrations/0073_chirpy_home.sql').matchAll(/^ {2}\('([a-z]+)',\s+'[^']+',\s+'look'/gm)].map((m) => m[1]);
   assert.deepEqual([...ids].sort(), [...N.LOOKS].sort());
   for (const id of ids) for (const f of [N.lookStill(id), N.lookAnim(id, 'hover'), N.lookAnim(id, 'dance')]) assert.ok(existsSync(new URL(`..${f}`, import.meta.url)), f);
 });
@@ -65,7 +65,24 @@ await test('the 3D loads only with his page, needs no WebAssembly, and his pictu
   const st = read('src/components/ChirpyStage.jsx');
   assert.match(st, /import\('\.\.\/chirpy3d\/scene\.js'\)/); assert.match(st, /prefers-reduced-motion/); assert.match(st, /onFail: fail/);
   for (const f of walk('src/chirpy3d')) assert.doesNotMatch(read(f), /WebAssembly\.|from ['"][^'"]*(meshopt_decoder|draco)/, f);
-  for (const f of ['core', 'looks']) assert.ok(statSync(new URL(`../public/models/chirpy-${f}.glb`, import.meta.url)).size < 600_000);
+  for (const [f, max] of [['core', 4e5], ['looks', 1.5e6], ['home', 1e6]]) assert.ok(statSync(new URL(`../public/models/chirpy-${f}.glb`, import.meta.url)).size < max, f);
+});
+await test('every dance, trick and mood on the page can be moved and heard; every piece of his home has a picture', () => {
+  const page = read('src/pages/ChirpyNest.jsx'); const more = page.slice(page.indexOf('const MORE'), page.indexOf('const Coin')); const part = (k) => [...more.slice(more.indexOf(`${k}: [`)).split('\n')[0].matchAll(/\['([a-z]+)', '/g)].map((m) => m[1]);
+  const motion = read('src/chirpy3d/motion.js'); const cut = motion.indexOf('export const MOODS'); const sound = read('src/chirpy3d/sound.js'); const has = (src, id) => new RegExp(`^  ${id}[(:]`, 'm').test(src);
+  assert.equal(part('dances').length, 6); assert.ok(part('moods').length >= 10);
+  for (const id of [...part('dances'), ...part('tricks')]) { assert.ok(has(motion.slice(0, cut), id), `move ${id}`); assert.ok(has(sound, id), `sound ${id}`); }
+  for (const id of part('moods')) { assert.ok(has(motion.slice(cut), id), `mood ${id}`); assert.ok(has(sound, id), `sound ${id}`); }
+  assert.doesNotMatch(sound, /fetch\(|new Audio\(|\.mp3|\.wav/);
+  const ids = Object.values(N.HOME).flatMap((h) => h.ids); const sql2 = read('supabase/migrations/0073_chirpy_home.sql');
+  const sold = [...sql2.matchAll(/^ {2}\('([a-z]+)',\s+'[^']+',\s+'(place|nest|left|right|hang|rug)'/gm)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(sold.map((x) => x[0]).sort(), [...ids].sort()); for (const [id, slot] of sold) assert.ok(N.HOME[slot].ids.includes(id), id);
+  for (const id of ids) for (const f of N.HOME.place.ids.includes(id) ? [N.placeSrc(id), N.placeSrc(id, true)] : [N.thingStill(id)]) assert.ok(existsSync(new URL(`..${f}`, import.meta.url)), f);
+  assert.deepEqual(N.knownHome({ place: 'palace', nest: 'palace', x: 1 }), { place: 'palace' });
+});
+await test('points are spent only at the price shown, and only the owner sets prices', () => {
+  const sql2 = read('supabase/migrations/0073_chirpy_home.sql'); assert.match(sql2, /p_expect <> price then return/); assert.equal([...sql2.matchAll(/if not public\.is_sora_admin\(\) then raise exception/g)].length, 2);
+  assert.match(read('src/lib/chirpyNest.js'), /p_expect: price/); assert.match(read('src/pages/ChirpyNest.jsx'), /can’t be used at checkout or given back/);
 });
 await test('he is never hungry, ill or cross because someone stayed away', () => {
   assert.doesNotMatch(read('src/pages/ChirpyNest.jsx'), /starv|sick|bimar|you left|missed you|naraz|will die/i);
@@ -74,8 +91,8 @@ if (process.env.CHIRPY_NEST_PG === '1') {
   await test('database behaviour (local Postgres)', () => {
     const db = 'chirpy_nest_test'; execFileSync('dropdb', ['--if-exists', db]); execFileSync('createdb', [db]);
     try {
-      const f = ['scripts/pg/store-decor-stubs.sql', ...['0062_creator_stores', '0063_wallet_records', '0071_store_levels_decor', '0072_chirpy_nest'].map((x) => `supabase/migrations/${x}.sql`), 'scripts/pg/chirpy-nest-test.sql'];
-      assert.match(execFileSync('psql', ['-q', '-v', 'ON_ERROR_STOP=1', '-d', db, ...f.flatMap((x) => ['-f', x])], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), /CHIRPY NEST OK/);
+      const f = ['scripts/pg/store-decor-stubs.sql', ...['0062_creator_stores', '0063_wallet_records', '0071_store_levels_decor', '0072_chirpy_nest'].map((x) => `supabase/migrations/${x}.sql`), 'scripts/pg/chirpy-nest-test.sql', 'supabase/migrations/0073_chirpy_home.sql', 'scripts/pg/chirpy-home-test.sql', 'supabase/migrations/rollback/0073_chirpy_home_down.sql', 'supabase/migrations/0073_chirpy_home.sql'];
+      assert.match(execFileSync('psql', ['-q', '-v', 'ON_ERROR_STOP=1', '-d', db, ...f.flatMap((x) => ['-f', x])], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), /CHIRPY NEST OK[\s\S]*CHIRPY HOME OK/);
     } finally { execFileSync('dropdb', ['--if-exists', db]); }
   });
 }

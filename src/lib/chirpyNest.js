@@ -9,9 +9,23 @@ import { supabase } from './supabase.js';
 
 const LOOK_KEY = 'sora:chirpy-look';
 const SEEN_KEY = 'sora:chirpy-seen';
-export const LOOKS = ['bowtie', 'santa', 'party', 'flowers', 'shades', 'chef', 'headphones', 'wizard', 'turban', 'crown', 'golden'];
+export const LOOKS = ['bowtie', 'santa', 'party', 'flowers', 'shades', 'chef', 'headphones', 'wizard', 'turban', 'crown', 'golden', 'tophat', 'tiara', 'peacock', 'rosegold', 'platinum'];
 export const lookStill = (id) => `/public/img/mascot/looks/${id}.webp`;
 export const lookAnim = (id, move) => `/public/img/mascot/looks/${id}-${move === 'dance' ? 'dance' : 'hover'}.webp`;
+
+// His home (0073): one spot of each kind. The garden and the twig nest are his from the start.
+export const HOME = {
+  place: { name: 'Places', free: 'Rose garden', ids: ['beach', 'snow', 'festival', 'clouds', 'palace'] },
+  nest: { name: 'Nests', free: 'Twig nest', ids: ['petal', 'cushion', 'goldnest'] },
+  left: { name: 'By his left', ids: ['palm', 'lamp', 'gramophone'] },
+  right: { name: 'By his right', ids: ['gifts', 'chest', 'fountain'] },
+  hang: { name: 'Lights', ids: ['fairylights', 'lanterns', 'chandelier'] },
+  rug: { name: 'Rugs', ids: ['rug', 'carpet'] },
+};
+export const thingStill = (id) => `/public/img/mascot/things/${id}.webp`;
+export const placeSrc = (id, small) => `/public/img/mascot/places/${HOME.place.ids.includes(id) ? id : 'garden'}${small ? '-m' : ''}.webp`;
+/** Keep only pieces this page knows how to draw. */
+export const knownHome = (h) => Object.fromEntries(Object.entries(h || {}).filter(([k, v]) => HOME[k]?.ids.includes(v)));
 
 /** The day in India, as the server counts it. */
 export const indiaDay = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now);
@@ -79,8 +93,8 @@ export function stageOf(earned) {
 }
 
 export const NEST_REASON = {
-  signed_out: 'Sign in first.', not_today: 'That one isn’t on today’s list.', item: 'That piece isn’t available right now.', owned: 'It’s already in the wardrobe.',
-  inactive: 'This piece is bought with SORA Points, which need an active membership.', not_owned: 'Get this piece first.',
+  signed_out: 'Sign in first.', not_today: 'That one isn’t on today’s list.', item: 'That piece isn’t available right now.', owned: 'It’s already his.',
+  inactive: 'This piece is bought with SORA Points, which need an active membership.', not_owned: 'Get this piece first.', price: 'The price just changed. Have another look.',
 };
 export function nestReason(r) {
   if (r?.reason === 'seeds' || r?.reason === 'points') return `${(r.need - r.have).toLocaleString('en-IN')} more ${r.reason === 'seeds' ? 'Seeds' : 'SORA Points'} to go.`;
@@ -126,7 +140,11 @@ export async function doMission(id) {
   busy.add(id);
   try { return await call('my_chirpy_do', { p_mission: id }); } finally { busy.delete(id); }
 }
-export const buyLook = (id) => call('my_chirpy_buy', { p_look: id });
+/** Buy with 'seeds' or 'points', at the price that was on the screen. */
+export const buyLook = (id, pay, price) => call('my_chirpy_buy', { p_look: id, p_with: pay, p_expect: price });
+export const setHome = (slot, id) => call('my_chirpy_home', { p_slot: slot, p_item: id });
+/** Prices for a visitor who isn't signed in; null if they can't be read. */
+export async function loadShop() { const { data, error } = await supabase.rpc('chirpy_shop'); return error || !Array.isArray(data) ? null : data; }
 export const wearLook = (id) => call('my_chirpy_wear', { p_look: id });
 
 // ---------- noticing "look at 3 products" ----------
