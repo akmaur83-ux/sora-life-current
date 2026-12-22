@@ -8,6 +8,7 @@
 // a payment succeeded.
 // ============================================================
 
+import { storePayload } from './creatorStore.js';
 import { supabase } from './supabase.js';
 import { getVisitorId } from './creatorAttribution.js';
 
@@ -127,6 +128,7 @@ export async function createPaymentOrder({
       // A wellness line carries nothing, so its payload is byte-for-byte what it
       // always was; a grocery line is blocked before checkout and never arrives.
       ...(l.catalogue === 'fashion' || l.catalogue === 'homeliving' ? { catalogue: l.catalogue } : {}),
+      ...storePayload(l),
     })),
     delivery,
     customer,

@@ -32,6 +32,27 @@ export function storeUnitPrice(base, mrp, markup) {
   return Math.max(b, Math.min(cap, Math.round(b * (1 + m / 100))));
 }
 
+/**
+ * SORA Stores (0074): the store price of one unit is SORA's price plus the owner's own rupees, never above the MRP, never
+ * below SORA's price. The server repeats this in api/_lib/pricing.js (storeLinePrice). Whole rupees.
+ */
+export function storePrice(base, mrp, add) {
+  const b = Math.round(num(base));
+  if (b <= 0) return 0;
+  return Math.max(b, Math.min(Math.max(b, Math.round(num(mrp))), b + Math.max(0, Math.round(num(add)))));
+}
+/**
+ * What the server is told about a line bought in a store: which store, and the rupees over SORA's price the shopper saw
+ * (it only ever lowers the charge). Until 2026-12-22 this was never sent, so store sales were charged at SORA's price and
+ * credited to nobody. Nothing on a line bought straight from SORA.
+ */
+export const storePayload = (l) => (l?.store ? { store: l.store, ...(l.storeAdd != null ? { storeAdd: l.storeAdd } : l.storeMarkup != null ? { storeMarkup: l.storeMarkup } : {}) } : {});
+/** What a cart line bought in a store costs here. storeMarkup (a percentage) is what carts saved before 0074 carry. */
+export function storeLineUnit(line, base, mrp) {
+  if (base == null || !line?.store) return base;
+  return storePrice(base, mrp, line.storeAdd != null ? line.storeAdd : Math.round((num(base) * num(line.storeMarkup)) / 100));
+}
+
 /** What the creator earns on one unit, before the GST/coupon adjustment the server makes. */
 export function earningPerUnit(base, unit, margin) {
   const b = num(base); const u = Math.max(b, num(unit));

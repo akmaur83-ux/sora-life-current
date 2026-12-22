@@ -15,6 +15,7 @@
 // per variant, and its line must name one; a product without variants is
 // stocked on its own row and its line names none.
 // ============================================================
+import { storeLineUnit } from './creatorStore.js';
 import { getHomeLivingProductsByIds, homelivingProductView } from '../data/homelivingHomepage.js';
 import { isCatalogueIdResolved, catalogueRowFor, seedCatalogueRows, resetCatalogueCart, ensureCatalogueRows } from './catalogueCartCache.js';
 
@@ -69,7 +70,8 @@ export function hydrateHomeLivingCartLine(line, view, { resolved = false } = {})
   const variantMissing = Boolean(line.variantId) && !v;
   const label = v ? [v.size, v.colour].filter(Boolean).join(' · ') || null : (line.variant ?? null);
   const override = v && v.price_override != null ? num(v.price_override) : null;
-  const unitPrice = variantMissing ? null : (override != null && override > 0 ? override : (num(view.price) > 0 ? num(view.price) : null));
+  const soraPrice = variantMissing ? null : (override != null && override > 0 ? override : (num(view.price) > 0 ? num(view.price) : null));
+  const unitPrice = storeLineUnit(line, soraPrice, num(view.mrp)); // bought in a creator's store (0074): that store's price
   const unitMrp = unitPrice == null ? null : Math.max(num(view.mrp), unitPrice);
   const stock = hasVariants ? (v ? Math.max(0, Math.floor(num(v.stock))) : null) : Math.max(0, Math.floor(num(view.stock)));
 
