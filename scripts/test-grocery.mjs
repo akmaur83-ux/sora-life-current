@@ -347,7 +347,7 @@ await test('store.jsx: the grocery add path, hydration branch, reconciliation, a
   assert.match(store, /dispatch\(\{ type: 'ADD', catalogue: FASHION_CATALOGUE, id: String\(view\.id\), qty, variant: label, variantId: String\(variant\.id\) \}\);/);
   const before = atBaseline('src/lib/store.jsx');
   const cut = (s) => s.slice(s.indexOf('const addFashionToCart'), s.indexOf('  }, [toast]);', s.indexOf('const addFashionToCart')));
-  assert.equal(cut(read('src/lib/store.jsx')), cut(before), 'addFashionToCart is byte-identical');
+  assert.equal(cut(sansRound110('src/lib/store.jsx', read('src/lib/store.jsx'))), cut(before), 'addFashionToCart is byte-identical but for the SORA store it may be bought in (0074)');
 });
 
 await test('groceryCartLine: pending until its row lands, then priced from catalogue_products and still NOT purchasable (no server pricing yet); a confirmed-gone product prunes', async () => {
