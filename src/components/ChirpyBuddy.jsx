@@ -21,7 +21,7 @@ import ChirpyFilm from './ChirpyFilm.jsx';
 // sound outside his own page. Under reduced motion he stands still and only speaks when tapped.
 // ============================================================
 const HIDE_KEY = 'sora:chirpy-away';
-const SKIP = /^\/(?:admin|invoice|login|signin|chirpy)/;
+const SKIP = /^\/(?:admin|invoice|login|signin|chirpy|games)/;
 const QUIET = /^\/(?:checkout|account|passport|creator)/; // someone is filling something in: feelings only, no chatter or picks
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 

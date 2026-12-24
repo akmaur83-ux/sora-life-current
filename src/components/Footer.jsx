@@ -99,6 +99,7 @@ export default function Footer() {
             <Link to="/passport">Track your order</Link>
             <Link to="/wishlist">Wishlist</Link>
             <Link to="/chirpy">Chirpy’s Nest</Link>
+            <Link to="/games">Games with Chirpy</Link>
             {/* Shown only when the browser offers to install the site (InstallApp.jsx). */}
             <InstallApp />
           </div>

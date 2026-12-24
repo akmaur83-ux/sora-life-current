@@ -75,7 +75,7 @@ function Ticket({ tier }) {
       <path className="sc-ticket__body" d="M8 2h134a6 6 0 0 1 6 6v14a10 10 0 0 0 0 20v14a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6V42a10 10 0 0 0 0-20V8a6 6 0 0 1 6-6z" />
       <path className="sc-ticket__cut" d="M44 8v48" />
       <text x="23" y="38" textAnchor="middle" className="sc-ticket__no">★</text>
-      <text x="96" y="30" textAnchor="middle" className="sc-ticket__big">{tier.name}</text>
+      <text x="96" y="30" textAnchor="middle" className="sc-ticket__big">{tier.short || tier.name}</text>
       <text x="96" y="48" textAnchor="middle" className="sc-ticket__sm">One of {fmt(tier.seats)}</text>
     </svg>
   );
@@ -131,7 +131,7 @@ function Apply({ tier, setTier, seats }) {
           const left = seats?.[id]?.left;
           return (
             <button key={id} type="button" role="radio" aria-checked={tier === id} className={`sc-join__tier${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>
-              {TIERS[id].name}<span>{TIERS[id].price}</span><small>{left != null ? `${fmt(left)} of ${fmt(TIERS[id].seats)} seats` : `${fmt(TIERS[id].seats)} seats`}</small>
+              {TIERS[id].short || TIERS[id].name}<span>{TIERS[id].price}</span><small>{left != null ? `${fmt(left)} of ${fmt(TIERS[id].seats)} seats` : `${fmt(TIERS[id].seats)} seats`}</small>
             </button>
           );
         })}
@@ -153,7 +153,7 @@ const STEPS = [
 ];
 
 export default function Membership() {
-  usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum · limited seats', description: 'Silver ₹499, Gold ₹999, Platinum ₹1,999: SORA Points to shop with, early access, member deals and more. 1,000, 300 and 50 seats. Apply free.', path: '/membership' });
+  usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum, Platinum Royal', description: 'Silver ₹499, Gold ₹999, Platinum ₹1,999, Platinum Royal ₹4,999: SORA Points to shop with, early access, member deals and more. Limited seats. Apply free.', path: '/membership' });
   const [tier, setTier] = useState('gold');
   const [seats, setSeats] = useState(null);
   useEffect(() => { let live = true; fetchSeats().then((v) => { if (live) setSeats(v); }); return () => { live = false; }; }, []);
@@ -181,7 +181,7 @@ export default function Membership() {
             <p className="sc-lede">{t.intro}</p>
             <div className="sc-tabs" role="tablist" aria-label="Membership tier">
               {TIER_ORDER.map((id) => (
-                <button key={id} type="button" role="tab" aria-selected={tier === id} className={`sc-tab${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>{TIERS[id].name}</button>
+                <button key={id} type="button" role="tab" aria-selected={tier === id} className={`sc-tab${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>{TIERS[id].short || TIERS[id].name}</button>
               ))}
             </div>
           </div>
@@ -249,7 +249,7 @@ export default function Membership() {
               <thead><tr><th scope="col"><span className="sr-only">Benefit</span></th>{TIER_ORDER.map((id) => <th key={id} scope="col" className={id === tier ? 'is-on' : ''}>{TIERS[id].name}</th>)}</tr></thead>
               {COMPARE.map((g) => (
                 <tbody key={g.title}>
-                  <tr className="sc-compare__g"><th scope="rowgroup" colSpan={4}>{g.title}</th></tr>
+                  <tr className="sc-compare__g"><th scope="rowgroup" colSpan={TIER_ORDER.length + 1}>{g.title}</th></tr>
                   {g.rows.map(([label, vals]) => (
                     <tr key={label}><th scope="row">{label}</th>{vals.map((v, i) => <td key={i} className={TIER_ORDER[i] === tier ? 'is-on' : ''}>{v ?? <span className="sc-dash" aria-label="Not included">–</span>}</td>)}</tr>
                   ))}

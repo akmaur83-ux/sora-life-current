@@ -105,7 +105,7 @@ export default function CreatorProgram() {
               <li>Your link, your name, your own shopfront: six 3D shopfronts, twelve colour themes, eight textures.</li>
               <li>Earn SORA’s margin on every sale, plus whatever you add up to the MRP.</li>
               <li>SORA packs, ships and handles returns. You just share.</li>
-              <li>Opening a store is for Platinum members.</li>
+              <li>Opening a store is for Platinum and Platinum Royal members.</li>
             </ul>
             <Link className="sc-cta" to="/stores"><span className="sc-sheen" aria-hidden="true" />See SORA Stores</Link>
           </div>

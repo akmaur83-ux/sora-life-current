@@ -89,6 +89,7 @@ const NAV = [
   // Opens the full wallet page, not a panel here (owner, 2026-12-19: "waha membership wallet name kro and usko click krte hi pura wallet open hona chahiye").
   { id: 'membership', label: 'Membership & Wallet', icon: 'crown', to: '/wallet' },
   { id: 'chirpy', label: 'Chirpy’s Nest', icon: 'sparkle', to: '/chirpy' },
+  { id: 'games', label: 'Games with Chirpy', icon: 'star', to: '/games' },
   { id: 'creator', label: 'Creator Program', icon: 'award' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ];

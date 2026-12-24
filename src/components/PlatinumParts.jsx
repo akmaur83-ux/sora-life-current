@@ -63,14 +63,14 @@ function Bar({ member }) {
       <button type="button" className="pt-bar__btn" aria-expanded={open} aria-controls="pt-menu" onClick={() => setOpen((v) => !v)}>
         <span className="pt-bar__bow" aria-hidden="true" />
         <Crest size={22} />
-        <span className="pt-bar__tier">Platinum</span>
+        <span className="pt-bar__tier">{member.tier === 'royal' ? 'Royal' : 'Platinum'}</span>
         {name && <span className="pt-bar__hi">Welcome, {name}</span>}
         <span className="pt-bar__pts"><b>{fmt(member.points)}</b> points</span>
         <Icon name="chevronDown" size={15} />
       </button>
       {open && (
         <div id="pt-menu" className="pt-menu" role="menu" aria-label="Your Platinum membership">
-          <p className="pt-menu__h"><Crest size={30} /><span><b>SORA Platinum</b>{member.expires ? <em>Member until {dateLabel(member.expires)}</em> : null}</span></p>
+          <p className="pt-menu__h"><Crest size={30} /><span><b>SORA {member.tier === 'royal' ? 'Platinum Royal' : 'Platinum'}</b>{member.expires ? <em>Member until {dateLabel(member.expires)}</em> : null}</span></p>
           <Link role="menuitem" to="/wallet"><Icon name="card" size={17} /> Wallet and SORA Points <i>{fmt(member.points)}</i></Link>
           <Link role="menuitem" to="/#platinum-picks"><Icon name="sparkle" size={17} /> The Private Collection</Link>
           <Link role="menuitem" to="/account/orders"><Icon name="package" size={17} /> My orders</Link>

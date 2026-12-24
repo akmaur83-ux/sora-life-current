@@ -91,7 +91,7 @@ await test('pages: a store and its products live under /s/, the desk under /stor
   assert.match(read('src/admin/AdminLayout.jsx'), /\{ to: '\/admin\/creator-stores', label: 'Creator Stores' \}/);
   assert.match(read('src/pages/CreatorPortal.jsx'), /\{tab === 'store' && <Navigate to="\/stores\/my" replace \/>\}/);
   assert.match(read('src/components/shop/ShopView.jsx'), /earns from what you buy in this store\. SORA LIFESTYLE sells, packs and ships every order\. Prices are never above the MRP\./);
-  assert.match(read('src/lib/deferredStyles.js'), /\|s\|stores\)/);
+  assert.match(read('src/lib/deferredStyles.js'), /\|s\|stores\|games\)/);
 });
 
 await test('migration 0062: tables closed to the browser, checks on slug / markup / margin, service-role-only checkout functions, trigger rate override', () => {

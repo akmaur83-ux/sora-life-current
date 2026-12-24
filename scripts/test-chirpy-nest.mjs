@@ -61,7 +61,7 @@ await test('growing up follows Seeds collected, never Seeds left; every stage ha
 });
 await test('the 3D loads only with his page, needs no WebAssembly, and his picture stands in without it', () => {
   const walk = (d) => readdirSync(new URL(`../${d}`, import.meta.url), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
-  for (const f of walk('src').filter((x) => /\.jsx?$/.test(x) && !x.startsWith('src/chirpy3d/'))) assert.doesNotMatch(read(f), /^import [^;]*from ['"](three|[^'"]*chirpy3d)/m, f);
+  for (const f of walk('src').filter((x) => /\.jsx?$/.test(x) && !x.startsWith('src/chirpy3d/') && !/^src\/(games\/|pages\/LudoGame)/.test(x))) assert.doesNotMatch(read(f), /^import [^;]*from ['"](three|[^'"]*chirpy3d)/m, f);
   const st = read('src/components/ChirpyStage.jsx');
   assert.match(st, /import\('\.\.\/chirpy3d\/scene\.js'\)/); assert.match(st, /prefers-reduced-motion/); assert.match(st, /onFail: fail/);
   for (const f of walk('src/chirpy3d')) assert.doesNotMatch(read(f), /WebAssembly\.|from ['"][^'"]*(meshopt_decoder|draco)/, f);

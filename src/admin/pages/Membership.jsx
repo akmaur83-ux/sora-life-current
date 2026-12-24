@@ -9,7 +9,7 @@ import { WELCOME_TIERS } from '../../lib/notifications.js';
 // Manage panel (0061: suspend, reactivate, cancel, extend, end date, tier, card name, note, points, history). Every change goes through admin-only functions in the database.
 // ============================================================
 const box = { border: '1px solid #E4E8E1', background: '#fff', padding: 14 };
-const TIER_NAMES = { silver: 'Silver', gold: 'Gold', platinum: 'Platinum' };
+const TIER_NAMES = { silver: 'Silver', gold: 'Gold', platinum: 'Platinum', royal: 'Platinum Royal' };
 
 // Membership applications (2026-12-18: limited seats chosen by the owner). Select or reject each one; a full tier takes no
 // more selections (the server checks). Contacts are only for telling people about their application.
@@ -222,7 +222,7 @@ function Members({ refreshKey, onNote }) {
         <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>Card</th><th>Name on card</th><th>Account</th><th>Status</th><th>Points</th><th>Valid till</th><th /></tr></thead>
           <tbody>{shown.map((m) => [
             <tr key={m.user_id}>
-              <td style={{ textTransform: 'capitalize' }}>{m.tier} No. {m.serial}</td><td>{m.card_name}</td><td>{m.email}</td><td><StatusChip m={m} /></td><td><b>{m.points}</b></td>
+              <td style={{ textTransform: 'capitalize' }}>{TIER_NAMES[m.tier] || m.tier} No. {m.serial}</td><td>{m.card_name}</td><td>{m.email}</td><td><StatusChip m={m} /></td><td><b>{m.points}</b></td>
               <td>{fmtDate(m.expires_at)}{m.status === 'active' && daysLeft(m.expires_at) > 0 && daysLeft(m.expires_at) <= 14 && <span style={{ color: '#9A6700' }}> · {daysLeft(m.expires_at)}d left</span>}</td>
               <td><button type="button" className="btn btn-sm" aria-expanded={open === m.user_id} onClick={() => setOpen(open === m.user_id ? null : m.user_id)}>{open === m.user_id ? 'Close' : 'Manage'}</button></td>
             </tr>,
@@ -273,7 +273,7 @@ function Applications({ filter, onCounts }) {
               <tbody>{rows.slice(0, 200).map((r) => (
                 <tr key={r.id}>
                   <td>{new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td>
-                  <td style={{ textTransform: 'capitalize' }}>{r.tier}</td><td>{r.name}</td><td>{r.contact}</td>
+                  <td style={{ textTransform: 'capitalize' }}>{TIER_NAMES[r.tier] || r.tier}</td><td>{r.name}</td><td>{r.contact}</td>
                   <td style={{ textTransform: 'capitalize' }}>{r.status}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     {members[r.id] ? (
@@ -315,7 +315,7 @@ export default function AdminMembership() {
         A rejected person can apply for another tier, never the same one again. Once someone is a member, everything (suspend, cancel, extend, move tier, rename, points) is in <b>Members → Manage</b>. Use contacts only for their application.
       </p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10, marginBottom: 14 }}>
-        {['silver', 'gold', 'platinum'].map((t) => (
+        {['silver', 'gold', 'platinum', 'royal'].map((t) => (
           <div key={t} style={{ ...box, borderRadius: 10 }}>
             <div style={{ fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', color: '#777' }}>{TIER_NAMES[t]}</div>
             <div style={{ fontSize: 22, fontWeight: 700 }}>{seats[t] ? seats[t].left : '–'} <span style={{ fontSize: 13, fontWeight: 500, color: '#777' }}>of {seats[t] ? seats[t].seats : '–'} seats left</span></div>

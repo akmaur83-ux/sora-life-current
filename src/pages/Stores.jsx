@@ -72,7 +72,7 @@ export default function Stores() {
         {list === null ? <div className="stp__grid" aria-hidden="true">{[1, 2, 3].map((n) => <i key={n} className="stcard stcard--wait" />)}</div>
           : list === false ? <p className="stp__none">The stores didn’t load. Check your connection and refresh.</p>
             : <div className="stp__grid">{shown.map((s) => <StoreCard key={s.slug} s={s} />)}
-              {!own && <Link to="/stores/open" className="stcard stcard--new"><Icon name="plus" size={28} /><b>The next door is yours</b><span>For Platinum members. It opens straight away.</span></Link>}</div>}
+              {!own && <Link to="/stores/open" className="stcard stcard--new"><Icon name="plus" size={28} /><b>The next door is yours</b><span>For Platinum and Royal members. It opens straight away.</span></Link>}</div>}
         {list && q && !shown.length && <p className="stp__none">No store by that name yet.</p>}
       </section>
       <section className="stlooks" aria-labelledby="stl"><div className="stlooks__head"><h2 id="stl">{mine ? 'Try another look' : 'Which one is you?'}</h2><p>Ready-made looks in marble, brass and velvet. Pick one, then change anything.</p></div>
@@ -80,7 +80,7 @@ export default function Stores() {
       </section>
       <section className="stp__how" aria-labelledby="sth"><h2 id="sth">How running a store works</h2>
         <ol>{[['boutique', 'Make it yours', 'Choose the shopfront, textures, colours and type. Add your photos and your story.'], ['st-bag', 'Fill the shelves', 'Pick from everything SORA sells and set your own price, up to the MRP.'], ['st-gift', 'Share one link', 'It opens straight into your store, and so does every product you share.'], ['coin', 'Earn on each sale', 'SORA’s margin plus whatever you added. SORA handles payment, packing and returns.']].map(([img, t, x]) => <li key={t}><img src={`/public/img/3d/${img}.webp`} alt="" width="96" height="96" loading="lazy" decoding="async" /><b>{t}</b><span>{x}</span></li>)}</ol>
-        <p className="stp__fine">Opening a store needs an active <Link to="/membership">SORA Platinum</Link> membership. Earnings are confirmed after the return window. Withdrawals need KYC and open on SORA’s payout day.</p>
+        <p className="stp__fine">Opening a store needs an active <Link to="/membership">SORA Platinum</Link> or Platinum Royal membership. Earnings are confirmed after the return window. Withdrawals need KYC and open on SORA’s payout day.</p>
       </section>
     </div>
   );

@@ -1454,3 +1454,33 @@ body:has(.auth__chirpy) .chb { display: none; }
 /* Checkout: sharing phone and email with the SORA store it was bought in (2026-12-22). */
 .co-share { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0; padding: 14px 16px; border: 1px solid #DCD3BF; border-radius: 12px; font-size: 14.5px; line-height: 1.5; cursor: pointer; }
 .co-share input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: #14281F; }
+
+/* Platinum Royal (owner, 2026-12-24). The brand, tier line, chip and stone are in the card picture; the member's own details are set over it. */
+.hp--m-royal { --acc: #F2D2B4; }
+.hp__bg--royal { background: radial-gradient(60% 55% at 70% 18%, rgba(60, 190, 135, .32), transparent 65%), radial-gradient(45% 55% at 0% 100%, rgba(224, 160, 110, .2), transparent 70%), linear-gradient(150deg, #0E3426, #03110B 60%, #0B2A1F); }
+.hp--m-royal .hp__h em { background-image: linear-gradient(100deg, #FFF3E6 0%, #E0B58E 35%, #FFF3E6 50%, #C08D64 65%, #F2D2B4 100%); }
+.hp__tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.hp__tab--royal.is-on { background: linear-gradient(160deg, #1A5A43, #06231A); color: #FBE6D2; border-color: rgba(224, 181, 142, .7); }
+.hp__mcard--r3 { z-index: 0; transform: translate(-50%, -78%) scale(.62); filter: brightness(.5); opacity: .55; }
+.hp__mcard.hp__mcard--royal { aspect-ratio: 1244 / 757; }
+.hp__mcard.hp__mcard--royal .hp__mcard-name, .hp__mcard.hp__mcard--royal .hp__mcard-foot { display: none; }
+.mc-card.mc-card--royal { aspect-ratio: 1244 / 757; }
+.mc-card.mc-card--royal .mc-brand, .mc-card.mc-card--royal .mc-tier { display: none; }
+.mc-card.mc-card--royal .mc-card__face { color: #EBC9A8; text-shadow: 0 .15cqw .1cqw rgba(0, 0, 0, .8); }
+.mc-card.mc-card--royal .mc-points b, .mc-card.mc-card--royal .mc-name { background: linear-gradient(180deg, #FFF3E6 0%, #EBC29C 50%, #B98560 100%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
+.mc-card.mc-card--royal .mc-valid { left: 11.2%; top: 73.5%; font: 600 2.7cqw 'Cormorant Garamond', 'Playfair Display', Georgia, serif; letter-spacing: .1em; }
+.mc-card.mc-card--royal .mc-valid small { font-size: 2.2cqw; letter-spacing: .16em; opacity: 1; }
+.mc-card.mc-card--royal .mc-name { left: 11.2%; top: 83.5%; max-width: 47%; font: 600 3.7cqw/1.2 'Cormorant Garamond', 'Playfair Display', Georgia, serif; letter-spacing: .06em; }
+.mc-card.mc-card--royal .mc-points { right: 36%; top: 68.5%; gap: .3cqw; }
+.mc-card.mc-card--royal .mc-points small { font: 600 2.2cqw 'Cormorant Garamond', Georgia, serif; letter-spacing: .16em; }
+.mc-card.mc-card--royal .mc-points b { font: 600 5.6cqw/1.12 'Cormorant Garamond', 'Playfair Display', Georgia, serif; }
+.mc-card.mc-card--royal .mc-serial { right: 5%; top: 88%; font-size: 2.4cqw; }
+.wl-view--royal {
+  --wl-silk: url('/public/img/wallet/silk-royal.webp'); --wl-wavebg: url('/public/img/wallet/wave-royal.webp');
+  --wl-cream: #F1EEE6; --wl-ink: #F6EFE6; --wl-muted: #BDCFC4; --wl-title: linear-gradient(180deg, #FFF3E6 0%, #EBC29C 55%, #B98560 100%);
+  --wl-dark: #062019; --wl-bar: linear-gradient(100deg, #06231A 0%, #0F4634 55%, #07261C 100%); --wl-bar-edge: rgba(235, 194, 156, .3);
+  --wl-edge: rgba(240, 210, 180, .8); --wl-head: #12291F; --wl-row-ink: #12291F; --wl-row-sub: #3D5548;
+  --wl-gold: #A8693F; --wl-gold-line: #D3A17B; --wl-pill-bg: rgba(5, 30, 22, .55);
+}
+.wl-view--royal .wl-ribbon, .wl-view--royal .wl-band { filter: hue-rotate(38deg) saturate(.62) brightness(1.45); }
+.wl-view--royal .wr__chip.is-on { background: #0C3528; border-color: #0C3528; color: #F2D2B4; }

@@ -1,0 +1,606 @@
+diff --git a/build/build-css.mjs b/build/build-css.mjs
+index c5691d8..31cc8b5 100644
+--- a/build/build-css.mjs
++++ b/build/build-css.mjs
+@@ -113,6 +113,8 @@ const DEFERRED = [
+   'src/styles/lifestyle.css',
+   // SORA LIFE membership (/membership) and SORA Creator (/creators), 2026-12-18: namespaced .sc-*.
+   'src/styles/circle.css',
++  // Chirpy's games (/games), 2026-12-24: namespaced .gm*, .ld*, .ds*.
++  'src/styles/games.css',
+   // The member's welcome film (2026-12-21), namespaced .mw*: loaded before it plays (MemberWelcome.jsx).
+   'src/styles/member-welcome.css',
+ ];
+diff --git a/src/App.jsx b/src/App.jsx
+index dafe724..b7679b8 100644
+--- a/src/App.jsx
++++ b/src/App.jsx
+@@ -40,6 +40,9 @@ const MembershipPreviewChunk = lazy(() => import('./pages/MembershipPreview.jsx'
+ const CreatorProgramChunk = lazy(() => import('./pages/CreatorProgram.jsx'));
+ const WalletChunk = lazy(() => import('./pages/Wallet.jsx'));
+ const ChirpyNestChunk = lazy(() => import('./pages/ChirpyNest.jsx'));
++const GamesChunk = lazy(() => import('./pages/Games.jsx'));
++const LudoGameChunk = lazy(() => import('./pages/LudoGame.jsx'));
++const DashGameChunk = lazy(() => import('./pages/DashGame.jsx'));
+ const GetAppChunk = lazy(() => import('./pages/GetApp.jsx'));
+ const StorePageChunk = lazy(() => import('./pages/StorePage.jsx'));
+ const StoresChunk = lazy(() => import('./pages/Stores.jsx'));
+@@ -314,6 +317,9 @@ export default function App() {
+         <Route path="/wallet" element={<Suspense fallback={null}><WalletChunk /></Suspense>} />
+         <Route path="/app" element={<Suspense fallback={null}><GetAppChunk /></Suspense>} />
+         <Route path="/chirpy" element={<Suspense fallback={null}><ChirpyNestChunk /></Suspense>} />
++        <Route path="/games" element={<Suspense fallback={null}><GamesChunk /></Suspense>} />
++        <Route path="/games/ludo" element={<Suspense fallback={null}><LudoGameChunk /></Suspense>} />
++        <Route path="/games/dash" element={<Suspense fallback={null}><DashGameChunk /></Suspense>} />
+         <Route path="/stores" element={<Suspense fallback={null}><StoresChunk /></Suspense>} />
+         <Route path="/stores/open" element={<Suspense fallback={null}><OpenStoreChunk /></Suspense>} />
+         <Route path="/shop" element={<Shop />} />
+diff --git a/src/admin/pages/Membership.jsx b/src/admin/pages/Membership.jsx
+index 53e3206..45c2d74 100644
+--- a/src/admin/pages/Membership.jsx
++++ b/src/admin/pages/Membership.jsx
+@@ -9,7 +9,7 @@ import { WELCOME_TIERS } from '../../lib/notifications.js';
+ // Manage panel (0061: suspend, reactivate, cancel, extend, end date, tier, card name, note, points, history). Every change goes through admin-only functions in the database.
+ // ============================================================
+ const box = { border: '1px solid #E4E8E1', background: '#fff', padding: 14 };
+-const TIER_NAMES = { silver: 'Silver', gold: 'Gold', platinum: 'Platinum' };
++const TIER_NAMES = { silver: 'Silver', gold: 'Gold', platinum: 'Platinum', royal: 'Platinum Royal' };
+ 
+ // Membership applications (2026-12-18: limited seats chosen by the owner). Select or reject each one; a full tier takes no
+ // more selections (the server checks). Contacts are only for telling people about their application.
+@@ -222,7 +222,7 @@ function Members({ refreshKey, onNote }) {
+         <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>Card</th><th>Name on card</th><th>Account</th><th>Status</th><th>Points</th><th>Valid till</th><th /></tr></thead>
+           <tbody>{shown.map((m) => [
+             <tr key={m.user_id}>
+-              <td style={{ textTransform: 'capitalize' }}>{m.tier} No. {m.serial}</td><td>{m.card_name}</td><td>{m.email}</td><td><StatusChip m={m} /></td><td><b>{m.points}</b></td>
++              <td style={{ textTransform: 'capitalize' }}>{TIER_NAMES[m.tier] || m.tier} No. {m.serial}</td><td>{m.card_name}</td><td>{m.email}</td><td><StatusChip m={m} /></td><td><b>{m.points}</b></td>
+               <td>{fmtDate(m.expires_at)}{m.status === 'active' && daysLeft(m.expires_at) > 0 && daysLeft(m.expires_at) <= 14 && <span style={{ color: '#9A6700' }}> · {daysLeft(m.expires_at)}d left</span>}</td>
+               <td><button type="button" className="btn btn-sm" aria-expanded={open === m.user_id} onClick={() => setOpen(open === m.user_id ? null : m.user_id)}>{open === m.user_id ? 'Close' : 'Manage'}</button></td>
+             </tr>,
+@@ -273,7 +273,7 @@ function Applications({ filter, onCounts }) {
+               <tbody>{rows.slice(0, 200).map((r) => (
+                 <tr key={r.id}>
+                   <td>{new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td>
+-                  <td style={{ textTransform: 'capitalize' }}>{r.tier}</td><td>{r.name}</td><td>{r.contact}</td>
++                  <td style={{ textTransform: 'capitalize' }}>{TIER_NAMES[r.tier] || r.tier}</td><td>{r.name}</td><td>{r.contact}</td>
+                   <td style={{ textTransform: 'capitalize' }}>{r.status}</td>
+                   <td style={{ whiteSpace: 'nowrap' }}>
+                     {members[r.id] ? (
+@@ -315,7 +315,7 @@ export default function AdminMembership() {
+         A rejected person can apply for another tier, never the same one again. Once someone is a member, everything (suspend, cancel, extend, move tier, rename, points) is in <b>Members → Manage</b>. Use contacts only for their application.
+       </p>
+       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10, marginBottom: 14 }}>
+-        {['silver', 'gold', 'platinum'].map((t) => (
++        {['silver', 'gold', 'platinum', 'royal'].map((t) => (
+           <div key={t} style={{ ...box, borderRadius: 10 }}>
+             <div style={{ fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', color: '#777' }}>{TIER_NAMES[t]}</div>
+             <div style={{ fontSize: 22, fontWeight: 700 }}>{seats[t] ? seats[t].left : '–'} <span style={{ fontSize: 13, fontWeight: 500, color: '#777' }}>of {seats[t] ? seats[t].seats : '–'} seats left</span></div>
+diff --git a/src/admin/pages/Notifications.jsx b/src/admin/pages/Notifications.jsx
+index a30c5c5..7fa9b4d 100644
+--- a/src/admin/pages/Notifications.jsx
++++ b/src/admin/pages/Notifications.jsx
+@@ -11,6 +11,7 @@ const AUDIENCES = [
+   ['everyone', 'Everyone with an account'],
+   ['members', 'All active members'],
+   ['platinum', 'Platinum members'],
++  ['royal', 'Platinum Royal members'],
+   ['gold', 'Gold members'],
+   ['silver', 'Silver members'],
+ ];
+diff --git a/src/components/ChirpyBuddy.jsx b/src/components/ChirpyBuddy.jsx
+index c0ab009..9d5e236 100644
+--- a/src/components/ChirpyBuddy.jsx
++++ b/src/components/ChirpyBuddy.jsx
+@@ -21,7 +21,7 @@ import ChirpyFilm from './ChirpyFilm.jsx';
+ // sound outside his own page. Under reduced motion he stands still and only speaks when tapped.
+ // ============================================================
+ const HIDE_KEY = 'sora:chirpy-away';
+-const SKIP = /^\/(?:admin|invoice|login|signin|chirpy)/;
++const SKIP = /^\/(?:admin|invoice|login|signin|chirpy|games)/;
+ const QUIET = /^\/(?:checkout|account|passport|creator)/; // someone is filling something in: feelings only, no chatter or picks
+ const pick = (list) => list[Math.floor(Math.random() * list.length)];
+ 
+diff --git a/src/components/Footer.jsx b/src/components/Footer.jsx
+index 2760c1f..d3161b3 100644
+--- a/src/components/Footer.jsx
++++ b/src/components/Footer.jsx
+@@ -99,6 +99,7 @@ export default function Footer() {
+             <Link to="/passport">Track your order</Link>
+             <Link to="/wishlist">Wishlist</Link>
+             <Link to="/chirpy">Chirpy’s Nest</Link>
++            <Link to="/games">Games with Chirpy</Link>
+             {/* Shown only when the browser offers to install the site (InstallApp.jsx). */}
+             <InstallApp />
+           </div>
+diff --git a/src/components/HomePromos.jsx b/src/components/HomePromos.jsx
+index 49b70b5..8f9ebbe 100644
+--- a/src/components/HomePromos.jsx
++++ b/src/components/HomePromos.jsx
+@@ -79,7 +79,7 @@ export function MemberPromo() {
+             {TIER_ORDER.map((k, i) => (
+               <button key={k} type="button" role="tab" aria-selected={k === id} aria-controls="hp-member-panel"
+                 className={`hp__tab hp__tab--${k}${k === id ? ' is-on' : ''}`} onClick={() => { setActive(i); setChosen(true); }}>
+-                <b>{TIERS[k].name}</b><span>{TIERS[k].price}</span>
++                <b>{TIERS[k].short || TIERS[k].name}</b><span>{TIERS[k].price}</span>
+                 {k === id && !chosen && !reduced && <i className="hp__timer" style={{ animationDuration: `${ROTATE_MS}ms` }} />}
+               </button>
+             ))}
+@@ -144,7 +144,7 @@ export function CreatorPromo() {
+           <p className="hp__lede">Recommend products you genuinely use, or open your own SORA store. SORA and its partner brands ship every order.</p>
+           <ul className="hp__facts">
+             <li><b>{LOW}% → {HIGH}%</b><span>commission across {DEFAULT_LADDER.length} levels</span></li>
+-            <li><b>Your own store</b><span>{MARGIN_MIN}% margin on store sales, plus whatever you add up to the MRP. For Platinum members</span></li>
++            <li><b>Your own store</b><span>{MARGIN_MIN}% margin on store sales, plus whatever you add up to the MRP. For Platinum and Platinum Royal members</span></li>
+             <li><b>{EARN_WAYS.length} ways</b><span>to earn, from links to corporate orders</span></li>
+           </ul>
+           <span className="hp__cta">Become a creator <Arrow /></span>
+diff --git a/src/components/MemberCard.jsx b/src/components/MemberCard.jsx
+index abbc3a1..7821189 100644
+--- a/src/components/MemberCard.jsx
++++ b/src/components/MemberCard.jsx
+@@ -309,11 +309,11 @@ export function PointsWallet({ data, name, sample = false }) {
+           {TIER_ORDER.map((id) => (
+             <Link key={id} to="/membership" className={`mc-upsell__card mc-upsell__card--${id}`}>
+               <img src={CARD(id)} alt="" width="1200" height="789" loading="lazy" decoding="async" />
+-              <b>{TIERS[id].name}</b><small>{TIERS[id].price} · {fmt(TIERS[id].points)} points</small>
++              <b>{TIERS[id].short || TIERS[id].name}</b><small>{TIERS[id].price} · {fmt(TIERS[id].points)} points</small>
+             </Link>
+           ))}
+         </div>
+-        <p className="muted">Silver, Gold and Platinum come with your name on a metal card, joining points and member prices. Seats are limited.</p>
++        <p className="muted">Every membership comes with your name on a metal card, joining points and member prices. Seats are limited.</p>
+       </section>
+       <p className="mc-note">1 SORA Point = ₹1 off, for up to {POINTS_CAP}% of an order. Points are for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred.</p>
+       <p className="mc-links"><Link to="/membership/preview">See a member wallet preview →</Link></p>
+diff --git a/src/components/Platinum.jsx b/src/components/Platinum.jsx
+index d562f50..6fb2d78 100644
+--- a/src/components/Platinum.jsx
++++ b/src/components/Platinum.jsx
+@@ -19,9 +19,9 @@ export function usePlatinum() {
+   const { user, loading } = useCustomerAuth() || {};
+   const w = useSoraWallet();
+   const test = testTheme();
+-  if (test) return { on: true, name: 'Akshay Kumar', points: 3200, expires: '2027-03-21T00:00:00Z' };
++  if (test) return { on: true, name: 'Akshay Kumar', points: 3200, expires: '2027-03-21T00:00:00Z', tier: test };
+   const on = !loading && w.ready && !w.failed && w.key === (user?.id || null) && w.active && THEME_TIERS.includes(w.tier);
+-  return on ? { on: true, name: w.name || '', points: w.points, expires: w.expires } : { on: false };
++  return on ? { on: true, name: w.name || '', points: w.points, expires: w.expires, tier: w.tier } : { on: false };
+ }
+ 
+ /** Where a Platinum part goes: <PlatinumSlot part="bar|picks|cart|order" />. Null for everyone else. */
+diff --git a/src/components/PlatinumParts.jsx b/src/components/PlatinumParts.jsx
+index 7674a5c..30a7223 100644
+--- a/src/components/PlatinumParts.jsx
++++ b/src/components/PlatinumParts.jsx
+@@ -63,14 +63,14 @@ function Bar({ member }) {
+       <button type="button" className="pt-bar__btn" aria-expanded={open} aria-controls="pt-menu" onClick={() => setOpen((v) => !v)}>
+         <span className="pt-bar__bow" aria-hidden="true" />
+         <Crest size={22} />
+-        <span className="pt-bar__tier">Platinum</span>
++        <span className="pt-bar__tier">{member.tier === 'royal' ? 'Royal' : 'Platinum'}</span>
+         {name && <span className="pt-bar__hi">Welcome, {name}</span>}
+         <span className="pt-bar__pts"><b>{fmt(member.points)}</b> points</span>
+         <Icon name="chevronDown" size={15} />
+       </button>
+       {open && (
+         <div id="pt-menu" className="pt-menu" role="menu" aria-label="Your Platinum membership">
+-          <p className="pt-menu__h"><Crest size={30} /><span><b>SORA Platinum</b>{member.expires ? <em>Member until {dateLabel(member.expires)}</em> : null}</span></p>
++          <p className="pt-menu__h"><Crest size={30} /><span><b>SORA {member.tier === 'royal' ? 'Platinum Royal' : 'Platinum'}</b>{member.expires ? <em>Member until {dateLabel(member.expires)}</em> : null}</span></p>
+           <Link role="menuitem" to="/wallet"><Icon name="card" size={17} /> Wallet and SORA Points <i>{fmt(member.points)}</i></Link>
+           <Link role="menuitem" to="/#platinum-picks"><Icon name="sparkle" size={17} /> The Private Collection</Link>
+           <Link role="menuitem" to="/account/orders"><Icon name="package" size={17} /> My orders</Link>
+diff --git a/src/components/SiteAssist.jsx b/src/components/SiteAssist.jsx
+index 679f4b3..6412878 100644
+--- a/src/components/SiteAssist.jsx
++++ b/src/components/SiteAssist.jsx
+@@ -20,7 +20,7 @@ import AppNudge from './AppNudge.jsx';
+ // invoices or the passport. Both sit above any fixed bar at the foot of the
+ // screen (a buy bar, the phone tab bar), measured, not guessed.
+ // ============================================================
+-const HIDDEN = /^\/(admin|checkout|cart|creator|invoice|passport|login|fashion\/cart|homeliving\/cart|grocery\/cart|grocery\/checkout)(\/|$)/;
++const HIDDEN = /^\/(admin|checkout|cart|creator|invoice|passport|login|games|fashion\/cart|homeliving\/cart|grocery\/cart|grocery\/checkout)(\/|$)/;
+ const PRODUCT = /^\/(product|fashion\/p|homeliving\/p|grocery\/p)\/[^/]+/;
+ const LISTING = /^\/(shop|category\/[^/]+|fashion\/(c\/[^/]+|search|wishlist|men|women|jewellery)|homeliving\/(category\/[^/]+|search|wishlist))\/?$/;
+ 
+diff --git a/src/components/StoreBar.jsx b/src/components/StoreBar.jsx
+index 2af3210..ccdc9c2 100644
+--- a/src/components/StoreBar.jsx
++++ b/src/components/StoreBar.jsx
+@@ -27,7 +27,7 @@ export const SITE_LINKS = Object.freeze([
+   { label: 'Help', to: '/help', icon: 'chat' },
+ ]);
+ // Not on the SORA Creator hub either (owner, 2026-12-18: "uper wellness fashion wali patti remove kro").
+-const HIDDEN = /^\/(admin|checkout|creator|creators|membership|wallet|s|stores\/my|invoice|passport|login)(\/|$)|^\/(grocery)\/checkout(\/|$)/;
++const HIDDEN = /^\/(admin|checkout|creator|creators|membership|wallet|s|games|stores\/my|invoice|passport|login)(\/|$)|^\/(grocery)\/checkout(\/|$)/;
+ 
+ /** Which store a path belongs to; '' for the site-wide pages. Pure. */
+ export function storeOf(pathname) {
+diff --git a/src/lib/deferredStyles.js b/src/lib/deferredStyles.js
+index 6e2e106..cb7107b 100644
+--- a/src/lib/deferredStyles.js
++++ b/src/lib/deferredStyles.js
+@@ -19,7 +19,7 @@
+ // media="print" onload swap because the Content-Security-Policy has no
+ // 'unsafe-inline' in script-src, so inline event handlers do not run.
+ // ============================================================
+-export const DEFERRED_ROUTES = /^\/(admin|passport|creator|fashion|grocery|homeliving|lifestyle|creators|membership|wallet|s|stores)(\/|$)/;
++export const DEFERRED_ROUTES = /^\/(admin|passport|creator|fashion|grocery|homeliving|lifestyle|creators|membership|wallet|s|stores|games)(\/|$)/;
+ 
+ export function loadDeferredStyles() {
+   if (typeof document === 'undefined') return;
+diff --git a/src/lib/earnWays.js b/src/lib/earnWays.js
+index 6c0318e..4101b2d 100644
+--- a/src/lib/earnWays.js
++++ b/src/lib/earnWays.js
+@@ -24,7 +24,7 @@ export const EARN_WAYS = Object.freeze([
+     id: 'store', icon: 'store', name: 'Personal SORA Store Owner', tag: 'Your own SORA store, your products, your prices.', isNew: true,
+     who: 'Creators who want a shop of their own, with their name, photo, colours and layout.',
+     earn: '15% to 20% of each product sold in your store (SORA sets it per product). You can price above SORA’s price, up to the MRP, as long as your total stays within 20%.',
+-    steps: ['Open your store with a Platinum membership and pick its look.', 'Add SORA products and set your prices.', 'Share your store link; SORA packs, ships and handles returns.'],
++    steps: ['Open your store with a Platinum or Platinum Royal membership and pick its look.', 'Add SORA products and set your prices.', 'Share your store link; SORA packs, ships and handles returns.'],
+     rules: ['Never above the MRP printed on the pack.', 'What you earn on a product: at most 20%, all in.', 'Earnings are confirmed after delivery and the return window.'],
+     start: 'store',
+   },
+diff --git a/src/lib/memberTheme.js b/src/lib/memberTheme.js
+index f6db244..5f4d948 100644
+--- a/src/lib/memberTheme.js
++++ b/src/lib/memberTheme.js
+@@ -11,9 +11,9 @@
+ // and takes the theme off if it no longer applies (signed out, another tier, membership ended).
+ // ============================================================
+ 
+-/** Tiers that get the whole site in their colours. Platinum is the premium tier (navy + wine). */
+-export const THEME_TIERS = Object.freeze(['platinum']);
+-const CLASS = { platinum: 'mt-plat' };
++/** Tiers that get the whole site in their colours. Platinum is the premium tier (navy + wine); Platinum Royal has it too (2026-12-24). */
++export const THEME_TIERS = Object.freeze(['platinum', 'royal']);
++const CLASS = { platinum: 'mt-plat', royal: 'mt-plat' };
+ const STORE_KEY = 'sora-member-theme';
+ const SHEET = '/public/member-theme.css';
+ const LINK_ATTR = 'data-member-theme-css';
+diff --git a/src/lib/membership.js b/src/lib/membership.js
+index 986dbfc..791dc2a 100644
+--- a/src/lib/membership.js
++++ b/src/lib/membership.js
+@@ -7,7 +7,7 @@ import { supabase } from './supabase.js';
+ export const IMG3D = '/public/img/3d/';
+ 
+ // 2026-12-18 (owner, final for launch): limited seats — Silver 1,000, Gold 300, Platinum 50 — chosen by the owner from
+-// free applications; SORA Points (1 Point = ₹1 off, up to 30% of any order, valid while the membership is, never cash; renamed from "coins" by the owner, 2026-12-18); the benefit
++// free applications (2026-12-24, the owner: Platinum Royal above them, ₹4,999, 10,000 points, 25 seats, every Platinum benefit); SORA Points (1 Point = ₹1 off, up to 30% of any order, valid while the membership is, never cash; renamed from "coins" by the owner, 2026-12-18); the benefit
+ // lists below are the owner's picks, tier by tier. Commission in SORA Creator is the same for every tier: sales set it.
+ export const POINTS_CAP = 30;
+ // Membership runs three months (owner, 2026-12-18: "3 mhine ki hogi 12 month ki nhi"); points last as long as it does.
+@@ -19,12 +19,14 @@ export const TIERS = Object.freeze({
+     intro: 'Pay ₹999, get 2,000 SORA Points, points back on big orders and every month, Gold-only drops and a priority line to us.' },
+   platinum: { id: 'platinum', i: 2, name: 'Platinum', fee: 1999, price: '₹1,999', seats: 50, points: 4000, h1a: 'The private', h1b: 'circle.', tag: 'Fifty seats only',
+     intro: 'Pay ₹1,999, get 4,000 SORA Points, 10% back in points on every order, a personal concierge and first pick of everything.' },
++  royal: { id: 'royal', i: 3, name: 'Platinum Royal', short: 'Royal', fee: 4999, price: '₹4,999', seats: 25, points: 10000, h1a: 'The emerald', h1b: 'card.', tag: 'Our highest card',
++    intro: 'Pay ₹4,999, get 10,000 SORA Points and every Platinum benefit, with your name on the emerald card.' },
+ });
+-export const TIER_ORDER = ['silver', 'gold', 'platinum'];
++export const TIER_ORDER = ['silver', 'gold', 'platinum', 'royal'];
+ export const fmt = (n) => Number(n).toLocaleString('en-IN');
+ 
+ // Each tier's own list: [group, [[benefit, detail], …]]. The owner's picks (2026-12-18).
+-export const PERKS = Object.freeze({
++const LISTS = {
+   silver: [
+     ['SORA Points', [['700 SORA Points', 'Pay up to 30% of any order with them'], ['100 points on your birthday', 'In your birthday month']]],
+     ['First in line', [['Sales open 12 hours early', 'Best stock before everyone else'], ['New launches 12 hours early', 'Every new product, before the public'],
+@@ -56,43 +58,51 @@ export const PERKS = Object.freeze({
+     ['First in line', [['Sales open 48 hours early', 'Before anyone'], ['New launches 48 hours early', 'Every new product, first'],
+       ['Every member-only deal', 'All of them, every month'], ['Limited drops, first', 'Before Gold'], ['Personal picks', 'Chosen for you from your quiz by our experts'],
+       ['Platinum Hour, once a week', 'Our best flash deals'], ['Festive hampers, pre-booked first', 'Before Gold and Silver']]],
+-    ['Yours alone', [['Your own SORA store', 'Only Platinum members can open one: your look, your prices'], ['Numbered Platinum card', 'Digital, in your account: “Platinum #— of 50”'], ['Platinum badge', 'On your reviews and profile'],
++    ['Yours alone', [['Your own SORA store', 'Only Platinum and Platinum Royal members can open one: your look, your prices'], ['Numbered Platinum card', 'Digital, in your account: “Platinum #— of 50”'], ['Platinum badge', 'On your reviews and profile'],
+       ['The site in Platinum', 'Signed in, SORA turns navy and platinum for you'], ['A welcome letter', 'Animated, with your name and number'],
+       ['A thank-you letter after every order', 'With the points that order earned you'], ['SORA Platinum Wrapped', 'Your year with us']]],
+     ['Looked after', [['Personal concierge', 'One named person on WhatsApp, for everything'], ['Bulk and wedding desk, first', 'Special prices, priority handling']]],
+   ],
+-});
++};
++// Platinum Royal carries Platinum's whole list; these lines read differently.
++const ROYAL = {
++  '4,000 SORA Points': ['10,000 SORA Points', 'Pay up to 30% of any order with them'],
++  'Your own SORA store': ['Your own SORA store', 'Your look, your prices'],
++  'Numbered Platinum card': ['The emerald Platinum Royal card', 'Digital, in your account: “Platinum Royal #— of 25”'],
++  'Platinum badge': ['Platinum Royal badge', 'On your reviews and profile'],
++};
++export const PERKS = Object.freeze({ ...LISTS, royal: LISTS.platinum.map(([g, rows]) => [g, rows.map((r) => ROYAL[r[0]] || r)]) });
+ 
+ // SORA Creator perks by tier: help and recognition only. The commission rate is the same for every tier.
+ export const CREATOR_PERKS = Object.freeze([
+-  ['Your own code (like AKSHAY10)', [null, '✓', '✓']],
+-  ['A crest on your creator profile', [null, 'Gold', 'Platinum']],
+-  ['A product to create content with', [null, 'Every quarter', 'Every month']],
+-  ['Creator application reviewed', ['As usual', 'Within 24 hours', 'Same day']],
+-  ['Content on new launches, first', [null, '✓', 'Before Gold']],
+-  ['Featured in the SORA spotlight', [null, null, '✓']],
+-  ['Your own creator manager', [null, null, '✓']],
++  ['Your own code (like AKSHAY10)', [null, '✓', '✓', '✓']],
++  ['A crest on your creator profile', [null, 'Gold', 'Platinum', 'Platinum Royal']],
++  ['A product to create content with', [null, 'Every quarter', 'Every month', 'Every month']],
++  ['Creator application reviewed', ['As usual', 'Within 24 hours', 'Same day', 'Same day']],
++  ['Content on new launches, first', [null, '✓', 'Before Gold', 'Before Gold']],
++  ['Featured in the SORA spotlight', [null, null, '✓', '✓']],
++  ['Your own creator manager', [null, null, '✓', '✓']],
+ ]);
+ 
+-// The three tiers side by side (the owner's comparison, 2026-12-18). null = not in that tier.
++// The tiers side by side (the owner's comparison, 2026-12-18). null = not in that tier.
+ export const COMPARE = Object.freeze([
+   { title: 'The basics', rows: [
+-    ['Fee for 3 months', ['₹499', '₹999', '₹1,999']], ['Seats', ['1,000', '300', '50']], ['SORA Points', ['700', '2,000', '4,000']],
+-    ['Pay with points', ['Up to 30%', 'Up to 30%', 'Up to 30%']]] },
++    ['Fee for 3 months', ['₹499', '₹999', '₹1,999', '₹4,999']], ['Seats', ['1,000', '300', '50', '25']], ['SORA Points', ['700', '2,000', '4,000', '10,000']],
++    ['Pay with points', ['Up to 30%', 'Up to 30%', 'Up to 30%', 'Up to 30%']]] },
+   { title: 'Points back', rows: [
+-    ['Birthday', ['100', '400', '800']], ['Festivals (Diwali, New Year)', [null, '100 + 100', '250 + 250']], ['First order each month', [null, '50', '100']],
+-    ['Orders over ₹3,000', [null, '150', '300']], ['Every order', [null, null, '10%']], ['When you renew', [null, '300', '600']],
+-    ['Legacy, three years in a row', [null, '1,000', '2,500']], ['Refunds as points, instantly', [null, '+5%', '+10%']]] },
++    ['Birthday', ['100', '400', '800', '800']], ['Festivals (Diwali, New Year)', [null, '100 + 100', '250 + 250', '250 + 250']], ['First order each month', [null, '50', '100', '100']],
++    ['Orders over ₹3,000', [null, '150', '300', '300']], ['Every order', [null, null, '10%', '10%']], ['When you renew', [null, '300', '600', '600']],
++    ['Legacy, three years in a row', [null, '1,000', '2,500', '2,500']], ['Refunds as points, instantly', [null, '+5%', '+10%', '+10%']]] },
+   { title: 'First in line', rows: [
+-    ['Sales open early', ['12 hours', '24 hours', '48 hours']], ['New launches early', ['12 hours', '24 hours', '48 hours']],
+-    ['Member-only deals', ['1 a month', '3 a month', 'All']], ['Limited drops', [null, 'Gold-only', 'First']], ['Curated picks', [null, 'Monthly', 'Personal']],
+-    ['Flash hour, weekly', ['Silver Hour', 'Gold Hour', 'Platinum Hour']], ['Festive hampers, pre-booked', ['✓', 'Before Silver', 'First']],
+-    ['First right to upgrade', ['Gold, Platinum', 'Platinum', null]]] },
++    ['Sales open early', ['12 hours', '24 hours', '48 hours', '48 hours']], ['New launches early', ['12 hours', '24 hours', '48 hours', '48 hours']],
++    ['Member-only deals', ['1 a month', '3 a month', 'All', 'All']], ['Limited drops', [null, 'Gold-only', 'First', 'First']], ['Curated picks', [null, 'Monthly', 'Personal', 'Personal']],
++    ['Flash hour, weekly', ['Silver Hour', 'Gold Hour', 'Platinum Hour', 'Platinum Hour']], ['Festive hampers, pre-booked', ['✓', 'Before Silver', 'First', 'First']],
++    ['First right to upgrade', ['The next tiers', 'Platinum', 'Platinum Royal', null]]] },
+   { title: 'Yours alone', rows: [
+-    ['Numbered card', ['# of 1,000', '# of 300', '# of 50']], ['Badge and site theme', ['Silver', 'Gold', 'Platinum']], ['Welcome letter', ['✓', '✓', '✓']],
+-    ['Thank-you letter after every order', [null, null, '✓']], ['Your year, Wrapped', [null, '✓', '✓']]] },
++    ['Numbered card', ['# of 1,000', '# of 300', '# of 50', '# of 25']], ['Badge and site theme', ['Silver', 'Gold', 'Platinum', 'Platinum Royal']], ['Welcome letter', ['✓', '✓', '✓', '✓']],
++    ['Thank-you letter after every order', [null, null, '✓', '✓']], ['Your year, Wrapped', [null, '✓', '✓', '✓']]] },
+   { title: 'Looked after', rows: [
+-    ['WhatsApp', ['Standard', 'Priority line', 'Personal concierge']], ['Bulk and wedding desk', [null, '✓', 'First']]] },
++    ['WhatsApp', ['Standard', 'Priority line', 'Personal concierge', 'Personal concierge']], ['Bulk and wedding desk', [null, '✓', 'First', 'First']]] },
+ ]);
+ 
+ /** How many benefits a tier carries (its own list). Pure. */
+diff --git a/src/lib/shopApi.js b/src/lib/shopApi.js
+index 4425079..c01dd19 100644
+--- a/src/lib/shopApi.js
++++ b/src/lib/shopApi.js
+@@ -16,8 +16,8 @@ export function countVisit(slug) {
+ }
+ 
+ // ---------- for the owner ----------
+-/** Only an active Platinum member can open a new store (0077); the database checks it again. */
+-export const mayOpen = async () => { const d = await run('my_membership'); return d?.member?.active === true && d.member.tier === 'platinum'; };
++/** Only an active Platinum or Platinum Royal member can open a new store (0077); the database checks it again. */
++export const mayOpen = async () => { const d = await run('my_membership'); return d?.member?.active === true && ['platinum', 'royal'].includes(d.member.tier); };
+ export const myShop = () => run('my_shop');
+ export const openShop = ({ name, slug, title, agreed }) => run('my_shop_open', { p_name: name, p_slug: slug, p_title: title, p_agreed: agreed === true });
+ export const saveShop = (p) => run('my_shop_save', { p });
+@@ -70,7 +70,7 @@ export const KIND_NAME = { w: 'Wellness & beauty', f: 'Fashion', h: 'Home & livi
+ export const categoryName = (c) => categoryBySlug[c]?.name || String(c || '').replace(/(^|-)([a-z])/g, (_, d, x) => `${d ? ' ' : ''}${x.toUpperCase()}`);
+ 
+ export const SHOP_REASON = {
+-  signed_out: 'Sign in first.', platinum: 'Opening a store is for Platinum members.', server: 'That didn’t go through. Check your connection and try again.', terms: 'Tick the box to agree first.', closed: 'New stores are paused for now.',
++  signed_out: 'Sign in first.', platinum: 'Opening a store is for Platinum and Platinum Royal members.', server: 'That didn’t go through. Check your connection and try again.', terms: 'Tick the box to agree first.', closed: 'New stores are paused for now.',
+   title: 'Store name: 2 to 60 characters.', name: 'Your name: 2 to 60 characters.', slug: 'Store link: 3 to 30 small letters, numbers or dashes.', reserved: 'That link is reserved. Try another.', slug_taken: 'That link is taken. Try another.',
+   have_store: 'You already have a store.', no_store: 'Open your store first.', design: 'That design is too large to save. Remove a section and try again.', held: 'Your store is on hold. Message SORA support.',
+   empty: 'Add at least one product first.', not_active: 'Your creator account is paused. Message SORA support.', product: 'That product can’t be added right now.', full: 'A store can hold 500 chosen products. Turn on “the whole SORA catalogue” for more.',
+diff --git a/src/pages/Account.jsx b/src/pages/Account.jsx
+index eb39f00..83da353 100644
+--- a/src/pages/Account.jsx
++++ b/src/pages/Account.jsx
+@@ -89,6 +89,7 @@ const NAV = [
+   // Opens the full wallet page, not a panel here (owner, 2026-12-19: "waha membership wallet name kro and usko click krte hi pura wallet open hona chahiye").
+   { id: 'membership', label: 'Membership & Wallet', icon: 'crown', to: '/wallet' },
+   { id: 'chirpy', label: 'Chirpy’s Nest', icon: 'sparkle', to: '/chirpy' },
++  { id: 'games', label: 'Games with Chirpy', icon: 'star', to: '/games' },
+   { id: 'creator', label: 'Creator Program', icon: 'award' },
+   { id: 'settings', label: 'Settings', icon: 'settings' },
+ ];
+diff --git a/src/pages/CreatorProgram.jsx b/src/pages/CreatorProgram.jsx
+index 8acba98..dfe26ae 100644
+--- a/src/pages/CreatorProgram.jsx
++++ b/src/pages/CreatorProgram.jsx
+@@ -105,7 +105,7 @@ export default function CreatorProgram() {
+               <li>Your link, your name, your own shopfront: six 3D shopfronts, twelve colour themes, eight textures.</li>
+               <li>Earn SORA’s margin on every sale, plus whatever you add up to the MRP.</li>
+               <li>SORA packs, ships and handles returns. You just share.</li>
+-              <li>Opening a store is for Platinum members.</li>
++              <li>Opening a store is for Platinum and Platinum Royal members.</li>
+             </ul>
+             <Link className="sc-cta" to="/stores"><span className="sc-sheen" aria-hidden="true" />See SORA Stores</Link>
+           </div>
+diff --git a/src/pages/Membership.jsx b/src/pages/Membership.jsx
+index e79b6f8..5088959 100644
+--- a/src/pages/Membership.jsx
++++ b/src/pages/Membership.jsx
+@@ -75,7 +75,7 @@ function Ticket({ tier }) {
+       <path className="sc-ticket__body" d="M8 2h134a6 6 0 0 1 6 6v14a10 10 0 0 0 0 20v14a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6V42a10 10 0 0 0 0-20V8a6 6 0 0 1 6-6z" />
+       <path className="sc-ticket__cut" d="M44 8v48" />
+       <text x="23" y="38" textAnchor="middle" className="sc-ticket__no">★</text>
+-      <text x="96" y="30" textAnchor="middle" className="sc-ticket__big">{tier.name}</text>
++      <text x="96" y="30" textAnchor="middle" className="sc-ticket__big">{tier.short || tier.name}</text>
+       <text x="96" y="48" textAnchor="middle" className="sc-ticket__sm">One of {fmt(tier.seats)}</text>
+     </svg>
+   );
+@@ -131,7 +131,7 @@ function Apply({ tier, setTier, seats }) {
+           const left = seats?.[id]?.left;
+           return (
+             <button key={id} type="button" role="radio" aria-checked={tier === id} className={`sc-join__tier${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>
+-              {TIERS[id].name}<span>{TIERS[id].price}</span><small>{left != null ? `${fmt(left)} of ${fmt(TIERS[id].seats)} seats` : `${fmt(TIERS[id].seats)} seats`}</small>
++              {TIERS[id].short || TIERS[id].name}<span>{TIERS[id].price}</span><small>{left != null ? `${fmt(left)} of ${fmt(TIERS[id].seats)} seats` : `${fmt(TIERS[id].seats)} seats`}</small>
+             </button>
+           );
+         })}
+@@ -153,7 +153,7 @@ const STEPS = [
+ ];
+ 
+ export default function Membership() {
+-  usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum · limited seats', description: 'Silver ₹499, Gold ₹999, Platinum ₹1,999: SORA Points to shop with, early access, member deals and more. 1,000, 300 and 50 seats. Apply free.', path: '/membership' });
++  usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum, Platinum Royal', description: 'Silver ₹499, Gold ₹999, Platinum ₹1,999, Platinum Royal ₹4,999: SORA Points to shop with, early access, member deals and more. Limited seats. Apply free.', path: '/membership' });
+   const [tier, setTier] = useState('gold');
+   const [seats, setSeats] = useState(null);
+   useEffect(() => { let live = true; fetchSeats().then((v) => { if (live) setSeats(v); }); return () => { live = false; }; }, []);
+@@ -181,7 +181,7 @@ export default function Membership() {
+             <p className="sc-lede">{t.intro}</p>
+             <div className="sc-tabs" role="tablist" aria-label="Membership tier">
+               {TIER_ORDER.map((id) => (
+-                <button key={id} type="button" role="tab" aria-selected={tier === id} className={`sc-tab${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>{TIERS[id].name}</button>
++                <button key={id} type="button" role="tab" aria-selected={tier === id} className={`sc-tab${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>{TIERS[id].short || TIERS[id].name}</button>
+               ))}
+             </div>
+           </div>
+@@ -249,7 +249,7 @@ export default function Membership() {
+               <thead><tr><th scope="col"><span className="sr-only">Benefit</span></th>{TIER_ORDER.map((id) => <th key={id} scope="col" className={id === tier ? 'is-on' : ''}>{TIERS[id].name}</th>)}</tr></thead>
+               {COMPARE.map((g) => (
+                 <tbody key={g.title}>
+-                  <tr className="sc-compare__g"><th scope="rowgroup" colSpan={4}>{g.title}</th></tr>
++                  <tr className="sc-compare__g"><th scope="rowgroup" colSpan={TIER_ORDER.length + 1}>{g.title}</th></tr>
+                   {g.rows.map(([label, vals]) => (
+                     <tr key={label}><th scope="row">{label}</th>{vals.map((v, i) => <td key={i} className={TIER_ORDER[i] === tier ? 'is-on' : ''}>{v ?? <span className="sc-dash" aria-label="Not included">–</span>}</td>)}</tr>
+                   ))}
+diff --git a/src/pages/MembershipPreview.jsx b/src/pages/MembershipPreview.jsx
+index 316571f..a15b51a 100644
+--- a/src/pages/MembershipPreview.jsx
++++ b/src/pages/MembershipPreview.jsx
+@@ -9,8 +9,7 @@ import { usePageMeta } from '../lib/pageMeta.js';
+ // member sees it, with a sample member in each tier, marked as a preview on the page and on every card's label.
+ // Nothing here is anyone's real card or balance.
+ // ============================================================
+-const SAMPLE = { silver: { bonus: 100, bonusNote: 'Birthday points' }, gold: { bonus: 150, bonusNote: 'Order over ₹3,000' }, platinum: { bonus: 360, bonusNote: '10% back on a ₹3,600 order' } };
+-const POINTS = { silver: 700, gold: 2000, platinum: 4000 };
++const SAMPLE = { silver: { bonus: 100, bonusNote: 'Birthday points' }, gold: { bonus: 150, bonusNote: 'Order over ₹3,000' }, platinum: { bonus: 360, bonusNote: '10% back on a ₹3,600 order' }, royal: { bonus: 360, bonusNote: '10% back on a ₹3,600 order' } };
+ 
+ export function sampleWallet(tier, now = Date.now()) {
+   const day = 86400000;
+@@ -19,7 +18,7 @@ export function sampleWallet(tier, now = Date.now()) {
+   const history = [
+     { kind: 'redeem', delta: -300, note: 'Order of ₹1,000', created_at: new Date(now - 2 * day).toISOString() },
+     { kind: 'bonus', delta: s.bonus, note: s.bonusNote, created_at: new Date(now - 6 * day).toISOString() },
+-    { kind: 'join', delta: POINTS[tier], note: `Welcome to SORA ${TIERS[tier].name}`, created_at: start.toISOString() },
++    { kind: 'join', delta: TIERS[tier].points, note: `Welcome to SORA ${TIERS[tier].name}`, created_at: start.toISOString() },
+   ];
+   return {
+     member: { tier, seats: TIERS[tier].seats, card_name: 'Your Name', activated_at: start.toISOString(), expires_at: end.toISOString(), active: true },
+@@ -35,10 +34,10 @@ export default function MembershipPreview() {
+     <div className="mc-preview">
+       <div className="mc-preview__bar" role="note"><b>Preview</b> A sample member, to show how the wallet looks. Not a real card or balance.</div>
+       <div className="mc-preview__tabs" role="tablist" aria-label="Tier to preview">
+-        {TIER_ORDER.map((id) => <button key={id} type="button" role="tab" aria-selected={tier === id} className={`mc-preview__tab${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>{TIERS[id].name}</button>)}
++        {TIER_ORDER.map((id) => <button key={id} type="button" role="tab" aria-selected={tier === id} className={`mc-preview__tab${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>{TIERS[id].short || TIERS[id].name}</button>)}
+       </div>
+       <WalletView key={tier} data={sampleWallet(tier)} preview />
+-      <p className="mc-links"><Link to="/membership">Membership: Silver, Gold and Platinum →</Link></p>
++      <p className="mc-links"><Link to="/membership">See all the memberships →</Link></p>
+     </div>
+   );
+ }
+diff --git a/src/pages/OpenStore.jsx b/src/pages/OpenStore.jsx
+index 2a62aa8..46d7b00 100644
+--- a/src/pages/OpenStore.jsx
++++ b/src/pages/OpenStore.jsx
+@@ -30,7 +30,7 @@ export default function OpenStore() {
+   };
+   return (
+     <div className="ops">
+-      <header><p className="stp__eye">SORA Stores</p><h1>Open your store</h1><p>For Platinum members. You choose the look and the prices; SORA packs, ships and handles returns.</p></header>
++      <header><p className="stp__eye">SORA Stores</p><h1>Open your store</h1><p>For Platinum and Platinum Royal members. You choose the look and the prices; SORA packs, ships and handles returns.</p></header>
+       {!user ? (
+         <div className="ops__in"><div className="ops__front" style={shopVars(design)}><ShopFront design={design} title={title} goods={demo} /></div><h2>Sign in to begin</h2><p>Opening a store is part of SORA Platinum. Sign in with your member account and you’ll come straight back here.</p><Link to="/account" className="stb" onClick={() => afterSignIn(back)}>Sign in or sign up</Link></div>
+       ) : !plat ? (
+diff --git a/src/pages/Stores.jsx b/src/pages/Stores.jsx
+index 0619704..eed0b00 100644
+--- a/src/pages/Stores.jsx
++++ b/src/pages/Stores.jsx
+@@ -72,7 +72,7 @@ export default function Stores() {
+         {list === null ? <div className="stp__grid" aria-hidden="true">{[1, 2, 3].map((n) => <i key={n} className="stcard stcard--wait" />)}</div>
+           : list === false ? <p className="stp__none">The stores didn’t load. Check your connection and refresh.</p>
+             : <div className="stp__grid">{shown.map((s) => <StoreCard key={s.slug} s={s} />)}
+-              {!own && <Link to="/stores/open" className="stcard stcard--new"><Icon name="plus" size={28} /><b>The next door is yours</b><span>For Platinum members. It opens straight away.</span></Link>}</div>}
++              {!own && <Link to="/stores/open" className="stcard stcard--new"><Icon name="plus" size={28} /><b>The next door is yours</b><span>For Platinum and Royal members. It opens straight away.</span></Link>}</div>}
+         {list && q && !shown.length && <p className="stp__none">No store by that name yet.</p>}
+       </section>
+       <section className="stlooks" aria-labelledby="stl"><div className="stlooks__head"><h2 id="stl">{mine ? 'Try another look' : 'Which one is you?'}</h2><p>Ready-made looks in marble, brass and velvet. Pick one, then change anything.</p></div>
+@@ -80,7 +80,7 @@ export default function Stores() {
+       </section>
+       <section className="stp__how" aria-labelledby="sth"><h2 id="sth">How running a store works</h2>
+         <ol>{[['boutique', 'Make it yours', 'Choose the shopfront, textures, colours and type. Add your photos and your story.'], ['st-bag', 'Fill the shelves', 'Pick from everything SORA sells and set your own price, up to the MRP.'], ['st-gift', 'Share one link', 'It opens straight into your store, and so does every product you share.'], ['coin', 'Earn on each sale', 'SORA’s margin plus whatever you added. SORA handles payment, packing and returns.']].map(([img, t, x]) => <li key={t}><img src={`/public/img/3d/${img}.webp`} alt="" width="96" height="96" loading="lazy" decoding="async" /><b>{t}</b><span>{x}</span></li>)}</ol>
+-        <p className="stp__fine">Opening a store needs an active <Link to="/membership">SORA Platinum</Link> membership. Earnings are confirmed after the return window. Withdrawals need KYC and open on SORA’s payout day.</p>
++        <p className="stp__fine">Opening a store needs an active <Link to="/membership">SORA Platinum</Link> or Platinum Royal membership. Earnings are confirmed after the return window. Withdrawals need KYC and open on SORA’s payout day.</p>
+       </section>
+     </div>
+   );
+diff --git a/src/styles/circle.css b/src/styles/circle.css
+index 502199d..4d00d1d 100644
+--- a/src/styles/circle.css
++++ b/src/styles/circle.css
+@@ -695,3 +695,17 @@ html.sora-hub .v2-hdr__link:hover, html.sora-hub .v2-hdr__nav a:hover { opacity:
+   .sat-stage { padding: 12px 6px 4px; }
+ }
+ @media (prefers-reduced-motion: reduce) { .sf-glow { animation: none; } .sat-btn { transition: none; } }
++
++/* Platinum Royal (owner, 2026-12-24): emerald marble and rose gold, from the card itself. Four tiers now, so the pickers have four columns. */
++.sc--royal {
++  --bg: #04120D; --surface: #0A2019; --line: #1C4234; --text: #F6EFE6; --muted: #A9BFB2; --accent: #E0B58E; --accent-t: #EBC29C;
++  --grad: linear-gradient(135deg, #FBE6D2 0%, #E0B58E 40%, #A9744E 74%, #F2D2B4 100%); --on-grad: #1D120A;
++  --shim: linear-gradient(90deg, #B07A52 0%, #FBE6D2 25%, #D9A57A 50%, #FFF3E6 75%, #B07A52 100%);
++  --halo: rgba(40, 150, 105, 0.26); --orb: rgba(224, 181, 142, 0.14); --ray: rgba(251, 230, 210, 0.18); --band: linear-gradient(160deg, #0D2A20 0%, #071711 100%);
++}
++html.sora-hub[data-hub="royal"] { --hub-bg: #04120D; --hub-ico: #F1E2D2; --hub-ink: linear-gradient(120deg, #FBE6D2 0%, #E0B58E 38%, #A9744E 64%, #F2D2B4 86%, #C08D64 100%);
++  --hub-bar: linear-gradient(180deg, #0D2A20, #04120D); --hub-bar-ico: #A9BFB2; --hub-bar-on: #F2D2B4; --hub-bar-glow: rgba(224, 181, 142, 0.24); --hub-bar-edge: rgba(224, 181, 142, 0.5); --hub-crown: #EBC29C; }
++.sc-tabs, .sc-join__tiers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
++.sc-tabs { max-width: 520px; }
++.sc-compare__t { min-width: 640px; }
++@media (max-width: 480px) { .sc-tab { letter-spacing: 0; padding: 0 2px; } .sc-join__tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sc-compare__t { min-width: 580px; } }
+diff --git a/src/styles/home-elite.css b/src/styles/home-elite.css
+index 3cf815b..518027f 100644
+--- a/src/styles/home-elite.css
++++ b/src/styles/home-elite.css
+@@ -1454,3 +1454,33 @@ body:has(.auth__chirpy) .chb { display: none; }
+ /* Checkout: sharing phone and email with the SORA store it was bought in (2026-12-22). */
+ .co-share { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0; padding: 14px 16px; border: 1px solid #DCD3BF; border-radius: 12px; font-size: 14.5px; line-height: 1.5; cursor: pointer; }
+ .co-share input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: #14281F; }
++
++/* Platinum Royal (owner, 2026-12-24). The brand, tier line, chip and stone are in the card picture; the member's own details are set over it. */
++.hp--m-royal { --acc: #F2D2B4; }
++.hp__bg--royal { background: radial-gradient(60% 55% at 70% 18%, rgba(60, 190, 135, .32), transparent 65%), radial-gradient(45% 55% at 0% 100%, rgba(224, 160, 110, .2), transparent 70%), linear-gradient(150deg, #0E3426, #03110B 60%, #0B2A1F); }
++.hp--m-royal .hp__h em { background-image: linear-gradient(100deg, #FFF3E6 0%, #E0B58E 35%, #FFF3E6 50%, #C08D64 65%, #F2D2B4 100%); }
++.hp__tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
++.hp__tab--royal.is-on { background: linear-gradient(160deg, #1A5A43, #06231A); color: #FBE6D2; border-color: rgba(224, 181, 142, .7); }
++.hp__mcard--r3 { z-index: 0; transform: translate(-50%, -78%) scale(.62); filter: brightness(.5); opacity: .55; }
++.hp__mcard.hp__mcard--royal { aspect-ratio: 1244 / 757; }
++.hp__mcard.hp__mcard--royal .hp__mcard-name, .hp__mcard.hp__mcard--royal .hp__mcard-foot { display: none; }
++.mc-card.mc-card--royal { aspect-ratio: 1244 / 757; }
++.mc-card.mc-card--royal .mc-brand, .mc-card.mc-card--royal .mc-tier { display: none; }
++.mc-card.mc-card--royal .mc-card__face { color: #EBC9A8; text-shadow: 0 .15cqw .1cqw rgba(0, 0, 0, .8); }
++.mc-card.mc-card--royal .mc-points b, .mc-card.mc-card--royal .mc-name { background: linear-gradient(180deg, #FFF3E6 0%, #EBC29C 50%, #B98560 100%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
++.mc-card.mc-card--royal .mc-valid { left: 11.2%; top: 73.5%; font: 600 2.7cqw 'Cormorant Garamond', 'Playfair Display', Georgia, serif; letter-spacing: .1em; }
++.mc-card.mc-card--royal .mc-valid small { font-size: 2.2cqw; letter-spacing: .16em; opacity: 1; }
++.mc-card.mc-card--royal .mc-name { left: 11.2%; top: 83.5%; max-width: 47%; font: 600 3.7cqw/1.2 'Cormorant Garamond', 'Playfair Display', Georgia, serif; letter-spacing: .06em; }
++.mc-card.mc-card--royal .mc-points { right: 36%; top: 68.5%; gap: .3cqw; }
++.mc-card.mc-card--royal .mc-points small { font: 600 2.2cqw 'Cormorant Garamond', Georgia, serif; letter-spacing: .16em; }
++.mc-card.mc-card--royal .mc-points b { font: 600 5.6cqw/1.12 'Cormorant Garamond', 'Playfair Display', Georgia, serif; }
++.mc-card.mc-card--royal .mc-serial { right: 5%; top: 88%; font-size: 2.4cqw; }
++.wl-view--royal {
++  --wl-silk: url('/public/img/wallet/silk-royal.webp'); --wl-wavebg: url('/public/img/wallet/wave-royal.webp');
++  --wl-cream: #F1EEE6; --wl-ink: #F6EFE6; --wl-muted: #BDCFC4; --wl-title: linear-gradient(180deg, #FFF3E6 0%, #EBC29C 55%, #B98560 100%);
++  --wl-dark: #062019; --wl-bar: linear-gradient(100deg, #06231A 0%, #0F4634 55%, #07261C 100%); --wl-bar-edge: rgba(235, 194, 156, .3);
++  --wl-edge: rgba(240, 210, 180, .8); --wl-head: #12291F; --wl-row-ink: #12291F; --wl-row-sub: #3D5548;
++  --wl-gold: #A8693F; --wl-gold-line: #D3A17B; --wl-pill-bg: rgba(5, 30, 22, .55);
++}
++.wl-view--royal .wl-ribbon, .wl-view--royal .wl-band { filter: hue-rotate(38deg) saturate(.62) brightness(1.45); }
++.wl-view--royal .wr__chip.is-on { background: #0C3528; border-color: #0C3528; color: #F2D2B4; }
+diff --git a/src/styles/sora-ds.css b/src/styles/sora-ds.css
+index bbd21f3..0881da9 100644
+--- a/src/styles/sora-ds.css
++++ b/src/styles/sora-ds.css
+@@ -2135,3 +2135,8 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
+ .mc-upsell__card b { font-size: 13.5px; } .mc-upsell__card small { font-size: 11px; color: #6b6b6b; }
+ .mc-card--classic .mc-points { top: 50%; }
+ .cartrow__store { display: inline-block; margin: 2px 0; padding: 2px 8px; border-radius: 999px; background: #F4EEDD; color: #7A5A1C; font-size: 11px; font-weight: 600; }
++/* Platinum Royal (2026-12-24): four memberships in the pickers */
++.mc-preview__tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
++.mc-upsell__cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
++@media (max-width: 560px) { .mc-upsell__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
++.mc-wrap--royal { --mc-acc: #0C4A36; --mc-acc2: #E9F2EC; }

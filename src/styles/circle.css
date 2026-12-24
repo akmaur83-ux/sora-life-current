@@ -695,3 +695,17 @@ html.sora-hub .v2-hdr__link:hover, html.sora-hub .v2-hdr__nav a:hover { opacity:
   .sat-stage { padding: 12px 6px 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .sf-glow { animation: none; } .sat-btn { transition: none; } }
+
+/* Platinum Royal (owner, 2026-12-24): emerald marble and rose gold, from the card itself. Four tiers now, so the pickers have four columns. */
+.sc--royal {
+  --bg: #04120D; --surface: #0A2019; --line: #1C4234; --text: #F6EFE6; --muted: #A9BFB2; --accent: #E0B58E; --accent-t: #EBC29C;
+  --grad: linear-gradient(135deg, #FBE6D2 0%, #E0B58E 40%, #A9744E 74%, #F2D2B4 100%); --on-grad: #1D120A;
+  --shim: linear-gradient(90deg, #B07A52 0%, #FBE6D2 25%, #D9A57A 50%, #FFF3E6 75%, #B07A52 100%);
+  --halo: rgba(40, 150, 105, 0.26); --orb: rgba(224, 181, 142, 0.14); --ray: rgba(251, 230, 210, 0.18); --band: linear-gradient(160deg, #0D2A20 0%, #071711 100%);
+}
+html.sora-hub[data-hub="royal"] { --hub-bg: #04120D; --hub-ico: #F1E2D2; --hub-ink: linear-gradient(120deg, #FBE6D2 0%, #E0B58E 38%, #A9744E 64%, #F2D2B4 86%, #C08D64 100%);
+  --hub-bar: linear-gradient(180deg, #0D2A20, #04120D); --hub-bar-ico: #A9BFB2; --hub-bar-on: #F2D2B4; --hub-bar-glow: rgba(224, 181, 142, 0.24); --hub-bar-edge: rgba(224, 181, 142, 0.5); --hub-crown: #EBC29C; }
+.sc-tabs, .sc-join__tiers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sc-tabs { max-width: 520px; }
+.sc-compare__t { min-width: 640px; }
+@media (max-width: 480px) { .sc-tab { letter-spacing: 0; padding: 0 2px; } .sc-join__tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sc-compare__t { min-width: 580px; } }

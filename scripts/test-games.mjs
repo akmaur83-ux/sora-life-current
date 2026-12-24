@@ -1,0 +1,36 @@
+// Chirpy's games (owner, 2026-12-24): Ludo's rules, a street that can always be run, and nothing to do with money.
+//   node scripts/test-games.mjs
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import * as L from '../src/games/ludo.js';
+import { Track, stops } from '../src/games/track.js';
+import { seeded } from './games-random.mjs';
+let failed = 0; const test = (name, fn) => { try { fn(); console.log(`  PASS  ${name}`); } catch (e) { console.log(`  FAIL  ${name}\n        ${e.message.split('\n')[0]}`); failed++; } };
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const two = (a, b, o = {}) => ({ ...L.newGame({ pieces: 2, players: [{ name: 'A' }, { name: 'B' }] }), ...o, players: L.newGame({ pieces: 2, players: [{ name: 'A' }, { name: 'B' }] }).players.map((q, k) => ({ ...q, at: k ? b : a })) });
+
+test('the track is 52 different squares, each start 13 on from the last', () => { assert.equal(new Set(L.TRACK.map(String)).size, 52); L.TRACK.forEach(([r, c], i) => { const [a, b] = L.TRACK[(i + 1) % 52]; assert.ok(Math.max(Math.abs(a - r), Math.abs(b - c)) === 1, `step ${i}`); }); });
+test('a six brings a piece out and rolls again; anything else with everyone home passes', () => {
+  assert.equal(L.rolled(two([-1, -1], [-1, -1]), 4).say, 'none'); const r = L.rolled(two([-1, -1], [-1, -1]), 6); assert.equal(r.say, null); const m = L.moved(r.g, 0); assert.equal(m.g.players[0].at[0], 0); assert.equal(m.again, true); assert.equal(m.g.turn, 0);
+});
+test('three sixes in a row lose the turn', () => { let g = two([3, 5], [-1, -1]); for (let i = 0; i < 2; i++) g = L.moved(L.rolled(g, 6).g, 0).g; const r = L.rolled(g, 6); assert.equal(r.say, 'three'); assert.equal(r.g.turn, 1); assert.deepEqual(r.g.players[0].at, g.players[0].at); });
+test('landing on someone sends them back and rolls again; never on a safe square', () => {
+  const at = (seat, sq) => (sq - L.START[seat] + 52) % 52; const hit = L.moved({ ...two([2, -1], [at(1, (L.START[3] + 5) % 52), -1]), dice: 3 }, 0); assert.deepEqual(hit.took, [[1, 0]]); assert.equal(hit.g.players[1].at[0], -1); assert.equal(hit.again, true);
+  const safe = L.moved({ ...two([5, -1], [at(1, (L.START[3] + 8) % 52), -1]), dice: 3 }, 0); assert.deepEqual(safe.took, []);
+});
+test('home needs the exact count; the last piece home wins', () => { const g = two([56, 54], [3, 4]); assert.equal(L.rolled(g, 3).say, 'none'); const m = L.moved(L.rolled(g, 2).g, 1); assert.equal(m.won, true); assert.equal(m.g.over, true); assert.equal(m.g.players[0].place, 1); });
+test('600 whole games end, whoever plays; seats win about equally; the dice is even', () => {
+  const rnd = seeded(7); const wins = [0, 0, 0, 0]; for (let k = 0; k < 600; k++) { let g = L.newGame({ pieces: 2, players: Array.from({ length: 4 }, () => ({ name: 'x' })) }); let c = 0; while (!g.over) { assert.ok(++c < 9000); const r = L.rolled(g, 1 + Math.floor(rnd() * 6)); g = r.g; if (!r.say) g = L.moved(g, L.choose(g)).g; } wins[g.players.findIndex((q) => q.place === 1)]++; } assert.ok(Math.min(...wins) > 105 && Math.max(...wins) < 200, wins.join());
+  const f = Array(7).fill(0); for (let i = 0; i < 60000; i++) f[L.rollDice()]++; assert.equal(f[0], 0); assert.ok(f.slice(1).every((n) => Math.abs(n - 10000) < 600), f.join());
+});
+test('a saved game comes back only if it is one', () => { const g = two([4, -1], [9, 56]); assert.deepEqual(L.readGame(JSON.stringify(g)).players[1].at, [9, 56]); for (const bad of ['', '{}', 'null', JSON.stringify({ ...g, turn: 7 }), JSON.stringify({ ...g, players: [{ seat: 3, at: [99, 0] }, { seat: 1, at: [0, 0] }] })]) assert.equal(L.readGame(bad), null); });
+test('the street always has a way through, one lane away at most', () => { const t = new Track(seeded(3)); let was = 1; let m = 0; for (let i = 0; i < 20000; i++) { const w = t.next(m); m = (m + w.gap * 0.55) % 5000; assert.ok(Math.abs(t.open - was) <= 1); assert.ok(!['cart', 'auto'].includes(w.lanes[t.open])); was = t.open; assert.ok(w.gap > 10); } assert.ok(stops('crate', 0, true) && !stops('crate', 1, false)); assert.ok(stops('cloth', 0, false) && !stops('cloth', 0, true)); assert.ok(stops('auto', 1.2, true)); });
+test('for fun only: no server, no points, no money anywhere in the games', () => {
+  for (const f of ['src/games/ludo.js', 'src/games/track.js', 'src/games/dash3d.js', 'src/games/GameFrame.jsx', 'src/pages/LudoGame.jsx', 'src/pages/DashGame.jsx', 'src/pages/Games.jsx']) assert.doesNotMatch(read(f), /supabase|rpc\(|fetch\(|razorpay|soraWallet|membership/i, f);
+  for (const f of ['src/pages/LudoGame.jsx', 'src/pages/DashGame.jsx']) assert.match(read(f), /Just for fun: nothing to pay, no prizes and no SORA Points\./); assert.match(read('src/pages/Games.jsx'), /no entry fee, no prizes, and SORA Points can’t be used or won here/);
+});
+test('wired in: routes, styles, the 3D only when Dash opens, pictures', () => {
+  const app = read('src/App.jsx'); for (const r of ['/games', '/games/ludo', '/games/dash']) assert.ok(app.includes(`path="${r}"`), r); assert.match(read('build/build-css.mjs'), /games\.css/); assert.match(read('src/lib/deferredStyles.js'), /\|games\)/); assert.match(read('src/pages/DashGame.jsx'), /import\('\.\.\/games\/dash3d\.js'\)/);
+  assert.doesNotMatch(read('src/pages/LudoGame.jsx'), /from 'three|dash3d/); for (const f of ['dash', 'ludo']) assert.ok(existsSync(new URL(`../public/img/games/${f}.webp`, import.meta.url)));
+});
+process.exit(failed ? 1 : 0);

@@ -79,7 +79,7 @@ export function MemberPromo() {
             {TIER_ORDER.map((k, i) => (
               <button key={k} type="button" role="tab" aria-selected={k === id} aria-controls="hp-member-panel"
                 className={`hp__tab hp__tab--${k}${k === id ? ' is-on' : ''}`} onClick={() => { setActive(i); setChosen(true); }}>
-                <b>{TIERS[k].name}</b><span>{TIERS[k].price}</span>
+                <b>{TIERS[k].short || TIERS[k].name}</b><span>{TIERS[k].price}</span>
                 {k === id && !chosen && !reduced && <i className="hp__timer" style={{ animationDuration: `${ROTATE_MS}ms` }} />}
               </button>
             ))}
@@ -144,7 +144,7 @@ export function CreatorPromo() {
           <p className="hp__lede">Recommend products you genuinely use, or open your own SORA store. SORA and its partner brands ship every order.</p>
           <ul className="hp__facts">
             <li><b>{LOW}% → {HIGH}%</b><span>commission across {DEFAULT_LADDER.length} levels</span></li>
-            <li><b>Your own store</b><span>{MARGIN_MIN}% margin on store sales, plus whatever you add up to the MRP. For Platinum members</span></li>
+            <li><b>Your own store</b><span>{MARGIN_MIN}% margin on store sales, plus whatever you add up to the MRP. For Platinum and Platinum Royal members</span></li>
             <li><b>{EARN_WAYS.length} ways</b><span>to earn, from links to corporate orders</span></li>
           </ul>
           <span className="hp__cta">Become a creator <Arrow /></span>

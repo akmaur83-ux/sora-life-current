@@ -309,11 +309,11 @@ export function PointsWallet({ data, name, sample = false }) {
           {TIER_ORDER.map((id) => (
             <Link key={id} to="/membership" className={`mc-upsell__card mc-upsell__card--${id}`}>
               <img src={CARD(id)} alt="" width="1200" height="789" loading="lazy" decoding="async" />
-              <b>{TIERS[id].name}</b><small>{TIERS[id].price} · {fmt(TIERS[id].points)} points</small>
+              <b>{TIERS[id].short || TIERS[id].name}</b><small>{TIERS[id].price} · {fmt(TIERS[id].points)} points</small>
             </Link>
           ))}
         </div>
-        <p className="muted">Silver, Gold and Platinum come with your name on a metal card, joining points and member prices. Seats are limited.</p>
+        <p className="muted">Every membership comes with your name on a metal card, joining points and member prices. Seats are limited.</p>
       </section>
       <p className="mc-note">1 SORA Point = ₹1 off, for up to {POINTS_CAP}% of an order. Points are for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred.</p>
       <p className="mc-links"><Link to="/membership/preview">See a member wallet preview →</Link></p>

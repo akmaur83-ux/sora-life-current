@@ -9,8 +9,7 @@ import { usePageMeta } from '../lib/pageMeta.js';
 // member sees it, with a sample member in each tier, marked as a preview on the page and on every card's label.
 // Nothing here is anyone's real card or balance.
 // ============================================================
-const SAMPLE = { silver: { bonus: 100, bonusNote: 'Birthday points' }, gold: { bonus: 150, bonusNote: 'Order over ₹3,000' }, platinum: { bonus: 360, bonusNote: '10% back on a ₹3,600 order' } };
-const POINTS = { silver: 700, gold: 2000, platinum: 4000 };
+const SAMPLE = { silver: { bonus: 100, bonusNote: 'Birthday points' }, gold: { bonus: 150, bonusNote: 'Order over ₹3,000' }, platinum: { bonus: 360, bonusNote: '10% back on a ₹3,600 order' }, royal: { bonus: 360, bonusNote: '10% back on a ₹3,600 order' } };
 
 export function sampleWallet(tier, now = Date.now()) {
   const day = 86400000;
@@ -19,7 +18,7 @@ export function sampleWallet(tier, now = Date.now()) {
   const history = [
     { kind: 'redeem', delta: -300, note: 'Order of ₹1,000', created_at: new Date(now - 2 * day).toISOString() },
     { kind: 'bonus', delta: s.bonus, note: s.bonusNote, created_at: new Date(now - 6 * day).toISOString() },
-    { kind: 'join', delta: POINTS[tier], note: `Welcome to SORA ${TIERS[tier].name}`, created_at: start.toISOString() },
+    { kind: 'join', delta: TIERS[tier].points, note: `Welcome to SORA ${TIERS[tier].name}`, created_at: start.toISOString() },
   ];
   return {
     member: { tier, seats: TIERS[tier].seats, card_name: 'Your Name', activated_at: start.toISOString(), expires_at: end.toISOString(), active: true },
@@ -35,10 +34,10 @@ export default function MembershipPreview() {
     <div className="mc-preview">
       <div className="mc-preview__bar" role="note"><b>Preview</b> A sample member, to show how the wallet looks. Not a real card or balance.</div>
       <div className="mc-preview__tabs" role="tablist" aria-label="Tier to preview">
-        {TIER_ORDER.map((id) => <button key={id} type="button" role="tab" aria-selected={tier === id} className={`mc-preview__tab${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>{TIERS[id].name}</button>)}
+        {TIER_ORDER.map((id) => <button key={id} type="button" role="tab" aria-selected={tier === id} className={`mc-preview__tab${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>{TIERS[id].short || TIERS[id].name}</button>)}
       </div>
       <WalletView key={tier} data={sampleWallet(tier)} preview />
-      <p className="mc-links"><Link to="/membership">Membership: Silver, Gold and Platinum →</Link></p>
+      <p className="mc-links"><Link to="/membership">See all the memberships →</Link></p>
     </div>
   );
 }

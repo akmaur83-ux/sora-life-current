@@ -9,9 +9,13 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const m = loadModule('src/lib/membership.js', { supabase: null });
 const tiers = loadModule('src/lib/creatorTiers.js', {});
 
-test('2026-12-18 final: seats 1,000 / 300 / 50, fees ₹499 / ₹999 / ₹1,999, SORA Points 700 / 2,000 / 4,000, 30% cap', () => {
-  assert.deepEqual(m.TIER_ORDER, ['silver', 'gold', 'platinum']);
-  assert.deepEqual(m.TIER_ORDER.map((t) => [m.TIERS[t].fee, m.TIERS[t].seats, m.TIERS[t].points]), [[499, 1000, 700], [999, 300, 2000], [1999, 50, 4000]]);
+test('seats 1,000 / 300 / 50 / 25, fees ₹499 / ₹999 / ₹1,999 / ₹4,999, SORA Points 700 / 2,000 / 4,000 / 10,000, 30% cap (Platinum Royal: owner, 2026-12-24)', () => {
+  assert.deepEqual(m.TIER_ORDER, ['silver', 'gold', 'platinum', 'royal']);
+  assert.deepEqual(m.TIER_ORDER.map((t) => [m.TIERS[t].fee, m.TIERS[t].seats, m.TIERS[t].points]), [[499, 1000, 700], [999, 300, 2000], [1999, 50, 4000], [4999, 25, 10000]]);
+  assert.equal(m.perkCount('royal'), m.perkCount('platinum'), 'every Platinum benefit, nothing invented');
+  assert.ok([...m.COMPARE.flatMap((g) => g.rows), ...m.CREATOR_PERKS].every(([, v]) => v.length === 4), 'a value for each tier');
+  const up = read('supabase/migrations/0078_platinum_royal.sql'); assert.match(up, /when 'royal' then 25 else 0/); assert.match(up, /when 'royal' then 10000 else 0/);
+  for (const f of ['3d/lux-royal', '3d/card-royal', '3d/coin-royal', 'wallet/silk-royal', 'wallet/wave-royal']) assert.ok(existsSync(new URL(`../public/img/${f}.webp`, import.meta.url)), f);
   assert.equal(m.POINTS_CAP, 30);
   assert.deepEqual(m.pointsSplit(2000, 2000), { points: 600, cash: 1400 });
   assert.deepEqual(m.pointsSplit(2000, 100), { points: 100, cash: 1900 }, 'never more points than the balance');

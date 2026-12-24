@@ -20,7 +20,7 @@ import AppNudge from './AppNudge.jsx';
 // invoices or the passport. Both sit above any fixed bar at the foot of the
 // screen (a buy bar, the phone tab bar), measured, not guessed.
 // ============================================================
-const HIDDEN = /^\/(admin|checkout|cart|creator|invoice|passport|login|fashion\/cart|homeliving\/cart|grocery\/cart|grocery\/checkout)(\/|$)/;
+const HIDDEN = /^\/(admin|checkout|cart|creator|invoice|passport|login|games|fashion\/cart|homeliving\/cart|grocery\/cart|grocery\/checkout)(\/|$)/;
 const PRODUCT = /^\/(product|fashion\/p|homeliving\/p|grocery\/p)\/[^/]+/;
 const LISTING = /^\/(shop|category\/[^/]+|fashion\/(c\/[^/]+|search|wishlist|men|women|jewellery)|homeliving\/(category\/[^/]+|search|wishlist))\/?$/;
 

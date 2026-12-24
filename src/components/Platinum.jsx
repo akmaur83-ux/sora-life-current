@@ -19,9 +19,9 @@ export function usePlatinum() {
   const { user, loading } = useCustomerAuth() || {};
   const w = useSoraWallet();
   const test = testTheme();
-  if (test) return { on: true, name: 'Akshay Kumar', points: 3200, expires: '2027-03-21T00:00:00Z' };
+  if (test) return { on: true, name: 'Akshay Kumar', points: 3200, expires: '2027-03-21T00:00:00Z', tier: test };
   const on = !loading && w.ready && !w.failed && w.key === (user?.id || null) && w.active && THEME_TIERS.includes(w.tier);
-  return on ? { on: true, name: w.name || '', points: w.points, expires: w.expires } : { on: false };
+  return on ? { on: true, name: w.name || '', points: w.points, expires: w.expires, tier: w.tier } : { on: false };
 }
 
 /** Where a Platinum part goes: <PlatinumSlot part="bar|picks|cart|order" />. Null for everyone else. */
