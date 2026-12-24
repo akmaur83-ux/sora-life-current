@@ -316,7 +316,8 @@ await test(`the eight fashion pages render byte-identically from the working tre
     // Round 65: the phone's "Categories" button before the chips, and the chips' extra class.
     .replace(/<button type="button" class="fs-chip fs-chip--cats"[\s\S]*?<\/button>/g, '')
     .replace(/class="fs-chip fs-chip--root/g, 'class="fs-chip');
-  const normalise = (json) => Object.fromEntries(Object.entries(JSON.parse(json)).map(([p, html]) => [p, liftHero(sansStripCopy(sansDepartmentTiles(sansRedesign(html))).replace(/<nav class="fs-hdr__stores" aria-label="Other stores">[\s\S]*?<\/nav>/, sansRedesign(OLD_BACK)))[1].replace(SHIP_LIST, 'SHIP')]));
+  const sansHomeH1 = (html) => html.replace(/<h1 class="sr-only">SORA Fashion:[^<]*<\/h1>/, '');   // the fashion home's hidden main heading (round 128)
+  const normalise = (json) => Object.fromEntries(Object.entries(JSON.parse(json)).map(([p, html]) => [p, liftHero(sansStripCopy(sansDepartmentTiles(sansRedesign(sansHomeH1(html)))).replace(/<nav class="fs-hdr__stores" aria-label="Other stores">[\s\S]*?<\/nav>/, sansRedesign(OLD_BACK)))[1].replace(SHIP_LIST, 'SHIP')]));
   const heroes = (json) => Object.fromEntries(Object.entries(JSON.parse(json)).map(([p, html]) => [p, liftHero(sansRedesign(html))[0]]));
   // The product page took the marketplace layout (owner, 2026-11-08; test-fashion-cart.mjs pins it), so
   // its markup is compared no longer; every listing and home page still is.

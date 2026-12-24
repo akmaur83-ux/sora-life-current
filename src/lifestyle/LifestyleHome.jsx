@@ -62,18 +62,18 @@ export function HeroCarousel({ slides = HERO_SLIDES, autoplayMs = AUTOPLAY_MS })
     <section className="ls-hero" aria-roledescription="carousel" aria-label="Featured"
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <div className="ls-hero__track" style={{ transform: `translateX(-${index * 100}%)` }}>
-        {slides.map((s, i) => (
+        {slides.map((s, i) => { const H = i === 0 ? 'h1' : 'h2'; return (
           <article key={s.id} className={`ls-hero__slide${i === index ? ' is-on' : ''}`} aria-hidden={i !== index} aria-roledescription="slide" aria-label={`${i + 1} of ${n}`}>
             <div className="ls-hero__art"><SlidePicture slide={s} first={i === 0} /></div>
             <div className="ls-hero__copy">
               <p className="ls-hero__eyebrow"><span>{s.eyebrow[0]}</span> <span>{s.eyebrow[1]}</span></p>
-              <h1 className="ls-hero__h serif"><span>{s.headline[0]}</span> <span>{s.headline[1]}</span></h1>
+              <H className="ls-hero__h serif"><span>{s.headline[0]}</span> <span>{s.headline[1]}</span></H>
               <p className="ls-hero__sub">{s.sub}</p>
               <FashionEntryLink to={s.href} className="ls-cta" tabIndex={i === index ? 0 : -1}>{s.cta} <Icon name="arrowRight" size={17} /></FashionEntryLink>
             </div>
             {s.note && <p className="ls-hero__note serif" aria-hidden="true">{s.note}</p>}
           </article>
-        ))}
+        ); })}
       </div>
       {n > 1 && (
         <div className="ls-hero__ctl">

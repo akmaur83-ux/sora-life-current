@@ -23,7 +23,7 @@ test('the department routes render distinct reference-led pages and real cards',
   const men = app.render('/fashion/men');
   const women = app.render('/fashion/women');
   const sarees = app.render('/fashion/women/sarees');
-  assert.match(men, /Summer<\/span><span>Essentials/);
+  assert.match(men, /Everyday<\/span><span>Essentials/);
   assert.match(men, /Shop the look/);
   // The saree store moved to /fashion/women/sarees as it was.
   assert.match(sarees, /Beautiful Sarees/);

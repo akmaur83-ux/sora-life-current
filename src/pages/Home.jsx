@@ -65,6 +65,8 @@ export default function Home() {
 
   return (
     <div className="v2-home">
+      {/* The page's one main heading, for search engines and screen readers: the picture bands below are its sections. */}
+      <h1 className="sr-only">SORA LIFESTYLE: fashion, home and living, wellness and beauty</h1>
       {/* 1–2 · announcement + header are mounted by Layout via Header */}
 
       {/* 2026-11-13 redesign ("homepage cleanup"): the page in four parts, each opened by

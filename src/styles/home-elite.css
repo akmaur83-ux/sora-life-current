@@ -1407,7 +1407,7 @@ body:has(.auth__chirpy) .chb { display: none; }
 }
 /* the long home pages: a part of the page that is far off the screen isn't drawn until it is near (the browser remembers its height) */
 @supports (content-visibility: auto) {
-  @media (max-width: 859px) { .v2-home > :nth-child(n+4):not(.rv-in) { content-visibility: auto; contain-intrinsic-size: auto 340px; } }
+  @media (max-width: 859px) { .v2-home > :nth-child(n+5):not(.rv-in) { content-visibility: auto; contain-intrinsic-size: auto 340px; } }
 }
 @media (max-width: 859px) {
   .nest-stage { height: min(100vw, 430px); }

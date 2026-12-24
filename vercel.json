@@ -4,6 +4,11 @@
   "outputDirectory": ".",
   "redirects": [
     {
+      "source": "/(src|build|api/_lib)/(.*)",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
       "source": "/(.*)",
       "has": [
         {

@@ -172,6 +172,8 @@ export default function FashionHome() {
   }, [winterTop]);
   return (
     <div className="fs-home">
+      {/* The page's one main heading, for search engines and screen readers; the winter band is a section. */}
+      <h1 className="sr-only">SORA Fashion: leather, shawls, ethnic and everyday wear</h1>
       {/* Winter deals first (owner, 2026-12-07: "winter deals sabse uper dikhni chahiye uske uper jo bhi hai
           usko hta do"): the hero banner is gone from the top, the category chips sit under the band. */}
       <WinterDeals />

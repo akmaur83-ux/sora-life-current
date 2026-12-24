@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import FunNote from '../components/FunNote.jsx';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import { products } from '../data/products.js';
 import { money } from '../lib/format.js';
+import { usePageMeta } from '../lib/pageMeta.js';
 import { slugWords, similarByWords, searchFor } from '../lib/notFoundHelp.js';
 
 // ============================================================
@@ -11,8 +12,23 @@ import { slugWords, similarByWords, searchFor } from '../lib/notFoundHelp.js';
 // in; and for an old wellness product link (/product/<slug>), live products named
 // like it and a search for its words (notFoundHelp.js).
 // ============================================================
+// Addresses people type or guess, and where that page really is (2026-12-24).
+export const ALSO = Object.freeze({ '/faq': '/help', '/faqs': '/help', '/support': '/help', '/login': '/account', '/signin': '/account', '/signup': '/account', '/register': '/account', '/profile': '/account',
+  '/orders': '/account/orders', '/my-orders': '/account/orders', '/track': '/passport', '/track-order': '/passport', '/refund': '/refund-policy', '/refunds': '/refund-policy', '/return': '/returns',
+  '/play': '/games', '/ludo': '/games/ludo', '/jewellery': '/fashion/jewellery', '/jewelry': '/fashion/jewellery', '/men': '/fashion/men', '/women': '/fashion/women', '/beauty': '/category/skin-care',
+  '/home-living': '/homeliving', '/home': '/', '/bag': '/cart', '/deals': '/offers', '/sale': '/offers', '/privacy-policy': '/privacy', '/terms-and-conditions': '/terms', '/about-us': '/about', '/contact-us': '/contact' });
+
 export default function NotFound() {
   const { pathname } = useLocation();
+  const to = Object.prototype.hasOwnProperty.call(ALSO, pathname.replace(/\/+$/, '').toLowerCase()) ? ALSO[pathname.replace(/\/+$/, '').toLowerCase()] : null;
+  return to ? <Navigate to={to} replace /> : <Missing />;
+}
+
+function Missing() {
+  const { pathname } = useLocation();
+  usePageMeta({ title: 'Page not found', path: pathname });
+  // The server answers every address with the app, so this is what tells search engines there is no page here.
+  useEffect(() => { const el = document.createElement('meta'); el.name = 'robots'; el.content = 'noindex'; document.head.appendChild(el); return () => el.remove(); }, []);
   const navigate = useNavigate();
   const [q, setQ] = useState('');
   const m = /^\/product\/([^/?#]+)/.exec(pathname || '');
@@ -23,7 +39,7 @@ export default function NotFound() {
     <div className="container section">
       <div className="state">
         <span className="state-ic"><Icon name="leaf" size={32} /></span>
-        <h3 style={{ fontSize: 'var(--text-4xl)' }}>{m ? 'No longer here' : '404'}</h3>
+        <h1 style={{ fontSize: 'var(--text-4xl)' }}>{m ? 'No longer here' : '404'}</h1>
         <FunNote set="lost" className="fun--inline" />
         <p>{m ? 'This product is no longer in the shop — it may have sold out or been replaced.' : "We couldn't find that page. It may have moved, or the link is out of date."}</p>
         <form className="sora-nf__search" role="search" onSubmit={go}>

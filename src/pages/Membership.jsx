@@ -244,7 +244,7 @@ export default function Membership() {
 
         <section className="sc-compare" aria-label="Compare the tiers">
           <h2 className="sc-h2">Side by <em>side</em></h2>
-          <div className="sc-compare__scroll">
+          <div className="sc-compare__scroll" tabIndex={0} role="region" aria-label="Compare the memberships">
             <table className="sc-compare__t">
               <thead><tr><th scope="col"><span className="sr-only">Benefit</span></th>{TIER_ORDER.map((id) => <th key={id} scope="col" className={id === tier ? 'is-on' : ''}>{TIERS[id].name}</th>)}</tr></thead>
               {COMPARE.map((g) => (

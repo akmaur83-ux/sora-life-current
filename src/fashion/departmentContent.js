@@ -11,7 +11,7 @@ const artwork = (name, alt, extra = {}) => ({
 export const DEPARTMENT_CONTENT = {
   men: {
     label: "Men's fashion", categorySlug: 'men', eyebrow: 'The new everyday',
-    title: ['Summer', 'Essentials'], intro: 'Easy layers. Strong silhouettes. Your everyday, redefined.',
+    title: ['Everyday', 'Essentials'], intro: 'Easy layers. Strong silhouettes. Your everyday, redefined.',
     hero: artwork('men-hero-desktop', 'Black and cream hoodie styling in a minimal urban setting', {
       width: 1600, height: 900, mobile: '/img/fashion-editorial/men-hero-mobile.webp',
       srcSet: '/img/fashion-editorial/men-hero-desktop-1000.webp 1000w, /img/fashion-editorial/men-hero-desktop.webp 1600w',

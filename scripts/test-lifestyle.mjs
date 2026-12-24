@@ -156,7 +156,7 @@ await test('the hero: three slides, each a <picture> — the 4:5 portrait under 
     assert.match(s, new RegExp(`<img class="ls-hero__img" src="${e.wide.replace(/\//g, '\\/')}" alt="[^"]{20,}" width="1600" height="900" decoding="async" fetchpriority="${i === 0 ? 'high' : 'auto'}" loading="${i === 0 ? 'eager' : 'lazy'}"`), `slide ${i + 1}: the landscape img, ${i === 0 ? 'eager' : 'lazy'}`);
     for (const f of [e.tall, e.wide]) { assert.ok(has(f.slice(1)), `${f} exists`); assert.ok(statSync(resolve(ROOT, f.slice(1))).size <= 150 * 1024, `${f} under 150 KB`); }
     assert.ok(s.includes(`<p class="ls-hero__eyebrow"><span>${e.eyebrow[0]}</span> <span>${e.eyebrow[1]}</span></p>`), `slide ${i + 1}: two-line eyebrow`);
-    assert.ok(s.includes(`<h1 class="ls-hero__h serif"><span>${e.h[0]}</span> <span>${e.h[1]}</span></h1>`), `slide ${i + 1}: two-line headline`);
+    assert.ok(s.includes(`<h${i ? 2 : 1} class="ls-hero__h serif"><span>${e.h[0]}</span> <span>${e.h[1]}</span></h${i ? 2 : 1}>`), `slide ${i + 1}: two-line headline`);
     assert.ok(s.includes(`<p class="ls-hero__sub">${e.sub}</p>`));
     assert.match(s, new RegExp(`<a class="ls-cta" tabindex="${i === 0 ? '0' : '-1'}"${e.href === '/fashion' ? ' aria-haspopup="dialog"' : ''} href="${e.href.replace(/\//g, '\\/')}">${e.cta} <svg`), `slide ${i + 1}: the CTA`);
     assert.ok(s.includes(`<p class="ls-hero__note serif" aria-hidden="true">${e.note}</p>`));

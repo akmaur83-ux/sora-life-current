@@ -118,7 +118,7 @@ self.addEventListener('fetch', (event) => {
       return;
     }
     if (request.mode === 'navigate') { event.respondWith(page(event)); return; }
-    if (/^\/public\/(bundle\.js|app\.css|app-deferred\.css|member-theme\.css|chunks\/)/.test(url.pathname) || url.pathname === '/manifest.webmanifest') {
+    if (/^\/public\/(bundle\.js|app\.css|app-deferred\.css|member-theme(-royal)?\.css|chunks\/)/.test(url.pathname) || url.pathname === '/manifest.webmanifest') {
       event.respondWith(networkFirst(event, request, SHELL).catch(() => caches.match(request).then((r) => r || Response.error())));
       return;
     }

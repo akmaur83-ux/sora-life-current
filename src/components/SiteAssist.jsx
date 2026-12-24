@@ -58,6 +58,22 @@ function footOffset() {
   return Math.round(h);
 }
 
+// The stores' own names in the browser tab and in search results; Fashion's and Home & Living's match api/_lib/share.js.
+const STORE_TITLE = {
+  '/fashion': 'Fashion — leather, shawls, ethnic and everyday wear | SORA LIFESTYLE',
+  '/homeliving': 'Home & Living — bedsheets, quilts and rugs | SORA LIFESTYLE',
+  '/grocery': 'Grocery | SORA LIFESTYLE',
+  '/fashion/men': 'Men’s fashion | SORA LIFESTYLE',
+  '/fashion/women': 'Women’s fashion | SORA LIFESTYLE',
+  '/fashion/jewellery': 'Jewellery | SORA LIFESTYLE',
+  // Plain pages that carried the home page's title in the tab and in search results.
+  ...Object.fromEntries(Object.entries({
+    '/lifestyle': 'Lifestyle', '/cart': 'Your cart', '/checkout': 'Checkout', '/account': 'Your account', '/wishlist': 'Your wishlist', '/passport': 'Purchase Passport',
+    '/about': 'About us', '/contact': 'Contact us', '/grievance': 'Grievance redressal', '/privacy': 'Privacy Policy', '/terms': 'Terms & Conditions',
+    '/shipping': 'Shipping Policy', '/shipping-policy': 'Shipping Policy', '/returns': 'Returns, Refunds & Cancellation', '/refund-policy': 'Returns, Refunds & Cancellation',
+  }).map(([k, v]) => [k, `${v} | SORA LIFESTYLE`])),
+};
+
 export default function SiteAssist() {
   const { pathname } = useLocation();
   const care = useConsumerCare();
@@ -145,6 +161,8 @@ export default function SiteAssist() {
   // themselves: pageMeta.js). Read once the page has rendered.
   useEffect(() => {
     const siteTitle = siteHomeTitle();
+    const store = STORE_TITLE[pathname.startsWith('/account/') ? '/account' : pathname.replace(/\/$/, '')];
+    if (store) return holdTitle(store);
     if (!LISTING.test(pathname)) {
       if (!PRODUCT.test(pathname)) document.title = siteTitle;   // the home pages and the rest: the site's own title
       return undefined;
@@ -153,7 +171,9 @@ export default function SiteAssist() {
     let release = () => {};
     let last = '';
     const read = () => {
-      const h = (document.querySelector('main h1, .fs-listing h1, .hl-listing h1, h1')?.textContent || '').replace(/\s+/g, ' ').trim();
+      const el = document.querySelector('main h1, .fs-listing h1, .hl-listing h1, h1')?.cloneNode(true);
+      el?.querySelectorAll('br, span').forEach((b) => b.after(' '));   // lines set as separate spans are separate words
+      const h = (el?.textContent || '').replace(/\s+/g, ' ').trim();
       if (h && h !== last) { last = h; release(); release = holdTitle(`${h} | SORA LIFESTYLE`); }
     };
     const timers = [400, 1200, 2500, 5000].map((ms) => setTimeout(read, ms));

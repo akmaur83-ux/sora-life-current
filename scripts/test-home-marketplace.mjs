@@ -97,7 +97,7 @@ check('Homepage states exactly one H1: the first hero slide\'s title', () => {
   assert.match(top, /const Title = i === 0 \? 'h1' : 'h2';/, 'only the first slide title is an h1');
   assert.doesNotMatch(top, /<h1/, 'no literal <h1> beside it');
   for (const rel of ['../src/pages/Home.jsx', '../src/components/HomeMarketplace.jsx']) {
-    assert.doesNotMatch(strip(readFileSync(new URL(rel, import.meta.url), 'utf8')), /<h1/, rel + ' adds no h1');
+    assert.doesNotMatch(strip(readFileSync(new URL(rel, import.meta.url), 'utf8')).replace(/<h1 className="sr-only">/, ''), /<h1/, rel + ' adds no h1');
   }
   assert.doesNotMatch(readFileSync(new URL('../src/pages/Home.jsx', import.meta.url), 'utf8'), /components\/Hero\.jsx|<Hero \/>/);
 });

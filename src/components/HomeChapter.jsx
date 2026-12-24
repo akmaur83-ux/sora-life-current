@@ -40,7 +40,7 @@ const Diamond = ({ className = '', style }) => (
 /** A round seal with its words running round the rim (live SVG text). */
 export function Seal({ id, ring, center, sub }) {
   return (
-    <span className="hc2-seal" aria-label={`${center}${sub ? ` ${sub}` : ''}`}>
+    <span className="hc2-seal" role="img" aria-label={`${center}${sub ? ` ${sub}` : ''}`}>
       <svg viewBox="0 0 120 120" aria-hidden="true">
         <defs><path id={`hc2-arc-${id}`} d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0" /></defs>
         <circle cx="60" cy="60" r="57" className="hc2-seal__edge" />

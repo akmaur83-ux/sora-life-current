@@ -303,7 +303,7 @@ await test('fashion: the strips; the women\'s hero (copy, lines, link, both phot
   assert.doesNotMatch(women, /wm-capsule/, 'the hidden section');
   assert.match(women, /<a class="wm-category" href="\/fashion\/c\/knitwear">[\s\S]*?<span>Published tile<\/span>/);
   const men = pub['/fashion/men'];
-  assert.match(men, /<span>Summer<\/span><span>Valid<\/span>/, 'a line too long is the built-in line');
+  assert.match(men, /<span>Everyday<\/span><span>Valid<\/span>/, 'a line too long is the built-in line');
   assert.match(men, /<h2>Published closing<\/h2>/);
   assert.match(pub['/fashion/women/sarees'], /<h2 id="sw-collections-title">Published<br\/> Collections<\/h2>/);
   assert.doesNotMatch(pub['/fashion/women/sarees'], /sw-services/);

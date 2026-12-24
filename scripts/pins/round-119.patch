@@ -212,6 +212,19 @@ index 2760c1f..d3161b3 100644
              {/* Shown only when the browser offers to install the site (InstallApp.jsx). */}
              <InstallApp />
            </div>
+diff --git a/src/components/HomeChapter.jsx b/src/components/HomeChapter.jsx
+index 8c2736a..3277f40 100644
+--- a/src/components/HomeChapter.jsx
++++ b/src/components/HomeChapter.jsx
+@@ -40,7 +40,7 @@ const Diamond = ({ className = '', style }) => (
+ /** A round seal with its words running round the rim (live SVG text). */
+ export function Seal({ id, ring, center, sub }) {
+   return (
+-    <span className="hc2-seal" aria-label={`${center}${sub ? ` ${sub}` : ''}`}>
++    <span className="hc2-seal" role="img" aria-label={`${center}${sub ? ` ${sub}` : ''}`}>
+       <svg viewBox="0 0 120 120" aria-hidden="true">
+         <defs><path id={`hc2-arc-${id}`} d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0" /></defs>
+         <circle cx="60" cy="60" r="57" className="hc2-seal__edge" />
 diff --git a/src/components/HomePromos.jsx b/src/components/HomePromos.jsx
 index 49b70b5..e9a8186 100644
 --- a/src/components/HomePromos.jsx
@@ -711,7 +724,7 @@ index 365c717..3f07043 100644
  // ============================================================
  export default function PointsPrice({ total, variant = 'pdp', className = '' }) {
 diff --git a/src/components/SiteAssist.jsx b/src/components/SiteAssist.jsx
-index 679f4b3..6412878 100644
+index 679f4b3..2f4666f 100644
 --- a/src/components/SiteAssist.jsx
 +++ b/src/components/SiteAssist.jsx
 @@ -20,7 +20,7 @@ import AppNudge from './AppNudge.jsx';
@@ -723,6 +736,49 @@ index 679f4b3..6412878 100644
  const PRODUCT = /^\/(product|fashion\/p|homeliving\/p|grocery\/p)\/[^/]+/;
  const LISTING = /^\/(shop|category\/[^/]+|fashion\/(c\/[^/]+|search|wishlist|men|women|jewellery)|homeliving\/(category\/[^/]+|search|wishlist))\/?$/;
  
+@@ -58,6 +58,22 @@ function footOffset() {
+   return Math.round(h);
+ }
+ 
++// The stores' own names in the browser tab and in search results; Fashion's and Home & Living's match api/_lib/share.js.
++const STORE_TITLE = {
++  '/fashion': 'Fashion — leather, shawls, ethnic and everyday wear | SORA LIFESTYLE',
++  '/homeliving': 'Home & Living — bedsheets, quilts and rugs | SORA LIFESTYLE',
++  '/grocery': 'Grocery | SORA LIFESTYLE',
++  '/fashion/men': 'Men’s fashion | SORA LIFESTYLE',
++  '/fashion/women': 'Women’s fashion | SORA LIFESTYLE',
++  '/fashion/jewellery': 'Jewellery | SORA LIFESTYLE',
++  // Plain pages that carried the home page's title in the tab and in search results.
++  ...Object.fromEntries(Object.entries({
++    '/lifestyle': 'Lifestyle', '/cart': 'Your cart', '/checkout': 'Checkout', '/account': 'Your account', '/wishlist': 'Your wishlist', '/passport': 'Purchase Passport',
++    '/about': 'About us', '/contact': 'Contact us', '/grievance': 'Grievance redressal', '/privacy': 'Privacy Policy', '/terms': 'Terms & Conditions',
++    '/shipping': 'Shipping Policy', '/shipping-policy': 'Shipping Policy', '/returns': 'Returns, Refunds & Cancellation', '/refund-policy': 'Returns, Refunds & Cancellation',
++  }).map(([k, v]) => [k, `${v} | SORA LIFESTYLE`])),
++};
++
+ export default function SiteAssist() {
+   const { pathname } = useLocation();
+   const care = useConsumerCare();
+@@ -145,6 +161,8 @@ export default function SiteAssist() {
+   // themselves: pageMeta.js). Read once the page has rendered.
+   useEffect(() => {
+     const siteTitle = siteHomeTitle();
++    const store = STORE_TITLE[pathname.startsWith('/account/') ? '/account' : pathname.replace(/\/$/, '')];
++    if (store) return holdTitle(store);
+     if (!LISTING.test(pathname)) {
+       if (!PRODUCT.test(pathname)) document.title = siteTitle;   // the home pages and the rest: the site's own title
+       return undefined;
+@@ -153,7 +171,9 @@ export default function SiteAssist() {
+     let release = () => {};
+     let last = '';
+     const read = () => {
+-      const h = (document.querySelector('main h1, .fs-listing h1, .hl-listing h1, h1')?.textContent || '').replace(/\s+/g, ' ').trim();
++      const el = document.querySelector('main h1, .fs-listing h1, .hl-listing h1, h1')?.cloneNode(true);
++      el?.querySelectorAll('br, span').forEach((b) => b.after(' '));   // lines set as separate spans are separate words
++      const h = (el?.textContent || '').replace(/\s+/g, ' ').trim();
+       if (h && h !== last) { last = h; release(); release = holdTitle(`${h} | SORA LIFESTYLE`); }
+     };
+     const timers = [400, 1200, 2500, 5000].map((ms) => setTimeout(read, ms));
 diff --git a/src/components/StoreBar.jsx b/src/components/StoreBar.jsx
 index 2af3210..ccdc9c2 100644
 --- a/src/components/StoreBar.jsx
@@ -749,6 +805,32 @@ index 4826778..4b595b4 100644
  // (shipping ₹0, no platform or packaging fee, tax inside the price). pointsSplit is that same sum in whole-number
  // arithmetic, and `balance` is my_membership's points, which is sora_points_available, the figure points_quote reads.
  // Only for an active member, who is the only one the checkout lets use points. Products with sizes are left out,
+diff --git a/src/fashion/FashionHome.jsx b/src/fashion/FashionHome.jsx
+index 19b9310..0647e40 100644
+--- a/src/fashion/FashionHome.jsx
++++ b/src/fashion/FashionHome.jsx
+@@ -172,6 +172,8 @@ export default function FashionHome() {
+   }, [winterTop]);
+   return (
+     <div className="fs-home">
++      {/* The page's one main heading, for search engines and screen readers; the winter band is a section. */}
++      <h1 className="sr-only">SORA Fashion: leather, shawls, ethnic and everyday wear</h1>
+       {/* Winter deals first (owner, 2026-12-07: "winter deals sabse uper dikhni chahiye uske uper jo bhi hai
+           usko hta do"): the hero banner is gone from the top, the category chips sit under the band. */}
+       <WinterDeals />
+diff --git a/src/fashion/departmentContent.js b/src/fashion/departmentContent.js
+index c0010d9..9fb4382 100644
+--- a/src/fashion/departmentContent.js
++++ b/src/fashion/departmentContent.js
+@@ -11,7 +11,7 @@ const artwork = (name, alt, extra = {}) => ({
+ export const DEPARTMENT_CONTENT = {
+   men: {
+     label: "Men's fashion", categorySlug: 'men', eyebrow: 'The new everyday',
+-    title: ['Summer', 'Essentials'], intro: 'Easy layers. Strong silhouettes. Your everyday, redefined.',
++    title: ['Everyday', 'Essentials'], intro: 'Easy layers. Strong silhouettes. Your everyday, redefined.',
+     hero: artwork('men-hero-desktop', 'Black and cream hoodie styling in a minimal urban setting', {
+       width: 1600, height: 900, mobile: '/img/fashion-editorial/men-hero-mobile.webp',
+       srcSet: '/img/fashion-editorial/men-hero-desktop-1000.webp 1000w, /img/fashion-editorial/men-hero-desktop.webp 1600w',
 diff --git a/src/lib/chirpyPicks.js b/src/lib/chirpyPicks.js
 index 3dc85a8..2d36b5f 100644
 --- a/src/lib/chirpyPicks.js
@@ -1105,6 +1187,32 @@ index f0f078c..0ea7c4d 100644
  export function pointsFor(total, points = Infinity) {
    const cap = Math.floor((Math.max(0, Number(total) || 0) * POINTS_CAP) / 100);
    return Math.max(0, Math.min(cap, Math.floor(Number(points) || 0)));
+diff --git a/src/lifestyle/LifestyleHome.jsx b/src/lifestyle/LifestyleHome.jsx
+index 2eda6d1..68260e0 100644
+--- a/src/lifestyle/LifestyleHome.jsx
++++ b/src/lifestyle/LifestyleHome.jsx
+@@ -62,18 +62,18 @@ export function HeroCarousel({ slides = HERO_SLIDES, autoplayMs = AUTOPLAY_MS })
+     <section className="ls-hero" aria-roledescription="carousel" aria-label="Featured"
+       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+       <div className="ls-hero__track" style={{ transform: `translateX(-${index * 100}%)` }}>
+-        {slides.map((s, i) => (
++        {slides.map((s, i) => { const H = i === 0 ? 'h1' : 'h2'; return (
+           <article key={s.id} className={`ls-hero__slide${i === index ? ' is-on' : ''}`} aria-hidden={i !== index} aria-roledescription="slide" aria-label={`${i + 1} of ${n}`}>
+             <div className="ls-hero__art"><SlidePicture slide={s} first={i === 0} /></div>
+             <div className="ls-hero__copy">
+               <p className="ls-hero__eyebrow"><span>{s.eyebrow[0]}</span> <span>{s.eyebrow[1]}</span></p>
+-              <h1 className="ls-hero__h serif"><span>{s.headline[0]}</span> <span>{s.headline[1]}</span></h1>
++              <H className="ls-hero__h serif"><span>{s.headline[0]}</span> <span>{s.headline[1]}</span></H>
+               <p className="ls-hero__sub">{s.sub}</p>
+               <FashionEntryLink to={s.href} className="ls-cta" tabIndex={i === index ? 0 : -1}>{s.cta} <Icon name="arrowRight" size={17} /></FashionEntryLink>
+             </div>
+             {s.note && <p className="ls-hero__note serif" aria-hidden="true">{s.note}</p>}
+           </article>
+-        ))}
++        ); })}
+       </div>
+       {n > 1 && (
+         <div className="ls-hero__ctl">
 diff --git a/src/pages/Account.jsx b/src/pages/Account.jsx
 index eb39f00..83da353 100644
 --- a/src/pages/Account.jsx
@@ -1143,8 +1251,21 @@ index 8acba98..763a04c 100644
              </ul>
              <Link className="sc-cta" to="/stores"><span className="sc-sheen" aria-hidden="true" />See SORA Stores</Link>
            </div>
+diff --git a/src/pages/Home.jsx b/src/pages/Home.jsx
+index ab91f30..135dc3b 100644
+--- a/src/pages/Home.jsx
++++ b/src/pages/Home.jsx
+@@ -65,6 +65,8 @@ export default function Home() {
+ 
+   return (
+     <div className="v2-home">
++      {/* The page's one main heading, for search engines and screen readers: the picture bands below are its sections. */}
++      <h1 className="sr-only">SORA LIFESTYLE: fashion, home and living, wellness and beauty</h1>
+       {/* 1–2 · announcement + header are mounted by Layout via Header */}
+ 
+       {/* 2026-11-13 redesign ("homepage cleanup"): the page in four parts, each opened by
 diff --git a/src/pages/Membership.jsx b/src/pages/Membership.jsx
-index e79b6f8..a2ee8ff 100644
+index e79b6f8..c970736 100644
 --- a/src/pages/Membership.jsx
 +++ b/src/pages/Membership.jsx
 @@ -75,12 +75,12 @@ function Ticket({ tier }) {
@@ -1189,7 +1310,13 @@ index e79b6f8..a2ee8ff 100644
                ))}
              </div>
            </div>
-@@ -249,7 +249,7 @@ export default function Membership() {
+@@ -244,12 +244,12 @@ export default function Membership() {
+ 
+         <section className="sc-compare" aria-label="Compare the tiers">
+           <h2 className="sc-h2">Side by <em>side</em></h2>
+-          <div className="sc-compare__scroll">
++          <div className="sc-compare__scroll" tabIndex={0} role="region" aria-label="Compare the memberships">
+             <table className="sc-compare__t">
                <thead><tr><th scope="col"><span className="sr-only">Benefit</span></th>{TIER_ORDER.map((id) => <th key={id} scope="col" className={id === tier ? 'is-on' : ''}>{TIERS[id].name}</th>)}</tr></thead>
                {COMPARE.map((g) => (
                  <tbody key={g.title}>
@@ -1234,6 +1361,56 @@ index 316571f..a15b51a 100644
      </div>
    );
  }
+diff --git a/src/pages/NotFound.jsx b/src/pages/NotFound.jsx
+index 836ca29..aeb2a48 100644
+--- a/src/pages/NotFound.jsx
++++ b/src/pages/NotFound.jsx
+@@ -1,9 +1,10 @@
+-import { useState } from 'react';
++import { useEffect, useState } from 'react';
+ import FunNote from '../components/FunNote.jsx';
+-import { Link, useLocation, useNavigate } from 'react-router-dom';
++import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+ import Icon from '../components/Icon.jsx';
+ import { products } from '../data/products.js';
+ import { money } from '../lib/format.js';
++import { usePageMeta } from '../lib/pageMeta.js';
+ import { slugWords, similarByWords, searchFor } from '../lib/notFoundHelp.js';
+ 
+ // ============================================================
+@@ -11,8 +12,23 @@ import { slugWords, similarByWords, searchFor } from '../lib/notFoundHelp.js';
+ // in; and for an old wellness product link (/product/<slug>), live products named
+ // like it and a search for its words (notFoundHelp.js).
+ // ============================================================
++// Addresses people type or guess, and where that page really is (2026-12-24).
++export const ALSO = Object.freeze({ '/faq': '/help', '/faqs': '/help', '/support': '/help', '/login': '/account', '/signin': '/account', '/signup': '/account', '/register': '/account', '/profile': '/account',
++  '/orders': '/account/orders', '/my-orders': '/account/orders', '/track': '/passport', '/track-order': '/passport', '/refund': '/refund-policy', '/refunds': '/refund-policy', '/return': '/returns',
++  '/play': '/games', '/ludo': '/games/ludo', '/jewellery': '/fashion/jewellery', '/jewelry': '/fashion/jewellery', '/men': '/fashion/men', '/women': '/fashion/women', '/beauty': '/category/skin-care',
++  '/home-living': '/homeliving', '/home': '/', '/bag': '/cart', '/deals': '/offers', '/sale': '/offers', '/privacy-policy': '/privacy', '/terms-and-conditions': '/terms', '/about-us': '/about', '/contact-us': '/contact' });
++
+ export default function NotFound() {
+   const { pathname } = useLocation();
++  const to = Object.prototype.hasOwnProperty.call(ALSO, pathname.replace(/\/+$/, '').toLowerCase()) ? ALSO[pathname.replace(/\/+$/, '').toLowerCase()] : null;
++  return to ? <Navigate to={to} replace /> : <Missing />;
++}
++
++function Missing() {
++  const { pathname } = useLocation();
++  usePageMeta({ title: 'Page not found', path: pathname });
++  // The server answers every address with the app, so this is what tells search engines there is no page here.
++  useEffect(() => { const el = document.createElement('meta'); el.name = 'robots'; el.content = 'noindex'; document.head.appendChild(el); return () => el.remove(); }, []);
+   const navigate = useNavigate();
+   const [q, setQ] = useState('');
+   const m = /^\/product\/([^/?#]+)/.exec(pathname || '');
+@@ -23,7 +39,7 @@ export default function NotFound() {
+     <div className="container section">
+       <div className="state">
+         <span className="state-ic"><Icon name="leaf" size={32} /></span>
+-        <h3 style={{ fontSize: 'var(--text-4xl)' }}>{m ? 'No longer here' : '404'}</h3>
++        <h1 style={{ fontSize: 'var(--text-4xl)' }}>{m ? 'No longer here' : '404'}</h1>
+         <FunNote set="lost" className="fun--inline" />
+         <p>{m ? 'This product is no longer in the shop — it may have sold out or been replaced.' : "We couldn't find that page. It may have moved, or the link is out of date."}</p>
+         <form className="sora-nf__search" role="search" onSubmit={go}>
 diff --git a/src/pages/OpenStore.jsx b/src/pages/OpenStore.jsx
 index 2a62aa8..e96fcfb 100644
 --- a/src/pages/OpenStore.jsx
@@ -1336,9 +1513,18 @@ index 502199d..2bd376c 100644
 +.sc-compare__t { min-width: 640px; }
 +@media (max-width: 480px) { .sc-tab { letter-spacing: 0; padding: 0 2px; } .sc-join__tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sc-compare__t { min-width: 580px; } }
 diff --git a/src/styles/home-elite.css b/src/styles/home-elite.css
-index 3cf815b..db49ca5 100644
+index 3cf815b..5f1639f 100644
 --- a/src/styles/home-elite.css
 +++ b/src/styles/home-elite.css
+@@ -1407,7 +1407,7 @@ body:has(.auth__chirpy) .chb { display: none; }
+ }
+ /* the long home pages: a part of the page that is far off the screen isn't drawn until it is near (the browser remembers its height) */
+ @supports (content-visibility: auto) {
+-  @media (max-width: 859px) { .v2-home > :nth-child(n+4):not(.rv-in) { content-visibility: auto; contain-intrinsic-size: auto 340px; } }
++  @media (max-width: 859px) { .v2-home > :nth-child(n+5):not(.rv-in) { content-visibility: auto; contain-intrinsic-size: auto 340px; } }
+ }
+ @media (max-width: 859px) {
+   .nest-stage { height: min(100vw, 430px); }
 @@ -1454,3 +1454,33 @@ body:has(.auth__chirpy) .chb { display: none; }
  /* Checkout: sharing phone and email with the SORA store it was bought in (2026-12-22). */
  .co-share { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0; padding: 14px 16px; border: 1px solid #DCD3BF; border-radius: 12px; font-size: 14.5px; line-height: 1.5; cursor: pointer; }
@@ -1505,9 +1691,22 @@ index 08cfdad..322e938 100644
    .mwv__card .mc-card__art { filter: none !important; }
  }
 diff --git a/src/styles/sora-ds.css b/src/styles/sora-ds.css
-index bbd21f3..a90b2d7 100644
+index bbd21f3..3c05cf4 100644
 --- a/src/styles/sora-ds.css
 +++ b/src/styles/sora-ds.css
+@@ -2057,10 +2057,10 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
+ .mc-balance__use li { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 12px; background: #fff; border: 1px solid #EEE7DC; }
+ .mc-balance__use li span { font-size: 12px; color: #6B6B6B; }
+ .mc-balance__use li b { font-size: 14px; color: var(--mc-acc); }
+-.mc-balance__use li small { font-size: 11px; color: #8A8A8A; }
++.mc-balance__use li small { font-size: 11px; color: #6F6F6F; }
+ .mc-dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin: 0 0 12px; }
+ .mc-dl div { display: flex; flex-direction: column; gap: 2px; }
+-.mc-dl dt { font: 600 11px Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #8A8A8A; }
++.mc-dl dt { font: 600 11px Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #6F6F6F; }
+ .mc-dl dd { margin: 0; font-weight: 600; font-size: 15px; }
+ .mc-term { height: 6px; border-radius: 999px; background: #EFE9DF; overflow: hidden; margin-bottom: 8px; }
+ .mc-term span { display: block; height: 100%; background: linear-gradient(90deg, var(--mc-acc), #E9C46A); transform-origin: left; }
 @@ -2135,3 +2135,8 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
  .mc-upsell__card b { font-size: 13.5px; } .mc-upsell__card small { font-size: 11px; color: #6b6b6b; }
  .mc-card--classic .mc-points { top: 50%; }
@@ -1517,3 +1716,29 @@ index bbd21f3..a90b2d7 100644
 +.mc-upsell__cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 +@media (max-width: 560px) { .mc-upsell__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 +.mc-wrap--royal { --mc-acc: #0C4A36; --mc-acc2: #E9F2EC; }
+diff --git a/src/styles/v2-foundation.css b/src/styles/v2-foundation.css
+index 5ac8285..0d3a512 100644
+--- a/src/styles/v2-foundation.css
++++ b/src/styles/v2-foundation.css
+@@ -40,7 +40,7 @@
+   --ivory:#FFFFFF; --cream:#F5F6F4; --sand:#EEF0EC;
+ 
+   /* ---- ink ---- */
+-  --slv2-ink:#16211B; --slv2-ink-2:#3B4A41; --slv2-ink-3:#5F6D64; --slv2-ink-4:#8A958C;
++  --slv2-ink:#16211B; --slv2-ink-2:#3B4A41; --slv2-ink-3:#5F6D64; --slv2-ink-4:#6B776F;
+ 
+   /* ---- commerce price system ----
+      Selling price is green, compare/original price is red, and the discount
+diff --git a/src/styles/v2-home.css b/src/styles/v2-home.css
+index e0a566e..1546db1 100644
+--- a/src/styles/v2-home.css
++++ b/src/styles/v2-home.css
+@@ -779,7 +779,7 @@
+ .hx-offers__btn--wa:hover { background: #17633a; border-color: #17633a; }
+ .hx-offers__tabs { display: flex; gap: 0; margin: 0 0 20px; border-bottom: 1px solid #E7E7E7; overflow-x: auto; scrollbar-width: none; }
+ .hx-offers__tab { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 12px 16px; border: 0; border-bottom: 3px solid transparent; background: none; color: #565959; font: 600 14.5px Arial, sans-serif; cursor: pointer; }
+-.hx-offers__tab em { font-style: normal; font-weight: 400; font-size: 12.5px; color: #8A8A8A; }
++.hx-offers__tab em { font-style: normal; font-weight: 400; font-size: 12.5px; color: #6F6F6F; }
+ .hx-offers__tab.is-on { color: #0F1111; border-bottom-color: #C2500A; }
+ .hx-offers__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 24px 18px; margin: 0; padding: 0; list-style: none; }
+ .hx-offers__save { font: 700 12.5px Arial, sans-serif; color: #067D62; }
