@@ -79,6 +79,9 @@ test('the Platinum film: one card, no Skip, sound that can never stop it', () =>
   const ruby = src.match(/src: '\/video\/(member-welcome-ruby-[^']+)'/)[1];
   for (const ext of ['.mp4', '.webm', '-sound.mp3', '-start.jpg', '-plate.jpg']) assert.ok(existsSync(new URL(`../video/${ruby}${ext}`, import.meta.url)), `video/${ruby}${ext}`);
   assert.match(css, /\.mw--royal \{/);
+  for (const f of ['lux-royal-xl', 'lux-royal-metal']) assert.ok(existsSync(new URL(`../public/img/3d/${f}.webp`, import.meta.url)), f);
+  assert.match(css, /@keyframes mw-shots-ruby/, 'Ruby has its own close-ups: the name, the diamond, the points');
+  assert.match(read('src/components/MemberWelcomeSparks.js'), /return \(\) => \{ cancelAnimationFrame\(raf\)/, 'the sparks stop when the film does');
   assert.match(src, /const SOUND = `\$\{SRC\}-sound2\.mp3`;/); assert.match(src, /<audio ref=\{audioRef\} src=\{film\.sound\}/);
   assert.match(src, /p\.then\(\(\) => setMuted\(false\), \(\) => setMuted\(true\)\)/, 'refused sound only shows Tap for sound');
   assert.match(src, /className="mwv__plate"/, 'the room without the card sits behind their card');

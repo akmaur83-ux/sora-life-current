@@ -8,7 +8,7 @@
    The film frame (.mwv) keeps the video's 9:16 shape at every screen size, so a position given in % of the frame
    is the same point of the film everywhere: the film's card stops at left 11%, width 78%, top 13.6% (from
    scripts/member-welcome/card_rect.json), and the member's card is laid exactly there.
-   Times below are from the hero frame (.is-hero), about 5.8 s into the Platinum video and 7.6 s into Ruby's.
+   Times below are from the hero frame (.is-hero), about 5.8 s into the Platinum video and 10.2 s into Ruby's.
    ============================================================ */
 .mw {
   --mw-bg: #05070D; --mw-ink: #F2F4F8; --mw-muted: #B6BFCD;
@@ -200,8 +200,10 @@
 @keyframes mw-shim { to { background-position: -200% center; } }
 
 /* ============================================================
-   Ruby (tier id royal): emerald night, rose gold, a ruby laser. Same shots and clock as above; only colour, light and
-   what sits where on this card differ (its name, points and dates are placed in home-elite.css).
+   Ruby (tier id royal): emerald night and rose gold, with its own, longer clock from the hero frame (seconds):
+     0.25 dive to the name | 1.1-2.9 the laser writes it | 3.15 cut, the diamond | 4.15 cut, the points (count 4.5-6.0)
+     6.3-7.5 back to the whole card | 7.1 the words | 11.6 into the wallet (FILMS.royal in MemberWelcomeFilm.jsx)
+   Its name, points and dates are placed in home-elite.css.
    ============================================================ */
 .mw--royal {
   --mw-bg: #020806; --mw-ink: #FBF1E6; --mw-muted: #D9C7B4;
@@ -209,35 +211,86 @@
   --mw-gold: linear-gradient(135deg, #FFF3E6 0%, #EBC29C 45%, #C08D64 75%, #F6DCC0 100%);
 }
 .mw--royal .mwv__scrim { background: linear-gradient(180deg, rgba(2, 10, 7, 0) 0%, rgba(2, 10, 7, 0.8) 32%, rgba(2, 8, 6, 0.96) 100%); }
+/* The camera: the card is laid out 2.5 times its size and scaled down, so a close-up is never an enlargement. A shot is
+   "put this point of the card (last translate, in % of the card) at this point of the frame (first translate)". */
+.mw--royal .mwv__card { perspective-origin: 50% 83cqw; }
+.mw--royal .mwv__rig { width: 250%; container-type: inline-size; transform-origin: 0 0; transform: scale(0.4); }
+.mw--royal .mwv__card .mc-card { filter: none; }
+.mw--royal .mwv__card .mc-card__sheen { display: none; }
+.mw--royal .mwv__card .mc-points b { font-variant-numeric: lining-nums tabular-nums; }
+@keyframes mw-shots-ruby {
+  0% { transform: translate3d(50cqw, 30.42cqw, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(0.4) translate(-50%, -50%); animation-timing-function: cubic-bezier(0.6, 0, 0.2, 1); }
+  11.72% { transform: translate3d(46cqw, 88cqw, 0) rotateX(34deg) rotateY(20deg) rotateZ(-9deg) scale(1.02) translate(calc(-11.2% - var(--mw-name-w, 100cqw) * 0.22), -86%); animation-timing-function: cubic-bezier(0.35, 0.1, 0.65, 0.9); }
+  40% { transform: translate3d(52cqw, 84cqw, 0) rotateX(20deg) rotateY(8deg) rotateZ(-3deg) scale(1.16) translate(calc(-11.2% - var(--mw-name-w, 100cqw) * 0.74), -86%); animation-timing-function: step-end; }
+  40.02% { transform: translate3d(44cqw, 92cqw, 0) rotateX(-20deg) rotateY(-30deg) rotateZ(14deg) scale(1.15) translate(-74.75%, -45.9%); animation-timing-function: cubic-bezier(0.2, 0.4, 0.5, 1); }
+  53.79% { transform: translate3d(50cqw, 80cqw, 0) rotateX(-4deg) rotateY(-10deg) rotateZ(-4deg) scale(1.42) translate(-74.75%, -45.9%); animation-timing-function: step-end; }
+  53.81% { transform: translate3d(50cqw, 92cqw, 0) rotateX(36deg) rotateY(-20deg) rotateZ(7deg) scale(1.02) translate(-56%, -76%); animation-timing-function: cubic-bezier(0.3, 0.1, 0.6, 1); }
+  79.3% { transform: translate3d(50cqw, 82cqw, 0) rotateX(14deg) rotateY(-8deg) rotateZ(1deg) scale(1.34) translate(-56.5%, -76%); animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1); }
+  83.45% { transform: translate3d(50cqw, 82cqw, 0) rotateX(12deg) rotateY(-7deg) rotateZ(0deg) scale(1.42) translate(-56.5%, -76%); animation-timing-function: cubic-bezier(0.6, 0, 0.15, 1); }
+  100% { transform: translate3d(50cqw, 30.42cqw, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(0.4) translate(-50%, -50%); }
+}
+.mw--royal.is-hero .mwv__rig { animation: mw-shots-ruby 7.25s 0.25s both; }
+.mw--royal.is-hero .mwv__bg { animation: mw-bgcam 7.25s 0.25s both, mw-dof-ruby 7.25s 0.25s both; }
+@keyframes mw-dof-ruby { 0% { filter: none; } 11% { filter: blur(9px) brightness(0.4); } 84% { filter: blur(9px) brightness(0.4); } 100% { filter: blur(2px) brightness(0.72); } }
+/* the lens: only a band of the close-up is sharp */
+.mwv__lens { position: absolute; inset: 0; pointer-events: none; opacity: 0; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+  -webkit-mask-image: linear-gradient(176deg, #000 14%, transparent 33%, transparent 64%, #000 84%); mask-image: linear-gradient(176deg, #000 14%, transparent 33%, transparent 64%, #000 84%); }
+.mw.is-hero .mwv__lens { animation: mw-lens 7.25s 0.25s both; }
+@keyframes mw-lens { 0%, 5% { opacity: 0; } 12% { opacity: 1; } 84% { opacity: 1; } 92%, 100% { opacity: 0; } }
 .mw--royal .mwv__card .mc-card__art { filter: brightness(0.94) contrast(1.04); }
-.mw--royal.is-hero .mwv__card .mc-card__art { animation-name: mw-lightup-ruby; }
-@keyframes mw-lightup-ruby { to { filter: brightness(1.08) contrast(1.02); } }
-.mw--royal.is-flying .mwv__card .mc-card__art { animation-name: mw-lightfull-ruby; }
-@keyframes mw-lightfull-ruby { from { filter: brightness(1.08) contrast(1.02); } to { filter: none; } }
+.mw--royal.is-hero .mwv__card .mc-card__art { animation: mw-light-ruby 7.25s 0.25s both; }
+@keyframes mw-light-ruby { 0% { filter: brightness(0.94) contrast(1.04); } 11%, 40% { filter: brightness(0.76) contrast(1.12); } 40.02%, 53.79% { filter: brightness(1.02) contrast(1.06); } 53.81%, 78% { filter: brightness(0.8) contrast(1.12); } 82% { filter: brightness(1.18) contrast(1.02); } 100% { filter: brightness(1.05) contrast(1.02); } }
+.mw--royal.is-flying .mwv__card .mc-card__art { animation: mw-lightfull-ruby 0.9s ease forwards; }
+@keyframes mw-lightfull-ruby { from { filter: brightness(1.05) contrast(1.02); } to { filter: none; } }
 .mw--royal.is-still .mwv__card .mc-card__art { filter: none; }
-.mw--royal .mwv__laser { left: 11.2%; top: 83%; height: 4.6cqw; }
-.mw--royal .mwv__laser i { background: radial-gradient(circle, #FFFFFF 0%, #FFB3B8 34%, rgba(255, 30, 60, 0) 72%);
-  box-shadow: 0 0 1.8cqw 0.7cqw rgba(255, 50, 74, 0.9), 0 0 7cqw 2.4cqw rgba(214, 10, 44, 0.5); }
-.mw--royal .mwv__laser i::after { background: linear-gradient(90deg, rgba(255, 40, 70, 0), rgba(255, 190, 196, 0.95)); }
-.mw--royal.is-hero .mwv__card .mc-name { animation: mw-engrave 1.2s linear 0.95s forwards, mw-glow-ruby 1.6s ease 2.15s both; }
-@keyframes mw-glow-ruby { 0% { filter: drop-shadow(0 0 1cqw rgba(255, 60, 84, 1)); } 100% { filter: drop-shadow(0 .15cqw .2cqw rgba(0, 0, 0, .55)); } }
+/* light travelling along the gold only (the mask is the card's own metal) */
+.mwv__metal { position: absolute; inset: 0; overflow: hidden; pointer-events: none; mix-blend-mode: screen; opacity: 0;
+  -webkit-mask: url('/public/img/3d/lux-royal-metal.webp') 0 0 / 100% 100% no-repeat; mask: url('/public/img/3d/lux-royal-metal.webp') 0 0 / 100% 100% no-repeat; }
+.mwv__metal::before { content: ""; position: absolute; top: -30%; bottom: -30%; left: 0; width: 34%; transform: translateX(-120%) skewX(-18deg);
+  background: linear-gradient(90deg, rgba(255, 226, 190, 0) 0%, rgba(255, 236, 212, 0.75) 42%, #FFFDF8 50%, rgba(255, 236, 212, 0.75) 58%, rgba(255, 226, 190, 0) 100%); }
+.mw.is-hero .mwv__metal { opacity: 1; }
+.mw.is-hero .mwv__metal::before { animation: mw-metal 1.5s ease-in-out 0.1s, mw-metal 1.7s ease-in-out 2.75s, mw-metal 1.3s ease-in-out 4.05s, mw-metal 1.7s ease-in-out 6.05s, mw-metal 2s ease-in-out 8.6s; }
+@keyframes mw-metal { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(330%) skewX(-18deg); } }
+.mw--royal.is-hero .mwv__sheen::before { animation: mw-sweep-ruby 1.3s ease-in-out 6.5s both; }
+@keyframes mw-sweep-ruby { 0% { transform: translateX(-160%) skewX(-12deg); opacity: 1; } 100% { transform: translateX(380%) skewX(-12deg); opacity: 1; } }
+.mw--royal.is-hero .mwv__glare { animation: none; }
+.mw--royal.is-hero .mwv__whip { animation: mw-whip 0.28s ease 3.01s, mw-whip 0.28s ease 4.01s; }
+/* the laser and what it leaves: letters that come out white-hot and cool to gold */
+.mw--royal .mwv__laser { left: 11.2%; top: 83.6%; height: 4.4cqw; }
+.mw--royal .mwv__laser i { width: 1cqw; height: 1cqw; margin: -0.5cqw 0 0 -0.5cqw; background: #FFF; box-shadow: 0 0 1.2cqw 0.5cqw rgba(190, 255, 225, 0.9), 0 0 5cqw 1.8cqw rgba(30, 220, 135, 0.5); }
+.mw--royal .mwv__laser i::after { width: 9cqw; background: linear-gradient(90deg, rgba(40, 235, 150, 0), rgba(225, 255, 242, 0.95)); }
+.mw--royal.is-hero .mwv__laser { animation: mw-laser-on 1.9s linear 1.05s forwards; }
+.mw--royal.is-hero .mwv__laser i { animation: mw-laser-run 1.8s linear 1.1s both; }
+.mw--royal.is-hero .mwv__card .mc-name { animation: mw-engrave 1.8s linear 1.1s forwards, mw-cool-ruby 2.4s ease-out 1.6s both; }
+@keyframes mw-cool-ruby { 0% { filter: brightness(1.9) drop-shadow(0 0 0.7cqw rgba(150, 255, 210, 0.95)); } 45% { filter: brightness(1.6) drop-shadow(0 0 0.6cqw rgba(255, 210, 150, 0.8)); } 100% { filter: brightness(1) drop-shadow(0 0.15cqw 0.2cqw rgba(0, 0, 0, 0.55)); } }
+.mw--royal.is-hero .mwv__card .mc-points { animation: mw-fade 0.3s ease 4.1s forwards; }
+.mw--royal.is-hero .mwv__card .mc-points b { animation: mw-land-ruby 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) 5.98s; }
+@keyframes mw-land-ruby { 0% { transform: scale(1); filter: none; } 18% { transform: scale(1.32); filter: brightness(1.9) drop-shadow(0 0 1.6cqw rgba(255, 225, 170, 1)); } 100% { transform: scale(1); filter: none; } }
+.mw--royal.is-hero .mwv__card .mc-valid { animation-delay: 7.1s; }
+.mw--royal.is-hero .mwv__scrim { animation-delay: 6.8s; }
+.mw--royal.is-hero .mw__kicker { animation-delay: 7.1s; }
+.mw--royal.is-hero .mw__title { animation-delay: 7.25s; }
+.mw--royal.is-hero .mw__line { animation-delay: 7.6s; }
+.mw--royal.is-hero .mw__points { animation-delay: 7.8s; }
+.mw--royal.is-hero .mw__next { animation-delay: 10.7s; }
 .mw--royal .mw__kicker, .mw--royal .mw__next { color: #EBC29C; }
 .mw--royal .mw__points { background: rgba(6, 34, 25, 0.78); border-color: rgba(235, 194, 156, 0.45); }
-/* the diamond set in the card catches the light: at the hand-off, in each shot, and with the words */
+.mwv__sparks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+/* the diamond set in the card catches the light: at the hand-off, in its own shot, and with the words */
 .mwv__twinkle { position: absolute; left: 74.75%; top: 45.9%; width: 46cqw; height: 46cqw; margin: -23cqw 0 0 -23cqw; opacity: 0; pointer-events: none;
   background: radial-gradient(circle, #FFF 0%, rgba(255, 250, 242, 0.85) 9%, rgba(255, 236, 218, 0.28) 24%, rgba(255, 236, 218, 0) 48%),
     radial-gradient(50% 2.4% at 50% 50%, #FFF 0%, rgba(255, 255, 255, 0.75) 40%, rgba(255, 255, 255, 0) 100%),
     radial-gradient(2.4% 50% at 50% 50%, #FFF 0%, rgba(255, 255, 255, 0.75) 40%, rgba(255, 255, 255, 0) 100%); }
-.mw.is-hero .mwv__twinkle { animation: mw-twinkle 0.9s ease 0.05s, mw-twinkle 1s ease 1.7s, mw-twinkle 1s ease 3.4s, mw-twinkle 1.2s ease 5s, mw-twinkle 1.2s ease 7.2s; }
+.mw.is-hero .mwv__twinkle { animation: mw-twinkle 0.7s ease 0.02s, mw-twinkle 1.1s ease 3.25s, mw-twinkle 1.2s ease 7s, mw-twinkle 1.2s ease 9.2s; }
 @keyframes mw-twinkle { 0%, 100% { opacity: 0; transform: rotate(-20deg) scale(0.3); } 45% { opacity: 1; transform: rotate(8deg) scale(1); } }
-/* small rubies falling through the hall behind the words (public/img/wallet/ruby-gems.webp: three turns of the film's own stone) */
+/* small green stones falling through the hall behind the words (public/img/wallet/emerald-gems.webp: three turns of the film's own stone) */
 .mwv__gems { inset: 0; overflow: hidden; pointer-events: none; }
 .mwv__gems i { position: absolute; left: var(--x); top: -14%; width: var(--s); aspect-ratio: 1; opacity: 0; filter: blur(var(--b));
-  background: url('/public/img/wallet/ruby-gems.webp') calc(var(--g) * 50%) 50% / 300% 100% no-repeat; }
-.mw.is-hero .mwv__gems i { animation: mw-gemfall 4.2s cubic-bezier(0.4, 0.1, 0.8, 0.7) calc(4.5s + var(--d)) infinite; }
+  background: url('/public/img/wallet/emerald-gems.webp') calc(var(--g) * 50%) 50% / 300% 100% no-repeat; }
+.mw.is-hero .mwv__gems i { animation: mw-gemfall 4.2s cubic-bezier(0.4, 0.1, 0.8, 0.7) calc(6.6s + var(--d)) infinite; }
 @keyframes mw-gemfall { 0% { transform: none; opacity: 0; } 8% { opacity: 0.95; } 82% { opacity: 0.95; } 100% { transform: translateY(210cqw) rotate(var(--r)); opacity: 0; } }
 .mw.is-flying .mwv__gems, .mw.is-flying .mwv__twinkle { opacity: 0 !important; transition: opacity 0.4s ease; }
-.mw.is-flying .mwv__twinkle { display: none; }
+.mw.is-flying .mwv__twinkle, .mw.is-flying .mwv__metal, .mw.is-flying .mwv__lens { display: none; }
 
 /* Reduced motion: the component starts on the still; nothing moves. */
 @media (prefers-reduced-motion: reduce) {
@@ -245,6 +298,6 @@
   .mwv__card, .mwv__plate, .mwv__scrim, .mw__kicker, .mw__title, .mw__line, .mw__points, .mw__next,
   .mwv__card .mc-points, .mwv__card .mc-tier, .mwv__card .mc-valid, .mwv__card .mc-serial { opacity: 1 !important; transform: none !important; }
   .mwv__card .mc-name, .mwv__card .mc-tier, .mwv__card .mc-valid, .mwv__card .mc-serial { clip-path: none !important; }
-  .mwv__laser, .mw__sound, .mwv__twinkle, .mwv__gems { display: none !important; }
+  .mwv__laser, .mw__sound, .mwv__twinkle, .mwv__gems, .mwv__metal, .mwv__lens { display: none !important; }
   .mwv__card .mc-card__art { filter: none !important; }
 }

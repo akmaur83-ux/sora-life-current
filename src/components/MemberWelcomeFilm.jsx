@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MemberCard } from './MemberCard.jsx';
 import { TIERS, fmt } from '../lib/membership.js';
+import { runSparks } from './MemberWelcomeSparks.js';
 import { lockScroll, unlockScroll } from '../lib/scrollLock.js';
 
 // ============================================================
@@ -30,9 +31,14 @@ import { lockScroll, unlockScroll } from '../lib/scrollLock.js';
 // motion nothing moves and there is no sound.
 // Ruby (tier id 'royal', owner 2026-12-24: "ruby card ka animation bnana hoga jaise platinum ka hai ... usko platinum se
 // bhi jayada aci feel aye"): the same clock from the hero on, with its own film before it (three.js, filmed frame by
-// frame: scripts/member-welcome/ruby): a ruby in the dark flies into the lock of a green marble gate, light runs along
-// the gold, three rings turn, the gate opens, we pass through the stone into a gold hall, and the card is there. In the
-// HTML part its laser is ruby red, the diamond on the card catches the light, and small rubies fall behind the words.
+// frame: scripts/member-welcome/ruby): an emerald-green stone in the dark ("red ki jgah green ruby dikhao") flies into the lock of
+// a green marble gate, light runs along the gold, three rings turn, the gate opens, we pass through the stone, glide over
+// the card's face and pull back to it in a gold hall: eight shots. From the hero it has its own, longer clock ("more
+// cinematic shots bro name laser wala and points count up bhi"), in member-welcome.css under .mw--royal:
+//   0.25 s dive to the name; 1.1-2.9 s a laser beam writes it, throwing sparks (MemberWelcomeSparks.js)
+//   3.15 s cut: the diamond; 4.15 s cut: the points, 4.5-6 s counting while light pours in, then a flare
+//   6.3-7.5 s back to the whole card; 7.1 s the words; 11.6 s into the wallet.
+// The card is laid out 2.5 times larger there and scaled down, so the close-ups stay sharp (lux-royal-xl.webp).
 // Everything that differs between the two is in FILMS below and under .mw--royal in member-welcome.css.
 // Silver and Gold have no film yet: MemberWelcome only plays the tiers in WELCOME_TIERS (lib/notifications.js).
 // ============================================================
@@ -41,16 +47,17 @@ const SRC = '/video/member-welcome-platinum-v2'; // v2: new file names, so a wee
 const SOUND = `${SRC}-sound2.mp3`;
 const START_TIMEOUT_MS = 4500;
 const HERO_FALLBACK_MS = 9000;
-// Per film: its files, the second of the video at which the hero frame is on screen (the video holds it to its end),
-// where the hero sits in the sound track, and the words.
-const FILMS = {
-  platinum: { src: SRC, sound: SOUND, hero: 5.84, heroSound: 5.85, title: ['Welcome to', 'the private circle'] },
-  royal: { src: '/video/member-welcome-ruby-v1', sound: '/video/member-welcome-ruby-v1-sound.mp3', hero: 7.58, heroSound: 7.6, title: ['The gates open', 'for you'], gems: 14 },
-};
 // From the hero (or from the still): when the points count, and when the card flies.
 // The finished card and the words stay on screen a full 3 s before the flight, so they can be read (owner, 2026-12-21).
 const TIMES = { hero: { count: 3050, fly: 9250 }, still: { count: 1500, fly: 4700 } };
 const COUNT_MS = 1100;
+// Per film: its files, the second of the video at which the hero frame is on screen (the video holds it to its end),
+// where the hero sits in the sound track, and the words.
+const FILMS = {
+  platinum: { src: SRC, sound: SOUND, hero: 5.84, heroSound: 5.85, title: ['Welcome to', 'the private circle'], times: TIMES, countMs: COUNT_MS },
+  royal: { src: '/video/member-welcome-ruby-v2', sound: '/video/member-welcome-ruby-v2-sound.mp3', hero: 10.18, heroSound: 10.2, title: ['The gates open', 'for you'],
+    times: { hero: { count: 4500, fly: 11600 }, still: TIMES.still }, countMs: 1500, cut: [1.1, 2.9], art: '/public/img/3d/lux-royal-xl.webp', gems: 14 },
+};
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Wait for the wallet page's own card to be on screen, or give up. */
@@ -80,6 +87,7 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
   const videoRef = useRef(null);
   const audioRef = useRef(null);
   const cardRef = useRef(null);
+  const sparksRef = useRef(null);
   const done = useRef(false);
   const clock = useRef({ t0: 0, hero: 0, started: false });
   const t = TIERS[data.tier] || TIERS.platinum;
@@ -219,13 +227,13 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
   useEffect(() => {
     if (phase !== 'hero' && phase !== 'still') return undefined;
     measure();
-    const at = TIMES[phase];
+    const at = film.times[phase];
     let raf = 0;
     const count = setTimeout(() => {
       if (still) { setPoints(total); return; }
       const t0 = performance.now();
       const step = (now) => {
-        const k = Math.min(1, (now - t0) / COUNT_MS);
+        const k = Math.min(1, (now - t0) / film.countMs);
         setPoints(Math.round(total * (1 - (1 - k) ** 3)));
         if (k < 1) raf = requestAnimationFrame(step);
       };
@@ -235,6 +243,14 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
     return () => { clearTimeout(count); clearTimeout(fly); cancelAnimationFrame(raf); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
+
+  // Ruby: the beam, its sparks, and the light around the points.
+  useEffect(() => {
+    if (phase !== 'hero' || !film.cut || still || flying || !sparksRef.current) return undefined;
+    const c = film.times.hero.count / 1000;
+    return runSparks(sparksRef.current, rootRef.current, () => (performance.now() - clock.current.hero) / 1000, { cut: film.cut, count: [c, c + film.countMs / 1000] });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, flying]);
 
   return (
     <div ref={rootRef} tabIndex={-1} onClick={tapForSound}
@@ -258,7 +274,8 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
         {/* Exactly over the film's card at the hero frame (scripts/member-welcome/card_rect.json). */}
         <div ref={cardRef} className="mwv__card">
           <div className="mwv__rig">
-            <MemberCard tier={t.id} name={data.card_name} seats={data.seats} points={points} expiresAt={data.expires_at} />
+            <MemberCard tier={t.id} name={data.card_name} seats={data.seats} points={points} expiresAt={data.expires_at} art={film.art} />
+            {film.art && <span className="mwv__metal" aria-hidden="true" />}
             <span className="mwv__glare" aria-hidden="true" />
             <span className="mwv__sheen" aria-hidden="true" />
             <span className="mwv__laser" aria-hidden="true"><i /></span>
@@ -283,6 +300,9 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
           <p className="mw__next">Opening your wallet…</p>
         </div>
       </div>
+
+      {film.cut && !still && <span className="mwv__lens" aria-hidden="true" />}
+      {film.cut && !still && <canvas ref={sparksRef} className="mwv__sparks" aria-hidden="true" />}
 
       {muted && !flying && (
         <button type="button" className="mw__sound" onClick={(e) => { e.stopPropagation(); tapForSound(); }}>

@@ -20,8 +20,8 @@ const validTill = (iso) => {
   return Number.isNaN(d.getTime()) ? '' : `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(-2)}`;
 };
 
-/** The card: picture + the member's details. Pure display. */
-export function MemberCard({ tier, name, serial, seats, points, expiresAt }) {
+/** The card: picture + the member's details. Pure display. `art`: a larger picture of the same card, for close-ups. */
+export function MemberCard({ tier, name, serial, seats, points, expiresAt, art }) {
   const t = TIERS[tier] || TIERS.silver;
   const ref = useRef(null);
   const move = (e) => {
@@ -36,7 +36,7 @@ export function MemberCard({ tier, name, serial, seats, points, expiresAt }) {
     <div className="mc-stage">
       <div ref={ref} className={`mc-card mc-card--${t.id}`} onPointerMove={move} onPointerLeave={leave} role="img"
         aria-label={`SORA ${t.name} membership card for ${name}${serial != null ? `, number ${serial} of ${seats}` : ''}, ${fmt(points)} SORA Points, valid till ${validTill(expiresAt)}`}>
-        <img className="mc-card__art" src={CARD(t.id)} alt="" width="1200" height="789" decoding="async" />
+        <img className="mc-card__art" src={art || CARD(t.id)} alt="" width="1200" height="789" decoding="async" />
         <span className="mc-card__sheen" aria-hidden="true" />
         <div className="mc-card__face" aria-hidden="true">
           <span className="mc-brand">SORA LIFESTYLE</span>
