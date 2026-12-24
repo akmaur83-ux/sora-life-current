@@ -59,7 +59,7 @@ function Scene({ id, front, p, f, title, goods, size }) {
       {s.paint && <rect {...place} height="500" fill={paint} mask={`url(#${id}m)`} />}
       {s.sign && <path d={line(...s.sign)} fill={sign} />}
       <image className="shf-l" href={`/public/img/shop/${front}${end || (small() ? '-p' : '')}.webp${V}`} {...place} y="0" height="500" preserveAspectRatio="none" />
-      {s.shapes.map((h, i) => { const g = goods[i % Math.max(1, goods.length)]; return g ? <g key={i} clipPath={`url(#${id}c${i})`}><rect x={h.x} y={h.y} width={h.w} height={h.h} fill="#fff" /><image href={cardPhoto(g.image, size === 's' ? 240 : 480)} x={h.x} y={h.y} width={h.w} height={h.h} preserveAspectRatio="xMidYMid slice" /><rect x={h.x} y={h.y} width={h.w} height={h.h} fill={`url(#${id}sheen)`} /></g> : null; })}
+      {s.shapes.map((h, i) => { const g = goods[i % Math.max(1, goods.length)]; return g ? <g key={i} clipPath={`url(#${id}c${i})`}><rect x={h.x} y={h.y} width={h.w} height={h.h} fill="#fff" /><image href={cardPhoto(g.image, size === 's' || (size !== 'w' && small()) ? 240 : 480)} x={h.x} y={h.y} width={h.w} height={h.h} preserveAspectRatio="xMidYMid slice" /><rect x={h.x} y={h.y} width={h.w} height={h.h} fill={`url(#${id}sheen)`} /></g> : null; })}
       {t && <text x="400" y={ty} textAnchor="middle" fontSize={big} fill={s.neon ? mix(light, '#FFFFFF', 0.55) : front === 'gallery' ? p.ink : mix(p.trim, '#FFFFFF', p.dark ? 0.4 : 0.45)} filter={s.neon ? `url(#${id}glow)` : undefined} style={{ fontFamily: f.head, letterSpacing: f.track }}>{title}</text>}
     </>
   );

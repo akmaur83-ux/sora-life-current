@@ -45,6 +45,10 @@ const LudoGameChunk = lazy(() => import('./pages/LudoGame.jsx'));
 const DashGameChunk = lazy(() => import('./pages/DashGame.jsx'));
 const GetAppChunk = lazy(() => import('./pages/GetApp.jsx'));
 const StorePageChunk = lazy(() => import('./pages/StorePage.jsx'));
+{ // A store's link opened from outside: its code and its shelves start coming together (shopApi.js startShopHome).
+  const link = typeof window === 'undefined' ? null : /^\/s\/([\w-]+)(?:\/|$)/.exec(window.location.pathname);
+  if (link) { startShopHome(link[1].toLowerCase()); import('./pages/StorePage.jsx').catch(() => {}); import('./components/shop/ShopView.jsx').catch(() => {}); }
+}
 const StoresChunk = lazy(() => import('./pages/Stores.jsx'));
 const OpenStoreChunk = lazy(() => import('./pages/OpenStore.jsx'));
 const MyStoreChunk = lazy(() => import('./pages/MyStore.jsx'));
@@ -75,6 +79,7 @@ import LifestyleHome from './lifestyle/LifestyleHome.jsx';
 import { useAdminAuth } from './lib/adminAuth.jsx';
 import { branding, titleWithSiteName } from './lib/settings.js';
 import { DEFERRED_ROUTES, loadDeferredStyles } from './lib/deferredStyles.js';
+import { startShopHome } from './lib/shopApi.js';
 
 
 

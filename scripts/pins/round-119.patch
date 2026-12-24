@@ -226,10 +226,10 @@ index 0000000..26a9855
 +    .replace(/silk-platinum\.webp/g, 'silk-royal.webp').replace(/wave-platinum\.webp/g, 'wave-royal.webp');
 +}
 diff --git a/src/App.jsx b/src/App.jsx
-index dafe724..b7679b8 100644
+index dafe724..7d4ea8b 100644
 --- a/src/App.jsx
 +++ b/src/App.jsx
-@@ -40,6 +40,9 @@ const MembershipPreviewChunk = lazy(() => import('./pages/MembershipPreview.jsx'
+@@ -40,8 +40,15 @@ const MembershipPreviewChunk = lazy(() => import('./pages/MembershipPreview.jsx'
  const CreatorProgramChunk = lazy(() => import('./pages/CreatorProgram.jsx'));
  const WalletChunk = lazy(() => import('./pages/Wallet.jsx'));
  const ChirpyNestChunk = lazy(() => import('./pages/ChirpyNest.jsx'));
@@ -238,8 +238,22 @@ index dafe724..b7679b8 100644
 +const DashGameChunk = lazy(() => import('./pages/DashGame.jsx'));
  const GetAppChunk = lazy(() => import('./pages/GetApp.jsx'));
  const StorePageChunk = lazy(() => import('./pages/StorePage.jsx'));
++{ // A store's link opened from outside: its code and its shelves start coming together (shopApi.js startShopHome).
++  const link = typeof window === 'undefined' ? null : /^\/s\/([\w-]+)(?:\/|$)/.exec(window.location.pathname);
++  if (link) { startShopHome(link[1].toLowerCase()); import('./pages/StorePage.jsx').catch(() => {}); import('./components/shop/ShopView.jsx').catch(() => {}); }
++}
  const StoresChunk = lazy(() => import('./pages/Stores.jsx'));
-@@ -314,6 +317,9 @@ export default function App() {
+ const OpenStoreChunk = lazy(() => import('./pages/OpenStore.jsx'));
+ const MyStoreChunk = lazy(() => import('./pages/MyStore.jsx'));
+@@ -72,6 +79,7 @@ import LifestyleHome from './lifestyle/LifestyleHome.jsx';
+ import { useAdminAuth } from './lib/adminAuth.jsx';
+ import { branding, titleWithSiteName } from './lib/settings.js';
+ import { DEFERRED_ROUTES, loadDeferredStyles } from './lib/deferredStyles.js';
++import { startShopHome } from './lib/shopApi.js';
+ 
+ 
+ 
+@@ -314,6 +322,9 @@ export default function App() {
          <Route path="/wallet" element={<Suspense fallback={null}><WalletChunk /></Suspense>} />
          <Route path="/app" element={<Suspense fallback={null}><GetAppChunk /></Suspense>} />
          <Route path="/chirpy" element={<Suspense fallback={null}><ChirpyNestChunk /></Suspense>} />
@@ -1770,7 +1784,7 @@ index d69f4af..ef1e477 100644
        )}
        {live && <button type="button" className="gd__gone dkclose" disabled={busy} onClick={close}>Close my store for now</button>}
 diff --git a/src/components/shop/ShopFront.jsx b/src/components/shop/ShopFront.jsx
-index 3871850..dd975f1 100644
+index 3871850..4795c51 100644
 --- a/src/components/shop/ShopFront.jsx
 +++ b/src/components/shop/ShopFront.jsx
 @@ -1,7 +1,7 @@
@@ -1800,15 +1814,17 @@ index 3871850..dd975f1 100644
  
  function Scene({ id, front, p, f, title, goods, size }) {
    const s = SCENE[front]; const wide = size === 'w'; const end = size === 's' ? '-s' : wide ? '-w' : ''; const place = wide ? { x: -400, width: 1600 } : { x: 0, width: 800 };
-@@ -56,7 +58,7 @@ function Scene({ id, front, p, f, title, goods, size }) {
+@@ -56,8 +58,8 @@ function Scene({ id, front, p, f, title, goods, size }) {
        <rect x="-1400" width="3600" height="500" fill={wall} />
        {s.paint && <rect {...place} height="500" fill={paint} mask={`url(#${id}m)`} />}
        {s.sign && <path d={line(...s.sign)} fill={sign} />}
 -      <image className="shf-l" href={`/public/img/shop/${front}${end}.webp${V}`} {...place} y="0" height="500" preserveAspectRatio="none" />
+-      {s.shapes.map((h, i) => { const g = goods[i % Math.max(1, goods.length)]; return g ? <g key={i} clipPath={`url(#${id}c${i})`}><rect x={h.x} y={h.y} width={h.w} height={h.h} fill="#fff" /><image href={cardPhoto(g.image, size === 's' ? 240 : 480)} x={h.x} y={h.y} width={h.w} height={h.h} preserveAspectRatio="xMidYMid slice" /><rect x={h.x} y={h.y} width={h.w} height={h.h} fill={`url(#${id}sheen)`} /></g> : null; })}
 +      <image className="shf-l" href={`/public/img/shop/${front}${end || (small() ? '-p' : '')}.webp${V}`} {...place} y="0" height="500" preserveAspectRatio="none" />
-       {s.shapes.map((h, i) => { const g = goods[i % Math.max(1, goods.length)]; return g ? <g key={i} clipPath={`url(#${id}c${i})`}><rect x={h.x} y={h.y} width={h.w} height={h.h} fill="#fff" /><image href={cardPhoto(g.image, size === 's' ? 240 : 480)} x={h.x} y={h.y} width={h.w} height={h.h} preserveAspectRatio="xMidYMid slice" /><rect x={h.x} y={h.y} width={h.w} height={h.h} fill={`url(#${id}sheen)`} /></g> : null; })}
++      {s.shapes.map((h, i) => { const g = goods[i % Math.max(1, goods.length)]; return g ? <g key={i} clipPath={`url(#${id}c${i})`}><rect x={h.x} y={h.y} width={h.w} height={h.h} fill="#fff" /><image href={cardPhoto(g.image, size === 's' || (size !== 'w' && small()) ? 240 : 480)} x={h.x} y={h.y} width={h.w} height={h.h} preserveAspectRatio="xMidYMid slice" /><rect x={h.x} y={h.y} width={h.w} height={h.h} fill={`url(#${id}sheen)`} /></g> : null; })}
        {t && <text x="400" y={ty} textAnchor="middle" fontSize={big} fill={s.neon ? mix(light, '#FFFFFF', 0.55) : front === 'gallery' ? p.ink : mix(p.trim, '#FFFFFF', p.dark ? 0.4 : 0.45)} filter={s.neon ? `url(#${id}glow)` : undefined} style={{ fontFamily: f.head, letterSpacing: f.track }}>{title}</text>}
      </>
+   );
 diff --git a/src/components/shop/ShopGrowth.jsx b/src/components/shop/ShopGrowth.jsx
 new file mode 100644
 index 0000000..2250e78
@@ -2764,17 +2780,24 @@ index 39e299c..29234ee 100644
 +export const smallPhoto = (src, css = 240, dpr = undefined) => { const sized = sizedPhoto(src, css, dpr); return sized !== src ? sized : productCardImageUrl(src) || src; };
 +export { cardWidth };
 diff --git a/src/lib/shopApi.js b/src/lib/shopApi.js
-index 4425079..c55b9e1 100644
+index 4425079..5710253 100644
 --- a/src/lib/shopApi.js
 +++ b/src/lib/shopApi.js
-@@ -1,5 +1,6 @@
+@@ -1,23 +1,32 @@
  import { supabase, SUPABASE_PUBLIC } from './supabase.js';
  import { categoryBySlug } from '../data/categories.js';
 +import { visitSource } from './shopGrowth.js';
  
  // SORA Stores (0074): the calls, the photo addresses and the words for each refusal. Prices are the database's.
  const run = async (fn, args) => { try { const { data, error } = await supabase.rpc(fn, args); return error ? { ok: false, reason: 'server' } : data; } catch { return { ok: false, reason: 'server' }; } };
-@@ -9,15 +10,19 @@ export const shopHome = (slug) => run('shop_home', { p_slug: slug });
+ 
+ // ---------- for shoppers ----------
+-export const shopHome = (slug) => run('shop_home', { p_slug: slug });
++// A visitor who opens a store's own link: its answer is asked for as the site starts, not after the page's code has come in
++// three steps (2026-12-24). It is used once; every later look asks again.
++const early = new Map();
++export const startShopHome = (slug) => { early.set(slug, run('shop_home', { p_slug: slug })); };
++export const shopHome = (slug) => { const e = early.get(slug); early.delete(slug); return e || run('shop_home', { p_slug: slug }); };
  export const shopBrowse = (slug, { q = null, category = null, shelf = null, kind = null, sort = 'picks', max = null, page = 0 } = {}) => run('shop_browse', { p_slug: slug, p_q: q || null, p_category: category, p_shelf: shelf, p_kind: kind, p_sort: sort, p_max: max, p_page: page });
  export const shopItem = (slug, kind, product) => run('shop_item', { p_slug: slug, p_kind: kind, p_product: product });
  export const shopDirectory = async () => { const d = await run('shop_directory'); return Array.isArray(d) ? d : null; };
@@ -2799,7 +2822,7 @@ index 4425079..c55b9e1 100644
  export const myShop = () => run('my_shop');
  export const openShop = ({ name, slug, title, agreed }) => run('my_shop_open', { p_name: name, p_slug: slug, p_title: title, p_agreed: agreed === true });
  export const saveShop = (p) => run('my_shop_save', { p });
-@@ -29,6 +34,9 @@ export const orderGoods = (refs) => run('my_shop_goods_order', { p_refs: refs })
+@@ -29,6 +38,9 @@ export const orderGoods = (refs) => run('my_shop_goods_order', { p_refs: refs })
  export const saveGood = (ref, { add = 0, note = '', featured = false, shelf = '' }) => run('my_shop_good_save', { p_ref: ref, p_add: add, p_note: note, p_featured: featured, p_shelf: shelf });
  export const shopNumbers = () => run('my_shop_numbers');
  export const shopOrders = (page = 0) => run('my_shop_orders', { p_page: page });
@@ -2809,7 +2832,7 @@ index 4425079..c55b9e1 100644
  export const shopCustomers = () => run('my_shop_customers');
  export const requestProduct = (p, photos) => run('my_shop_request', { p, p_photos: photos });
  export const myRequests = async () => { const d = await run('my_shop_requests'); return Array.isArray(d) ? d : []; };
-@@ -70,7 +78,7 @@ export const KIND_NAME = { w: 'Wellness & beauty', f: 'Fashion', h: 'Home & livi
+@@ -70,7 +82,7 @@ export const KIND_NAME = { w: 'Wellness & beauty', f: 'Fashion', h: 'Home & livi
  export const categoryName = (c) => categoryBySlug[c]?.name || String(c || '').replace(/(^|-)([a-z])/g, (_, d, x) => `${d ? ' ' : ''}${x.toUpperCase()}`);
  
  export const SHOP_REASON = {

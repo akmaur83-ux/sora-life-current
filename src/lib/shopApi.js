@@ -6,7 +6,11 @@ import { visitSource } from './shopGrowth.js';
 const run = async (fn, args) => { try { const { data, error } = await supabase.rpc(fn, args); return error ? { ok: false, reason: 'server' } : data; } catch { return { ok: false, reason: 'server' }; } };
 
 // ---------- for shoppers ----------
-export const shopHome = (slug) => run('shop_home', { p_slug: slug });
+// A visitor who opens a store's own link: its answer is asked for as the site starts, not after the page's code has come in
+// three steps (2026-12-24). It is used once; every later look asks again.
+const early = new Map();
+export const startShopHome = (slug) => { early.set(slug, run('shop_home', { p_slug: slug })); };
+export const shopHome = (slug) => { const e = early.get(slug); early.delete(slug); return e || run('shop_home', { p_slug: slug }); };
 export const shopBrowse = (slug, { q = null, category = null, shelf = null, kind = null, sort = 'picks', max = null, page = 0 } = {}) => run('shop_browse', { p_slug: slug, p_q: q || null, p_category: category, p_shelf: shelf, p_kind: kind, p_sort: sort, p_max: max, p_page: page });
 export const shopItem = (slug, kind, product) => run('shop_item', { p_slug: slug, p_kind: kind, p_product: product });
 export const shopDirectory = async () => { const d = await run('shop_directory'); return Array.isArray(d) ? d : null; };
