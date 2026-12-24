@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import * as L from '../src/games/ludo.js';
-import { Track, stops } from '../src/games/track.js';
+import { LEVEL_MAX, LOW, TALL, Track, goalsFor, scoreOf, speedAt, stops, zoneAt } from '../src/games/track.js';
 import { seeded } from './games-random.mjs';
 let failed = 0; const test = (name, fn) => { try { fn(); console.log(`  PASS  ${name}`); } catch (e) { console.log(`  FAIL  ${name}\n        ${e.message.split('\n')[0]}`); failed++; } };
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -24,7 +24,11 @@ test('600 whole games end, whoever plays; seats win about equally; the dice is e
   const f = Array(7).fill(0); for (let i = 0; i < 60000; i++) f[L.rollDice()]++; assert.equal(f[0], 0); assert.ok(f.slice(1).every((n) => Math.abs(n - 10000) < 600), f.join());
 });
 test('a saved game comes back only if it is one', () => { const g = two([4, -1], [9, 56]); assert.deepEqual(L.readGame(JSON.stringify(g)).players[1].at, [9, 56]); for (const bad of ['', '{}', 'null', JSON.stringify({ ...g, turn: 7 }), JSON.stringify({ ...g, players: [{ seat: 3, at: [99, 0] }, { seat: 1, at: [0, 0] }] })]) assert.equal(L.readGame(bad), null); });
-test('the street always has a way through, one lane away at most', () => { const t = new Track(seeded(3)); let was = 1; let m = 0; for (let i = 0; i < 20000; i++) { const w = t.next(m); m = (m + w.gap * 0.55) % 5000; assert.ok(Math.abs(t.open - was) <= 1); assert.ok(!['cart', 'auto'].includes(w.lanes[t.open])); was = t.open; assert.ok(w.gap > 10); } assert.ok(stops('crate', 0, true) && !stops('crate', 1, false)); assert.ok(stops('cloth', 0, false) && !stops('cloth', 0, true)); assert.ok(stops('auto', 1.2, true)); });
+test('the street always has a way through, one lane away at most', () => { const t = new Track(seeded(3)); let was = 1; let m = 0; for (let i = 0; i < 20000; i++) { const w = t.next(m); m = (m + w.gap * 0.55) % 5000; assert.ok(Math.abs(t.open - was) <= 1); assert.ok(!TALL.includes(w.lanes[t.open])); was = t.open; assert.ok(w.gap > 10); } assert.ok(stops('crate', 0, true) && !stops('crate', 1, false)); assert.ok(stops('cloth', 0, false) && !stops('cloth', 0, true)); assert.ok(stops('auto', 1.2, true)); });
+test('he never stops getting faster, and one bump ends the run (owner, 2026-12-24)', () => {
+  for (let m = 0; m < 12000; m += 25) assert.ok(speedAt(m + 25) > speedAt(m), `${m} m`); assert.ok(speedAt(1000) > speedAt(0) * 1.9); const d = read('src/games/dash3d.js'); assert.doesNotMatch(d, /lives/); assert.match(d, /#bump\(q\) \{\n    const k = q\.userData\.is; this\.state = 'over';/); assert.deepEqual([0, 460, 910, 1360, 1810].map(zoneAt), [0, 1, 2, 3, 0]);
+});
+test('goals and levels: three a level, always something to do, and the score is only a number', () => { for (let l = 1; l < 60; l++) { const g = goalsFor(l); assert.equal(new Set(g.map((x) => x.id)).size, 3); assert.ok(g.every((x) => x.need > 0 && x.text.includes(String(x.need)))); } assert.equal(scoreOf({ metres: 100.9, mangoes: 10, close: 2 }, 1), 170); assert.equal(scoreOf({ metres: 100, mangoes: 0 }, 99), 100 * LEVEL_MAX); assert.ok(LOW.every((k) => stops(k, 0, true))); });
 test('for fun only: no server, no points, no money anywhere in the games', () => {
   for (const f of ['src/games/ludo.js', 'src/games/track.js', 'src/games/dash3d.js', 'src/games/GameFrame.jsx', 'src/pages/LudoGame.jsx', 'src/pages/DashGame.jsx', 'src/pages/Games.jsx']) assert.doesNotMatch(read(f), /supabase|rpc\(|fetch\(|razorpay|soraWallet|membership/i, f);
   for (const f of ['src/pages/LudoGame.jsx', 'src/pages/DashGame.jsx']) assert.match(read(f), /Just for fun: nothing to pay, no prizes and no SORA Points\./); assert.match(read('src/pages/Games.jsx'), /no entry fee, no prizes, and SORA Points can’t be used or won here/);
