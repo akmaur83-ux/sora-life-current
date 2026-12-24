@@ -10,7 +10,7 @@ import { POINTS_CAP, fmt, pointsSplit } from '../lib/membership.js';
 // what is left to pay.
 //
 // The figure is the checkout's own, for an order of just that item: points_quote (0064) gives
-// min(points available, floor(30% of the order total)), and on the live store an order's total is the item's price
+// min(points available, floor(15% of the order total)), and on the live store an order's total is the item's price
 // (shipping ₹0, no platform or packaging fee, tax inside the price). pointsSplit is that same sum in whole-number
 // arithmetic, and `balance` is my_membership's points, which is sora_points_available, the figure points_quote reads.
 // Only for an active member, who is the only one the checkout lets use points. Products with sizes are left out,

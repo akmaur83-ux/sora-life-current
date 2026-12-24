@@ -24,14 +24,14 @@ export function isDemo() {
 }
 const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
 const DEMO_ROWS = () => [
-  { id: 6, kind: 'member_approved', title: 'Welcome to SORA Platinum, Aanya', body: 'You are Platinum member No. 07. Your card and 4,000 SORA Points are in your wallet.', link: '/wallet', created_at: ago(2), read_at: null },
+  { id: 6, kind: 'member_approved', title: 'Welcome to SORA Platinum, Aanya', body: 'You are Platinum member No. 07. Your card and 3,000 SORA Points are in your wallet.', link: '/wallet', created_at: ago(2), read_at: null },
   { id: 5, kind: 'order_shipped', title: 'Order SL-24817 is on its way', body: 'Shipped with Delhivery, tracking number 1234567890.', link: '/account/orders', created_at: ago(95), read_at: null },
   { id: 4, kind: 'points_added', title: '150 SORA Points added', body: 'Diwali gift from SORA', link: '/wallet', created_at: ago(60 * 26), read_at: null },
   { id: 3, kind: 'announcement', title: 'The Platinum Hour is live', body: 'Our best flash prices, for one hour, members only.', link: '/offers', created_at: ago(60 * 50), read_at: ago(60 * 49) },
   { id: 2, kind: 'order_delivered', title: 'Order SL-24790 is delivered', body: 'We hope you love it. A review helps other shoppers choose.', link: '/account/orders', created_at: ago(60 * 24 * 6), read_at: ago(60 * 24 * 5) },
 ];
-const DEMO_WELCOME = { id: -1, reason: 'approved', tier: 'platinum', seats: 50, card_name: 'Aanya Sharma', expires_at: '2027-03-21T00:00:00Z', tier_points: 4000, points: 4000 };
-const DEMO_WELCOME_ROYAL = { ...DEMO_WELCOME, tier: 'royal', seats: 25, tier_points: 10000, points: 10000 }; // ?sora-demo=1&film=royal
+const DEMO_WELCOME = { id: -1, reason: 'approved', tier: 'platinum', seats: 50, card_name: 'Aanya Sharma', expires_at: '2027-03-21T00:00:00Z', tier_points: 3000, points: 3000 };
+const DEMO_WELCOME_ROYAL = { ...DEMO_WELCOME, tier: 'royal', seats: 25, tier_points: 7000, points: 7000 }; // ?sora-demo=1&film=royal
 
 const POLL_MS = 90 * 1000;
 let state = { unread: 0, uid: null };

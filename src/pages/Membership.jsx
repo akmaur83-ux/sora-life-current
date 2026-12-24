@@ -80,7 +80,7 @@ function Ticket({ tier }) {
     </svg>
   );
 }
-/** The 30% cap as a ring: the part of an order points can pay. */
+/** The 15% cap as a ring: the part of an order points can pay. */
 function PointsMeter() {
   const r = 46; const c = 2 * Math.PI * r;
   return (

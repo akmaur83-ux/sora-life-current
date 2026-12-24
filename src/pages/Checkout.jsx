@@ -187,7 +187,7 @@ export default function Checkout() {
     setPayNotice('');
   };
 
-  // SORA Points (0064, owner 2026-12-19): an active member paying online may pay up to 30% of the order with
+  // SORA Points (0064, owner 2026-12-19): an active member paying online may pay up to 15% of the order with
   // points. This only reads the wallet to offer the switch and show an estimate; the server decides the figure.
   const [wallet, setWallet] = useState(null);
   const [usePoints, setUsePoints] = useState(false);

@@ -7,7 +7,7 @@ import { useSoraWallet, pointsFor } from '../lib/soraWallet.js';
 // ============================================================
 // "With SORA Points" (owner, 2026-12-19): what this costs when part is paid with SORA Points.
 // An active member with points sees their own figure; anyone else sees what a member pays, with the way in.
-// The rule shown is the checkout's: 1 point = ₹1, up to 30% of an order, online payment. Shown for a whole
+// The rule shown is the checkout's: 1 point = ₹1, up to 15% of an order, online payment. Shown for a whole
 // order of just this item; the checkout works it out on the real basket. Display only.
 // ============================================================
 export default function PointsPrice({ total, variant = 'pdp', className = '' }) {

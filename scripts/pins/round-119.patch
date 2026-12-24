@@ -1,3 +1,46 @@
+diff --git a/api/_lib/pricing.js b/api/_lib/pricing.js
+index 1df3130..7264138 100644
+--- a/api/_lib/pricing.js
++++ b/api/_lib/pricing.js
+@@ -665,8 +665,8 @@ export function computeOrderTotal(items, productRows, deliveryMethod, opts = {})
+   };
+ }
+ 
+-/** The share of an order SORA Points may pay (owner, 2026-12-19: up to 30% of the whole order). */
+-export const POINTS_SHARE = 0.30;
++/** The share of an order SORA Points may pay (owner, 2026-12-24: up to 15% of the whole order; 30% before). points_quote (0081) says the same. */
++export const POINTS_SHARE = 0.15;
+ 
+ /**
+  * Pay part of a priced order with SORA Points (0064). 1 point = ₹1.
+@@ -675,11 +675,12 @@ export const POINTS_SHARE = 0.30;
+  * computed, and grandTotal is still the order's total. The points are a part-payment of it, like a gift
+  * balance: breakdown.points = { used, value } and breakdown.amountDue is what is charged online. The
+  * caller passes a figure the database has already allowed (points_quote); this only enforces the shape:
+- * whole points, never above 30% of the total, and something left to pay.
++ * whole points, never above 15% of the total, and something left to pay.
+  */
+ export function applyPointsToTotals(totals, points) {
+   const used = Math.floor(Number(points) || 0);
+-  const cap = Math.floor(totals.total * POINTS_SHARE);
++  // In whole paise and percent, so it always lands on the same rupee as the database's exact arithmetic.
++  const cap = Math.floor((Math.round(totals.total * 100) * Math.round(POINTS_SHARE * 100)) / 10000);
+   if (used <= 0 || used > cap || used >= totals.total) return totals;
+   const amountDue = round2(totals.total - used);
+   const breakdown = {
+diff --git a/api/razorpay/create-order.js b/api/razorpay/create-order.js
+index f9f3e9d..44bac3f 100644
+--- a/api/razorpay/create-order.js
++++ b/api/razorpay/create-order.js
+@@ -623,7 +623,7 @@ export default async function handler(req, res) {
+ 
+     // ------------------------------------------------------------
+     // SORA POINTS (0064). The browser only says it wants to use them; how many is decided here, from the
+-    // database: an active member, online payment, up to 30% of this order's total and no more than the
++    // database: an active member, online payment, up to 15% of this order's total and no more than the
+     // points not already held by another checkout. A request that cannot be honoured is refused rather
+     // than silently charged in full, so the customer never pays a figure they were not shown.
+     // ------------------------------------------------------------
 diff --git a/build/build-css.mjs b/build/build-css.mjs
 index c5691d8..1bca3a9 100644
 --- a/build/build-css.mjs
@@ -536,9 +579,18 @@ index d562f50..cb4790f 100644
  
  /** Where a Platinum part goes: <PlatinumSlot part="bar|picks|cart|order" />. Null for everyone else. */
 diff --git a/src/components/PlatinumParts.jsx b/src/components/PlatinumParts.jsx
-index 7674a5c..35b2cda 100644
+index 7674a5c..2fe2800 100644
 --- a/src/components/PlatinumParts.jsx
 +++ b/src/components/PlatinumParts.jsx
+@@ -8,7 +8,7 @@ import { POINTS_CAP } from '../lib/membership.js';
+ // ============================================================
+ // The Platinum member's experience, the parts (the homepage lounge was taken off, owner 2026-12-22) (loaded on demand by Platinum.jsx, members only, 2026-12-21).
+ // Styles: src/styles/member-theme.css (.pt-*). Every figure shown is the member's own (points, end date) or a
+-// standing rule (points pay up to 30% of an order). Nothing here changes a price, an offer or the checkout.
++// standing rule (points pay up to 15% of an order). Nothing here changes a price, an offer or the checkout.
+ // ============================================================
+ 
+ const fmt = (n) => Number(n || 0).toLocaleString('en-IN');
 @@ -21,23 +21,29 @@ const dateLabel = (iso) => {
    const d = new Date(iso);
    return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -645,6 +697,19 @@ index 7674a5c..35b2cda 100644
    if (part === 'cart') return <Note member={member} kind="cart" />;
    if (part === 'order') return <Note member={member} kind="order" {...rest} />;
    return null;
+diff --git a/src/components/PointsPrice.jsx b/src/components/PointsPrice.jsx
+index 365c717..3f07043 100644
+--- a/src/components/PointsPrice.jsx
++++ b/src/components/PointsPrice.jsx
+@@ -7,7 +7,7 @@ import { useSoraWallet, pointsFor } from '../lib/soraWallet.js';
+ // ============================================================
+ // "With SORA Points" (owner, 2026-12-19): what this costs when part is paid with SORA Points.
+ // An active member with points sees their own figure; anyone else sees what a member pays, with the way in.
+-// The rule shown is the checkout's: 1 point = ₹1, up to 30% of an order, online payment. Shown for a whole
++// The rule shown is the checkout's: 1 point = ₹1, up to 15% of an order, online payment. Shown for a whole
+ // order of just this item; the checkout works it out on the real basket. Display only.
+ // ============================================================
+ export default function PointsPrice({ total, variant = 'pdp', className = '' }) {
 diff --git a/src/components/SiteAssist.jsx b/src/components/SiteAssist.jsx
 index 679f4b3..6412878 100644
 --- a/src/components/SiteAssist.jsx
@@ -671,6 +736,32 @@ index 2af3210..ccdc9c2 100644
  
  /** Which store a path belongs to; '' for the site-wide pages. Pure. */
  export function storeOf(pathname) {
+diff --git a/src/components/WalletPointsShop.jsx b/src/components/WalletPointsShop.jsx
+index 4826778..4b595b4 100644
+--- a/src/components/WalletPointsShop.jsx
++++ b/src/components/WalletPointsShop.jsx
+@@ -10,7 +10,7 @@ import { POINTS_CAP, fmt, pointsSplit } from '../lib/membership.js';
+ // what is left to pay.
+ //
+ // The figure is the checkout's own, for an order of just that item: points_quote (0064) gives
+-// min(points available, floor(30% of the order total)), and on the live store an order's total is the item's price
++// min(points available, floor(15% of the order total)), and on the live store an order's total is the item's price
+ // (shipping ₹0, no platform or packaging fee, tax inside the price). pointsSplit is that same sum in whole-number
+ // arithmetic, and `balance` is my_membership's points, which is sora_points_available, the figure points_quote reads.
+ // Only for an active member, who is the only one the checkout lets use points. Products with sizes are left out,
+diff --git a/src/lib/chirpyPicks.js b/src/lib/chirpyPicks.js
+index 3dc85a8..2d36b5f 100644
+--- a/src/lib/chirpyPicks.js
++++ b/src/lib/chirpyPicks.js
+@@ -2,7 +2,7 @@
+ // What Chirpy suggests (owner, 2026-12-22: "products rakho jinko chirpy suggest karega aur sora points se discount bhi
+ // batayega"). Real products from the catalogue that can be bought right now, at their real price, in an order that
+ // changes each day (and when someone asks for more), no more than two from one category. The points figure is the
+-// checkout's own sum (pointsSplit: up to 30% of the order, one point one rupee, never more than the balance).
++// checkout's own sum (pointsSplit: up to 15% of the order, one point one rupee, never more than the balance).
+ // He only says he likes a thing. He makes no claim about what it does, and invents no discount.
+ // ============================================================
+ import { isPurchasable } from '../data/products.js';
 diff --git a/src/lib/deferredStyles.js b/src/lib/deferredStyles.js
 index 6e2e106..cb7107b 100644
 --- a/src/lib/deferredStyles.js
@@ -794,24 +885,35 @@ index f6db244..abdbc8e 100644
 +  if (THEME_TIERS.includes(tier) && hasStoredSession()) { applyMemberTheme(tier); playSplash(tier); }
  }
 diff --git a/src/lib/membership.js b/src/lib/membership.js
-index 986dbfc..d54930f 100644
+index 986dbfc..e32134b 100644
 --- a/src/lib/membership.js
 +++ b/src/lib/membership.js
-@@ -7,7 +7,7 @@ import { supabase } from './supabase.js';
+@@ -7,26 +7,30 @@ import { supabase } from './supabase.js';
  export const IMG3D = '/public/img/3d/';
  
  // 2026-12-18 (owner, final for launch): limited seats — Silver 1,000, Gold 300, Platinum 50 — chosen by the owner from
 -// free applications; SORA Points (1 Point = ₹1 off, up to 30% of any order, valid while the membership is, never cash; renamed from "coins" by the owner, 2026-12-18); the benefit
-+// free applications (2026-12-24, the owner: Ruby, id 'royal', above them, ₹4,999, 10,000 points, 25 seats, every Platinum benefit); SORA Points (1 Point = ₹1 off, up to 30% of any order, valid while the membership is, never cash; renamed from "coins" by the owner, 2026-12-18); the benefit
++// free applications (2026-12-24, the owner: Ruby, id 'royal', above them, ₹4,999, 7,000 points, 25 seats, every Platinum benefit); SORA Points (1 Point = ₹1 off, up to 15% of any order, valid while the membership is, never cash; renamed from "coins" by the owner, 2026-12-18); the benefit
  // lists below are the owner's picks, tier by tier. Commission in SORA Creator is the same for every tier: sales set it.
- export const POINTS_CAP = 30;
+-export const POINTS_CAP = 30;
++// 15% of an order, and 700 / 1,600 / 3,000 / 7,000 joining points (owner, 2026-12-24; before that 30% and 700 / 2,000 / 4,000 / 10,000).
++// The server decides: points_quote and membership_tier_points in the database (0081) and POINTS_SHARE in api/_lib/pricing.js.
++export const POINTS_CAP = 15;
  // Membership runs three months (owner, 2026-12-18: "3 mhine ki hogi 12 month ki nhi"); points last as long as it does.
-@@ -19,12 +19,14 @@ export const TIERS = Object.freeze({
-     intro: 'Pay ₹999, get 2,000 SORA Points, points back on big orders and every month, Gold-only drops and a priority line to us.' },
-   platinum: { id: 'platinum', i: 2, name: 'Platinum', fee: 1999, price: '₹1,999', seats: 50, points: 4000, h1a: 'The private', h1b: 'circle.', tag: 'Fifty seats only',
-     intro: 'Pay ₹1,999, get 4,000 SORA Points, 10% back in points on every order, a personal concierge and first pick of everything.' },
-+  royal: { id: 'royal', i: 3, name: 'Ruby', fee: 4999, price: '₹4,999', seats: 25, points: 10000, h1a: 'The Ruby', h1b: 'card.', tag: 'Our highest card',
-+    intro: 'Pay ₹4,999, get 10,000 SORA Points and every Platinum benefit, with your name on the Ruby card.' },
+ export const TERM_MONTHS = 3;
+ export const TIERS = Object.freeze({
+   silver: { id: 'silver', i: 0, name: 'Silver', fee: 499, price: '₹499', seats: 1000, points: 700, h1a: 'Your daily ritual,', h1b: 'refined.', tag: 'The way in',
+     intro: 'Pay ₹499, get 700 SORA Points to shop with, early access to every sale and launch, and your own Silver card.' },
+-  gold: { id: 'gold', i: 1, name: 'Gold', fee: 999, price: '₹999', seats: 300, points: 2000, h1a: 'Wellness,', h1b: 'elevated.', tag: 'Most loved',
+-    intro: 'Pay ₹999, get 2,000 SORA Points, points back on big orders and every month, Gold-only drops and a priority line to us.' },
+-  platinum: { id: 'platinum', i: 2, name: 'Platinum', fee: 1999, price: '₹1,999', seats: 50, points: 4000, h1a: 'The private', h1b: 'circle.', tag: 'Fifty seats only',
+-    intro: 'Pay ₹1,999, get 4,000 SORA Points, 10% back in points on every order, a personal concierge and first pick of everything.' },
++  gold: { id: 'gold', i: 1, name: 'Gold', fee: 999, price: '₹999', seats: 300, points: 1600, h1a: 'Wellness,', h1b: 'elevated.', tag: 'Most loved',
++    intro: 'Pay ₹999, get 1,600 SORA Points, points back on big orders and every month, Gold-only drops and a priority line to us.' },
++  platinum: { id: 'platinum', i: 2, name: 'Platinum', fee: 1999, price: '₹1,999', seats: 50, points: 3000, h1a: 'The private', h1b: 'circle.', tag: 'Fifty seats only',
++    intro: 'Pay ₹1,999, get 3,000 SORA Points, 10% back in points on every order, a personal concierge and first pick of everything.' },
++  royal: { id: 'royal', i: 3, name: 'Ruby', fee: 4999, price: '₹4,999', seats: 25, points: 7000, h1a: 'The Ruby', h1b: 'card.', tag: 'Our highest card',
++    intro: 'Pay ₹4,999, get 7,000 SORA Points and every Platinum benefit, with your name on the Ruby card.' },
  });
 -export const TIER_ORDER = ['silver', 'gold', 'platinum'];
 +export const TIER_ORDER = ['silver', 'gold', 'platinum', 'royal'];
@@ -821,9 +923,30 @@ index 986dbfc..d54930f 100644
 -export const PERKS = Object.freeze({
 +const LISTS = {
    silver: [
-     ['SORA Points', [['700 SORA Points', 'Pay up to 30% of any order with them'], ['100 points on your birthday', 'In your birthday month']]],
+-    ['SORA Points', [['700 SORA Points', 'Pay up to 30% of any order with them'], ['100 points on your birthday', 'In your birthday month']]],
++    ['SORA Points', [['700 SORA Points', 'Pay up to 15% of any order with them'], ['100 points on your birthday', 'In your birthday month']]],
      ['First in line', [['Sales open 12 hours early', 'Best stock before everyone else'], ['New launches 12 hours early', 'Every new product, before the public'],
-@@ -56,43 +58,51 @@ export const PERKS = Object.freeze({
+       ['A member-only deal every month', 'One special price, members only'], ['Silver Hour, once a week', 'A flash deal for Silver members'],
+       ['Festive hampers, pre-booked', 'Book Diwali and Christmas hampers before they sell out'], ['First right to upgrade', 'Offered a Gold or Platinum seat when one opens']]],
+@@ -34,7 +38,7 @@ export const PERKS = Object.freeze({
+       ['The site in Silver', 'Signed in, SORA turns silver for you'], ['A welcome letter', 'Animated, with your name and number']]],
+   ],
+   gold: [
+-    ['SORA Points', [['2,000 SORA Points', 'Pay up to 30% of any order with them'], ['400 points on your birthday', 'In your birthday month'],
++    ['SORA Points', [['1,600 SORA Points', 'Pay up to 15% of any order with them'], ['400 points on your birthday', 'In your birthday month'],
+       ['50 points on your first order each month', 'Every month you shop'], ['150 points on orders over ₹3,000', 'On every big order'],
+       ['Festival points', '100 at Diwali, 100 at New Year'], ['300 points when you renew', 'Renew within 30 days of expiry'],
+       ['Refunds as points, at once, plus 5%', 'Or to your bank, as always'], ['Gold Legacy', '1,000 points and a badge after three years in a row']]],
+@@ -48,7 +52,7 @@ export const PERKS = Object.freeze({
+     ['Looked after', [['Priority WhatsApp line', 'Answered first, sorted within 24 hours'], ['Bulk and wedding desk', 'Special prices and one contact for big orders']]],
+   ],
+   platinum: [
+-    ['SORA Points', [['4,000 SORA Points', 'Pay up to 30% of any order with them'], ['10% back in points on every order', 'On what you pay in money, for your next order'],
++    ['SORA Points', [['3,000 SORA Points', 'Pay up to 15% of any order with them'], ['10% back in points on every order', 'On what you pay in money, for your next order'],
+       ['800 points on your birthday', 'In your birthday month'], ['100 points on your first order each month', 'Every month you shop'],
+       ['300 points on orders over ₹3,000', 'On every big order'], ['Festival points', '250 at Diwali, 250 at New Year'],
+       ['600 points when you renew', 'Renew within 30 days of expiry'], ['Refunds as points, at once, plus 10%', 'Or to your bank, as always'],
+@@ -56,43 +60,51 @@ export const PERKS = Object.freeze({
      ['First in line', [['Sales open 48 hours early', 'Before anyone'], ['New launches 48 hours early', 'Every new product, first'],
        ['Every member-only deal', 'All of them, every month'], ['Limited drops, first', 'Before Gold'], ['Personal picks', 'Chosen for you from your quiz by our experts'],
        ['Platinum Hour, once a week', 'Our best flash deals'], ['Festive hampers, pre-booked first', 'Before Gold and Silver']]],
@@ -837,7 +960,7 @@ index 986dbfc..d54930f 100644
 +};
 +// Ruby carries Platinum's whole list; these lines read differently.
 +const ROYAL = {
-+  '4,000 SORA Points': ['10,000 SORA Points', 'Pay up to 30% of any order with them'],
++  '3,000 SORA Points': ['7,000 SORA Points', 'Pay up to 15% of any order with them'],
 +  'Your own SORA store': ['Your own SORA store', 'Your look, your prices'],
 +  'Numbered Platinum card': ['Numbered Ruby card', 'Digital, in your account: “Ruby #— of 25”'],
 +  'Platinum badge': ['Ruby badge', 'On your reviews and profile'],
@@ -868,8 +991,8 @@ index 986dbfc..d54930f 100644
    { title: 'The basics', rows: [
 -    ['Fee for 3 months', ['₹499', '₹999', '₹1,999']], ['Seats', ['1,000', '300', '50']], ['SORA Points', ['700', '2,000', '4,000']],
 -    ['Pay with points', ['Up to 30%', 'Up to 30%', 'Up to 30%']]] },
-+    ['Fee for 3 months', ['₹499', '₹999', '₹1,999', '₹4,999']], ['Seats', ['1,000', '300', '50', '25']], ['SORA Points', ['700', '2,000', '4,000', '10,000']],
-+    ['Pay with points', ['Up to 30%', 'Up to 30%', 'Up to 30%', 'Up to 30%']]] },
++    ['Fee for 3 months', ['₹499', '₹999', '₹1,999', '₹4,999']], ['Seats', ['1,000', '300', '50', '25']], ['SORA Points', ['700', '1,600', '3,000', '7,000']],
++    ['Pay with points', ['Up to 15%', 'Up to 15%', 'Up to 15%', 'Up to 15%']]] },
    { title: 'Points back', rows: [
 -    ['Birthday', ['100', '400', '800']], ['Festivals (Diwali, New Year)', [null, '100 + 100', '250 + 250']], ['First order each month', [null, '50', '100']],
 -    ['Orders over ₹3,000', [null, '150', '300']], ['Every order', [null, null, '10%']], ['When you renew', [null, '300', '600']],
@@ -898,14 +1021,23 @@ index 986dbfc..d54930f 100644
  
  /** How many benefits a tier carries (its own list). Pure. */
 diff --git a/src/lib/notifications.js b/src/lib/notifications.js
-index ce8f9a0..b9950d9 100644
+index ce8f9a0..ca8283a 100644
 --- a/src/lib/notifications.js
 +++ b/src/lib/notifications.js
-@@ -31,6 +31,7 @@ const DEMO_ROWS = () => [
+@@ -24,13 +24,14 @@ export function isDemo() {
+ }
+ const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
+ const DEMO_ROWS = () => [
+-  { id: 6, kind: 'member_approved', title: 'Welcome to SORA Platinum, Aanya', body: 'You are Platinum member No. 07. Your card and 4,000 SORA Points are in your wallet.', link: '/wallet', created_at: ago(2), read_at: null },
++  { id: 6, kind: 'member_approved', title: 'Welcome to SORA Platinum, Aanya', body: 'You are Platinum member No. 07. Your card and 3,000 SORA Points are in your wallet.', link: '/wallet', created_at: ago(2), read_at: null },
+   { id: 5, kind: 'order_shipped', title: 'Order SL-24817 is on its way', body: 'Shipped with Delhivery, tracking number 1234567890.', link: '/account/orders', created_at: ago(95), read_at: null },
+   { id: 4, kind: 'points_added', title: '150 SORA Points added', body: 'Diwali gift from SORA', link: '/wallet', created_at: ago(60 * 26), read_at: null },
+   { id: 3, kind: 'announcement', title: 'The Platinum Hour is live', body: 'Our best flash prices, for one hour, members only.', link: '/offers', created_at: ago(60 * 50), read_at: ago(60 * 49) },
    { id: 2, kind: 'order_delivered', title: 'Order SL-24790 is delivered', body: 'We hope you love it. A review helps other shoppers choose.', link: '/account/orders', created_at: ago(60 * 24 * 6), read_at: ago(60 * 24 * 5) },
  ];
- const DEMO_WELCOME = { id: -1, reason: 'approved', tier: 'platinum', seats: 50, card_name: 'Aanya Sharma', expires_at: '2027-03-21T00:00:00Z', tier_points: 4000, points: 4000 };
-+const DEMO_WELCOME_ROYAL = { ...DEMO_WELCOME, tier: 'royal', seats: 25, tier_points: 10000, points: 10000 }; // ?sora-demo=1&film=royal
+-const DEMO_WELCOME = { id: -1, reason: 'approved', tier: 'platinum', seats: 50, card_name: 'Aanya Sharma', expires_at: '2027-03-21T00:00:00Z', tier_points: 4000, points: 4000 };
++const DEMO_WELCOME = { id: -1, reason: 'approved', tier: 'platinum', seats: 50, card_name: 'Aanya Sharma', expires_at: '2027-03-21T00:00:00Z', tier_points: 3000, points: 3000 };
++const DEMO_WELCOME_ROYAL = { ...DEMO_WELCOME, tier: 'royal', seats: 25, tier_points: 7000, points: 7000 }; // ?sora-demo=1&film=royal
  
  const POLL_MS = 90 * 1000;
  let state = { unread: 0, uid: null };
@@ -960,6 +1092,19 @@ index 4425079..c8e5276 100644
    title: 'Store name: 2 to 60 characters.', name: 'Your name: 2 to 60 characters.', slug: 'Store link: 3 to 30 small letters, numbers or dashes.', reserved: 'That link is reserved. Try another.', slug_taken: 'That link is taken. Try another.',
    have_store: 'You already have a store.', no_store: 'Open your store first.', design: 'That design is too large to save. Remove a section and try again.', held: 'Your store is on hold. Message SORA support.',
    empty: 'Add at least one product first.', not_active: 'Your creator account is paused. Message SORA support.', product: 'That product can’t be added right now.', full: 'A store can hold 500 chosen products. Turn on “the whole SORA catalogue” for more.',
+diff --git a/src/lib/soraWallet.js b/src/lib/soraWallet.js
+index f0f078c..0ea7c4d 100644
+--- a/src/lib/soraWallet.js
++++ b/src/lib/soraWallet.js
+@@ -35,7 +35,7 @@ export function useSoraWallet() {
+   return w;
+ }
+ 
+-/** Points that may go towards an order of `total` rupees: up to 30% of it, and no more than `points`. */
++/** Points that may go towards an order of `total` rupees: up to 15% of it, and no more than `points`. */
+ export function pointsFor(total, points = Infinity) {
+   const cap = Math.floor((Math.max(0, Number(total) || 0) * POINTS_CAP) / 100);
+   return Math.max(0, Math.min(cap, Math.floor(Number(points) || 0)));
 diff --git a/src/pages/Account.jsx b/src/pages/Account.jsx
 index eb39f00..83da353 100644
 --- a/src/pages/Account.jsx
@@ -972,6 +1117,19 @@ index eb39f00..83da353 100644
    { id: 'creator', label: 'Creator Program', icon: 'award' },
    { id: 'settings', label: 'Settings', icon: 'settings' },
  ];
+diff --git a/src/pages/Checkout.jsx b/src/pages/Checkout.jsx
+index d2728ea..3d342c8 100644
+--- a/src/pages/Checkout.jsx
++++ b/src/pages/Checkout.jsx
+@@ -187,7 +187,7 @@ export default function Checkout() {
+     setPayNotice('');
+   };
+ 
+-  // SORA Points (0064, owner 2026-12-19): an active member paying online may pay up to 30% of the order with
++  // SORA Points (0064, owner 2026-12-19): an active member paying online may pay up to 15% of the order with
+   // points. This only reads the wallet to offer the switch and show an estimate; the server decides the figure.
+   const [wallet, setWallet] = useState(null);
+   const [usePoints, setUsePoints] = useState(false);
 diff --git a/src/pages/CreatorProgram.jsx b/src/pages/CreatorProgram.jsx
 index 8acba98..763a04c 100644
 --- a/src/pages/CreatorProgram.jsx
@@ -986,10 +1144,10 @@ index 8acba98..763a04c 100644
              <Link className="sc-cta" to="/stores"><span className="sc-sheen" aria-hidden="true" />See SORA Stores</Link>
            </div>
 diff --git a/src/pages/Membership.jsx b/src/pages/Membership.jsx
-index e79b6f8..e521fe1 100644
+index e79b6f8..a2ee8ff 100644
 --- a/src/pages/Membership.jsx
 +++ b/src/pages/Membership.jsx
-@@ -75,7 +75,7 @@ function Ticket({ tier }) {
+@@ -75,12 +75,12 @@ function Ticket({ tier }) {
        <path className="sc-ticket__body" d="M8 2h134a6 6 0 0 1 6 6v14a10 10 0 0 0 0 20v14a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6V42a10 10 0 0 0 0-20V8a6 6 0 0 1 6-6z" />
        <path className="sc-ticket__cut" d="M44 8v48" />
        <text x="23" y="38" textAnchor="middle" className="sc-ticket__no">★</text>
@@ -998,6 +1156,12 @@ index e79b6f8..e521fe1 100644
        <text x="96" y="48" textAnchor="middle" className="sc-ticket__sm">One of {fmt(tier.seats)}</text>
      </svg>
    );
+ }
+-/** The 30% cap as a ring: the part of an order points can pay. */
++/** The 15% cap as a ring: the part of an order points can pay. */
+ function PointsMeter() {
+   const r = 46; const c = 2 * Math.PI * r;
+   return (
 @@ -131,7 +131,7 @@ function Apply({ tier, setTier, seats }) {
            const left = seats?.[id]?.left;
            return (
@@ -1106,7 +1270,7 @@ index 0619704..163b173 100644
      </div>
    );
 diff --git a/src/pages/Wallet.jsx b/src/pages/Wallet.jsx
-index 9493d16..b649518 100644
+index 9493d16..d178b17 100644
 --- a/src/pages/Wallet.jsx
 +++ b/src/pages/Wallet.jsx
 @@ -4,6 +4,7 @@ import { PointsWallet, WalletView } from '../components/MemberCard.jsx';
@@ -1117,11 +1281,13 @@ index 9493d16..b649518 100644
  import { usePageMeta } from '../lib/pageMeta.js';
  
  // ============================================================
-@@ -14,15 +15,18 @@ import { usePageMeta } from '../lib/pageMeta.js';
+@@ -13,16 +14,19 @@ import { usePageMeta } from '../lib/pageMeta.js';
+ // the forest-green SORA Points card for everyone else. The creator dashboard stays at /account/creator.
  // ============================================================
  export default function Wallet() {
-   usePageMeta({ title: 'SORA Points wallet', description: 'Your SORA Points: 1 point is ₹1 off, for up to 30% of an order. See your balance, history and card.', path: '/wallet' });
+-  usePageMeta({ title: 'SORA Points wallet', description: 'Your SORA Points: 1 point is ₹1 off, for up to 30% of an order. See your balance, history and card.', path: '/wallet' });
 -  const { session, user, loading } = useCustomerAuth();
++  usePageMeta({ title: 'SORA Points wallet', description: 'Your SORA Points: 1 point is ₹1 off, for up to 15% of an order. See your balance, history and card.', path: '/wallet' });
 +  const auth = useCustomerAuth(); const { user } = auth;
 +  // Preview builds' demo mode (never the live domain): the sample member's wallet, so the welcome film has a card to land on.
 +  const demo = demoTier(); const session = demo ? 'demo' : auth.session; const loading = demo ? false : auth.loading;
@@ -1138,6 +1304,15 @@ index 9493d16..b649518 100644
    useHubChrome(d?.member?.tier || 'gold');
    // The member wallet's own chrome (2026-12-19): header and bar take the wallet's silk colour.
    useEffect(() => { if (!d?.member) return undefined; const r = document.documentElement; r.classList.add('sora-wallet'); return () => r.classList.remove('sora-wallet'); }, [d?.member]);
+@@ -35,7 +39,7 @@ export default function Wallet() {
+         {!d?.member && <header className="sw-head">
+           <p className="sc-eyebrow"><span />SORA Points</p>
+           <h1 className="sc-h1">Your <em className="sc-shimmer">wallet</em></h1>
+-          <p className="sc-lede">Every SORA LIFESTYLE account has a SORA Points card. One point is ₹1 off; use them for up to 30% of any order.</p>
++          <p className="sc-lede">Every SORA LIFESTYLE account has a SORA Points card. One point is ₹1 off; use them for up to 15% of any order.</p>
+         </header>}
+         {loading || d === undefined ? <p className="sc-fine">Loading your wallet…</p>
+           : !session ? (
 diff --git a/src/styles/circle.css b/src/styles/circle.css
 index 502199d..2bd376c 100644
 --- a/src/styles/circle.css

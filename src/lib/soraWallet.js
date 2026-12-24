@@ -35,7 +35,7 @@ export function useSoraWallet() {
   return w;
 }
 
-/** Points that may go towards an order of `total` rupees: up to 30% of it, and no more than `points`. */
+/** Points that may go towards an order of `total` rupees: up to 15% of it, and no more than `points`. */
 export function pointsFor(total, points = Infinity) {
   const cap = Math.floor((Math.max(0, Number(total) || 0) * POINTS_CAP) / 100);
   return Math.max(0, Math.min(cap, Math.floor(Number(points) || 0)));

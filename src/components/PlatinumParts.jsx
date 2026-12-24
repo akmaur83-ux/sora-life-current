@@ -8,7 +8,7 @@ import { POINTS_CAP } from '../lib/membership.js';
 // ============================================================
 // The Platinum member's experience, the parts (the homepage lounge was taken off, owner 2026-12-22) (loaded on demand by Platinum.jsx, members only, 2026-12-21).
 // Styles: src/styles/member-theme.css (.pt-*). Every figure shown is the member's own (points, end date) or a
-// standing rule (points pay up to 30% of an order). Nothing here changes a price, an offer or the checkout.
+// standing rule (points pay up to 15% of an order). Nothing here changes a price, an offer or the checkout.
 // ============================================================
 
 const fmt = (n) => Number(n || 0).toLocaleString('en-IN');

@@ -9,15 +9,18 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const m = loadModule('src/lib/membership.js', { supabase: null });
 const tiers = loadModule('src/lib/creatorTiers.js', {});
 
-test('seats 1,000 / 300 / 50 / 25, fees ₹499 / ₹999 / ₹1,999 / ₹4,999, SORA Points 700 / 2,000 / 4,000 / 10,000, 30% cap (Ruby: owner, 2026-12-24)', () => {
+test('seats 1,000 / 300 / 50 / 25, fees ₹499 / ₹999 / ₹1,999 / ₹4,999, SORA Points 700 / 1,600 / 3,000 / 7,000, 15% cap (Ruby: owner, 2026-12-24)', () => {
   assert.deepEqual(m.TIER_ORDER, ['silver', 'gold', 'platinum', 'royal']);
-  assert.deepEqual(m.TIER_ORDER.map((t) => [m.TIERS[t].fee, m.TIERS[t].seats, m.TIERS[t].points]), [[499, 1000, 700], [999, 300, 2000], [1999, 50, 4000], [4999, 25, 10000]]);
+  assert.deepEqual(m.TIER_ORDER.map((t) => [m.TIERS[t].fee, m.TIERS[t].seats, m.TIERS[t].points]), [[499, 1000, 700], [999, 300, 1600], [1999, 50, 3000], [4999, 25, 7000]]);
   assert.equal(m.perkCount('royal'), m.perkCount('platinum'), 'every Platinum benefit, nothing invented');
   assert.ok([...m.COMPARE.flatMap((g) => g.rows), ...m.CREATOR_PERKS].every(([, v]) => v.length === 4), 'a value for each tier');
   const up = read('supabase/migrations/0078_platinum_royal.sql'); assert.match(up, /when 'royal' then 25 else 0/); assert.match(up, /when 'royal' then 10000 else 0/);
   for (const f of ['3d/lux-royal', '3d/card-royal', '3d/coin-royal', 'wallet/silk-royal', 'wallet/wave-royal']) assert.ok(existsSync(new URL(`../public/img/${f}.webp`, import.meta.url)), f);
-  assert.equal(m.POINTS_CAP, 30);
-  assert.deepEqual(m.pointsSplit(2000, 2000), { points: 600, cash: 1400 });
+  assert.equal(m.POINTS_CAP, 15);
+  const s81 = read('supabase/migrations/0081_points_15_percent.sql');
+  assert.match(s81, /when 'silver' then 700 when 'gold' then 1600 when 'platinum' then 3000 when 'royal' then 7000 else 0 end;/); assert.match(s81, /cap := floor\(p_total \* 0\.15\)::int;/);
+  assert.doesNotMatch(read('src/lib/membership.js').replace(/^\/\/.*$/gm, ''), /30%|4,000 SORA|10,000 SORA/, 'no old figure left in the text');
+  assert.deepEqual(m.pointsSplit(2000, 2000), { points: 300, cash: 1700 });
   assert.deepEqual(m.pointsSplit(2000, 100), { points: 100, cash: 1900 }, 'never more points than the balance');
   assert.ok(m.perkCount('silver') < m.perkCount('gold') && m.perkCount('gold') < m.perkCount('platinum'));
   assert.ok(JSON.stringify(m.PERKS.platinum).includes('10% back in points on every order'));

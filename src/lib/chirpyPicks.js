@@ -2,7 +2,7 @@
 // What Chirpy suggests (owner, 2026-12-22: "products rakho jinko chirpy suggest karega aur sora points se discount bhi
 // batayega"). Real products from the catalogue that can be bought right now, at their real price, in an order that
 // changes each day (and when someone asks for more), no more than two from one category. The points figure is the
-// checkout's own sum (pointsSplit: up to 30% of the order, one point one rupee, never more than the balance).
+// checkout's own sum (pointsSplit: up to 15% of the order, one point one rupee, never more than the balance).
 // He only says he likes a thing. He makes no claim about what it does, and invents no discount.
 // ============================================================
 import { isPurchasable } from '../data/products.js';

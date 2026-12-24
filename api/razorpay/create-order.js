@@ -623,7 +623,7 @@ export default async function handler(req, res) {
 
     // ------------------------------------------------------------
     // SORA POINTS (0064). The browser only says it wants to use them; how many is decided here, from the
-    // database: an active member, online payment, up to 30% of this order's total and no more than the
+    // database: an active member, online payment, up to 15% of this order's total and no more than the
     // points not already held by another checkout. A request that cannot be honoured is refused rather
     // than silently charged in full, so the customer never pays a figure they were not shown.
     // ------------------------------------------------------------

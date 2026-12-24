@@ -14,7 +14,7 @@ import { usePageMeta } from '../lib/pageMeta.js';
 // the forest-green SORA Points card for everyone else. The creator dashboard stays at /account/creator.
 // ============================================================
 export default function Wallet() {
-  usePageMeta({ title: 'SORA Points wallet', description: 'Your SORA Points: 1 point is ₹1 off, for up to 30% of an order. See your balance, history and card.', path: '/wallet' });
+  usePageMeta({ title: 'SORA Points wallet', description: 'Your SORA Points: 1 point is ₹1 off, for up to 15% of an order. See your balance, history and card.', path: '/wallet' });
   const auth = useCustomerAuth(); const { user } = auth;
   // Preview builds' demo mode (never the live domain): the sample member's wallet, so the welcome film has a card to land on.
   const demo = demoTier(); const session = demo ? 'demo' : auth.session; const loading = demo ? false : auth.loading;
@@ -39,7 +39,7 @@ export default function Wallet() {
         {!d?.member && <header className="sw-head">
           <p className="sc-eyebrow"><span />SORA Points</p>
           <h1 className="sc-h1">Your <em className="sc-shimmer">wallet</em></h1>
-          <p className="sc-lede">Every SORA LIFESTYLE account has a SORA Points card. One point is ₹1 off; use them for up to 30% of any order.</p>
+          <p className="sc-lede">Every SORA LIFESTYLE account has a SORA Points card. One point is ₹1 off; use them for up to 15% of any order.</p>
         </header>}
         {loading || d === undefined ? <p className="sc-fine">Loading your wallet…</p>
           : !session ? (

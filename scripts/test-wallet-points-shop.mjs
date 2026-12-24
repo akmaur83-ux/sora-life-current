@@ -16,8 +16,8 @@ const shop = loadModule('src/components/WalletPointsShop.jsx', {
   products: [], getCatalogVersion: () => 0, useMemo: (f) => f(), useRef: () => ({ current: null }), useEffect: () => {}, Link: () => null,
 });
 
-// points_quote (0064) in exact integer arithmetic, as Postgres numeric does it: least(available, floor(total * 0.30)).
-const dbUsable = (total, available) => Math.max(0, Math.min(available, Number((BigInt(Math.round(total * 100)) * 30n) / 10000n)));
+// points_quote (0081) in exact integer arithmetic, as Postgres numeric does it: least(available, floor(total * 0.15)).
+const dbUsable = (total, available) => Math.max(0, Math.min(available, Number((BigInt(Math.round(total * 100)) * 15n) / 10000n)));
 
 // What create-order charges for an order of one unit of `row` with the member's points on, no coupon.
 function checkoutCharge(row, available) {
@@ -54,11 +54,11 @@ test('the tile price is the price checkout charges for a sale price or a percent
     assert.equal(tile.price, c.total); assert.equal(tile.points, c.used); assert.equal(tile.pay, c.due);
   }
 });
-test('the balance caps the points: 4,000 points on a ₹20,000 item', () => {
-  const [t] = shop.walletShopItems([product({ price: 20000 })], 4000);
-  assert.deepEqual([t.points, t.pay], [4000, 16000]);
+test('the balance caps the points: 4,000 points on a ₹40,000 item', () => {
+  const [t] = shop.walletShopItems([product({ price: 40000 })], 4000);
+  assert.deepEqual([t.points, t.pay], [4000, 36000]);
   const [u] = shop.walletShopItems([product({ price: 1299 })], 4000);
-  assert.deepEqual([u.points, u.pay], [389, 910]);
+  assert.deepEqual([u.points, u.pay], [194, 1105]);
 });
 test('left out: sizes, out of stock, no price, no picture, no page, nothing to take off', () => {
   const list = [
@@ -92,8 +92,8 @@ test('only an active member with points sees the row, and never on the sample pr
   assert.ok(src.indexOf('<WalletPointsShop') < src.indexOf('wl-rewards'), 'above Exclusive Rewards');
 });
 test('the cap the tile uses is the checkout cap', () => {
-  assert.equal(m.POINTS_CAP, 30);
-  assert.match(read('supabase/migrations/0064_points_redeem.sql'), /cap := floor\(p_total \* 0\.30\)::int;/);
+  assert.equal(m.POINTS_CAP, 15);
+  assert.match(read('supabase/migrations/0081_points_15_percent.sql'), /cap := floor\(p_total \* 0\.15\)::int;/);
 });
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');

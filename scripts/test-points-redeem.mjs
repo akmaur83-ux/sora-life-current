@@ -1,6 +1,6 @@
 // ============================================================
 // SORA Points at checkout (0064, owner 2026-12-19: "ab hume redeem system bnana hai").
-// Rules: 1 point = ₹1; up to 30% of the whole order (after coupon, delivery and fees); online payment only;
+// Rules: 1 point = ₹1; up to 15% of the whole order (after coupon, delivery and fees); online payment only;
 // active members only; points and a coupon together. The server decides the figure, holds the points on
 // the unpaid order, takes them on payment, lets them go on failure or a changed checkout, and returns them
 // on cancel. This runs the real create-order / webhook handlers against the payment double, with the
@@ -49,7 +49,7 @@ function world({ members = { 'user-m': true, 'user-x': false }, ledger = { 'user
     if (rel === 'orders' && (init.method || 'GET') === 'GET' && url.searchParams.get('user_id')) return json([]);
     if (/^rpc\/points_/.test(rel) && noPoints) return json({ code: 'PGRST202' }, 404);
     if (rel === 'rpc/points_quote') {
-      const act = Boolean(members[body.p_user]); const av = avail(body.p_user); const cap = Math.floor(body.p_total * 0.30);
+      const act = Boolean(members[body.p_user]); const av = avail(body.p_user); const cap = Math.floor((Math.round(body.p_total * 100) * 15) / 10000);
       return json({ active: act, available: av, cap, usable: act ? Math.max(0, Math.min(av, cap)) : 0 });
     }
     if (rel === 'rpc/points_hold_for_order') {
@@ -95,28 +95,34 @@ const capture = async (order) => { const r = mockRes(); await webhook(webhookReq
 const failPayment = async (order) => { const r = mockRes(); await webhook(webhookReq('payment.failed', { id: `payf_${order.order_number}`, order_id: order.razorpay_order_id, amount: order.amount_paise, error_description: 'declined' }), r); return r; };
 
 console.log('\n— Pricing —');
-await test('P1 points pay at most 30% of the whole order, in whole points; invoice figures are untouched', () => {
-  assert.equal(POINTS_SHARE, 0.30);
+await test('P1 points pay at most 15% of the whole order, in whole points; invoice figures are untouched', () => {
+  assert.equal(POINTS_SHARE, 0.15);
   const t = { total: 1000, amountPaise: 100000, breakdown: { grandTotal: 1000, couponDiscount: 0, totalSavings: 0 } };
-  const u = applyPointsToTotals(t, 300);
-  assert.equal(u.amountPaise, 70000); assert.equal(u.breakdown.amountDue, 700); assert.deepEqual(u.breakdown.points, { used: 300, value: 300 });
+  const u = applyPointsToTotals(t, 150);
+  assert.equal(u.amountPaise, 85000); assert.equal(u.breakdown.amountDue, 850); assert.deepEqual(u.breakdown.points, { used: 150, value: 150 });
   assert.equal(u.breakdown.grandTotal, 1000, 'grand total stays the invoice total');
-  assert.equal(applyPointsToTotals(t, 301), t, 'over 30% is not applied');
+  assert.equal(applyPointsToTotals(t, 151), t, 'over 15% is not applied');
+  // The database's exact floor(total * 0.15) is always accepted here, and one point more never is.
+  for (let paise = 700; paise <= 6000000; paise += 137) {
+    const total = paise / 100; const cap = Number((BigInt(paise) * 15n) / 10000n); const o = { total, breakdown: {} };
+    if (cap > 0) assert.equal(applyPointsToTotals(o, cap).breakdown.points?.used, cap, `₹${total}`);
+    assert.equal(applyPointsToTotals(o, cap + 1), o, `₹${total} + 1`);
+  }
   assert.equal(applyPointsToTotals(t, 0), t);
   assert.equal(applyPointsToTotals(t, 120.9).breakdown.points.used, 120, 'whole points only');
 });
 
 console.log('\n— Checkout —');
-await test('C1 an active member paying online: ₹1,000 order, 300 points held, ₹700 charged on Razorpay', async () => {
+await test('C1 an active member paying online: ₹1,000 order, 150 points held, ₹850 charged on Razorpay', async () => {
   const w = world();
   const r = await submit(request(), { user: 'user-m' });
   assert.equal(r.statusCode, 200, JSON.stringify(r.body));
   const o = orderOf(w, r);
-  assert.equal(o.amount_paise, 70000);
-  assert.equal(o.billing.points.used, 300); assert.equal(o.billing.grandTotal, 1000); assert.equal(o.billing.amountDue, 700);
-  assert.equal(w.razorpayOrders.at(-1).amount, 70000, 'Razorpay asked for the amount due');
-  assert.equal(r.body.amount, 700);
-  assert.equal(w.available('user-m'), 3700, 'held points are not spendable elsewhere');
+  assert.equal(o.amount_paise, 85000);
+  assert.equal(o.billing.points.used, 150); assert.equal(o.billing.grandTotal, 1000); assert.equal(o.billing.amountDue, 850);
+  assert.equal(w.razorpayOrders.at(-1).amount, 85000, 'Razorpay asked for the amount due');
+  assert.equal(r.body.amount, 850);
+  assert.equal(w.available('user-m'), 3850, 'held points are not spendable elsewhere');
   assert.equal(w.balance('user-m'), 4000, 'nothing taken before payment');
 });
 
@@ -125,7 +131,7 @@ await test('C2 payment captured: the points are taken once (webhook twice still 
   const o = orderOf(w, await submit(request(), { user: 'user-m' }));
   await capture(o); await capture(o);
   assert.equal(w.ledger.filter((l) => l.kind === 'redeem').length, 1);
-  assert.equal(w.balance('user-m'), 3700);
+  assert.equal(w.balance('user-m'), 3850);
 });
 
 await test('C3 payment failed: the points come straight back', async () => {
@@ -143,7 +149,7 @@ await test('C4 a changed checkout (new key superseding the old) lets the old ord
   const r2 = await submit({ ...request({ customer: { ...CUSTOMER, pin: '141002' } }), supersedesKey: k1 }, { user: 'user-m' });
   assert.equal(r2.statusCode, 200);
   assert.equal(w.pointHolds.filter((h) => h.status === 'held').length, 1);
-  assert.equal(w.available('user-m'), 3700);
+  assert.equal(w.available('user-m'), 3850);
 });
 
 await test('C5 cash on delivery with points is refused (online only); nothing is created', async () => {
@@ -163,10 +169,10 @@ await test('C6 a guest, and a member whose membership is not active, cannot use 
 });
 
 await test('C7 the same points cannot pay for two orders: the second checkout gets only what is left', async () => {
-  const w = world({ ledger: { 'user-m': 350 } });
+  const w = world({ ledger: { 'user-m': 200 } });
   const a = await submit(request(), { user: 'user-m' });
   const b = await submit(request({ customer: { ...CUSTOMER, email: 'b@example.com' } }), { user: 'user-m' });
-  assert.equal(orderOf(w, a).billing.points.used, 300);
+  assert.equal(orderOf(w, a).billing.points.used, 150);
   assert.equal(orderOf(w, b).billing.points.used, 50, 'the quote counts the first order\'s hold');
   assert.equal(w.available('user-m'), 0);
 });
@@ -198,7 +204,7 @@ await test('C10 without “Use SORA Points” an order is priced exactly as befo
 console.log('\n— The SQL (0064) —');
 await test('Q1 the database rules: server-only, locked per buyer, once per order, back on cancel', () => {
   const sql = read('supabase/migrations/0064_points_redeem.sql');
-  assert.match(sql, /cap := floor\(p_total \* 0\.30\)::int;/);
+  assert.match(read('supabase/migrations/0081_points_15_percent.sql'), /cap := floor\(p_total \* 0\.15\)::int;/);
   assert.match(sql, /where user_id = p_user and status = 'active' and expires_at > now\(\)/);
   assert.match(sql, /pg_advisory_xact_lock\(hashtext\('sora_points:' \|\| p_user::text\)\)/);
   assert.match(sql, /o\.payment_method <> 'razorpay'/);
