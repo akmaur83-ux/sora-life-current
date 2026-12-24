@@ -28,15 +28,25 @@ import { lockScroll, unlockScroll } from '../lib/scrollLock.js';
 // at the bottom, and a tap anywhere starts the sound where the film is. A sound that fails to load never stops the
 // film. If the film can't play, the room is shown as a still with the card, and the steps follow at once. Under reduced
 // motion nothing moves and there is no sound.
+// Ruby (tier id 'royal', owner 2026-12-24: "ruby card ka animation bnana hoga jaise platinum ka hai ... usko platinum se
+// bhi jayada aci feel aye"): the same clock from the hero on, with its own film before it (three.js, filmed frame by
+// frame: scripts/member-welcome/ruby): a ruby in the dark flies into the lock of a green marble gate, light runs along
+// the gold, three rings turn, the gate opens, we pass through the stone into a gold hall, and the card is there. In the
+// HTML part its laser is ruby red, the diamond on the card catches the light, and small rubies fall behind the words.
+// Everything that differs between the two is in FILMS below and under .mw--royal in member-welcome.css.
 // Silver and Gold have no film yet: MemberWelcome only plays the tiers in WELCOME_TIERS (lib/notifications.js).
 // ============================================================
 const SRC = '/video/member-welcome-platinum-v2'; // v2: new file names, so a week-old cached copy of the first film is never paired with these timings
 // The sound has its own name: its timing changed after the first v2 went out (the 3 s hold), and a cached copy must not play.
 const SOUND = `${SRC}-sound2.mp3`;
 const START_TIMEOUT_MS = 4500;
-const HERO_T = 5.84;         // seconds into the video when the hero frame is on screen (its end is that frame, held)
-const HERO_SOUND_T = 5.85;   // where the hero sits in the sound track
 const HERO_FALLBACK_MS = 9000;
+// Per film: its files, the second of the video at which the hero frame is on screen (the video holds it to its end),
+// where the hero sits in the sound track, and the words.
+const FILMS = {
+  platinum: { src: SRC, sound: SOUND, hero: 5.84, heroSound: 5.85, title: ['Welcome to', 'the private circle'] },
+  royal: { src: '/video/member-welcome-ruby-v1', sound: '/video/member-welcome-ruby-v1-sound.mp3', hero: 7.58, heroSound: 7.6, title: ['The gates open', 'for you'], gems: 14 },
+};
 // From the hero (or from the still): when the points count, and when the card flies.
 // The finished card and the words stay on screen a full 3 s before the flight, so they can be read (owner, 2026-12-21).
 const TIMES = { hero: { count: 3050, fly: 9250 }, still: { count: 1500, fly: 4700 } };
@@ -73,6 +83,7 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
   const done = useRef(false);
   const clock = useRef({ t0: 0, hero: 0, started: false });
   const t = TIERS[data.tier] || TIERS.platinum;
+  const film = FILMS[t.id] || FILMS.platinum;
   const total = Math.max(0, Number(data.points) || 0);
   const first = String(data.card_name || '').trim().split(/\s+/)[0] || 'Member';
 
@@ -102,7 +113,7 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
   /** Where the sound should be now, in seconds of the track. */
   function soundNow() {
     const c = clock.current;
-    if (c.hero) return HERO_SOUND_T + (performance.now() - c.hero) / 1000;
+    if (c.hero) return film.heroSound + (performance.now() - c.hero) / 1000;
     const v = videoRef.current;
     return v ? v.currentTime : (performance.now() - c.t0) / 1000;
   }
@@ -188,12 +199,12 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
       if (clock.current.hero) return;
       clock.current.hero = performance.now();
       const a = audioRef.current;
-      if (a && !a.paused && Math.abs(a.currentTime - HERO_SOUND_T) > 0.12) { try { a.currentTime = HERO_SOUND_T; } catch { /* ignore */ } }
+      if (a && !a.paused && Math.abs(a.currentTime - film.heroSound) > 0.12) { try { a.currentTime = film.heroSound; } catch { /* ignore */ } }
       setPhase('hero');
     };
-    const look = () => { if (!v || v.ended || v.currentTime >= HERO_T) toHero(); else raf = requestAnimationFrame(look); };
+    const look = () => { if (!v || v.ended || v.currentTime >= film.hero) toHero(); else raf = requestAnimationFrame(look); };
     raf = requestAnimationFrame(look);
-    const guard = setTimeout(toHero, HERO_FALLBACK_MS);
+    const guard = setTimeout(toHero, HERO_FALLBACK_MS + film.hero * 1000 - 5840);
     return () => { cancelAnimationFrame(raf); clearTimeout(guard); };
   }, [phase]);
 
@@ -229,19 +240,19 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
     <div ref={rootRef} tabIndex={-1} onClick={tapForSound}
       className={`mw mw--${t.id} is-${phase}${flying ? ' is-flying' : ''}${leaving ? ' is-leaving' : ''}`}
       role="dialog" aria-modal="true" aria-labelledby="mw-title" aria-describedby="mw-line">
-      {!still && <audio ref={audioRef} src={SOUND} preload="auto" aria-hidden="true" />}
+      {!still && <audio ref={audioRef} src={film.sound} preload="auto" aria-hidden="true" />}
 
       <div className="mwv">
         <div className="mwv__bg">
           {phase !== 'still' && (
             <video ref={videoRef} className="mwv__video" muted playsInline autoPlay preload="auto" disablePictureInPicture
-              poster={`${SRC}-start.jpg`} aria-hidden="true" tabIndex={-1}>
-              <source src={`${SRC}.webm`} type="video/webm" />
-              <source src={`${SRC}.mp4`} type="video/mp4" />
+              poster={`${film.src}-start.jpg`} aria-hidden="true" tabIndex={-1}>
+              <source src={`${film.src}.webm`} type="video/webm" />
+              <source src={`${film.src}.mp4`} type="video/mp4" />
             </video>
           )}
           {/* The same room without the card: behind their card from the hand-off on, so there is only ever one card. */}
-          <img className="mwv__plate" src={`${SRC}-plate.jpg`} alt="" aria-hidden="true" decoding="async" />
+          <img className="mwv__plate" src={`${film.src}-plate.jpg`} alt="" aria-hidden="true" decoding="async" />
         </div>
 
         {/* Exactly over the film's card at the hero frame (scripts/member-welcome/card_rect.json). */}
@@ -252,14 +263,21 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
             <span className="mwv__sheen" aria-hidden="true" />
             <span className="mwv__laser" aria-hidden="true"><i /></span>
             <span className="mwv__flash" aria-hidden="true" />
+            {film.gems && <span className="mwv__twinkle" aria-hidden="true" />}
           </div>
         </div>
         <span className="mwv__whip" aria-hidden="true" />
         <span className="mwv__scrim" aria-hidden="true" />
 
+        {film.gems && !still && (
+          <div className="mwv__gems" aria-hidden="true">
+            {Array.from({ length: film.gems }, (_, i) => <i key={i} style={{ '--g': i % 3, '--x': `${i % 2 ? 80 + ((i * 7) % 15) : (i * 5) % 15}%`, '--s': `${5 + ((i * 5) % 7)}cqw`, '--d': `${(((i * 5) % 14) * 0.3).toFixed(2)}s`, '--r': `${(i % 2 ? 1 : -1) * (200 + i * 23)}deg`, '--b': `${i % 4 === 0 ? 1.6 : 0}px` }} />)}
+          </div>
+        )}
+
         <div className="mw__words">
           <p className="mw__kicker">{data.reason === 'upgraded' ? `Now ${t.name}` : `${t.name} member`}</p>
-          <h2 id="mw-title" className="mw__title">Welcome to <em>the private circle</em></h2>
+          <h2 id="mw-title" className="mw__title">{film.title[0]} <em>{film.title[1]}</em></h2>
           <p id="mw-line" className="mw__line">{first}, you are one of only <b>{fmt(data.seats)}</b> {t.name} members.</p>
           {total > 0 && <p className="mw__points" aria-label={`${fmt(total)} SORA Points`}><span>{fmt(points)}</span> SORA Points</p>}
           <p className="mw__next">Opening your wallet…</p>

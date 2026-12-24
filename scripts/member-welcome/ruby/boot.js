@@ -1,0 +1,1 @@
+window.boot=async(blob)=>{ const b=new Uint8Array(await blob.arrayBuffer()),n=new DataView(b.buffer).getUint32(0,true),ix=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n))); window.PK={}; for(const [f,o,l] of ix) PK[f]=b.slice(4+n+o,4+n+o+l); await import(URL.createObjectURL(new Blob([PK['main.mjs']],{type:'text/javascript'}))); return Object.keys(PK).length; };

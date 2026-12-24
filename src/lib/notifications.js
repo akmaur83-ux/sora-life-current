@@ -31,6 +31,7 @@ const DEMO_ROWS = () => [
   { id: 2, kind: 'order_delivered', title: 'Order SL-24790 is delivered', body: 'We hope you love it. A review helps other shoppers choose.', link: '/account/orders', created_at: ago(60 * 24 * 6), read_at: ago(60 * 24 * 5) },
 ];
 const DEMO_WELCOME = { id: -1, reason: 'approved', tier: 'platinum', seats: 50, card_name: 'Aanya Sharma', expires_at: '2027-03-21T00:00:00Z', tier_points: 4000, points: 4000 };
+const DEMO_WELCOME_ROYAL = { ...DEMO_WELCOME, tier: 'royal', seats: 25, tier_points: 10000, points: 10000 }; // ?sora-demo=1&film=royal
 
 const POLL_MS = 90 * 1000;
 let state = { unread: 0, uid: null };
@@ -138,12 +139,12 @@ export const safeNoticeLink = (link) => (typeof link === 'string' && /^\/(?![/\\
 // The welcome film (owner, 2026-12-21: Platinum first; Silver and Gold later).
 // ------------------------------------------------------------
 
-/** Tiers that have a film in this build. The server queues films only for these tiers too (0068). */
-export const WELCOME_TIERS = Object.freeze(['platinum']);
+/** Tiers that have a film in this build. The server queues films only for these tiers too (0068, 0080). */
+export const WELCOME_TIERS = Object.freeze(['platinum', 'royal']);
 
 /** The film waiting for the signed-in member, or null. */
 export async function fetchMyWelcome() {
-  if (isDemo()) return DEMO_WELCOME;
+  if (isDemo()) return /[?&]film=royal(&|$)/.test(window.location.search) ? DEMO_WELCOME_ROYAL : DEMO_WELCOME;
   if (!supabase) return null;
   try {
     const { data, error } = await supabase.rpc('my_membership_welcome');

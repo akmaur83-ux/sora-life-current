@@ -30,8 +30,9 @@ test('a notice can only open a page on our own site', () => {
   const sql = read('supabase/migrations/0068_notifications.sql');
   assert.equal((sql.match(/link ~ '\^\/\(\[\^\/\\\\\]\.\*\)\?\$'/g) || []).length, 2, 'both tables check links on the server too');
 });
-test('the welcome film is Platinum only for now, in the app and on the server', () => {
-  assert.deepEqual([...n.WELCOME_TIERS], ['platinum']);
+test('the welcome film is for Platinum and Ruby, in the app and on the server', () => {
+  assert.deepEqual([...n.WELCOME_TIERS], ['platinum', 'royal']);
+  assert.match(read('supabase/migrations/0080_ruby_welcome_film.sql'), /select array\['platinum','royal'\]::text\[\]/);
   assert.match(read('supabase/migrations/0068_notifications.sql'), /returns text\[\] language sql immutable as \$\$ select array\['platinum'\]::text\[\] \$\$;/);
 });
 test('notices are private: own rows only, no writes from the browser', () => {
@@ -75,7 +76,10 @@ test('the Platinum film: one card, no Skip, sound that can never stop it', () =>
   assert.doesNotMatch(css, /\.mw__skip/);
   const base = src.match(/const SRC = '\/video\/([^']+)'/)[1];
   for (const ext of ['.mp4', '.webm', '-sound2.mp3', '-start.jpg', '-plate.jpg']) assert.ok(existsSync(new URL(`../video/${base}${ext}`, import.meta.url)), `video/${base}${ext}`);
-  assert.match(src, /const SOUND = `\$\{SRC\}-sound2\.mp3`;/); assert.match(src, /<audio ref=\{audioRef\} src=\{SOUND\}/);
+  const ruby = src.match(/src: '\/video\/(member-welcome-ruby-[^']+)'/)[1];
+  for (const ext of ['.mp4', '.webm', '-sound.mp3', '-start.jpg', '-plate.jpg']) assert.ok(existsSync(new URL(`../video/${ruby}${ext}`, import.meta.url)), `video/${ruby}${ext}`);
+  assert.match(css, /\.mw--royal \{/);
+  assert.match(src, /const SOUND = `\$\{SRC\}-sound2\.mp3`;/); assert.match(src, /<audio ref=\{audioRef\} src=\{film\.sound\}/);
   assert.match(src, /p\.then\(\(\) => setMuted\(false\), \(\) => setMuted\(true\)\)/, 'refused sound only shows Tap for sound');
   assert.match(src, /className="mwv__plate"/, 'the room without the card sits behind their card');
   assert.equal((src.match(/<MemberCard /g) || []).length, 1, 'exactly one card');
