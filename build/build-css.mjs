@@ -113,6 +113,8 @@ const DEFERRED = [
   'src/styles/lifestyle.css',
   // SORA LIFE membership (/membership) and SORA Creator (/creators), 2026-12-18: namespaced .sc-*.
   'src/styles/circle.css',
+  // Chirpy's games (/games), 2026-12-24: namespaced .gm*, .ld*, .ds*.
+  'src/styles/games.css',
   // The member's welcome film (2026-12-21), namespaced .mw*: loaded before it plays (MemberWelcome.jsx).
   'src/styles/member-welcome.css',
 ];
