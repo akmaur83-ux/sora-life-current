@@ -6,7 +6,7 @@ import { usePageMeta } from '../lib/pageMeta.js';
 // (Online Gaming Act, 2025: nothing here may be played for money or anything worth money).
 const GAMES = [
   { to: '/games/dash', img: 'dash', name: 'Chirpy Dash', text: 'Run through the bazaar. Jump the mango crates, slide under the cloth, dodge the autos.', meta: '1 player' },
-  { to: '/games/ludo', img: 'ludo', name: 'Chirpy Ludo', text: 'Play online with friends on their own phones, against Chirpy, or on one phone.', meta: '1 to 4 players, online too' },
+  { to: '/games/ludo', img: 'ludo', name: 'Chirpy Ludo', text: 'Play online with whoever is around or with your friends, against Chirpy, or on one phone.', meta: '1 to 4 players, online too' },
 ];
 export default function Games() {
   usePageMeta({ title: 'Games with Chirpy', description: 'Two small games with Chirpy, the SORA LIFESTYLE bird: Chirpy Dash and Chirpy Ludo. Free, just for fun.', path: '/games' });

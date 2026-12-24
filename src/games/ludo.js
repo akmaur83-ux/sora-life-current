@@ -6,10 +6,10 @@
 // ============================================================
 export const DONE = 56;
 export const COLOURS = [
-  { id: 'emerald', name: 'Emerald', hex: '#0F7A54', deep: '#064331', soft: '#CFE9DC' },
-  { id: 'gold', name: 'Gold', hex: '#D79A26', deep: '#7C5209', soft: '#FAE9C2' },
-  { id: 'sapphire', name: 'Sapphire', hex: '#2A62C9', deep: '#132F6B', soft: '#D3E0FA' },
-  { id: 'ruby', name: 'Ruby', hex: '#C62F4C', deep: '#6D1024', soft: '#F9D5DC' },
+  { id: 'emerald', name: 'Emerald', hex: '#0F7A54', lite: '#35B384', dark: '#0A5A3D', deep: '#064331', soft: '#CFE9DC' },
+  { id: 'gold', name: 'Gold', hex: '#D79A26', lite: '#F6C95C', dark: '#AE7414', deep: '#7C5209', soft: '#FAE9C2' },
+  { id: 'sapphire', name: 'Sapphire', hex: '#2A62C9', lite: '#6796F2', dark: '#1C4594', deep: '#132F6B', soft: '#D3E0FA' },
+  { id: 'ruby', name: 'Ruby', hex: '#C62F4C', lite: '#EE6B82', dark: '#971C36', deep: '#6D1024', soft: '#F9D5DC' },
 ];
 // The 52 squares of the track as [row, column] on a 15 × 15 board, clockwise from seat 0's start (left side).
 const run = (r0, c0, dr, dc, n) => Array.from({ length: n }, (_, i) => [r0 + dr * i, c0 + dc * i]);

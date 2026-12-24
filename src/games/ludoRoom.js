@@ -17,6 +17,10 @@ export const forgetRoom = () => keepRoom(null);
 const enter = (r, name) => { if (r.ok) { keepRoom(r); keepName(name); } return r; };
 export const openRoom = async (name, pieces, opt) => enter(await run('ludo_open', { p_name: name, p_pieces: pieces, p_opt: opt }), name);
 export const joinRoom = async (code, name) => enter(await run('ludo_join', { p_code: cleanCode(code), p_name: name }), name);
+/** "Play now": a table with whoever else is looking, for `want` players. The database picks the names. */
+export const findMatch = async (want, pieces) => { const r = await run('ludo_match', { p_want: want, p_pieces: pieces }); if (r.ok) keepRoom(r); return r; };
+/** How many people are playing or looking right now; null when it can't be told. */
+export const playersNow = async () => { try { const { data, error } = await supabase.rpc('ludo_now'); return error || !Number.isInteger(data) ? null : data; } catch { return null; } };
 export const askRoom = (s, what, x = null) => run('ludo_do', { p_code: s.code, p_token: s.token, p_do: what, p_x: x });
 
 /** Watches a room. onView gets each new state in order; `lost` is true while the phone can't reach it. */
@@ -28,7 +32,7 @@ export function useRoom(session, first, onView) {
     const tick = async () => {
       const r = await askRoom(session, 'see', v.current); if (!on) return;
       if (r.ok) { miss.current = 0; setLost(false); take(r); } else if (r.reason === 'none') { see.current({ ok: false, reason: 'none' }); return; } else { miss.current += 1; if (miss.current > 1) setLost(true); }
-      const phase = at.current?.phase; t = window.setTimeout(tick, document.hidden ? 6000 : miss.current ? 2500 : phase === 'play' ? 1000 : 2000);
+      const phase = at.current?.phase; t = window.setTimeout(tick, document.hidden ? 6000 : miss.current ? 2500 : phase === 'play' || (phase === 'lobby' && at.current.want) ? 1000 : 2000);
     };
     t = window.setTimeout(tick, first ? 1000 : 0); const back = () => { if (!document.hidden) { window.clearTimeout(t); tick(); } }; document.addEventListener('visibilitychange', back);
     return () => { on = false; window.clearTimeout(t); document.removeEventListener('visibilitychange', back); };

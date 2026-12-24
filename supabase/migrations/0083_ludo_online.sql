@@ -1,15 +1,16 @@
 -- 0083: Chirpy Ludo online (owner, 2026-12-24: "online multiplayer bhi bnate hain"). Friends play from their own phones with a
--- five-letter room code. For fun only: no account, no stake, no prize, no SORA Points, and nothing here touches an order or a wallet.
+-- five-letter room code, or are put at a table with whoever else is looking ("Play now"). For fun only: no account, no stake, no prize, no SORA Points, and nothing here touches an order or a wallet.
 -- The database throws every dice and checks every move; a phone only asks. Rooms and names go 12 hours after the last move.
+-- At a "Play now" table strangers meet, so the database gives everyone a bird's name: nobody's own name, and nothing rude, is shown.
 -- The rules are src/games/ludo.js written again in SQL; scripts/test-ludo-online.mjs plays both against each other.
 create table if not exists public.ludo_rooms (
   code text primary key check (code ~ '^[A-HJ-NP-Z2-9]{5}$'), phase text not null default 'lobby' check (phase in ('lobby', 'play', 'over')),
-  pieces int not null check (pieces in (2, 4)), opt jsonb not null default '{}', bots int not null default 0 check (bots between 0 and 3),
+  pieces int not null check (pieces in (2, 4)), opt jsonb not null default '{}', want int check (want in (2, 4)), bots int not null default 0 check (bots between 0 and 3),
   g jsonb, ev jsonb not null default '[]', n int not null default 0, v int not null default 1, turn_at timestamptz not null default now(), created_at timestamptz not null default now(), updated_at timestamptz not null default now());
 create table if not exists public.ludo_seats (
   code text not null references public.ludo_rooms(code) on delete cascade, k int not null check (k between 0 and 3), token uuid not null default gen_random_uuid(), name text not null check (length(name) between 1 and 14),
   gone boolean not null default false, misses int not null default 0, said_at timestamptz, seen_at timestamptz not null default now(), primary key (code, k));
-create index if not exists ludo_rooms_updated on public.ludo_rooms (updated_at);
+create index if not exists ludo_rooms_updated on public.ludo_rooms (updated_at); create index if not exists ludo_rooms_wait on public.ludo_rooms (want, pieces) where phase = 'lobby' and want is not null;
 alter table public.ludo_rooms enable row level security; alter table public.ludo_seats enable row level security;
 revoke all on public.ludo_rooms, public.ludo_seats from anon, authenticated;
 
@@ -74,9 +75,28 @@ begin r := public.ludo_note(r, jsonb_build_object('t', 'roll', 'k', (r.g->>'turn
 create or replace function public.ludo_wait(r public.ludo_rooms) returns numeric language sql stable set search_path = public as $$
   select case when (r.g->'players'->(r.g->>'turn')::int->>'bot')::boolean then 1.6 when coalesce((select misses from public.ludo_seats where code = r.code and k = (r.g->>'turn')::int), 9) >= 2 then 3 else 30 end $$;
 create or replace function public.ludo_view(r public.ludo_rooms, me int) returns jsonb language sql stable set search_path = public as $$
-  select jsonb_build_object('ok', true, 'code', r.code, 'phase', r.phase, 'v', r.v, 'k', me, 'pieces', r.pieces, 'opt', r.opt, 'g', r.g, 'ev', r.ev, 'n', r.n,
+  select jsonb_build_object('ok', true, 'code', r.code, 'phase', r.phase, 'v', r.v, 'k', me, 'pieces', r.pieces, 'opt', r.opt, 'want', r.want, 'g', r.g, 'ev', r.ev, 'n', r.n,
+    'starts', case when r.phase = 'lobby' and r.want is not null then greatest(0, ceil(20 - extract(epoch from clock_timestamp() - r.turn_at))) end,
     'left', case when r.phase = 'play' then greatest(0, round(public.ludo_wait(r) - extract(epoch from clock_timestamp() - r.turn_at), 1)) end,
     'host', (select min(k) from public.ludo_seats where code = r.code and not gone), 'seats', (select coalesce(jsonb_agg(jsonb_build_object('k', k, 'name', name, 'here', not gone and seen_at > now() - interval '25 seconds') order by k), '[]') from public.ludo_seats where code = r.code and not gone)) $$;
+
+/* seats everyone, adds the birds and begins */
+create or replace function public.ludo_begin(r public.ludo_rooms, birds int) returns public.ludo_rooms language plpgsql volatile set search_path = public as $$
+declare cnt int; nam text[]; tot int; seats int[];
+begin
+  select count(*), array_agg(name order by k) into cnt, nam from public.ludo_seats where code = r.code; r.bots := least(4 - cnt, greatest(case when cnt < 2 then 1 else 0 end, coalesce(birds, 0))); tot := cnt + r.bots;
+  for i in 0..cnt - 1 loop /* close the gaps from the front, one at a time: two seats may never share a number, even for a moment */
+    update public.ludo_seats set k = i where code = r.code and k = (select min(k) from public.ludo_seats where code = r.code and k >= i) and k <> i; end loop;
+  update public.ludo_seats set misses = 0 where code = r.code; seats := case tot when 2 then array[3, 1] when 3 then array[3, 0, 1] else array[3, 0, 1, 2] end; nam := nam || (array['Chirpy', 'Mithu', 'Pinky'])[1:r.bots];
+  r.g := jsonb_build_object('pieces', r.pieces, 'opt', r.opt, 'turn', get_byte(uuid_send(gen_random_uuid()), 0) % tot, 'dice', null, 'sixes', 0, 'over', false, 'players', (select jsonb_agg(jsonb_build_object('name', nam[x], 'bot', x > cnt, 'seat', seats[x], 'place', 0, 'caught', 0,
+    'at', (select jsonb_agg(case when y = 1 and (r.opt->>'out')::boolean then 0 else -1 end order by y) from generate_series(1, r.pieces) y)) order by x) from generate_series(1, tot) x));
+  r.phase := 'play'; r.turn_at := clock_timestamp() + interval '1 second'; r.ev := '[]'; return public.ludo_note(r, '{"t":"start"}');
+end $$;
+/* a waiting table begins when it is full, or after 20 seconds with birds in the empty places; whoever closed the page is not waited for */
+create or replace function public.ludo_due(r public.ludo_rooms, me int) returns public.ludo_rooms language plpgsql volatile set search_path = public as $$
+declare cnt int;
+begin delete from public.ludo_seats where code = r.code and k <> me and seen_at < now() - interval '12 seconds'; select count(*) into cnt from public.ludo_seats where code = r.code;
+  if cnt >= r.want or r.turn_at < clock_timestamp() - interval '20 seconds' then r := public.ludo_begin(r, r.want - cnt); end if; return r; end $$;
 
 create or replace function public.ludo_open(p_name text, p_pieces int, p_opt jsonb default '{}') returns jsonb language plpgsql security definer set search_path = public as $$
 declare c text; r public.ludo_rooms; tok uuid; abc text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; b bytea;
@@ -91,19 +111,41 @@ end $$;
 create or replace function public.ludo_join(p_code text, p_name text) returns jsonb language plpgsql security definer set search_path = public as $$
 declare r public.ludo_rooms; s int; tok uuid;
 begin
-  select * into r from public.ludo_rooms where code = upper(btrim(p_code)) for update; if not found then return jsonb_build_object('ok', false, 'reason', 'none'); end if;
+  select * into r from public.ludo_rooms where code = upper(btrim(p_code)) and want is null for update; if not found then return jsonb_build_object('ok', false, 'reason', 'none'); end if;
   if r.phase <> 'lobby' then return jsonb_build_object('ok', false, 'reason', 'started'); end if;
   select min(x) into s from generate_series(0, 3) x where not exists (select 1 from public.ludo_seats where code = r.code and k = x); if s is null then return jsonb_build_object('ok', false, 'reason', 'full'); end if;
   insert into public.ludo_seats (code, k, name) values (r.code, s, public.ludo_name(p_name)) returning token into tok; perform public.ludo_save(r); r.v := r.v + 1; return public.ludo_view(r, s) || jsonb_build_object('token', tok);
 end $$;
+/* Play now: the table that has waited longest with a place free, else a new one. One at a time, so two people looking at once meet. */
+create or replace function public.ludo_match(p_want int, p_pieces int default 2) returns jsonb language plpgsql security definer set search_path = public as $$
+declare r public.ludo_rooms; c text; s int; tok uuid; w int := case when p_want = 4 then 4 else 2 end; pc int := case when p_pieces = 4 then 4 else 2 end; b bytea; nick text; abc text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+begin
+  perform pg_advisory_xact_lock(83083); delete from public.ludo_rooms where updated_at < now() - interval '12 hours' or (want is not null and phase = 'lobby' and not exists (select 1 from public.ludo_seats z where z.code = ludo_rooms.code and z.seen_at > now() - interval '12 seconds'));
+  select * into r from public.ludo_rooms q where q.want = w and q.pieces = pc and q.phase = 'lobby' and q.turn_at > clock_timestamp() - interval '19 seconds' and (select count(*) from public.ludo_seats z where z.code = q.code and z.seen_at > now() - interval '12 seconds') < w order by q.turn_at limit 1 for update;
+  if r.code is null then
+    if (select count(*) from public.ludo_rooms) >= 3000 then return jsonb_build_object('ok', false, 'reason', 'busy'); end if;
+    for a in 1..8 loop b := uuid_send(gen_random_uuid()); c := ''; foreach a in array array[0, 1, 2, 3, 4] loop c := c || substr(abc, 1 + get_byte(b, a) % 32, 1); end loop;
+      insert into public.ludo_rooms (code, pieces, opt, want) values (c, pc, '{"out":true,"easy":false}', w) on conflict do nothing returning * into r; exit when r.code is not null; end loop;
+    if r.code is null then return jsonb_build_object('ok', false, 'reason', 'busy'); end if;
+  end if;
+  delete from public.ludo_seats where code = r.code and seen_at < now() - interval '12 seconds'; select min(x) into s from generate_series(0, 3) x where not exists (select 1 from public.ludo_seats where code = r.code and k = x);
+  select x into nick from unnest(array['Koyal', 'Mor', 'Bulbul', 'Maina', 'Tota', 'Baaz', 'Hans', 'Titar', 'Bater', 'Papiha', 'Neelkanth', 'Kabootar', 'Gauraiya', 'Chakor']) x where not exists (select 1 from public.ludo_seats where code = r.code and name like x || ' %') order by md5(x || gen_random_uuid()::text) limit 1;
+  nick := nick || ' ' || (10 + get_byte(uuid_send(gen_random_uuid()), 0) % 90); insert into public.ludo_seats (code, k, name) values (r.code, s, nick) returning token into tok;
+  r := public.ludo_due(r, s); perform public.ludo_save(r); r.v := r.v + 1; select k into s from public.ludo_seats where token = tok; return public.ludo_view(r, s) || jsonb_build_object('token', tok);
+end $$;
+/* how many people are at a table or looking for one right now */
+create or replace function public.ludo_now() returns int language sql stable security definer set search_path = public as $$ select count(*)::int from public.ludo_seats z join public.ludo_rooms r on r.code = z.code where not z.gone and z.misses < 2 and z.seen_at > now() - interval '25 seconds' and r.phase <> 'over' $$;
 /* Everything a player does. p_do: see, start, roll, move, say, again, leave. p_x is the piece, the saying, the number of birds, or for 'see' the version already on screen. */
 create or replace function public.ludo_do(p_code text, p_token uuid, p_do text, p_x int default null) returns jsonb language plpgsql security definer set search_path = public as $$
-declare r public.ludo_rooms; s public.ludo_seats; mine boolean; cnt int; seats int[]; nam text[]; tot int; changed boolean := false;
+declare r public.ludo_rooms; s public.ludo_seats; mine boolean; changed boolean := false;
 begin
   select * into s from public.ludo_seats where code = p_code and token = p_token and not gone; if not found then return jsonb_build_object('ok', false, 'reason', 'none'); end if;
-  if s.seen_at < now() - interval '8 seconds' then update public.ludo_seats set seen_at = now() where code = s.code and k = s.k; end if;
+  if s.seen_at < now() - interval '3 seconds' then update public.ludo_seats set seen_at = now() where code = s.code and k = s.k; end if;
   if p_do = 'see' then
     select * into r from public.ludo_rooms where code = p_code;
+    if r.phase = 'lobby' and r.want is not null and r.turn_at < clock_timestamp() - interval '20 seconds' then
+      select * into r from public.ludo_rooms where code = p_code for update; if r.phase = 'lobby' then r := public.ludo_due(r, s.k); perform public.ludo_save(r); r.v := r.v + 1; select * into s from public.ludo_seats where code = p_code and token = p_token; end if;
+    end if;
     if r.phase = 'play' and r.turn_at < clock_timestamp() - make_interval(secs => public.ludo_wait(r)::float8) then
       select * into r from public.ludo_rooms where code = p_code for update;
       if r.phase = 'play' and r.turn_at < clock_timestamp() - make_interval(secs => public.ludo_wait(r)::float8) then
@@ -114,17 +156,12 @@ begin
     if r.v = p_x and r.phase <> 'lobby' then return jsonb_build_object('ok', true, 'same', true, 'left', public.ludo_view(r, s.k)->'left'); end if; return public.ludo_view(r, s.k);
   end if;
   select * into r from public.ludo_rooms where code = p_code for update; mine := r.phase = 'play' and (r.g->>'turn')::int = s.k;
-  if p_do = 'start' and r.phase = 'lobby' and s.k = (select min(k) from public.ludo_seats where code = r.code) then
-    select count(*), array_agg(name order by k) into cnt, nam from public.ludo_seats where code = r.code; r.bots := least(4 - cnt, greatest(case when cnt < 2 then 1 else 0 end, coalesce(p_x, 0))); tot := cnt + r.bots;
-    update public.ludo_seats z set k = q.nk, misses = 0 from (select k, (row_number() over (order by k) - 1)::int nk from public.ludo_seats where code = r.code) q where z.code = r.code and z.k = q.k and q.nk <> z.k;
-    update public.ludo_seats set misses = 0 where code = r.code; seats := case tot when 2 then array[3, 1] when 3 then array[3, 0, 1] else array[3, 0, 1, 2] end; nam := nam || (array['Chirpy', 'Mithu', 'Pinky'])[1:r.bots];
-    r.g := jsonb_build_object('pieces', r.pieces, 'opt', r.opt, 'turn', get_byte(uuid_send(gen_random_uuid()), 0) % tot, 'dice', null, 'sixes', 0, 'over', false, 'players', (select jsonb_agg(jsonb_build_object('name', nam[x], 'bot', x > cnt, 'seat', seats[x], 'place', 0, 'caught', 0,
-      'at', (select jsonb_agg(case when y = 1 and (r.opt->>'out')::boolean then 0 else -1 end order by y) from generate_series(1, r.pieces) y)) order by x) from generate_series(1, tot) x));
-    r.phase := 'play'; r.turn_at := clock_timestamp() + interval '1 second'; r.ev := '[]'; r := public.ludo_note(r, '{"t":"start"}'); changed := true; select * into s from public.ludo_seats where code = p_code and token = p_token;
+  if p_do = 'start' and r.phase = 'lobby' and r.want is null and s.k = (select min(k) from public.ludo_seats where code = r.code) then
+    r := public.ludo_begin(r, p_x); changed := true; select * into s from public.ludo_seats where code = p_code and token = p_token;
   elsif p_do = 'roll' and mine and r.g->>'dice' is null then r := public.ludo_throw(r); changed := true; update public.ludo_seats set misses = 0 where code = r.code and k = s.k;
   elsif p_do = 'move' and mine and p_x = any (public.ludo_moves(r.g, (r.g->>'dice')::int)) then r := public.ludo_play(r, p_x); changed := true; update public.ludo_seats set misses = 0 where code = r.code and k = s.k;
   elsif p_do = 'say' and r.phase <> 'lobby' and p_x between 0 and 7 and coalesce(s.said_at, '-infinity') < now() - interval '2 seconds' then r := public.ludo_note(r, jsonb_build_object('t', 'say', 'k', s.k, 'x', p_x)); changed := true; update public.ludo_seats set said_at = now() where code = r.code and k = s.k;
-  elsif p_do = 'again' and r.phase = 'over' then delete from public.ludo_seats where code = r.code and gone; r.phase := 'lobby'; r.g := null; r.ev := '[]'; changed := true;
+  elsif p_do = 'again' and r.phase = 'over' and r.want is null then delete from public.ludo_seats where code = r.code and gone; r.phase := 'lobby'; r.g := null; r.ev := '[]'; changed := true;
   elsif p_do = 'leave' then
     if r.phase = 'lobby' then delete from public.ludo_seats where code = r.code and k = s.k; else update public.ludo_seats set gone = true where code = r.code and k = s.k; if r.phase = 'play' then r.g := jsonb_set(r.g, array['players', s.k::text, 'bot'], 'true'); r := public.ludo_note(r, jsonb_build_object('t', 'left', 'k', s.k)); r.turn_at := clock_timestamp(); end if; end if;
     if not exists (select 1 from public.ludo_seats where code = r.code and not gone) then delete from public.ludo_rooms where code = r.code; else perform public.ludo_save(r); end if; return jsonb_build_object('ok', true, 'left_room', true);
@@ -134,5 +171,5 @@ end $$;
 
 do $$ declare f record; begin
   for f in select oid::regprocedure p, proname from pg_proc where pronamespace = 'public'::regnamespace and proname like 'ludo\_%' loop
-    execute format('revoke all on function %s from public, anon, authenticated', f.p); if f.proname in ('ludo_open', 'ludo_join', 'ludo_do') then execute format('grant execute on function %s to anon, authenticated', f.p); end if; end loop; end $$;
+    execute format('revoke all on function %s from public, anon, authenticated', f.p); if f.proname in ('ludo_open', 'ludo_join', 'ludo_match', 'ludo_now', 'ludo_do') then execute format('grant execute on function %s to anon, authenticated', f.p); end if; end loop; end $$;
 select 'Ludo rooms ready.' as status;
