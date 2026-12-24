@@ -30,7 +30,7 @@ export default function OpenStore() {
   };
   return (
     <div className="ops">
-      <header><p className="stp__eye">SORA Stores</p><h1>Open your store</h1><p>For Platinum and Platinum Royal members. You choose the look and the prices; SORA packs, ships and handles returns.</p></header>
+      <header><p className="stp__eye">SORA Stores</p><h1>Open your store</h1><p>For Platinum and Ruby members. You choose the look and the prices; SORA packs, ships and handles returns.</p></header>
       {!user ? (
         <div className="ops__in"><div className="ops__front" style={shopVars(design)}><ShopFront design={design} title={title} goods={demo} /></div><h2>Sign in to begin</h2><p>Opening a store is part of SORA Platinum. Sign in with your member account and you’ll come straight back here.</p><Link to="/account" className="stb" onClick={() => afterSignIn(back)}>Sign in or sign up</Link></div>
       ) : !plat ? (

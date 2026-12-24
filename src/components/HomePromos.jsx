@@ -144,7 +144,7 @@ export function CreatorPromo() {
           <p className="hp__lede">Recommend products you genuinely use, or open your own SORA store. SORA and its partner brands ship every order.</p>
           <ul className="hp__facts">
             <li><b>{LOW}% → {HIGH}%</b><span>commission across {DEFAULT_LADDER.length} levels</span></li>
-            <li><b>Your own store</b><span>{MARGIN_MIN}% margin on store sales, plus whatever you add up to the MRP. For Platinum and Platinum Royal members</span></li>
+            <li><b>Your own store</b><span>{MARGIN_MIN}% margin on store sales, plus whatever you add up to the MRP. For Platinum and Ruby members</span></li>
             <li><b>{EARN_WAYS.length} ways</b><span>to earn, from links to corporate orders</span></li>
           </ul>
           <span className="hp__cta">Become a creator <Arrow /></span>

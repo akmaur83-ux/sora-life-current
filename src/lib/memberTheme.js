@@ -11,7 +11,7 @@
 // and takes the theme off if it no longer applies (signed out, another tier, membership ended).
 // ============================================================
 
-/** Tiers that get the whole site in their colours. Platinum is the premium tier (navy + wine); Platinum Royal has it too (2026-12-24). */
+/** Tiers that get the whole site in their colours. Platinum is the premium tier (navy + wine); Ruby has it too (2026-12-24). */
 export const THEME_TIERS = Object.freeze(['platinum', 'royal']);
 const CLASS = { platinum: 'mt-plat', royal: 'mt-plat' };
 const STORE_KEY = 'sora-member-theme';

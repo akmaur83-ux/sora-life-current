@@ -16,7 +16,7 @@ export function countVisit(slug) {
 }
 
 // ---------- for the owner ----------
-/** Only an active Platinum or Platinum Royal member can open a new store (0077); the database checks it again. */
+/** Only an active Platinum or Ruby member can open a new store (0077); the database checks it again. */
 export const mayOpen = async () => { const d = await run('my_membership'); return d?.member?.active === true && ['platinum', 'royal'].includes(d.member.tier); };
 export const myShop = () => run('my_shop');
 export const openShop = ({ name, slug, title, agreed }) => run('my_shop_open', { p_name: name, p_slug: slug, p_title: title, p_agreed: agreed === true });
@@ -70,7 +70,7 @@ export const KIND_NAME = { w: 'Wellness & beauty', f: 'Fashion', h: 'Home & livi
 export const categoryName = (c) => categoryBySlug[c]?.name || String(c || '').replace(/(^|-)([a-z])/g, (_, d, x) => `${d ? ' ' : ''}${x.toUpperCase()}`);
 
 export const SHOP_REASON = {
-  signed_out: 'Sign in first.', platinum: 'Opening a store is for Platinum and Platinum Royal members.', server: 'That didn’t go through. Check your connection and try again.', terms: 'Tick the box to agree first.', closed: 'New stores are paused for now.',
+  signed_out: 'Sign in first.', platinum: 'Opening a store is for Platinum and Ruby members.', server: 'That didn’t go through. Check your connection and try again.', terms: 'Tick the box to agree first.', closed: 'New stores are paused for now.',
   title: 'Store name: 2 to 60 characters.', name: 'Your name: 2 to 60 characters.', slug: 'Store link: 3 to 30 small letters, numbers or dashes.', reserved: 'That link is reserved. Try another.', slug_taken: 'That link is taken. Try another.',
   have_store: 'You already have a store.', no_store: 'Open your store first.', design: 'That design is too large to save. Remove a section and try again.', held: 'Your store is on hold. Message SORA support.',
   empty: 'Add at least one product first.', not_active: 'Your creator account is paused. Message SORA support.', product: 'That product can’t be added right now.', full: 'A store can hold 500 chosen products. Turn on “the whole SORA catalogue” for more.',

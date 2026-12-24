@@ -9,7 +9,7 @@ import { WELCOME_TIERS } from '../../lib/notifications.js';
 // Manage panel (0061: suspend, reactivate, cancel, extend, end date, tier, card name, note, points, history). Every change goes through admin-only functions in the database.
 // ============================================================
 const box = { border: '1px solid #E4E8E1', background: '#fff', padding: 14 };
-const TIER_NAMES = { silver: 'Silver', gold: 'Gold', platinum: 'Platinum', royal: 'Platinum Royal' };
+const TIER_NAMES = { silver: 'Silver', gold: 'Gold', platinum: 'Platinum', royal: 'Ruby' };
 
 // Membership applications (2026-12-18: limited seats chosen by the owner). Select or reject each one; a full tier takes no
 // more selections (the server checks). Contacts are only for telling people about their application.

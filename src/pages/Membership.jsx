@@ -153,7 +153,7 @@ const STEPS = [
 ];
 
 export default function Membership() {
-  usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum, Platinum Royal', description: 'Silver ₹499, Gold ₹999, Platinum ₹1,999, Platinum Royal ₹4,999: SORA Points to shop with, early access, member deals and more. Limited seats. Apply free.', path: '/membership' });
+  usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum, Ruby', description: 'Silver ₹499, Gold ₹999, Platinum ₹1,999, Ruby ₹4,999: SORA Points to shop with, early access, member deals and more. Limited seats. Apply free.', path: '/membership' });
   const [tier, setTier] = useState('gold');
   const [seats, setSeats] = useState(null);
   useEffect(() => { let live = true; fetchSeats().then((v) => { if (live) setSeats(v); }); return () => { live = false; }; }, []);

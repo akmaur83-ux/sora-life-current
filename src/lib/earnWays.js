@@ -24,7 +24,7 @@ export const EARN_WAYS = Object.freeze([
     id: 'store', icon: 'store', name: 'Personal SORA Store Owner', tag: 'Your own SORA store, your products, your prices.', isNew: true,
     who: 'Creators who want a shop of their own, with their name, photo, colours and layout.',
     earn: '15% to 20% of each product sold in your store (SORA sets it per product). You can price above SORA’s price, up to the MRP, as long as your total stays within 20%.',
-    steps: ['Open your store with a Platinum or Platinum Royal membership and pick its look.', 'Add SORA products and set your prices.', 'Share your store link; SORA packs, ships and handles returns.'],
+    steps: ['Open your store with a Platinum or Ruby membership and pick its look.', 'Add SORA products and set your prices.', 'Share your store link; SORA packs, ships and handles returns.'],
     rules: ['Never above the MRP printed on the pack.', 'What you earn on a product: at most 20%, all in.', 'Earnings are confirmed after delivery and the return window.'],
     start: 'store',
   },

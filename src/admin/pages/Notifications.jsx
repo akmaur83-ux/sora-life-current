@@ -11,7 +11,7 @@ const AUDIENCES = [
   ['everyone', 'Everyone with an account'],
   ['members', 'All active members'],
   ['platinum', 'Platinum members'],
-  ['royal', 'Platinum Royal members'],
+  ['royal', 'Ruby members'],
   ['gold', 'Gold members'],
   ['silver', 'Silver members'],
 ];
