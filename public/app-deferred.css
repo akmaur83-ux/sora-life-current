@@ -10963,7 +10963,7 @@ html.gm-open, html.gm-open body { overflow: hidden; overscroll-behavior: none; }
    The film frame (.mwv) keeps the video's 9:16 shape at every screen size, so a position given in % of the frame
    is the same point of the film everywhere: the film's card stops at left 11%, width 78%, top 13.6% (from
    scripts/member-welcome/card_rect.json), and the member's card is laid exactly there.
-   Times below are from the hero frame (.is-hero), about 5.8 s into the Platinum video and 10.2 s into Ruby's.
+   Times below are from the hero frame (.is-hero), about 5.8 s into the Platinum video and 11.1 s into Ruby's.
    ============================================================ */
 .mw {
   --mw-bg: #05070D; --mw-ink: #F2F4F8; --mw-muted: #B6BFCD;

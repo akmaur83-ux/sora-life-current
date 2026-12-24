@@ -842,3 +842,7 @@ html.mt-plat .gs-card__media::before, html.mt-plat .ls-card__media::before { con
 @media (prefers-reduced-motion: reduce) {
   html.mt-plat .v2-hdr::after, html.mt-plat .fs-hdr::after, html.mt-plat .gs-hdr::after, html.mt-plat .ls-hdr::after, html.mt-plat .hl-hdr::after { animation: none; opacity: .8; }
 }
+
+/* The membership hub and the points wallet are dark pages with their own headings: the dark ink set for `main h1`
+   above must not reach them (2026-12-24, it did: the first words of "Wellness, elevated." could not be read). */
+html.mt-plat main .sc h1.sc-h1, html.mt-plat .sc h1.sc-h1:not([class*="pt-"]) { color: var(--text); }
