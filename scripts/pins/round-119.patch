@@ -226,15 +226,16 @@ index 0000000..26a9855
 +    .replace(/silk-platinum\.webp/g, 'silk-royal.webp').replace(/wave-platinum\.webp/g, 'wave-royal.webp');
 +}
 diff --git a/src/App.jsx b/src/App.jsx
-index dafe724..7d4ea8b 100644
+index dafe724..8697835 100644
 --- a/src/App.jsx
 +++ b/src/App.jsx
-@@ -40,8 +40,15 @@ const MembershipPreviewChunk = lazy(() => import('./pages/MembershipPreview.jsx'
+@@ -40,8 +40,16 @@ const MembershipPreviewChunk = lazy(() => import('./pages/MembershipPreview.jsx'
  const CreatorProgramChunk = lazy(() => import('./pages/CreatorProgram.jsx'));
  const WalletChunk = lazy(() => import('./pages/Wallet.jsx'));
  const ChirpyNestChunk = lazy(() => import('./pages/ChirpyNest.jsx'));
 +const GamesChunk = lazy(() => import('./pages/Games.jsx'));
 +const LudoGameChunk = lazy(() => import('./pages/LudoGame.jsx'));
++const PoolGameChunk = lazy(() => import('./pages/PoolGame.jsx'));
 +const DashGameChunk = lazy(() => import('./pages/DashGame.jsx'));
  const GetAppChunk = lazy(() => import('./pages/GetApp.jsx'));
  const StorePageChunk = lazy(() => import('./pages/StorePage.jsx'));
@@ -245,7 +246,7 @@ index dafe724..7d4ea8b 100644
  const StoresChunk = lazy(() => import('./pages/Stores.jsx'));
  const OpenStoreChunk = lazy(() => import('./pages/OpenStore.jsx'));
  const MyStoreChunk = lazy(() => import('./pages/MyStore.jsx'));
-@@ -72,6 +79,7 @@ import LifestyleHome from './lifestyle/LifestyleHome.jsx';
+@@ -72,6 +80,7 @@ import LifestyleHome from './lifestyle/LifestyleHome.jsx';
  import { useAdminAuth } from './lib/adminAuth.jsx';
  import { branding, titleWithSiteName } from './lib/settings.js';
  import { DEFERRED_ROUTES, loadDeferredStyles } from './lib/deferredStyles.js';
@@ -253,11 +254,12 @@ index dafe724..7d4ea8b 100644
  
  
  
-@@ -314,6 +322,9 @@ export default function App() {
+@@ -314,6 +323,10 @@ export default function App() {
          <Route path="/wallet" element={<Suspense fallback={null}><WalletChunk /></Suspense>} />
          <Route path="/app" element={<Suspense fallback={null}><GetAppChunk /></Suspense>} />
          <Route path="/chirpy" element={<Suspense fallback={null}><ChirpyNestChunk /></Suspense>} />
 +        <Route path="/games" element={<Suspense fallback={null}><GamesChunk /></Suspense>} />
++        <Route path="/games/pool" element={<Suspense fallback={null}><PoolGameChunk /></Suspense>} />
 +        <Route path="/games/ludo" element={<Suspense fallback={null}><LudoGameChunk /></Suspense>} />
 +        <Route path="/games/dash" element={<Suspense fallback={null}><DashGameChunk /></Suspense>} />
          <Route path="/stores" element={<Suspense fallback={null}><StoresChunk /></Suspense>} />
@@ -683,6 +685,39 @@ index 49b70b5..0109323 100644
              <li><b>{EARN_WAYS.length} ways</b><span>to earn, from links to corporate orders</span></li>
            </ul>
            <span className="hp__cta">Become a creator <Arrow /></span>
+diff --git a/src/components/Later.jsx b/src/components/Later.jsx
+new file mode 100644
+index 0000000..75fdec2
+--- /dev/null
++++ b/src/components/Later.jsx
+@@ -0,0 +1,27 @@
++import { createContext, startTransition, useContext, useEffect, useState } from 'react';
++
++// ============================================================
++// The homepage draws what is on the screen first, and the rest a part at a time while the phone is free (owner, 2026-12-24:
++// "kro", the homepage took 5 to 6 seconds on a slow phone). Everything comes within a couple of seconds, or at once on the
++// first touch, scroll or key, and nothing waits when a shopper comes back to the page. The parts keep their order; until
++// they are in, a blank stretch holds the page long enough to scroll.
++// ============================================================
++const PARTS = 5;
++let whole = typeof window === 'undefined';   // already drawn once in this visit: the page comes back whole, at the same scroll
++const Drawn = createContext(PARTS);
++
++export function LaterPage({ children }) {
++  const [drawn, setDrawn] = useState(() => (whole || window.scrollY > 0 || window.location.hash ? PARTS : 0));
++  useEffect(() => {
++    if (drawn >= PARTS) { whole = true; return undefined; }
++    let idle = 0; const free = window.requestIdleCallback;
++    const next = () => startTransition(() => setDrawn((n) => n + 1));
++    const all = () => setDrawn(PARTS);
++    const timer = window.setTimeout(() => { idle = free ? free(next, { timeout: 350 }) : window.setTimeout(next, 60); }, drawn === 0 ? 700 : 40);
++    const on = ['scroll', 'touchstart', 'wheel', 'keydown', 'pointerdown']; on.forEach((e) => window.addEventListener(e, all, { passive: true, once: true }));
++    return () => { window.clearTimeout(timer); if (idle) (free ? window.cancelIdleCallback : window.clearTimeout)(idle); on.forEach((e) => window.removeEventListener(e, all)); };
++  }, [drawn]);
++  return <Drawn.Provider value={drawn}>{children}{drawn < PARTS && <div aria-hidden="true" style={{ height: `${(PARTS - drawn) * 160}vh` }} />}</Drawn.Provider>;
++}
++/** Part `n` (1 to 5) of the page below the first screen. */
++export const Later = ({ n, children }) => (useContext(Drawn) >= n ? children : null);
 diff --git a/src/components/LeatherFactory.jsx b/src/components/LeatherFactory.jsx
 index 0df2a82..683dd47 100644
 --- a/src/components/LeatherFactory.jsx

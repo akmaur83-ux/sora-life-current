@@ -42,6 +42,7 @@ const WalletChunk = lazy(() => import('./pages/Wallet.jsx'));
 const ChirpyNestChunk = lazy(() => import('./pages/ChirpyNest.jsx'));
 const GamesChunk = lazy(() => import('./pages/Games.jsx'));
 const LudoGameChunk = lazy(() => import('./pages/LudoGame.jsx'));
+const PoolGameChunk = lazy(() => import('./pages/PoolGame.jsx'));
 const DashGameChunk = lazy(() => import('./pages/DashGame.jsx'));
 const GetAppChunk = lazy(() => import('./pages/GetApp.jsx'));
 const StorePageChunk = lazy(() => import('./pages/StorePage.jsx'));
@@ -323,6 +324,7 @@ export default function App() {
         <Route path="/app" element={<Suspense fallback={null}><GetAppChunk /></Suspense>} />
         <Route path="/chirpy" element={<Suspense fallback={null}><ChirpyNestChunk /></Suspense>} />
         <Route path="/games" element={<Suspense fallback={null}><GamesChunk /></Suspense>} />
+        <Route path="/games/pool" element={<Suspense fallback={null}><PoolGameChunk /></Suspense>} />
         <Route path="/games/ludo" element={<Suspense fallback={null}><LudoGameChunk /></Suspense>} />
         <Route path="/games/dash" element={<Suspense fallback={null}><DashGameChunk /></Suspense>} />
         <Route path="/stores" element={<Suspense fallback={null}><StoresChunk /></Suspense>} />

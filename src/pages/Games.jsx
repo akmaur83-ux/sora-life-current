@@ -5,14 +5,15 @@ import { usePageMeta } from '../lib/pageMeta.js';
 // The games page (owner, 2026-12-24: "mini games lgao"). Free and for fun: no entry fee, no stakes, no prizes, no SORA Points
 // (Online Gaming Act, 2025: nothing here may be played for money or anything worth money).
 const GAMES = [
+  { to: '/games/pool', img: 'pool', name: 'Chirpy Pool', text: '8-ball on a proper table. Play Chirpy, a friend on the same phone, or practise alone.', meta: '1 or 2 players' },
   { to: '/games/dash', img: 'dash', name: 'Chirpy Dash', text: 'Run through the bazaar. Jump the mango crates, slide under the cloth, dodge the autos.', meta: '1 player' },
   { to: '/games/ludo', img: 'ludo', name: 'Chirpy Ludo', text: 'Play online with whoever is around or with your friends, against Chirpy, or on one phone.', meta: '1 to 4 players, online too' },
 ];
 export default function Games() {
-  usePageMeta({ title: 'Games with Chirpy', description: 'Two small games with Chirpy, the SORA LIFESTYLE bird: Chirpy Dash and Chirpy Ludo. Free, just for fun.', path: '/games' });
+  usePageMeta({ title: 'Games with Chirpy', description: 'Three small games with Chirpy, the SORA LIFESTYLE bird: Chirpy Pool, Chirpy Dash and Chirpy Ludo. Free, just for fun.', path: '/games' });
   return (
     <div className="gmp">
-      <header><p className="gmp-eye">Chirpy’s games</p><h1>Take five with Chirpy</h1><p>Two small games for a tea break. Free, and nothing to install.</p></header>
+      <header><p className="gmp-eye">Chirpy’s games</p><h1>Take five with Chirpy</h1><p>Three small games for a tea break. Free, and nothing to install.</p></header>
       <div className="gmp-grid">{GAMES.map((g) => (
         <Link key={g.to} to={g.to} className={`gmp-card gmp-card--${g.img}`}>
           <img src={`/public/img/games/${g.img}.webp`} alt="" width="960" height="1100" />
