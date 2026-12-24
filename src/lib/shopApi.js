@@ -1,5 +1,6 @@
 import { supabase, SUPABASE_PUBLIC } from './supabase.js';
 import { categoryBySlug } from '../data/categories.js';
+import { visitSource } from './shopGrowth.js';
 
 // SORA Stores (0074): the calls, the photo addresses and the words for each refusal. Prices are the database's.
 const run = async (fn, args) => { try { const { data, error } = await supabase.rpc(fn, args); return error ? { ok: false, reason: 'server' } : data; } catch { return { ok: false, reason: 'server' }; } };
@@ -9,11 +10,15 @@ export const shopHome = (slug) => run('shop_home', { p_slug: slug });
 export const shopBrowse = (slug, { q = null, category = null, shelf = null, kind = null, sort = 'picks', max = null, page = 0 } = {}) => run('shop_browse', { p_slug: slug, p_q: q || null, p_category: category, p_shelf: shelf, p_kind: kind, p_sort: sort, p_max: max, p_page: page });
 export const shopItem = (slug, kind, product) => run('shop_item', { p_slug: slug, p_kind: kind, p_product: product });
 export const shopDirectory = async () => { const d = await run('shop_directory'); return Array.isArray(d) ? d : null; };
-/** One visit per store per browser session. */
-export function countVisit(slug) {
-  try { const k = `sora:shop-seen:${slug}`; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { /* counted anyway */ }
+const once = (k) => { try { if (sessionStorage.getItem(k)) return false; sessionStorage.setItem(k, '1'); } catch { /* counted anyway */ } return true; };
+/** One visit per store per browser session, and where it came from. The owner's own visits are left out by the database. */
+export function countVisit(slug, inside = false) {
+  if (!once(`sora:shop-seen:${slug}`)) return;
   run('shop_visit', { p_slug: slug });
+  run('shop_count', { p_slug: slug, p_kind: 'visit', p_key: visitSource({ search: window.location.search, referrer: document.referrer, inside }) });
 }
+/** A product opened ('view') or put in the cart ('cart') in a store: once per product per browser session, a count and nothing else. */
+export function countGood(slug, what, kind, product) { if (slug && product && once(`sora:shop-${what}:${slug}:${kind}:${product}`)) run('shop_count', { p_slug: slug, p_kind: what, p_key: `${kind}/${product}` }); }
 
 // ---------- for the owner ----------
 /** Only an active Platinum or Ruby member can open a new store (0077); the database checks it again. */
@@ -29,6 +34,9 @@ export const orderGoods = (refs) => run('my_shop_goods_order', { p_refs: refs })
 export const saveGood = (ref, { add = 0, note = '', featured = false, shelf = '' }) => run('my_shop_good_save', { p_ref: ref, p_add: add, p_note: note, p_featured: featured, p_shelf: shelf });
 export const shopNumbers = () => run('my_shop_numbers');
 export const shopOrders = (page = 0) => run('my_shop_orders', { p_page: page });
+export const shopTraffic = (days = 30) => run('my_shop_traffic', { p_days: days });
+/** The owner shared something: 'whatsapp', 'instagram', 'link' or 'picture'. */
+export const noteShared = (via) => run('my_shop_shared', { p_via: via });
 export const shopCustomers = () => run('my_shop_customers');
 export const requestProduct = (p, photos) => run('my_shop_request', { p, p_photos: photos });
 export const myRequests = async () => { const d = await run('my_shop_requests'); return Array.isArray(d) ? d : []; };

@@ -4,6 +4,8 @@
 // ink on a background and the ink on a button are worked out for contrast, so no choice can make a store unreadable.
 // The owner's design is stored as JSON (creator_stores.design, 0074); normalizeDesign() is the only way it is read.
 // ============================================================
+import { profileHandle } from './shopGrowth.js';
+
 const T = (id, name, mood, bg, surface, ink, muted, accent, on, wall, trim) => ({ id, name, mood, bg, surface, ink, muted, accent, on, wall, trim });
 export const SHOP_THEMES = Object.freeze([
   T('ivory', 'Ivory Maison', 'Warm stone, aged brass', '#F7F2E9', '#FFFDF9', '#241F18', '#756B5C', '#8F6B2E', '#FFFFFF', '#EADFCB', '#B8935A'),
@@ -71,7 +73,7 @@ const text = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const hex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v).toUpperCase() : null);
 const media = (v) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : null);
 const ref = (v) => (/^[wfh]:[A-Za-z0-9-]{1,60}$/.test(String(v || '')) ? String(v) : null);
-const handle = (v) => (/^[A-Za-z0-9._]{2,40}$/.test(String(v || '').replace(/^@/, '')) ? String(v).replace(/^@/, '') : '');
+const handle = profileHandle;   // a name too short to be a profile is not shown as a link (shopGrowth.js)
 
 export const DEFAULT_SECTIONS = Object.freeze([{ id: 's1', type: 'picks', on: true, title: '' }, { id: 's2', type: 'collections', on: true, title: '' }, { id: 's3', type: 'all', on: true, title: '' }]);
 

@@ -117,6 +117,7 @@ export function noticeGroup(kind) {
   if (k.startsWith('order_')) return 'order';
   if (k.startsWith('points_')) return 'points';
   if (k.startsWith('member_') || k.startsWith('application_')) return 'member';
+  if (k.startsWith('store_')) return 'points';
   return 'news';
 }
 

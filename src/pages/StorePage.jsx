@@ -11,7 +11,7 @@ import { useCustomerAuth } from '../lib/customerAuth.jsx';
 import { usePageMeta } from '../lib/pageMeta.js';
 import { loadDeferredStyles } from '../lib/deferredStyles.js';
 import { loadShopFont, normalizeDesign, shopVars } from '../lib/shopDesign.js';
-import { myShop, shopHome, shopBrowse, shopItem, countVisit, mediaUrl } from '../lib/shopApi.js';
+import { myShop, shopHome, shopBrowse, shopItem, countGood, countVisit, mediaUrl } from '../lib/shopApi.js';
 import { ShopScope, insideShop, shopPath } from '../lib/shopScope.jsx';
 import { FashionCatalogueProvider } from '../fashion/FashionCatalogue.jsx';
 import FashionProductPage from '../fashion/FashionProductPage.jsx';
@@ -58,7 +58,7 @@ function OwnerStrip({ slug }) {
 
 function Item({ d, kind }) {
   const { slug } = useParams(); const { store } = d; const [it, setIt] = useState(undefined); const [more, setMore] = useState([]);
-  useEffect(() => { let on = true; setIt(undefined); setMore([]); shopItem(store.slug, kind, slug).then((r) => { if (!on) return; setIt(r?.ok ? r.item : null); shopBrowse(store.slug, r?.ok ? { category: r.item.category } : {}).then((b) => { if (on && b?.ok) setMore(b.items.filter((g) => g.slug !== slug && g.in_stock).slice(0, 8)); }); }); return () => { on = false; }; }, [store.slug, kind, slug]);
+  useEffect(() => { let on = true; setIt(undefined); setMore([]); shopItem(store.slug, kind, slug).then((r) => { if (!on) return; setIt(r?.ok ? r.item : null); if (r?.ok) countGood(store.slug, 'view', kind, slug); shopBrowse(store.slug, r?.ok ? { category: r.item.category } : {}).then((b) => { if (on && b?.ok) setMore(b.items.filter((g) => g.slug !== slug && g.in_stock).slice(0, 8)); }); }); return () => { on = false; }; }, [store.slug, kind, slug]);
   const scope = useMemo(() => (it ? { slug: store.slug, title: store.title, owner: store.owner, add: Number(it.add) || 0 } : null), [it, store]);
   const Page = KINDS[kind];
   if (it === undefined) return <div className="shwait" role="status">Opening…</div>;
@@ -76,10 +76,10 @@ function Item({ d, kind }) {
 
 export default function StorePage() {
   const { store: link = '', kind = null } = useParams(); const slug = link.toLowerCase();
-  const [d, setD] = useState(() => cache.get(slug)); const [params, setParams] = useSearchParams(); const nav = useNavigate(); const { hash } = useLocation();
+  const [d, setD] = useState(() => cache.get(slug)); const [params, setParams] = useSearchParams(); const nav = useNavigate(); const { hash, key: step } = useLocation();
   useStore(); // drawn again when the catalogue arrives, so “Add to cart” appears on the cards
   useEffect(() => { loadDeferredStyles(); }, []);
-  useEffect(() => { let on = true; setD(cache.get(slug)); shopHome(slug).then((r) => { if (!on) return; if (r?.ok) { cache.set(slug, r); countVisit(slug); setD(r); } else if (!cache.get(slug)) setD(r?.reason === 'server' ? { failed: true } : null); }); return () => { on = false; }; }, [slug]);
+  useEffect(() => { let on = true; setD(cache.get(slug)); shopHome(slug).then((r) => { if (!on) return; if (r?.ok) { cache.set(slug, r); countVisit(slug, step !== 'default'); setD(r); } else if (!cache.get(slug)) setD(r?.reason === 'server' ? { failed: true } : null); }); return () => { on = false; }; }, [slug]);
   const store = d?.store; const design = useMemo(() => normalizeDesign(store?.design, store), [store]);
   useEffect(() => { if (store) loadShopFont(design.font); }, [store, design.font]);
   usePageMeta(!kind ? { title: store ? `${store.title} · a SORA store by ${store.owner}` : 'SORA store', description: store?.tagline || 'A store on SORA LIFESTYLE.', path: `/s/${slug}`, image: store && design.cover ? mediaUrl(store.media?.[design.cover]) : undefined } : {}, [store?.title, kind]);
