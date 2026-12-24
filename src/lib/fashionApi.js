@@ -26,6 +26,13 @@ const VARIANT_COLUMNS = 'id, product_id, size, colour, colour_hex, sku, stock, p
 /** The embed, under the name the fashion code has always read. */
 const PRODUCT_SELECT = `${PRODUCT_COLUMNS}, fashion_variants:${VARIANT_TABLE} (${VARIANT_COLUMNS})`;
 
+// The whole-store list carries only what a card, a filter and a search use: the first two photos (the card and its hover) and
+// no SKU. It was 1 MB on every Fashion page, two thirds of it other photos' addresses (2026-12-24). The product page reads its
+// own full row (getFashionProduct).
+const LIST_VARIANT_COLUMNS = 'id, size, colour, colour_hex, stock, price_override, is_active, sort_order';
+const LIST_SELECT = `${PRODUCT_COLUMNS.replace('images,', 'image_1:images->0, image_2:images->1,')}, fashion_variants:${VARIANT_TABLE} (${LIST_VARIANT_COLUMNS})`;
+const listRow = ({ image_1: a, image_2: b, ...row }) => ('images' in row ? row : { ...row, images: [a, b].filter(Boolean) });
+
 export async function getFashionCategories() {
   const { data, error } = await supabase
     .from(CATEGORY_TABLE)
@@ -42,23 +49,27 @@ export async function getFashionCategories() {
  * reads a thousand at a time until a page comes back short.
  */
 export const FASHION_PAGE = 1000;
+const fashionPage = async (from) => {
+  const { data, error } = await supabase
+    .from(PRODUCT_TABLE)
+    .select(LIST_SELECT)
+    .eq('store', FASHION_STORE)
+    .eq('is_active', true)
+    .order('sort_order', { ascending: true })
+    .order('id', { ascending: true })
+    .range(from, from + FASHION_PAGE - 1);
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+};
 export async function getFashionProducts() {
   const out = [];
   const seen = new Set();
-  for (let from = 0; from < 50 * FASHION_PAGE; from += FASHION_PAGE) {
-    const { data, error } = await supabase
-      .from(PRODUCT_TABLE)
-      .select(PRODUCT_SELECT)
-      .eq('store', FASHION_STORE)
-      .eq('is_active', true)
-      .order('sort_order', { ascending: true })
-      .order('id', { ascending: true })
-      .range(from, from + FASHION_PAGE - 1);
-    if (error) throw error;
-    const rows = Array.isArray(data) ? data : [];
-    for (const r of rows) if (!seen.has(r.id)) { seen.add(r.id); out.push(r); }
-    if (rows.length < FASHION_PAGE) break;
-  }
+  const add = (rows) => { for (const r of rows) if (!seen.has(r.id)) { seen.add(r.id); out.push(listRow(r)); } };
+  // The first two pages are asked for together: the store holds more than one page, and waiting in turn doubled the wait.
+  const [first, second] = await Promise.all([fashionPage(0), fashionPage(FASHION_PAGE)]);
+  add(first); add(second);
+  let last = first.length < FASHION_PAGE ? first : second;
+  for (let from = 2 * FASHION_PAGE; last.length === FASHION_PAGE && from < 50 * FASHION_PAGE; from += FASHION_PAGE) { last = await fashionPage(from); add(last); }
   return out;
 }
 

@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { palette, shopFont, mix } from '../../lib/shopDesign.js';
 import StoreFacade from '../StoreFacade.jsx';
-import { smallPhoto } from '../../lib/productImageVariants.js';
+import { smallPhoto, cardWidth } from '../../lib/productImageVariants.js';
 
 // ============================================================
 // The front of a SORA store: drawn in the store's own colours, with the owner's picks really in the windows. A picture,
@@ -9,7 +9,7 @@ import { smallPhoto } from '../../lib/productImageVariants.js';
 // jayegi"). The name is live text and the products are real photos set into the rendered frames.
 // ============================================================
 /** A photo small enough for a card: SORA's small copy, or a narrower one from the partner's image server. */
-export const cardPhoto = (src, w = 480) => smallPhoto(src, w, 1);
+export const cardPhoto = (src, w = null) => (w || typeof window === 'undefined' ? smallPhoto(src, w || 480, 1) : smallPhoto(src, cardWidth()));
 
 // The fronts are rendered in 3D (r3d/fronts.py, 2026-12-22, owner: "more detailed, more textures, more luxury") without any
 // colour: each file is only light, shade, brass, marble and flowers, laid over the store's own colours here. One world
@@ -38,6 +38,8 @@ const SCENE = {
 for (const s of Object.values(SCENE)) s.shapes = s.holes.map((h) => { const pts = h.map(([x, z]) => at(x, z, s.y)); const xs = pts.map((q) => q[0]); const ys = pts.map((q) => q[1]); return { d: line(h, s.y), x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; });
 const fit = (title, room, most) => Math.min(most, Math.max(12, room / (Math.max(4, title.length) * 0.56)));
 const V = '?v=1';
+/** A phone shows the front at 800 real pixels or fewer: the same art at that size, two thirds of the weight (2026-12-24). */
+const small = () => typeof window !== 'undefined' && window.innerWidth * Math.min(3, window.devicePixelRatio || 1) <= 860;
 
 function Scene({ id, front, p, f, title, goods, size }) {
   const s = SCENE[front]; const wide = size === 'w'; const end = size === 's' ? '-s' : wide ? '-w' : ''; const place = wide ? { x: -400, width: 1600 } : { x: 0, width: 800 };
@@ -56,7 +58,7 @@ function Scene({ id, front, p, f, title, goods, size }) {
       <rect x="-1400" width="3600" height="500" fill={wall} />
       {s.paint && <rect {...place} height="500" fill={paint} mask={`url(#${id}m)`} />}
       {s.sign && <path d={line(...s.sign)} fill={sign} />}
-      <image className="shf-l" href={`/public/img/shop/${front}${end}.webp${V}`} {...place} y="0" height="500" preserveAspectRatio="none" />
+      <image className="shf-l" href={`/public/img/shop/${front}${end || (small() ? '-p' : '')}.webp${V}`} {...place} y="0" height="500" preserveAspectRatio="none" />
       {s.shapes.map((h, i) => { const g = goods[i % Math.max(1, goods.length)]; return g ? <g key={i} clipPath={`url(#${id}c${i})`}><rect x={h.x} y={h.y} width={h.w} height={h.h} fill="#fff" /><image href={cardPhoto(g.image, size === 's' ? 240 : 480)} x={h.x} y={h.y} width={h.w} height={h.h} preserveAspectRatio="xMidYMid slice" /><rect x={h.x} y={h.y} width={h.w} height={h.h} fill={`url(#${id}sheen)`} /></g> : null; })}
       {t && <text x="400" y={ty} textAnchor="middle" fontSize={big} fill={s.neon ? mix(light, '#FFFFFF', 0.55) : front === 'gallery' ? p.ink : mix(p.trim, '#FFFFFF', p.dark ? 0.4 : 0.45)} filter={s.neon ? `url(#${id}glow)` : undefined} style={{ fontFamily: f.head, letterSpacing: f.track }}>{title}</text>}
     </>

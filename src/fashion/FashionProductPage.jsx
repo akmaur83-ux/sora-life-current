@@ -7,7 +7,8 @@ import Icon from '../components/Icon.jsx';
 import { money } from '../lib/format.js';
 import { useStore } from '../lib/store.jsx';
 import { deliveryEstimate, deliveryOptions } from '../data/pdpContent.js';
-import { breadcrumbFor } from '../lib/fashion.js';
+import { breadcrumbFor, productView } from '../lib/fashion.js';
+import { getFashionProduct } from '../lib/fashionApi.js';
 import { readSelection, writeSelection, selectionState, relatedFor } from '../lib/fashionPdp.js';
 import { useFashionWishlist } from '../lib/fashionWishlist.js';
 import { useFashionCatalogue } from './FashionCatalogue.jsx';
@@ -134,6 +135,20 @@ export function defaultSelection(view, sel) {
   return { size, colour };
 }
 
+/**
+ * The whole product (every photo, SKUs), read by its own address. The store-wide list holds two photos a piece, and this
+ * arrives well before it, so a shopper coming from Google sees the page without waiting for the list (2026-12-24).
+ */
+function useWholeProduct(slug) {
+  const [got, setGot] = useState(null);
+  useEffect(() => {
+    if (!slug) return undefined; let on = true;
+    getFashionProduct(slug).then((row) => { if (on) setGot({ slug, view: row && row.is_active !== false ? productView(row, row.fashion_variants) : null }); }, () => {});
+    return () => { on = false; };
+  }, [slug]);
+  return got?.slug === slug ? got.view : null;
+}
+
 export default function FashionProductPage() {
   const { slug } = useParams();
   const { status, tree, views, bySlug } = useFashionCatalogue();
@@ -143,7 +158,8 @@ export default function FashionProductPage() {
   const wish = useFashionWishlist();
   // Open inside a SORA store (0074): the same piece at the store's price; null everywhere else.
   const shop = useShopScope();
-  const view = useShopView('f', bySlug.get(String(slug || '')));
+  const whole = useWholeProduct(String(slug || ''));
+  const view = useShopView('f', whole || bySlug.get(String(slug || '')));
   const facts = useFashionDetails(view?.id);
   const recent = useRecentlyViewed(view && !shop ? { key: `fs-${view.id}`, href: `/fashion/p/${view.slug}`, name: view.name, image: view.image, price: view.price } : null);
   useHoverZoom('.fs-pdp .fs-gallery__slide', view?.id);

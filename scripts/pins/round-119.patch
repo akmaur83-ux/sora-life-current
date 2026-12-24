@@ -1770,18 +1770,45 @@ index d69f4af..ef1e477 100644
        )}
        {live && <button type="button" className="gd__gone dkclose" disabled={busy} onClick={close}>Close my store for now</button>}
 diff --git a/src/components/shop/ShopFront.jsx b/src/components/shop/ShopFront.jsx
-index 3871850..a8c55e3 100644
+index 3871850..dd975f1 100644
 --- a/src/components/shop/ShopFront.jsx
 +++ b/src/components/shop/ShopFront.jsx
+@@ -1,7 +1,7 @@
+ import { useId } from 'react';
+ import { palette, shopFont, mix } from '../../lib/shopDesign.js';
+ import StoreFacade from '../StoreFacade.jsx';
+-import { smallPhoto } from '../../lib/productImageVariants.js';
++import { smallPhoto, cardWidth } from '../../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // The front of a SORA store: drawn in the store's own colours, with the owner's picks really in the windows. A picture,
 @@ -9,7 +9,7 @@ import { smallPhoto } from '../../lib/productImageVariants.js';
  // jayegi"). The name is live text and the products are real photos set into the rendered frames.
  // ============================================================
  /** A photo small enough for a card: SORA's small copy, or a narrower one from the partner's image server. */
 -export const cardPhoto = (src, w = 480) => { const s = smallPhoto(src); return /^https:\/\/cdn\.shopify\.com\//.test(s || '') ? s.replace(/([?&])width=\d+/, `$1width=${w}`) : s; };
-+export const cardPhoto = (src, w = 480) => smallPhoto(src, w, 1);
++export const cardPhoto = (src, w = null) => (w || typeof window === 'undefined' ? smallPhoto(src, w || 480, 1) : smallPhoto(src, cardWidth()));
  
  // The fronts are rendered in 3D (r3d/fronts.py, 2026-12-22, owner: "more detailed, more textures, more luxury") without any
  // colour: each file is only light, shade, brass, marble and flowers, laid over the store's own colours here. One world
+@@ -38,6 +38,8 @@ const SCENE = {
+ for (const s of Object.values(SCENE)) s.shapes = s.holes.map((h) => { const pts = h.map(([x, z]) => at(x, z, s.y)); const xs = pts.map((q) => q[0]); const ys = pts.map((q) => q[1]); return { d: line(h, s.y), x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; });
+ const fit = (title, room, most) => Math.min(most, Math.max(12, room / (Math.max(4, title.length) * 0.56)));
+ const V = '?v=1';
++/** A phone shows the front at 800 real pixels or fewer: the same art at that size, two thirds of the weight (2026-12-24). */
++const small = () => typeof window !== 'undefined' && window.innerWidth * Math.min(3, window.devicePixelRatio || 1) <= 860;
+ 
+ function Scene({ id, front, p, f, title, goods, size }) {
+   const s = SCENE[front]; const wide = size === 'w'; const end = size === 's' ? '-s' : wide ? '-w' : ''; const place = wide ? { x: -400, width: 1600 } : { x: 0, width: 800 };
+@@ -56,7 +58,7 @@ function Scene({ id, front, p, f, title, goods, size }) {
+       <rect x="-1400" width="3600" height="500" fill={wall} />
+       {s.paint && <rect {...place} height="500" fill={paint} mask={`url(#${id}m)`} />}
+       {s.sign && <path d={line(...s.sign)} fill={sign} />}
+-      <image className="shf-l" href={`/public/img/shop/${front}${end}.webp${V}`} {...place} y="0" height="500" preserveAspectRatio="none" />
++      <image className="shf-l" href={`/public/img/shop/${front}${end || (small() ? '-p' : '')}.webp${V}`} {...place} y="0" height="500" preserveAspectRatio="none" />
+       {s.shapes.map((h, i) => { const g = goods[i % Math.max(1, goods.length)]; return g ? <g key={i} clipPath={`url(#${id}c${i})`}><rect x={h.x} y={h.y} width={h.w} height={h.h} fill="#fff" /><image href={cardPhoto(g.image, size === 's' ? 240 : 480)} x={h.x} y={h.y} width={h.w} height={h.h} preserveAspectRatio="xMidYMid slice" /><rect x={h.x} y={h.y} width={h.w} height={h.h} fill={`url(#${id}sheen)`} /></g> : null; })}
+       {t && <text x="400" y={ty} textAnchor="middle" fontSize={big} fill={s.neon ? mix(light, '#FFFFFF', 0.55) : front === 'gallery' ? p.ink : mix(p.trim, '#FFFFFF', p.dark ? 0.4 : 0.45)} filter={s.neon ? `url(#${id}glow)` : undefined} style={{ fontFamily: f.head, letterSpacing: f.track }}>{title}</text>}
+     </>
 diff --git a/src/components/shop/ShopGrowth.jsx b/src/components/shop/ShopGrowth.jsx
 new file mode 100644
 index 0000000..2250e78
@@ -1950,6 +1977,89 @@ index 0000000..a90de9f
 +  x.fillStyle = p.muted; x.font = `400 26px ${f.body}`; x.fillText('#ad I earn from my store', 540, at + 148);
 +  return new Promise((ok) => { c.toBlob(ok, 'image/jpeg', 0.93); });
 +}
+diff --git a/src/data/smallPhotos.js b/src/data/smallPhotos.js
+new file mode 100644
+index 0000000..cf9e826
+--- /dev/null
++++ b/src/data/smallPhotos.js
+@@ -0,0 +1,77 @@
++// Photos with small copies in /img/s/ (see src/lib/photoSize.js). Written by scripts/build-small-photos.py; do not edit.
++export const SMALL_PHOTO_KEYS = new Set((
++  '006l97z 009q9lb 00ah4ew 00aw3ht 00g7ssw 00i3lx8 00o7mno 00podk1 00q1i7w 00strhe 00tcwoo 00wn2bd 0184dbo 0193ydf ' +
++  '01bnuw0 01caf2s 01ddmh4 01gyzc5 01jf9nl 01jy7ks 01k5t2m 01ljamt 01lncwl 01lq3z2 01ngwca 01ojg4i 01r600k 01ug1zf ' +
++  '0214eru 024uiz1 026hh8x 028om56 02bm9sk 02jrbmt 02jxnbe 02nin60 02p3893 02rnc5o 02tfvdq 02tjq12 02v160s 02yk5y5 ' +
++  '02yocca 02z3eu0 0393kep 03boeoj 03d28ru 03dtl51 03h9qe1 03hn56q 03lfz7n 03mbiga 03mmaak 03ujo1k 03ydnzi 0416cyj ' +
++  '042arkm 044j5oc 045cnwu 045qjr4 046dds1 0483de1 04aigx9 04gwl5b 04ivkez 04jrwdx 04kfutm 04lgsc6 04qd4rb 04rbckg ' +
++  '04rn6hw 04rndx9 04rpxb6 04waraz 04x0k7m 053fpfv 054s9ts 05ejxlr 05gl77c 05hm310 05ic44j 05iv29c 05kl3sb 05n4h26 ' +
++  '05p24fw 05smbtn 05vlm5m 05xt0rh 05ydjaf 061xcup 062dyaz 062r84x 069ko1u 06axg45 06ee8r2 06f3bz3 06gpxg5 06hy3ig ' +
++  '06intey 06mzoy0 06nr5dh 06p4lol 06u3why 06uizr5 06wt22s 06ylq6e 0768f5d 07dha5j 07g9wk0 07i5qjh 07jmouy 07mfuza ' +
++  '07ns6ew 07qrrj3 07rr616 07wa0vm 07yaozm 07yw08d 07znccs 081l3ve 083573n 083ra9f 087yala 089yfua 08fgglm 08fvume ' +
++  '08l0mik 08onm9d 08qv0i5 08ri81p 08upedu 08wp69a 091ciin 092b4em 092bgvx 09462m9 0955m7i 095fdxv 09bpjxb 09cvocu ' +
++  '09dg6qx 09dkvkn 09ff2tj 09kalow 09lol4h 09n3do0 09nbvlf 09o3fg2 09oetgt 09qijth 09vti51 09zyrxk 0a0ejoy 0a20an4 ' +
++  '0a2zl8d 0a35fbg 0a4fi6c 0a5wffk 0a63gxy 0acpk1l 0ae2vlq 0alqoi2 0aozrwu 0as0y6m 0au4s3v 0ausdhe 0awn1dm 0axvxyg ' +
++  '0ay2ar5 0ayomww 0ayxasr 0bbijly 0bbpf7e 0bi9is2 0bk6m0l 0bn33g5 0bqvy3k 0bxhocn 0c29c44 0c5xt1p 0c6r8ov 0c8bbj1 ' +
++  '0c9lrcr 0cg1tro 0cgb261 0cgriww 0ckwasg 0cmobnd 0cnehru 0crtm7b 0ctj5li 0cvpni3 0cvve83 0cx9g6a 0d0wpr8 0d265sv ' +
++  '0d4eho5 0d7q3t1 0d7tyac 0db5g6a 0dbicy8 0dj7xpm 0dl5oll 0do7io5 0dq2ntn 0du8a8x 0e0ou6u 0e4km0s 0e5lj61 0e5m9cs ' +
++  '0e915pb 0ebe2rn 0eclbb4 0edwriy 0ee342j 0eelsiv 0egdfzl 0ej3im8 0ek8g4k 0eqe418 0erws0t 0esgyvk 0et8m57 0ezan3o ' +
++  '0f2d83e 0f3oxzc 0f520d5 0f5m4g8 0f7d5ti 0f7ieoc 0fabu0l 0fb5v2y 0fcc5ya 0fcerns 0fco8vj 0fd2hqc 0fjfikg 0flefy5 ' +
++  '0flzd1n 0fm9wjr 0fn3d78 0fnfkya 0fnn1fw 0fqhnkv 0fuz7oi 0fwcw1l 0fzwctc 0g6sbdo 0gb20ii 0gbj62w 0gc2s22 0gdrdna ' +
++  '0gjiegf 0gkh9xa 0gn9v5w 0goj0i3 0gpkpn5 0gsq94o 0gtsj8l 0gtuulb 0gxwy83 0gya9ld 0h0lc35 0h3arjr 0h46ymx 0h4j8qh ' +
++  '0h4mpmo 0h4ommi 0h73fqk 0h8ckwf 0hdya0m 0hft16u 0hhgsxn 0hmaxk5 0ho3k6f 0hp8ekm 0hqhvmu 0hr276i 0hrnaoz 0hwa0es ' +
++  '0hx96kb 0hxexqf 0i0keit 0i6k39w 0idact7 0ieje3y 0igp4pj 0inyexo 0iokxmy 0iqiftb 0ir1ain 0iu4pbq 0ivoova 0j0u5z9 ' +
++  '0j1z5zd 0j497aj 0j77zmk 0jidq4r 0jity8j 0jj1chv 0jj2ybx 0jj5bid 0jkb47o 0jtdao2 0jww8d6 0k17ihc 0k1kvrr 0k1suqe ' +
++  '0k1x39m 0k3e418 0k7vwz6 0k8qaoa 0kc2msr 0kc6ozo 0kfskpb 0kg290n 0kge9b9 0kgl7xj 0khki3o 0ki22v1 0kiyhyw 0kpjts5 ' +
++  '0kq5193 0kr75ke 0krictm 0ks1a2k 0ks3k4e 0ks5ldd 0kuhtwj 0ky75p4 0kyu3hp 0l6pdvk 0l9c1g1 0los3ob 0lq3ebd 0lq658y ' +
++  '0lquaog 0lrkmek 0lshfgn 0lzkfpc 0m11a6l 0m1hy0w 0m3n6s8 0m3rfmu 0m46bva 0mimlqn 0mjux8b 0mmveh7 0mqnsy2 0mrdzdx ' +
++  '0mwamgc 0mww4en 0mxod6k 0n4um8k 0n86uh2 0nfmuhz 0nkp295 0nllaas 0nsd3l9 0nwt8a6 0ny0f8a 0nyelyl 0nyk29r 0o3c5y8 ' +
++  '0o3v9ra 0o8r1b6 0o9hziv 0of9ts7 0ofp7xi 0oh9sdf 0ohwvws 0oj9nxu 0oje2ot 0ole8fp 0op8sdg 0oskfr7 0otjbv3 0otolyy ' +
++  '0ozsblf 0p1jyds 0p6ez38 0p6zu27 0p7jhy5 0p87idc 0p98we8 0paps4n 0penp8e 0pio1t0 0pj0qhn 0plixnz 0pn8ilo 0ppgyj5 ' +
++  '0pzdl0n 0q2d2uv 0q48jif 0q5n9ck 0q5ypd7 0qewu3o 0qg7nzb 0qhytdg 0qj40ad 0qqx08j 0qsrfrx 0qz3vi3 0r4lcsw 0rduehx ' +
++  '0rhfph7 0rig2sk 0rnkj08 0rranvp 0rrdfbc 0rtngmq 0ry9j27 0s1u4n5 0s4tdre 0s8lm0a 0s9qzo0 0scy24c 0sehtx5 0sgmzil ' +
++  '0sgsywn 0sj5x6j 0sl9mi6 0sljup1 0slr9hd 0spsswr 0ss21h7 0ss8i4f 0swbh0p 0sxhjlt 0sxubku 0syjn65 0szxi9e 0t0fudm ' +
++  '0t31fha 0t5d5pe 0t802u6 0ti4hzb 0tlj61g 0tlos4q 0tlst6d 0tmndup 0tnmciu 0u14jar 0u4zpre 0u75ikn 0u7acoz 0u7cgyf ' +
++  '0u8aryp 0uay6mh 0uby5uk 0ueizq2 0ugifl3 0ui1pk9 0uj3gsy 0uj92p3 0uofgby 0uppmd0 0uqaupp 0urkvdm 0urohwr 0us07w6 ' +
++  '0usbei3 0uty1rf 0uv4r1p 0uv5xub 0uxrlec 0uzcsui 0v20v4i 0v2lfdj 0v52yqc 0v5tz5u 0v8b72b 0vbipyr 0vbkwg4 0vbl7b4 ' +
++  '0veizrb 0vgvpnh 0vns9vd 0vqm1wx 0vqnbgp 0vqp0fb 0vs04mr 0vv0hus 0vx5vs3 0vz0jzk 0w3mcfb 0w66ppf 0w9iiq1 0waxqsh ' +
++  '0wja72a 0wjyu30 0wkcj8d 0wlaw0f 0wo2zdu 0wpchrt 0wrbfi2 0wz3sr7 0x041qg 0x1p1ps 0x1pw7s 0x7xbgz 0x9rjd4 0xb3rcf ' +
++  '0xcpu2b 0xdjokf 0xhan78 0xixuj1 0xj5x25 0xkd5az 0xm3unb 0xomm5c 0xrf32v 0xruwua 0xvfl6p 0xwh1uh 0xzdawg 0y4ttrf ' +
++  '0ygm7i4 0yhlgr7 0yltaoj 0ylu7gg 0ytduad 0ytgpkt 0yvvn8v 0yz4yyr 0z3eh6v 0z53rcn 0z6pv6l 0z98rz4 0z9pt0t 0z9vnss ' +
++  '0zadhn2 0zbstho 0zgf369 0zit265 0zmmwlu 0zo5up7 0zoy9b6 0zrp5eu 0zse4qg 0ztxkj7 0zvjtph 0zwy8cw 105c2ru 105czlc ' +
++  '106jq42 108kepg 10el96a 10f9oc9 10fz1g3 10ihv2y 10kb527 10qz017 10r0ls2 10r8o3p 10w5vtd 110cjeb 1144md9 1173sco ' +
++  '1198v7t 11cml4t 11dvfvf 11fh87k 11h93yu 11i38hm 11kak9q 11kmjoy 11lpceu 11n7lly 11q7zyi 11r6tlt 11rp5zb 11tklhz ' +
++  '11x8lp1 11yf8i8 11ypx5x 11z1sws 120983u 120wuec 123bqxm 123fopb 123pmjl 129fv1g 12a0x9n 12cdee2 12cg47w 12fu7wd ' +
++  '12itt4a 12k4l0j 12tqr2i 12uvhs5 12wz9b2 12xrwzo 12z3uqs 130ceqa 138yyz6 13blg3u 13blpd6 13cfx06 13d2gvj 13g118b ' +
++  '13gvlla 13idvia 13l750t 13tnts4 13yl47f 142fssq 144t2sb 147brzb 14893yi 14cykva 14ephsh 14icbef 14j5op9 14l9rb0 ' +
++  '14uxle0 14wbjss 14xmr33 152ejq6 155p9m0 157ngie 158u96g 15bl0bw 15iiixc 15kw3zi 15kx28l 15l0qcx 15mk2sh 15ncj1j ' +
++  '15onawt 15q9uj3 15qaois 15r1drp 15rg7gf 15seqdd 1621grl 1639c6m 165duyd 167hsis 167t5mo 168mnu0 169u36f 16drh6g ' +
++  '16fsje3 16p76tg 16tpmny 16trlh0 179xvfy 17cjtei 17i8qbi 17omcxf 17qaghf 17s6kz5 17t0gc4 17u20l7 17uma86 17vwg1z ' +
++  '17x0jqf 17xiqxn 17yjhje 184ypz2 18c0vyx 18d7ka4 18eryoh 18iyf8s 18k9l69 18p5o3k 18pa34n 18pvrby 18qi2le 18t8wee ' +
++  '18td9vq 18y6lxt 1946vym 1959k7n 1975jd3 19ad6g1 19b1n57 19c2jh1 19dchmz 19ffkj6 19gp3hp 19ibgwu 19j45ra 19m58pa ' +
++  '19wnhse 19xu1qm 1a07if3 1a0iaot 1a1ir37 1a5pnqq 1a7td8h 1a9eqpl 1aa7pce 1aap4fh 1ag8km3 1aifpk1 1aimf83 1aizcaa ' +
++  '1aj1l3h 1aoyaor 1aqehp6 1b0qqaz 1b1tgfe 1b2lsmx 1b4zo4f 1b9ls60 1bdb9g1 1beb9q1 1bno064 1bq8tzs 1brazji 1bvo7kc ' +
++  '1bwfqtp 1bzdayt 1c2tfrl 1c3zfnd 1c47n8d 1c4jai5 1c6o7mw 1c7jaum 1c9jd3f 1casanu 1cbr1r5 1cfwd2y 1cgzyux 1cn16qt ' +
++  '1crqu23 1cs18ne 1cs1fg5 1csf36t 1ct6fxy 1cvlsc8 1cxq65e 1d12fh4 1d1rso6 1d8afvi 1d8txc6 1ddfplv 1dereq3 1dhx677 ' +
++  '1dkt3v4 1dlf449 1drcjv4 1du4jg7 1duvm3a 1dz1kmu 1dzj5br 1e3mqmu 1e3ppq4 1e45kt4 1ed01ku 1eecqmh 1ekioh8 1el2moh ' +
++  '1ermjyv 1esel49 1ex27kz 1f67rdk 1f6kqx1 1f6xboi 1f9gd2y 1fch56h 1fku7jj 1flggy4 1fliaaa 1fo6um9 1fv3h2g 1g0tzdr ' +
++  '1g7yvi8 1gc4p63 1gilr5c 1gm9ucf 1gmvuap 1gshb23 1gtnzj5 1gv6prs 1h1oeyv 1h3vo1d 1h6p5nq 1h7jkii 1h9d6t2 1h9g2ej ' +
++  '1ha5ssf 1hcdt0r 1heo1st 1hggmkg 1hmf8lx 1hmx726 1hpzqa8 1hr7t3b 1hvms95 1hxtsx7 1i09gfl 1i3clw1 1i8pp8z 1i9owec ' +
++  '1ic1ran 1idadjo 1iim1lf 1ijdkk0 1isqn0p 1iuhvx6 1iz4wam 1j39kto 1j4wms3 1j7wmum 1j87f1b 1j9a4f8 1jdz9gr 1jef9p7 ' +
++  '1jeqdos 1jerih6 1jkv7zv 1jlpo1e 1joeffp 1jorve1 1jpwbf7 1jrz2g6 1jxqmdo 1k4v7cx 1k81pao 1kesuwj 1kiztu3 1km8j92 ' +
++  '1kry1gh 1kv5hgw 1kw8fbz 1kx2nqj 1kxgmw7 1l2h4xa 1l50esv 1l7fz9k 1l8y9eu 1las7oe 1lb7ceq 1lc8d4n 1lccokq 1lfs1m9 ' +
++  '1lgjc7x 1lhawh1 1ligbar 1ljlobi 1ljyv82 1lql871 1lu3gdr 1m12uyp 1m1pe91 1m4psh4 1m8y523 1mc0vjs 1mcfygf 1mdcubr ' +
++  '1mdfl78 1meauj4 1mk75gj 1mr0fcf 1mxgc38 1myx82b 1n1oz34 1n2qbu1 1n7siuc 1n8q6aw 1nbyima 1nc1lsj 1nc3saw 1neg430 ' +
++  '1netctc 1nhi1ek 1nhj501 1nioy31 1njwr6w 1nki51o 1notskp 1nqo1f3 1nuo7vu 1nypwdh 1o0y3nx 1o5teib 1o70xmd 1o7wbfi ' +
++  '1obywbg 1od4giq 1oiefx7 1onb5st 1opfyyb 1oplf1b 1opzpw0 1orvi3g 1ot0ms9 1p5460d 1p5ae5d 1p6r64o 1p7nku0 1p7uvqj ' +
++  '1pceo0e 1pmenao 1pmzrj1 1prhrn6 1pt7v4y 1pvw08c 1pxelen 1py2f39 1pzyr9f 1q2dw7a 1q4xo64 1q5fugt 1qdhxs8 1qgchqq ' +
++  '1qgkeov 1qog4sr 1qqxr6x 1qrqhdv 1qux3wn 1r655dx 1r928yn 1rf2k2b 1rh4t3a 1rjxdd3 1rlvnbr 1rmnjhj 1rpezyo 1rt5z7k ' +
++  '1rtkx3q 1ruo7hn 1rv89em 1s6wbi5 1s7en3f 1sepa2t 1sgkp70 1si8nex 1smvnmz 1stowhj 1sui8zt 1susn7s 1sv2eac 1sz6bu1 ' +
++  '1szdvri 1szkzun 1t1gtij 1t1xv9u 1t45ova 1t59efa 1t7ppnz 1tax6ih 1tbo2q9 1tcgp8y 1tdy35z 1tgaclr 1th47uz 1tmcmwu ' +
++  '1tn9as5 1tqmccd 1ts0jwi 1tx5jwd 1tzc1yk 1u2gywy 1u9bstu 1ube0ye 1uc9cwd 1uh5ytk 1ukgh53 1un6f27 1un9e2q 1uv4h0g ' +
++  '1uzaxfg 1v2aj9l 1v3tv0i 1v4nwcb 1v6kord 1v9f7pn 1vf18j8 1vfeh7s 1vfl50k 1vi17ln 1vj6uvl 1vj8500 1vjas0b 1vk4hao ' +
++  '1vmi771 1vu8obf 1vum7d2 1vwcalf 1vwikb1 1vxn43h 1w0zt1n 1w3fh2a 1w5h9ey 1w6oq6q 1w9wbgs 1wc19ce 1we16nk 1wfc7ez ' +
++  '1wkp6or 1wlbczp 1wumwqe 1ww22gp 1x0io7m 1x1lrau 1x3xny9 1xcaldn 1xcqiux 1xdar90 1xj9eze 1xljm6p 1xy1arv 1y09gau ' +
++  '1y1a8tr 1y1uv3o 1y275tr 1yaf5mk 1yc4d1c 1yga4m2 1yh9oh9 1yhjqfl 1yjf3pl 1yjkhm1 1ymcjsp 1yo1t77 1yp6is5 1yr2m9v ' +
++  '1yui8n0 1yyhbj3'
++).split(' '));
 diff --git a/src/fashion/FashionEdit.jsx b/src/fashion/FashionEdit.jsx
 index a7a5c74..f3c0d27 100644
 --- a/src/fashion/FashionEdit.jsx
@@ -2034,6 +2144,51 @@ index 23e3406..662f182 100644
          </Link>
          {out ? <span className="fs-badge fs-badge--out">Sold out</span>
            : view.hasDiscount ? <span className="fs-badge">{view.discountPct}% OFF</span>
+diff --git a/src/fashion/FashionProductPage.jsx b/src/fashion/FashionProductPage.jsx
+index 4bf1aa1..3bda58c 100644
+--- a/src/fashion/FashionProductPage.jsx
++++ b/src/fashion/FashionProductPage.jsx
+@@ -7,7 +7,8 @@ import Icon from '../components/Icon.jsx';
+ import { money } from '../lib/format.js';
+ import { useStore } from '../lib/store.jsx';
+ import { deliveryEstimate, deliveryOptions } from '../data/pdpContent.js';
+-import { breadcrumbFor } from '../lib/fashion.js';
++import { breadcrumbFor, productView } from '../lib/fashion.js';
++import { getFashionProduct } from '../lib/fashionApi.js';
+ import { readSelection, writeSelection, selectionState, relatedFor } from '../lib/fashionPdp.js';
+ import { useFashionWishlist } from '../lib/fashionWishlist.js';
+ import { useFashionCatalogue } from './FashionCatalogue.jsx';
+@@ -134,6 +135,20 @@ export function defaultSelection(view, sel) {
+   return { size, colour };
+ }
+ 
++/**
++ * The whole product (every photo, SKUs), read by its own address. The store-wide list holds two photos a piece, and this
++ * arrives well before it, so a shopper coming from Google sees the page without waiting for the list (2026-12-24).
++ */
++function useWholeProduct(slug) {
++  const [got, setGot] = useState(null);
++  useEffect(() => {
++    if (!slug) return undefined; let on = true;
++    getFashionProduct(slug).then((row) => { if (on) setGot({ slug, view: row && row.is_active !== false ? productView(row, row.fashion_variants) : null }); }, () => {});
++    return () => { on = false; };
++  }, [slug]);
++  return got?.slug === slug ? got.view : null;
++}
++
+ export default function FashionProductPage() {
+   const { slug } = useParams();
+   const { status, tree, views, bySlug } = useFashionCatalogue();
+@@ -143,7 +158,8 @@ export default function FashionProductPage() {
+   const wish = useFashionWishlist();
+   // Open inside a SORA store (0074): the same piece at the store's price; null everywhere else.
+   const shop = useShopScope();
+-  const view = useShopView('f', bySlug.get(String(slug || '')));
++  const whole = useWholeProduct(String(slug || ''));
++  const view = useShopView('f', whole || bySlug.get(String(slug || '')));
+   const facts = useFashionDetails(view?.id);
+   const recent = useRecentlyViewed(view && !shop ? { key: `fs-${view.id}`, href: `/fashion/p/${view.slug}`, name: view.name, image: view.image, price: view.price } : null);
+   useHoverZoom('.fs-pdp .fs-gallery__slide', view?.id);
 diff --git a/src/fashion/FashionVariantPicker.jsx b/src/fashion/FashionVariantPicker.jsx
 index b4612dc..14caa84 100644
 --- a/src/fashion/FashionVariantPicker.jsx
@@ -2185,6 +2340,66 @@ index 6c0318e..af47ab1 100644
      rules: ['Never above the MRP printed on the pack.', 'What you earn on a product: at most 20%, all in.', 'Earnings are confirmed after delivery and the return window.'],
      start: 'store',
    },
+diff --git a/src/lib/fashionApi.js b/src/lib/fashionApi.js
+index d2fc123..236d586 100644
+--- a/src/lib/fashionApi.js
++++ b/src/lib/fashionApi.js
+@@ -26,6 +26,13 @@ const VARIANT_COLUMNS = 'id, product_id, size, colour, colour_hex, sku, stock, p
+ /** The embed, under the name the fashion code has always read. */
+ const PRODUCT_SELECT = `${PRODUCT_COLUMNS}, fashion_variants:${VARIANT_TABLE} (${VARIANT_COLUMNS})`;
+ 
++// The whole-store list carries only what a card, a filter and a search use: the first two photos (the card and its hover) and
++// no SKU. It was 1 MB on every Fashion page, two thirds of it other photos' addresses (2026-12-24). The product page reads its
++// own full row (getFashionProduct).
++const LIST_VARIANT_COLUMNS = 'id, size, colour, colour_hex, stock, price_override, is_active, sort_order';
++const LIST_SELECT = `${PRODUCT_COLUMNS.replace('images,', 'image_1:images->0, image_2:images->1,')}, fashion_variants:${VARIANT_TABLE} (${LIST_VARIANT_COLUMNS})`;
++const listRow = ({ image_1: a, image_2: b, ...row }) => ('images' in row ? row : { ...row, images: [a, b].filter(Boolean) });
++
+ export async function getFashionCategories() {
+   const { data, error } = await supabase
+     .from(CATEGORY_TABLE)
+@@ -42,23 +49,27 @@ export async function getFashionCategories() {
+  * reads a thousand at a time until a page comes back short.
+  */
+ export const FASHION_PAGE = 1000;
++const fashionPage = async (from) => {
++  const { data, error } = await supabase
++    .from(PRODUCT_TABLE)
++    .select(LIST_SELECT)
++    .eq('store', FASHION_STORE)
++    .eq('is_active', true)
++    .order('sort_order', { ascending: true })
++    .order('id', { ascending: true })
++    .range(from, from + FASHION_PAGE - 1);
++  if (error) throw error;
++  return Array.isArray(data) ? data : [];
++};
+ export async function getFashionProducts() {
+   const out = [];
+   const seen = new Set();
+-  for (let from = 0; from < 50 * FASHION_PAGE; from += FASHION_PAGE) {
+-    const { data, error } = await supabase
+-      .from(PRODUCT_TABLE)
+-      .select(PRODUCT_SELECT)
+-      .eq('store', FASHION_STORE)
+-      .eq('is_active', true)
+-      .order('sort_order', { ascending: true })
+-      .order('id', { ascending: true })
+-      .range(from, from + FASHION_PAGE - 1);
+-    if (error) throw error;
+-    const rows = Array.isArray(data) ? data : [];
+-    for (const r of rows) if (!seen.has(r.id)) { seen.add(r.id); out.push(r); }
+-    if (rows.length < FASHION_PAGE) break;
+-  }
++  const add = (rows) => { for (const r of rows) if (!seen.has(r.id)) { seen.add(r.id); out.push(listRow(r)); } };
++  // The first two pages are asked for together: the store holds more than one page, and waiting in turn doubled the wait.
++  const [first, second] = await Promise.all([fashionPage(0), fashionPage(FASHION_PAGE)]);
++  add(first); add(second);
++  let last = first.length < FASHION_PAGE ? first : second;
++  for (let from = 2 * FASHION_PAGE; last.length === FASHION_PAGE && from < 50 * FASHION_PAGE; from += FASHION_PAGE) { last = await fashionPage(from); add(last); }
+   return out;
+ }
+ 
 diff --git a/src/lib/memberTheme.js b/src/lib/memberTheme.js
 index f6db244..abdbc8e 100644
 --- a/src/lib/memberTheme.js
@@ -2473,6 +2688,49 @@ index ce8f9a0..898dc9c 100644
    if (!supabase) return null;
    try {
      const { data, error } = await supabase.rpc('my_membership_welcome');
+diff --git a/src/lib/photoSize.js b/src/lib/photoSize.js
+new file mode 100644
+index 0000000..bc44a78
+--- /dev/null
++++ b/src/lib/photoSize.js
+@@ -0,0 +1,37 @@
++import { SMALL_PHOTO_KEYS } from '../data/smallPhotos.js';
++
++// ============================================================
++// The right size of a product photo for the place it is shown (owner, 2026-12-24: the homepage weighed 6 MB because a 56 px
++// tile was fetching a 1000 px photo). Quality is kept: the copy asked for has the real pixels the screen can show there, and a product's own page keeps asking for the full photo. Originals are never touched.
++//   * Partners' image servers make any width themselves (Shopify, the ImageKit one, Atomy, Amazon).
++//   * Photos on servers that can't have two small copies on our own CDN, /img/s/<key>-240.webp and -560.webp, made by
++//     scripts/build-small-photos.py and listed in src/data/smallPhotos.js. A photo not listed is shown as it is.
++// ============================================================
++const STEPS = [120, 160, 240, 320, 400, 480, 560, 700, 840, 1000];
++/** A short, steady name for a photo's address (FNV-1a). The same rule is in scripts/build-small-photos.py. */
++export function photoKey(src) {
++  const s = String(src).replace(/^https:\/\/www\.soralifestyle\.in(?=\/)/, '').replace(/\?.*$/, '');
++  let h = 0x811c9dc5; for (let i = 0; i < s.length; i += 1) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
++  return h.toString(36).padStart(7, '0');
++}
++/** Real pixels for `css` pixels on this screen, up to the next step. More than 3 to 1 can't be seen. */
++export function pixelsFor(css, dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1) {
++  const need = css * Math.min(3, Math.max(1, dpr)); return STEPS.find((w) => w >= need) || STEPS[STEPS.length - 1];
++}
++/** How wide a product card is drawn: two to a row on a phone, about 300 px on a computer. */
++export const cardWidth = () => (typeof window === 'undefined' ? 300 : window.innerWidth <= 760 ? Math.ceil(window.innerWidth / 2) : 300);
++
++/** `src` at the size its place needs, or `src` itself when there is nothing smaller. `css` is the drawn width in CSS pixels. */
++export function sizedPhoto(src, css = 180, dpr = undefined) {
++  if (typeof src !== 'string' || !src || (dpr === undefined && typeof window === 'undefined')) return src;
++  const w = pixelsFor(css, dpr);
++  if (/^https:\/\/cdn\.shopify\.com\//.test(src)) {
++    const now = src.match(/[?&]width=(\d+)/); if (now) return Number(now[1]) <= w ? src : src.replace(/([?&])width=\d+/, `$1width=${w}`);
++    return `${src}${src.includes('?') ? '&' : '?'}width=${w}`;
++  }
++  if (/^https:\/\/d1311wbk6unapo\.cloudfront\.net\/.*\/tr:/.test(src)) return src.replace(/\bw-(\d+)\b/, (all, n) => (Number(n) <= w ? all : `w-${w}`));
++  if (/^https:\/\/image\.atomy\.com\//.test(src)) { const now = src.match(/[?&]w=(\d+)/); return now && Number(now[1]) <= w ? src : `${src.replace(/\?.*$/, '')}?w=${w}&h=${w}`; }
++  if (/^https:\/\/m\.media-amazon\.com\/.*_SL\d+_/.test(src)) return src.replace(/_SL(\d+)_/, (all, n) => (Number(n) <= w ? all : `_SL${w}_`));
++  if (w > 700) return src;
++  const key = photoKey(src); return SMALL_PHOTO_KEYS.has(key) ? `/img/s/${key}-${w <= 240 ? 240 : 560}.webp` : src;
++}
 diff --git a/src/lib/popProducts.js b/src/lib/popProducts.js
 index 6cc9630..d211bf7 100644
 --- a/src/lib/popProducts.js

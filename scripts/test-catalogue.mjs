@@ -81,17 +81,20 @@ await test('getFashionCategories / getFashionProducts / getFashionProductsByIds 
   await api.getFashionProducts();
   await api.getFashionProductsByIds(['a', 'b', 'a', '']);
   await api.getFashionProduct('meadow-linen-shirt-sage');
-  assert.deepEqual(calls.map((q) => q.table), ['catalogue_categories', 'catalogue_products', 'catalogue_products', 'catalogue_products']);
+  assert.deepEqual(calls.map((q) => q.table), ['catalogue_categories', 'catalogue_products', 'catalogue_products', 'catalogue_products', 'catalogue_products'], 'the list asks for its first two pages together');
   for (const q of calls) assert.deepEqual(op(q, 'eq').slice(1), ['store', 'fashion'], `${q.table}: the first filter is the store`);
   assert.equal(op(calls[0], 'select')[1], 'id, parent_id, name, slug, tagline, image_url, sort_order, is_active');
   assert.deepEqual(op(calls[0], 'order').slice(1), ['sort_order', { ascending: true }]);
-  const sel = op(calls[1], 'select')[1];
+  const sel = op(calls[3], 'select')[1];
   assert.match(sel, /^id, name, slug, brand, description, category_id, mrp, sale_price, discount_percent, images, rating, review_count, is_active, is_new, is_bestseller, sort_order, is_demo, fashion_variants:catalogue_variants \(id, product_id, size, colour, colour_hex, sku, stock, price_override, is_active, sort_order\)$/, 'the 0033 product columns, and the variants embed aliased to fashion_variants');
   assert.deepEqual(opsNamed(calls[1], 'eq').map((o) => o.slice(1)), [['store', 'fashion'], ['is_active', true]]);
-  assert.deepEqual(op(calls[2], 'in').slice(1), ['id', ['a', 'b']], 'ids de-duplicated and cleaned');
-  assert.equal(op(calls[2], 'select')[1], sel);
-  assert.deepEqual(opsNamed(calls[3], 'eq').map((o) => o.slice(1)), [['store', 'fashion'], ['slug', 'meadow-linen-shirt-sage']]);
-  assert.ok(op(calls[3], 'maybeSingle'));
+  assert.deepEqual(op(calls[3], 'in').slice(1), ['id', ['a', 'b']], 'ids de-duplicated and cleaned');
+  assert.equal(op(calls[3], 'select')[1], sel);
+  assert.deepEqual(opsNamed(calls[4], 'eq').map((o) => o.slice(1)), [['store', 'fashion'], ['slug', 'meadow-linen-shirt-sage']]);
+  assert.ok(op(calls[4], 'maybeSingle'));
+  const list = op(calls[1], 'select')[1];
+  assert.match(list, /image_1:images->0, image_2:images->1/); assert.doesNotMatch(list, /sku|product_id/, 'the whole-store list stays light'); assert.equal(op(calls[2], 'select')[1], list);
+  { const { client: c2 } = fakeSupabase(() => ({ data: [{ id: 'x', image_1: '/a.webp', image_2: null, fashion_variants: [] }], error: null })); assert.deepEqual(await loadFashionApi(c2).getFashionProducts(), [{ id: 'x', images: ['/a.webp'], fashion_variants: [] }], 'the first photos come back as images'); }
   assert.deepEqual(await api.getFashionProductsByIds([]), [], 'no ids, no request');
 });
 
