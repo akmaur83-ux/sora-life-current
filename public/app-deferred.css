@@ -10862,7 +10862,7 @@ html.sora-hub .v2-hdr__link:hover, html.sora-hub .v2-hdr__nav a:hover { opacity:
 }
 @media (prefers-reduced-motion: reduce) { .sf-glow { animation: none; } .sat-btn { transition: none; } }
 
-/* Platinum Royal (owner, 2026-12-24): emerald marble and rose gold, from the card itself. Four tiers now, so the pickers have four columns. */
+/* Ruby (owner, 2026-12-24): emerald marble and rose gold, from the card itself. Four tiers now, so the pickers have four columns. */
 .sc--royal {
   --bg: #04120D; --surface: #0A2019; --line: #1C4234; --text: #F6EFE6; --muted: #A9BFB2; --accent: #E0B58E; --accent-t: #EBC29C;
   --grad: linear-gradient(135deg, #FBE6D2 0%, #E0B58E 40%, #A9744E 74%, #F2D2B4 100%); --on-grad: #1D120A;

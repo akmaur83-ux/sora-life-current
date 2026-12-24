@@ -5814,7 +5814,7 @@ body:has(.auth__chirpy) .chb { display: none; }
 .co-share { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0; padding: 14px 16px; border: 1px solid #DCD3BF; border-radius: 12px; font-size: 14.5px; line-height: 1.5; cursor: pointer; }
 .co-share input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: #14281F; }
 
-/* Platinum Royal (owner, 2026-12-24). The brand, tier line, chip and stone are in the card picture; the member's own details are set over it. */
+/* Ruby (owner, 2026-12-24). The brand, tier line, chip and stone are in the card picture; the member's own details are set over it. */
 .hp--m-royal { --acc: #F2D2B4; }
 .hp__bg--royal { background: radial-gradient(60% 55% at 70% 18%, rgba(60, 190, 135, .32), transparent 65%), radial-gradient(45% 55% at 0% 100%, rgba(224, 160, 110, .2), transparent 70%), linear-gradient(150deg, #0E3426, #03110B 60%, #0B2A1F); }
 .hp--m-royal .hp__h em { background-image: linear-gradient(100deg, #FFF3E6 0%, #E0B58E 35%, #FFF3E6 50%, #C08D64 65%, #F2D2B4 100%); }
@@ -13491,7 +13491,7 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
 .mc-upsell__card b { font-size: 13.5px; } .mc-upsell__card small { font-size: 11px; color: #6b6b6b; }
 .mc-card--classic .mc-points { top: 50%; }
 .cartrow__store { display: inline-block; margin: 2px 0; padding: 2px 8px; border-radius: 999px; background: #F4EEDD; color: #7A5A1C; font-size: 11px; font-weight: 600; }
-/* Platinum Royal (2026-12-24): four memberships in the pickers */
+/* Ruby (2026-12-24): four memberships in the pickers */
 .mc-preview__tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .mc-upsell__cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 560px) { .mc-upsell__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
