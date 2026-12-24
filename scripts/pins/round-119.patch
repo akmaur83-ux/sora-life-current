@@ -230,7 +230,7 @@ index abbc3a1..8058526 100644
        <p className="mc-note">1 SORA Point = ₹1 off, for up to {POINTS_CAP}% of an order. Points are for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred.</p>
        <p className="mc-links"><Link to="/membership/preview">See a member wallet preview →</Link></p>
 diff --git a/src/components/MemberWelcomeFilm.jsx b/src/components/MemberWelcomeFilm.jsx
-index 418c25b..4998c0a 100644
+index 418c25b..da24dca 100644
 --- a/src/components/MemberWelcomeFilm.jsx
 +++ b/src/components/MemberWelcomeFilm.jsx
 @@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
@@ -273,7 +273,7 @@ index 418c25b..4998c0a 100644
 +// where the hero sits in the sound track, and the words.
 +const FILMS = {
 +  platinum: { src: SRC, sound: SOUND, hero: 5.84, heroSound: 5.85, title: ['Welcome to', 'the private circle'], times: TIMES, countMs: COUNT_MS },
-+  royal: { src: '/video/member-welcome-ruby-v3', sound: '/video/member-welcome-ruby-v3-sound.mp3', hero: 11.08, heroSound: 11.1, title: ['The gates open', 'for you'],
++  royal: { src: '/video/member-welcome-ruby-v4', sound: '/video/member-welcome-ruby-v4-sound.mp3', hero: 11.08, heroSound: 11.1, title: ['The gates open', 'for you'],
 +    times: { hero: { count: 4500, fly: 11600 }, still: TIMES.still }, countMs: 1500, cut: [1.1, 2.9], art: '/public/img/3d/lux-royal-xl.webp', gems: 14 },
 +};
  const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

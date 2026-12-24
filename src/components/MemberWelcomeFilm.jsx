@@ -55,7 +55,7 @@ const COUNT_MS = 1100;
 // where the hero sits in the sound track, and the words.
 const FILMS = {
   platinum: { src: SRC, sound: SOUND, hero: 5.84, heroSound: 5.85, title: ['Welcome to', 'the private circle'], times: TIMES, countMs: COUNT_MS },
-  royal: { src: '/video/member-welcome-ruby-v3', sound: '/video/member-welcome-ruby-v3-sound.mp3', hero: 11.08, heroSound: 11.1, title: ['The gates open', 'for you'],
+  royal: { src: '/video/member-welcome-ruby-v4', sound: '/video/member-welcome-ruby-v4-sound.mp3', hero: 11.08, heroSound: 11.1, title: ['The gates open', 'for you'],
     times: { hero: { count: 4500, fly: 11600 }, still: TIMES.still }, countMs: 1500, cut: [1.1, 2.9], art: '/public/img/3d/lux-royal-xl.webp', gems: 14 },
 };
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
