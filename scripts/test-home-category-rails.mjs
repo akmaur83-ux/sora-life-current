@@ -24,6 +24,7 @@
 //
 //   node scripts/test-home-category-rails.mjs
 // ============================================================
+import './photo-size-shim.mjs';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';

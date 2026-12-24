@@ -301,8 +301,71 @@ index a30c5c5..424ac26 100644
    ['gold', 'Gold members'],
    ['silver', 'Silver members'],
  ];
+diff --git a/src/components/AnsariFashion.jsx b/src/components/AnsariFashion.jsx
+index 89a183f..c48c461 100644
+--- a/src/components/AnsariFashion.jsx
++++ b/src/components/AnsariFashion.jsx
+@@ -3,6 +3,7 @@ import Icon from './Icon.jsx';
+ import { SlidingRail } from './HomeCategoryRails.jsx';
+ import { useStorefrontSection } from '../lib/storefrontSections.js';
+ import { ANSARI_SECTION, ANSARI_POSTERS_SECTION, ANSARI_POSTERS, ANSARI_LISTING, useAnsariRange } from '../lib/ansariFashion.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // Ansari Fashion (partner, 2026-11-13) — ansariFashion.js has what is shown and why:
+@@ -42,7 +43,7 @@ export function AnsariPosters({ posters = ANSARI_POSTERS } = {}) {
+           {posters.map((p) => (
+             <li key={p.id}>
+               <Link to={p.href} className="hx-ans__poster">
+-                <img src={p.image} alt={p.alt} width="900" height="1200" loading="lazy" decoding="async" />
++                <img src={smallPhoto(p.image, cardWidth())} alt={p.alt} width="900" height="1200" loading="lazy" decoding="async" />
+                 <span className="hx-ans__label">{p.label} <Icon name="arrowRight" size={15} /></span>
+               </Link>
+             </li>
+diff --git a/src/components/Atomy.jsx b/src/components/Atomy.jsx
+index a084c05..3eb80d9 100644
+--- a/src/components/Atomy.jsx
++++ b/src/components/Atomy.jsx
+@@ -4,6 +4,7 @@ import { SlidingRail } from './HomeCategoryRails.jsx';
+ import { useStorefrontSection } from '../lib/storefrontSections.js';
+ import { products } from '../data/products.js';
+ import { ATOMY_SECTION, ATOMY_SHOWCASE, ATOMY_TILES, ATOMY_LISTING, selectAtomyRange } from '../lib/atomy.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // Atomy on the wellness homepage (partner, 2026-11-11) — atomy.js has what is
+@@ -41,7 +42,7 @@ export function AtomyShowcase({ tiles = ATOMY_TILES } = {}) {
+             <li key={t.id} className="hx-wv__film">
+               <Link to={t.href} className="hx-wv__tile">
+                 <span className="hx-wv__media hx-lf__media">
+-                  <img className="hx-lf__img" src={t.image} alt="" width={720} height={720} loading="lazy" decoding="async" />
++                  <img className="hx-lf__img" src={smallPhoto(t.image, cardWidth())} alt="" width={720} height={720} loading="lazy" decoding="async" />
+                 </span>
+                 <span className="hx-wv__label">{t.label} <Icon name="arrowRight" size={14} /></span>
+               </Link>
+diff --git a/src/components/BrandCarousel.jsx b/src/components/BrandCarousel.jsx
+index c332b24..4bc4939 100644
+--- a/src/components/BrandCarousel.jsx
++++ b/src/components/BrandCarousel.jsx
+@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase.js';
+ import { products } from '../data/products.js';
+ import { productBrandName } from '../lib/homeMerchandising.js';
+ import { BRANDS, brandImage, brandCounts } from '../lib/brands.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // "Our brands" on the homepage (2026-11-13 redesign: one sliding row in place of the
+@@ -42,7 +43,7 @@ export default function BrandCarousel() {
+             return (
+               <li key={b.id}>
+                 <Link to={b.page} className="sora-bc__card">
+-                  <span className={`sora-bc__img${b.imageFrom ? ' is-whole' : ''}`}>{img && <img src={img} alt="" width="420" height="520" loading="lazy" decoding="async" />}</span>
++                  <span className={`sora-bc__img${b.imageFrom ? ' is-whole' : ''}`}>{img && <img src={smallPhoto(img, cardWidth())} alt="" width="420" height="520" loading="lazy" decoding="async" />}</span>
+                   <span className="sora-bc__body">
+                     <em><span className="sora-bc__store">{b.store}{counts[b.id] ? ' · ' : ''}</span>{counts[b.id] ? `${counts[b.id]} products` : ''}</em>
+                     <b>{b.name}</b>
 diff --git a/src/components/ChirpyBuddy.jsx b/src/components/ChirpyBuddy.jsx
-index c0ab009..9d5e236 100644
+index c0ab009..23876b7 100644
 --- a/src/components/ChirpyBuddy.jsx
 +++ b/src/components/ChirpyBuddy.jsx
 @@ -21,7 +21,7 @@ import ChirpyFilm from './ChirpyFilm.jsx';
@@ -314,6 +377,149 @@ index c0ab009..9d5e236 100644
  const QUIET = /^\/(?:checkout|account|passport|creator)/; // someone is filling something in: feelings only, no chatter or picks
  const pick = (list) => list[Math.floor(Math.random() * list.length)];
  
+@@ -124,7 +124,7 @@ export default function ChirpyBuddy() {
+         <div className="chb__say" role="status">
+           <b>{MASCOT_NAME}</b> {say.text}
+           {it ? (
+-            <Link to={it.href} className="chb__pick" onClick={() => setSay(null)}><img src={smallPhoto(it.image)} alt="" width="44" height="44" /><span><i>{it.name}</i><strong>{money(it.price)}</strong>{it.off > 0 && <em>Members: up to {money(it.off)} off with SORA Points</em>}</span></Link>
++            <Link to={it.href} className="chb__pick" onClick={() => setSay(null)}><img src={smallPhoto(it.image, 44)} alt="" width="44" height="44" /><span><i>{it.name}</i><strong>{money(it.price)}</strong>{it.off > 0 && <em>Members: up to {money(it.off)} off with SORA Points</em>}</span></Link>
+           ) : <Link to="/chirpy" className="chb__nest">{todo > 0 ? `${todo} mission${todo === 1 ? '' : 's'} today` : 'Visit my nest'}</Link>}
+           <button type="button" className="chb__x" onClick={sendAway} aria-label={`Hide ${MASCOT_NAME} for this visit`}>×</button>
+         </div>
+diff --git a/src/components/ChirpyPicks.jsx b/src/components/ChirpyPicks.jsx
+index ddd45a5..684318d 100644
+--- a/src/components/ChirpyPicks.jsx
++++ b/src/components/ChirpyPicks.jsx
+@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
+ import { products, getCatalogVersion } from '../data/products.js';
+ import { chirpyPicks, PICK_LINES, withPoints } from '../lib/chirpyPicks.js';
+ import { indiaDay } from '../lib/chirpyNest.js';
+-import { smallPhoto } from '../lib/productImageVariants.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ import { money } from '../lib/format.js';
+ import { POINTS_CAP } from '../lib/membership.js';
+ 
+@@ -26,7 +26,7 @@ export default function ChirpyPicks({ member, points, onMore, onLook }) {
+           return (
+             <li key={p.id}>
+               <Link to={`/product/${p.slug}`} onClick={() => onLook?.()}>
+-                <span className="nest-picks__img"><img src={smallPhoto(p.image)} alt="" width="220" height="220" loading="lazy" decoding="async" /></span>
++                <span className="nest-picks__img"><img src={smallPhoto(p.image, cardWidth())} alt="" width="220" height="220" loading="lazy" decoding="async" /></span>
+                 <i>“{PICK_LINES[(i + round) % PICK_LINES.length]}”</i>
+                 <b>{p.name}</b>
+                 <span className="nest-picks__price"><strong>{money(p.price)}</strong>{was > 0 && <s aria-label={`MRP ${money(was)}`}>{money(was)}</s>}</span>
+diff --git a/src/components/ChristmasShop.jsx b/src/components/ChristmasShop.jsx
+index a1804ca..d13a653 100644
+--- a/src/components/ChristmasShop.jsx
++++ b/src/components/ChristmasShop.jsx
+@@ -128,7 +128,7 @@ function GiftPick({ picks }) {
+     const t = window.setInterval(() => { if (!document.hidden) setI((v) => (v + 1) % n); }, PICK_EVERY_MS);
+     return () => window.clearInterval(t);
+   }, [n, paused]);
+-  useEffect(() => { if (n > 1) { const img = new Image(); img.src = picks[(i + 1) % n].image; } }, [i, n, picks]);
++  useEffect(() => { if (n > 1) { const img = new Image(); img.src = smallPhoto(picks[(i + 1) % n].image, 160); } }, [i, n, picks]);
+   const p = picks[i % n];
+   return (
+     <Link to={p.href} className="sora-xmas__pick" style={{ '--n': 0 }}
+@@ -140,7 +140,7 @@ function GiftPick({ picks }) {
+         <strong className="sora-xmas__price">{rupees(p.price)}</strong>
+         <span className="sora-xmas__pname">{short(p.name)}</span>
+         <span className="sora-xmas__pimg">
+-          <img src={smallPhoto(p.image)} alt="" width="160" height="160" decoding="async" />
++          <img src={smallPhoto(p.image, 160)} alt="" width="160" height="160" decoding="async" />
+           <span className="sora-xmas__save">{p.off}% off</span>
+         </span>
+       </span>
+@@ -167,7 +167,7 @@ function GiftTile({ t, n, awake }) {
+     }, n * 450);
+     return () => { window.clearTimeout(t1); if (t2) window.clearInterval(t2); };
+   }, [m, n, awake]);
+-  useEffect(() => { if (m > 1) sets[(i + 1) % m].forEach((src) => { const img = new Image(); img.src = src; }); }, [i, m]); // eslint-disable-line react-hooks/exhaustive-deps
++  useEffect(() => { if (m > 1) sets[(i + 1) % m].forEach((src) => { const img = new Image(); img.src = smallPhoto(src, 96); }); }, [i, m]); // eslint-disable-line react-hooks/exhaustive-deps
+   return (
+     <Link to={t.href} className="sora-xmas__tile" style={{ '--n': n + 1 }}>
+       <span className="sora-xmas__tname">{t.title}</span>
+@@ -176,7 +176,7 @@ function GiftTile({ t, n, awake }) {
+         ? <span className="sora-xmas__badge">Up to <b>{t.upTo}%</b> off</span>
+         : <span className="sora-xmas__from">From {rupees(t.from)}</span>}
+       <span key={i} className="sora-xmas__pile">
+-        {sets[i % m].map((src, k) => <img key={src} src={src} alt="" width="96" height="96" decoding="async" style={{ '--k': k }} />)}
++        {sets[i % m].map((src, k) => <img key={src} src={smallPhoto(src, 96)} alt="" width="96" height="96" decoding="async" style={{ '--k': k }} />)}
+       </span>
+     </Link>
+   );
+@@ -279,7 +279,7 @@ export default function ChristmasShop({ shop, s }) {
+               {rail.map((p, k) => (
+                 <li key={p.key} style={{ '--k': Math.min(k, 6) }}>
+                   <Link to={p.href} className="sora-xmas__card">
+-                    <span className="sora-xmas__cimg"><img src={smallPhoto(p.image)} alt="" width="180" height="180" loading="lazy" decoding="async" /></span>
++                    <span className="sora-xmas__cimg"><img src={smallPhoto(p.image, 180)} alt="" width="180" height="180" loading="lazy" decoding="async" /></span>
+                     <span className="sora-xmas__cname">{short(p.name)}</span>
+                     {p.off > 0 && <span className="sora-xmas__coff">{p.off}% OFF</span>}
+                     <span className="sora-xmas__cprice"><b>{rupees(p.price)}</b>{p.mrp > 0 && <s aria-label={`MRP ${rupees(p.mrp)}`}>{rupees(p.mrp)}</s>}</span>
+diff --git a/src/components/Compare.jsx b/src/components/Compare.jsx
+index 967588f..a06df1a 100644
+--- a/src/components/Compare.jsx
++++ b/src/components/Compare.jsx
+@@ -4,6 +4,7 @@ import Icon from './Icon.jsx';
+ import { money } from '../lib/format.js';
+ import { compareApi, useCompareList, COMPARE_MAX } from '../lib/compareList.js';
+ import { usePageMeta } from '../lib/pageMeta.js';
++import { smallPhoto } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // Compare (owner, 2026-11-13): the "Compare" button on product pages, the tray at
+@@ -33,7 +34,7 @@ export function CompareTray() {
+       <ul>
+         {list.map((p) => (
+           <li key={p.key}>
+-            {p.image && <img src={p.image} alt="" width="44" height="44" />}
++            {p.image && <img src={smallPhoto(p.image, 44)} alt="" width="44" height="44" />}
+             <button type="button" aria-label={`Remove ${p.name}`} onClick={() => compareApi.remove(p.key)}><Icon name="x" size={12} /></button>
+           </li>
+         ))}
+@@ -73,7 +74,7 @@ export default function ComparePage() {
+               <thead>
+                 <tr><td />{list.map((p) => (
+                   <th key={p.key} scope="col">
+-                    <Link to={p.href} className="sora-cmp__item">{p.image && <img src={p.image} alt="" width="160" height="160" />}<span>{p.name}</span></Link>
++                    <Link to={p.href} className="sora-cmp__item">{p.image && <img src={smallPhoto(p.image, 160)} alt="" width="160" height="160" />}<span>{p.name}</span></Link>
+                     <button type="button" className="sora-cmp__rm" onClick={() => compareApi.remove(p.key)}>Remove</button>
+                   </th>
+                 ))}</tr>
+diff --git a/src/components/DeferredImage.jsx b/src/components/DeferredImage.jsx
+index f931aea..00e1af9 100644
+--- a/src/components/DeferredImage.jsx
++++ b/src/components/DeferredImage.jsx
+@@ -54,6 +54,28 @@ export function useDeferredMedia(eager = false, identity = null) {
+   return { ref, ready };
+ }
+ 
++/**
++ * Is a sliding row near the screen? It starts looking at the first scroll, not while the page is still filling in: until
++ * then every row sits near the top for a moment, and rows 8,000 px down were fetching two pages of photos each (2026-12-24).
++ * The photos on screen don't wait for this; it only lets the row's next page load ahead.
++ */
++export function useNearAfterScroll() {
++  const ref = useRef(null); const [near, setNear] = useState(false);
++  useEffect(() => {
++    if (near || typeof window === 'undefined' || typeof window.IntersectionObserver === 'undefined') return undefined;
++    let io;
++    const start = () => {
++      if (io || !ref.current) return;
++      window.removeEventListener('scroll', start);
++      io = new window.IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) setNear(true); }, { rootMargin: '600px 180px' }); io.observe(ref.current);
++    };
++    if (window.scrollY > 0) start();
++    window.addEventListener('scroll', start, { passive: true });
++    return () => { window.removeEventListener('scroll', start); io?.disconnect(); };
++  }, [near]);
++  return { ref, near };
++}
++
+ /**
+  * @param sources  optional [{ media, srcSet }] — rendered as <source> elements
+  *                 inside a <picture>, so the BROWSER picks the file by media
 diff --git a/src/components/Footer.jsx b/src/components/Footer.jsx
 index 2760c1f..d3161b3 100644
 --- a/src/components/Footer.jsx
@@ -326,6 +532,75 @@ index 2760c1f..d3161b3 100644
              {/* Shown only when the browser offers to install the site (InstallApp.jsx). */}
              <InstallApp />
            </div>
+diff --git a/src/components/GiftShop.jsx b/src/components/GiftShop.jsx
+index 53929a9..5a48e4a 100644
+--- a/src/components/GiftShop.jsx
++++ b/src/components/GiftShop.jsx
+@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
+ import Icon from './Icon.jsx';
+ import { supabase } from '../lib/supabase.js';
+ import { useStorefrontSection } from '../lib/storefrontSections.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // "Diwali gift shop" on the wellness homepage (owner, 2026-11-09: more features):
+@@ -59,7 +60,7 @@ export default function GiftShop() {
+           {tiles.map((t) => (
+             <li key={t.slug}>
+               <Link to={t.href} className="hx-gifts__tile">
+-                <span className="hx-gifts__img"><img src={pics[t.slug]} alt="" width="600" height="600" loading="lazy" decoding="async" /></span>
++                <span className="hx-gifts__img"><img src={smallPhoto(pics[t.slug], cardWidth())} alt="" width="600" height="600" loading="lazy" decoding="async" /></span>
+                 <span className="hx-gifts__label">{t.label} <Icon name="arrowRight" size={15} /></span>
+               </Link>
+             </li>
+diff --git a/src/components/Header.jsx b/src/components/Header.jsx
+index 09a2854..a8eb16b 100644
+--- a/src/components/Header.jsx
++++ b/src/components/Header.jsx
+@@ -143,7 +143,7 @@ export default function Header() {
+       <p className="hx-xsg__h">In Fashion &amp; Home &amp; Living</p>
+       {others.map((p) => (
+         <Link key={p.key} to={p.href} className="hx-xsg__item" onClick={onPick}>
+-          <span className="hx-xsg__img">{p.image && <img src={smallPhoto(p.image)} alt="" width="40" height="40" decoding="async" />}</span>
++          <span className="hx-xsg__img">{p.image && <img src={smallPhoto(p.image, 40)} alt="" width="40" height="40" decoding="async" />}</span>
+           <span className="hx-xsg__name">{p.name}<em>{p.storeLabel}</em></span>
+           <b>{money(p.price)}</b>
+         </Link>
+diff --git a/src/components/HomeCategoryRails.jsx b/src/components/HomeCategoryRails.jsx
+index 76f868d..8699d32 100644
+--- a/src/components/HomeCategoryRails.jsx
++++ b/src/components/HomeCategoryRails.jsx
+@@ -1,10 +1,11 @@
+ import { useEffect, useRef, useState } from 'react';
+ import { Link } from 'react-router-dom';
+ import Icon from './Icon.jsx';
+-import DeferredImage, { useDeferredMedia } from './DeferredImage.jsx';
++import DeferredImage, { useNearAfterScroll } from './DeferredImage.jsx';
+ import { useStorefrontSection } from '../lib/storefrontSections.js';
+ import { useCategoryRail, categoryListing } from '../lib/homeCategoryRail.js';
+ import { money } from '../lib/format.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // Two category rails on the wellness homepage (Home.jsx: where the offers
+@@ -79,7 +80,7 @@ export function SlidingRail({ id, label, section, defaults, link, items = [], au
+   const [index, setIndex] = useState(0);
+   // 2026-12-19: once the rail is near the screen, the next page's pictures load ahead, so a slide never
+   // shows an empty box while its picture is still on the way.
+-  const { ref: railRef, ready: railNear } = useDeferredMedia(false, 'rail');
++  const { ref: railRef, near: railNear } = useNearAfterScroll();
+   const [paused, setPaused] = useState(false);
+   const [per, setPer] = useState(1);
+   const track = useRef(null);
+@@ -139,7 +140,7 @@ export function SlidingRail({ id, label, section, defaults, link, items = [], au
+                 <li key={p.key} className="hx-new__item" aria-hidden={!inView}>
+                   <Link to={p.href} className="hx-new__card" tabIndex={inView ? undefined : -1}>
+                     <span className={`hx-new__art${p.whole ? ' hx-new__art--whole' : ''}`}>
+-                      {p.image && <DeferredImage src={p.image} alt="" width={600} height={600} className="hx-new__image" loading={railNear && i < index + per * 2 ? 'eager' : undefined} />}
++                      {p.image && <DeferredImage src={smallPhoto(p.image, cardWidth())} alt="" width={600} height={600} className="hx-new__image" loading={railNear && i < index + per * 2 ? 'eager' : undefined} />}
+                     </span>
+                     <span className="hx-new__name">{p.name}</span>
+                     <span className="hx-new__price">{money(p.price)}</span>
 diff --git a/src/components/HomeChapter.jsx b/src/components/HomeChapter.jsx
 index 8c2736a..3277f40 100644
 --- a/src/components/HomeChapter.jsx
@@ -339,8 +614,30 @@ index 8c2736a..3277f40 100644
        <svg viewBox="0 0 120 120" aria-hidden="true">
          <defs><path id={`hc2-arc-${id}`} d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0" /></defs>
          <circle cx="60" cy="60" r="57" className="hc2-seal__edge" />
+diff --git a/src/components/HomeExtras.jsx b/src/components/HomeExtras.jsx
+index a818c33..7b0d590 100644
+--- a/src/components/HomeExtras.jsx
++++ b/src/components/HomeExtras.jsx
+@@ -5,7 +5,7 @@ import { money } from '../lib/format.js';
+ import { useStore } from '../lib/store.jsx';
+ import { products, productById } from '../data/products.js';
+ import { useStorefrontSection } from '../lib/storefrontSections.js';
+-import { smallPhoto } from '../lib/productImageVariants.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // Three small homepage sections (owner, 2026-11-10: more features):
+@@ -93,7 +93,7 @@ function DealRow({ id, title, items, more, autoMs = 0 }) {
+             <li key={p.id}>
+               <Link to={`/product/${p.slug}`} className="hx-deals__card">
+                 <span className="hx-deals__img">
+-                  {p.image && <img src={smallPhoto(p.image)} alt="" width="300" height="300" loading="lazy" decoding="async" />}
++                  {p.image && <img src={smallPhoto(p.image, cardWidth())} alt="" width="300" height="300" loading="lazy" decoding="async" />}
+                   {p.discountPct > 0 && p.mrp > p.price
+                     ? <b className="hx-deals__pct">−{Math.round(p.discountPct)}%</b>
+                     : /atomy/i.test(p.brand || '') && <b className="hx-deals__pct hx-deals__pct--brand">Atomy</b>}
 diff --git a/src/components/HomePromos.jsx b/src/components/HomePromos.jsx
-index 49b70b5..e9a8186 100644
+index 49b70b5..0109323 100644
 --- a/src/components/HomePromos.jsx
 +++ b/src/components/HomePromos.jsx
 @@ -79,7 +79,7 @@ export function MemberPromo() {
@@ -352,6 +649,17 @@ index 49b70b5..e9a8186 100644
                  {k === id && !chosen && !reduced && <i className="hp__timer" style={{ animationDuration: `${ROTATE_MS}ms` }} />}
                </button>
              ))}
+@@ -111,8 +111,8 @@ export function MemberPromo() {
+             const role = (i - active + TIER_ORDER.length) % TIER_ORDER.length;
+             return (
+               <span key={k} className={`hp__mcard hp__mcard--${k} hp__mcard--r${role}`}>
+-                <img src={`${IMG}/lux-${k}.webp`} alt="" loading="lazy" decoding="async" />
+-                <span className="hp__glint" style={{ WebkitMaskImage: `url(${IMG}/lux-${k}.webp)`, maskImage: `url(${IMG}/lux-${k}.webp)` }} />
++                <img src={`${IMG}/lux-${k}-s.webp`} alt="" loading="lazy" decoding="async" />
++                <span className="hp__glint" style={{ WebkitMaskImage: `url(${IMG}/lux-${k}-s.webp)`, maskImage: `url(${IMG}/lux-${k}-s.webp)` }} />
+                 <span className="hp__mcard-name">{TIERS[k].name}</span>
+                 <span className="hp__mcard-foot"><span>SORA LIFESTYLE · Member</span><span>One of {fmt(TIERS[k].seats)}</span></span>
+               </span>
 @@ -144,7 +144,7 @@ export function CreatorPromo() {
            <p className="hp__lede">Recommend products you genuinely use, or open your own SORA store. SORA and its partner brands ship every order.</p>
            <ul className="hp__facts">
@@ -361,6 +669,87 @@ index 49b70b5..e9a8186 100644
              <li><b>{EARN_WAYS.length} ways</b><span>to earn, from links to corporate orders</span></li>
            </ul>
            <span className="hp__cta">Become a creator <Arrow /></span>
+diff --git a/src/components/LeatherFactory.jsx b/src/components/LeatherFactory.jsx
+index 0df2a82..683dd47 100644
+--- a/src/components/LeatherFactory.jsx
++++ b/src/components/LeatherFactory.jsx
+@@ -3,6 +3,7 @@ import Icon from './Icon.jsx';
+ import { SlidingRail } from './HomeCategoryRails.jsx';
+ import { useStorefrontSection } from '../lib/storefrontSections.js';
+ import { LF_SECTION, LF_SHOWCASE, LF_TILES, LF_LISTING, useLeatherRange } from '../lib/leatherFactory.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // Leather Factory on the wellness homepage (owner, 2026-11-08) — leatherFactory.js
+@@ -46,7 +47,7 @@ export function LeatherFactoryShowcase({ tiles = LF_TILES } = {}) {
+             <li key={t.id} className="hx-wv__film">
+               <Link to={t.href} className="hx-wv__tile">
+                 <span className="hx-wv__media hx-lf__media">
+-                  <img className="hx-lf__img" src={t.image} alt="" width={720} height={720} loading="lazy" decoding="async" />
++                  <img className="hx-lf__img" src={smallPhoto(t.image, cardWidth())} alt="" width={720} height={720} loading="lazy" decoding="async" />
+                 </span>
+                 <span className="hx-wv__label">{t.label} <Icon name="arrowRight" size={14} /></span>
+               </Link>
+diff --git a/src/components/Luxiyomart.jsx b/src/components/Luxiyomart.jsx
+index b71be8d..a639925 100644
+--- a/src/components/Luxiyomart.jsx
++++ b/src/components/Luxiyomart.jsx
+@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
+ import Icon from './Icon.jsx';
+ import { useStorefrontSection } from '../lib/storefrontSections.js';
+ import { LUXIYOMART, LUXIYOMART_SECTION, LUXIYOMART_TILES } from '../lib/luxiyomart.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // Luxiyomart banner (homepage, high up: under the store circles) — luxiyomart.js has what is
+@@ -27,7 +28,7 @@ export default function Luxiyomart({ tiles = LUXIYOMART_TILES } = {}) {
+           {tiles.map((t) => (
+             <li key={t.id}>
+               <Link to={t.href} className="hx-lx__tile">
+-                <span className="hx-lx__ph"><img src={t.image} alt={t.alt} width="600" height="750" loading="lazy" decoding="async" /></span>
++                <span className="hx-lx__ph"><img src={smallPhoto(t.image, cardWidth())} alt={t.alt} width="600" height="750" loading="lazy" decoding="async" /></span>
+                 <span className="hx-lx__name"><em>{t.kind}</em>{t.label}</span>
+               </Link>
+             </li>
+diff --git a/src/components/MegaMenu.jsx b/src/components/MegaMenu.jsx
+index 20747d6..907ab0d 100644
+--- a/src/components/MegaMenu.jsx
++++ b/src/components/MegaMenu.jsx
+@@ -6,6 +6,7 @@ import { categories as wellnessCategories } from '../data/categories.js';
+ import { products as wellnessProducts } from '../data/products.js';
+ import { fetchCategoryCovers } from '../lib/insights.js';
+ import { flatTiles } from '../lib/allCategories.js';
++import { smallPhoto } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // The mega menu (owner, 2026-11-13: "store-wise mega menu with images"). On a
+@@ -45,7 +46,7 @@ export default function MegaMenu({ store, onClose }) {
+   let body = null;
+   if (store === 'wellness') {
+     const tiles = flatTiles(wellnessCategories, wellnessProducts, { catOf: (p) => p.category, imageOf: (p) => p.image, href: (c) => `/category/${c.slug}`, key: (c) => c.slug }).slice(0, 10);
+-    body = <ul className="sora-mega__tiles">{tiles.map((t) => <li key={t.key}><Link to={t.href} onClick={onClose}><span className="sora-mega__img is-whole">{t.image && <img src={t.image} alt="" width="120" height="120" loading="lazy" />}</span><b>{t.name}</b></Link></li>)}</ul>;
++    body = <ul className="sora-mega__tiles">{tiles.map((t) => <li key={t.key}><Link to={t.href} onClick={onClose}><span className="sora-mega__img is-whole">{t.image && <img src={smallPhoto(t.image, 120)} alt="" width="120" height="120" loading="lazy" />}</span><b>{t.name}</b></Link></li>)}</ul>;
+   } else if (!data) {
+     body = <p className="sora-mega__wait">Loading…</p>;
+   } else if (store === 'fashion') {
+@@ -53,7 +54,7 @@ export default function MegaMenu({ store, onClose }) {
+       <div className="sora-mega__cols">
+         {fashionMenu(data.rows, data.covers).slice(0, 6).map((g) => (
+           <div key={g.id} className="sora-mega__col">
+-            <Link to={g.href} className="sora-mega__head" onClick={onClose}><span className="sora-mega__img">{g.image && <img src={g.image} alt="" width="200" height="140" loading="lazy" />}</span><b>{g.name} <Icon name="chevronRight" size={13} /></b></Link>
++            <Link to={g.href} className="sora-mega__head" onClick={onClose}><span className="sora-mega__img">{g.image && <img src={smallPhoto(g.image, 200)} alt="" width="200" height="140" loading="lazy" />}</span><b>{g.name} <Icon name="chevronRight" size={13} /></b></Link>
+             <ul>{g.children.map((c) => <li key={c.id}><Link to={c.href} onClick={onClose}>{c.name}</Link></li>)}</ul>
+           </div>
+         ))}
+@@ -66,7 +67,7 @@ export default function MegaMenu({ store, onClose }) {
+     );
+   } else {
+     const hl = (data.rows || []).filter((r) => r.store === 'homeliving');
+-    body = <ul className="sora-mega__tiles">{hl.map((r) => <li key={r.id}><Link to={`/homeliving/category/${r.slug}`} onClick={onClose}><span className="sora-mega__img">{(r.image_url || data.covers[r.id]) && <img src={r.image_url || data.covers[r.id]} alt="" width="120" height="120" loading="lazy" />}</span><b>{r.name}</b></Link></li>)}</ul>;
++    body = <ul className="sora-mega__tiles">{hl.map((r) => <li key={r.id}><Link to={`/homeliving/category/${r.slug}`} onClick={onClose}><span className="sora-mega__img">{(r.image_url || data.covers[r.id]) && <img src={smallPhoto(r.image_url || data.covers[r.id], 120)} alt="" width="120" height="120" loading="lazy" />}</span><b>{r.name}</b></Link></li>)}</ul>;
+   }
+   const all = { wellness: ['/shop', 'Shop all wellness'], fashion: ['/fashion', 'Visit the Fashion store'], homeliving: ['/homeliving', 'Visit Home & Living'] }[store];
+   return (
 diff --git a/src/components/MemberCard.jsx b/src/components/MemberCard.jsx
 index abbc3a1..8058526 100644
 --- a/src/components/MemberCard.jsx
@@ -680,6 +1069,181 @@ index 0000000..9afc227
 +  raf = requestAnimationFrame(step);
 +  return () => { cancelAnimationFrame(raf); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); };
 +}
+diff --git a/src/components/MobileCartSummary.jsx b/src/components/MobileCartSummary.jsx
+index c5fdd9e..87416f7 100644
+--- a/src/components/MobileCartSummary.jsx
++++ b/src/components/MobileCartSummary.jsx
+@@ -5,6 +5,7 @@ import { money } from '../lib/format.js';
+ import Icon from './Icon.jsx';
+ import MobileTabBar from './MobileTabBar.jsx';
+ import RollNumber from './RollNumber.jsx';
++import { smallPhoto } from '../lib/productImageVariants.js';
+ 
+ // The phone's floating cart bar, sitting on the bottom navigation.
+ // Round 35 (owner, 2026-11-21: "Blinkit/Zepto jaise" — the pattern, SORA's look): it now
+@@ -39,7 +40,7 @@ export default function MobileCartSummary({ tabbar = null }) {
+         <aside key={bump} className={`v2-mobile-cart${bump ? ' v2-mobile-cart--bump' : ''}`} aria-label="Cart summary">
+           {thumbs.length > 0 && (
+             <span className="v2-mobile-cart__thumbs" aria-hidden="true">
+-              {thumbs.map((src, i) => <img key={src + i} src={src} alt="" width="34" height="34" loading="lazy" decoding="async" style={{ '--i': i }} />)}
++              {thumbs.map((src, i) => <img key={src + i} src={smallPhoto(src, 34)} alt="" width="34" height="34" loading="lazy" decoding="async" style={{ '--i': i }} />)}
+             </span>
+           )}
+           {/* Count and amount share one line: the stacked block made the bar
+diff --git a/src/components/MomsTrust.jsx b/src/components/MomsTrust.jsx
+index 3d5ff56..5325a0d 100644
+--- a/src/components/MomsTrust.jsx
++++ b/src/components/MomsTrust.jsx
+@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
+ import Icon from './Icon.jsx';
+ import { useStorefrontSection } from '../lib/storefrontSections.js';
+ import { MOMS_TRUST, MOMS_TRUST_SECTION, MOMS_TRUST_TILES } from '../lib/momsTrust.js';
+-import { smallPhoto } from '../lib/productImageVariants.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // Mom's Trust banner (homepage, under the store circles) — momsTrust.js has what is shown and why.
+@@ -27,7 +27,7 @@ export default function MomsTrust({ tiles = MOMS_TRUST_TILES } = {}) {
+           {tiles.map((t, i) => (
+             <li key={t.id} className={i === 0 ? 'hx-mt__cell hx-mt__cell--lead' : 'hx-mt__cell'}>
+               <Link to={t.href} className="hx-mt__tile">
+-                <span className="hx-mt__ph"><img src={smallPhoto(t.image)} alt={t.alt} width="640" height="640" loading="lazy" decoding="async" /></span>
++                <span className="hx-mt__ph"><img src={smallPhoto(t.image, cardWidth())} alt={t.alt} width="640" height="640" loading="lazy" decoding="async" /></span>
+                 <span className="hx-mt__name">{t.label}<em>{t.size}</em></span>
+               </Link>
+             </li>
+diff --git a/src/components/NewArrivals.jsx b/src/components/NewArrivals.jsx
+index 50c4ac6..5734203 100644
+--- a/src/components/NewArrivals.jsx
++++ b/src/components/NewArrivals.jsx
+@@ -1,10 +1,11 @@
+ import { useEffect, useRef, useState } from 'react';
+ import { Link } from 'react-router-dom';
+ import Icon from './Icon.jsx';
+-import DeferredImage, { useDeferredMedia } from './DeferredImage.jsx';
++import DeferredImage, { useNearAfterScroll } from './DeferredImage.jsx';
+ import { useStorefrontSection } from '../lib/storefrontSections.js';
+ import { useNewArrivals } from '../lib/newArrivals.js';
+ import { money } from '../lib/format.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // New Arrivals — mid-page on the wellness homepage (Home.jsx: after the
+@@ -56,7 +57,7 @@ export function NewArrivals({ items: given, autoplayMs = NEW_ARRIVALS_AUTOPLAY_M
+   const [index, setIndex] = useState(0);
+   // 2026-12-19: once the rail is near the screen, the next page's pictures load ahead, so a slide never
+   // shows an empty box while its picture is still on the way.
+-  const { ref: railRef, ready: railNear } = useDeferredMedia(false, 'rail');
++  const { ref: railRef, near: railNear } = useNearAfterScroll();
+   const [paused, setPaused] = useState(false);
+   const [per, setPer] = useState(1);
+   const track = useRef(null);
+@@ -115,7 +116,7 @@ export function NewArrivals({ items: given, autoplayMs = NEW_ARRIVALS_AUTOPLAY_M
+                 <li key={p.key} className="hx-new__item" aria-hidden={!inView}>
+                   <Link to={p.href} className="hx-new__card" tabIndex={inView ? undefined : -1}>
+                     <span className={`hx-new__art${p.store === 'wellness' ? ' hx-new__art--whole' : ''}`}>
+-                      {p.image && <DeferredImage src={p.image} alt="" width={600} height={600} className="hx-new__image" loading={railNear && i < index + per * 2 ? 'eager' : undefined} />}
++                      {p.image && <DeferredImage src={smallPhoto(p.image, cardWidth())} alt="" width={600} height={600} className="hx-new__image" loading={railNear && i < index + per * 2 ? 'eager' : undefined} />}
+                     </span>
+                     <span className="hx-new__name">{p.name}</span>
+                     <span className="hx-new__price">{money(p.price)}</span>
+diff --git a/src/components/NewBrands.jsx b/src/components/NewBrands.jsx
+index eccd617..e19cd28 100644
+--- a/src/components/NewBrands.jsx
++++ b/src/components/NewBrands.jsx
+@@ -5,6 +5,7 @@ import {
+   SKININSPIRED, SKININSPIRED_SECTION, SKININSPIRED_TILES,
+   HOLY_KITCHEN, HOLY_KITCHEN_SECTION, HOLY_KITCHEN_TILES,
+ } from '../lib/newBrands.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // New brands band (homepage, under Luxiyomart's) — newBrands.js has what is shown and why.
+@@ -27,7 +28,7 @@ function Panel({ id, tone, s, brand, tiles }) {
+         {tiles.map((t) => (
+           <li key={t.id}>
+             <Link to={t.href} className="hx-nb__tile">
+-              <span className="hx-nb__ph"><img src={t.image} alt={t.alt} width="600" height="750" loading="lazy" decoding="async" /></span>
++              <span className="hx-nb__ph"><img src={smallPhoto(t.image, cardWidth())} alt={t.alt} width="600" height="750" loading="lazy" decoding="async" /></span>
+               <span className="hx-nb__name"><em>{t.kind}</em>{t.label}</span>
+             </Link>
+           </li>
+diff --git a/src/components/NewJewellery.jsx b/src/components/NewJewellery.jsx
+index 0740b2e..dfe1e1d 100644
+--- a/src/components/NewJewellery.jsx
++++ b/src/components/NewJewellery.jsx
+@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
+ import Icon from './Icon.jsx';
+ import { useStorefrontSection } from '../lib/storefrontSections.js';
+ import { NEW_JEWELLERY_SECTION, NEW_JEWELLERY_TILES, KIARA, JOIYA, TEOT, JEWELHIRA } from '../lib/newJewellery.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // New in Jewellery (homepage) — newJewellery.js has what is shown and why.
+@@ -34,7 +35,7 @@ export default function NewJewellery({ tiles = NEW_JEWELLERY_TILES } = {}) {
+           {tiles.map((t, i) => (
+             <li key={t.id} className={i === 0 ? 'hx-nj__cell hx-nj__cell--lead' : 'hx-nj__cell'}>
+               <Link to={t.href} className="hx-nj__tile">
+-                <img src={t.image} alt={t.alt} width="900" height="1200" loading="lazy" decoding="async" style={t.pos ? { objectPosition: t.pos } : undefined} />
++                <img src={smallPhoto(t.image, cardWidth())} alt={t.alt} width="900" height="1200" loading="lazy" decoding="async" style={t.pos ? { objectPosition: t.pos } : undefined} />
+                 <span className="hx-nj__label">
+                   <span className="hx-nj__chip">{t.brand}</span>
+                   <span className="hx-nj__name">{t.label} <Icon name="arrowRight" size={i === 0 ? 18 : 15} /></span>
+diff --git a/src/components/NewTieUps.jsx b/src/components/NewTieUps.jsx
+index 26f05cf..b4dd1be 100644
+--- a/src/components/NewTieUps.jsx
++++ b/src/components/NewTieUps.jsx
+@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
+ import { products } from '../data/products.js';
+ import { BRANDS } from '../lib/brands.js';
+ import { money } from '../lib/format.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ /*
+  * "New tie-ups" on the homepage (owner, 2026-12-19: "2 tie ups isko dalo and iski jhalak homepage pe daal dena").
+@@ -48,7 +49,7 @@ export default function NewTieUps() {
+                 {items.map((p) => (
+                   <li key={p.id}>
+                     <Link to={`/product/${p.slug}`} className="tu__card">
+-                      <span className="tu__img"><img src={p.image} alt="" width="800" height="800" loading="lazy" decoding="async" /></span>
++                      <span className="tu__img"><img src={smallPhoto(p.image, cardWidth())} alt="" width="800" height="800" loading="lazy" decoding="async" /></span>
+                       <span className="tu__pname">{p.name}</span>
+                       <b className="tu__price">{money(p.price)}</b>
+                     </Link>
+diff --git a/src/components/OffersShowcase.jsx b/src/components/OffersShowcase.jsx
+index ba0cb61..7dc66d3 100644
+--- a/src/components/OffersShowcase.jsx
++++ b/src/components/OffersShowcase.jsx
+@@ -82,7 +82,7 @@ export default function OffersShowcase() {
+             <Spark className="os-s1" /><Spark className="os-s2" /><Spark className="os-s3" /><Spark className="os-s4" />
+             <ProductPops pool="offers" tone="light" slots={POSTER_POPS} />
+             <span className="os__ribbon">Spotlight deal</span>
+-            <span className="os__pic" key={`p-${deal.key}`}><span className="os__halo" aria-hidden="true" /><img src={smallPhoto(deal.image)} alt="" decoding="async" /></span>
++            <span className="os__pic" key={`p-${deal.key}`}><span className="os__halo" aria-hidden="true" /><img src={smallPhoto(deal.image, 320)} alt="" decoding="async" /></span>
+             <span className="os__copy" key={`c-${deal.key}`}>
+               {deal.brand && <small className="os__brand">{deal.brand}</small>}
+               <span className="os__name">{deal.name}</span>
+diff --git a/src/components/OtherStoreResults.jsx b/src/components/OtherStoreResults.jsx
+index 2cd994e..03f9b5c 100644
+--- a/src/components/OtherStoreResults.jsx
++++ b/src/components/OtherStoreResults.jsx
+@@ -1,6 +1,7 @@
+ import { Link } from 'react-router-dom';
+ import { money } from '../lib/format.js';
+ import { useOtherStoreMatches } from '../lib/crossStoreSearch.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // The Fashion and Home & Living products that match a wellness search
+ // (/shop?q=…; crossStoreSearch.js). Nothing matching, or not loaded: nothing.
+@@ -16,7 +17,7 @@ export default function OtherStoreResults({ query, limit = 24 }) {
+         {found.slice(0, limit).map((p) => (
+           <li key={p.key}>
+             <Link to={p.href} className="hx-xs__card">
+-              <span className="hx-xs__img">{p.image && <img src={p.image} alt="" width="300" height="300" loading="lazy" decoding="async" />}</span>
++              <span className="hx-xs__img">{p.image && <img src={smallPhoto(p.image, cardWidth())} alt="" width="300" height="300" loading="lazy" decoding="async" />}</span>
+               <span className="hx-xs__store">{p.storeLabel}</span>
+               <span className="hx-xs__name">{p.name}</span>
+               <span className="hx-xs__price"><b>{money(p.price)}</b>{p.mrp > p.price && <s>{money(p.mrp)}</s>}</span>
 diff --git a/src/components/Platinum.jsx b/src/components/Platinum.jsx
 index d562f50..cb4790f 100644
 --- a/src/components/Platinum.jsx
@@ -837,6 +1401,84 @@ index 365c717..3f07043 100644
  // order of just this item; the checkout works it out on the real basket. Display only.
  // ============================================================
  export default function PointsPrice({ total, variant = 'pdp', className = '' }) {
+diff --git a/src/components/PriceDrops.jsx b/src/components/PriceDrops.jsx
+index 55a24f8..bd026cc 100644
+--- a/src/components/PriceDrops.jsx
++++ b/src/components/PriceDrops.jsx
+@@ -53,7 +53,7 @@ export default function PriceDrops({ items, className = '' }) {
+         {drops.slice(0, 6).map((d) => (
+           <li key={d.key}>
+             <Link to={d.href} className="hx-drops__item">
+-              {d.image ? <img src={smallPhoto(d.image)} alt="" width="48" height="48" loading="lazy" /> : <span className="hx-drops__ph" aria-hidden="true" />}
++              {d.image ? <img src={smallPhoto(d.image, 48)} alt="" width="48" height="48" loading="lazy" /> : <span className="hx-drops__ph" aria-hidden="true" />}
+               <span className="hx-drops__name">{d.name}</span>
+               <span className="hx-drops__price"><b>{money(d.price)}</b> <em>{money(d.less)} less than on {day(d.since)}</em></span>
+             </Link>
+diff --git a/src/components/ProductPops.jsx b/src/components/ProductPops.jsx
+index a6f7285..dad00b8 100644
+--- a/src/components/ProductPops.jsx
++++ b/src/components/ProductPops.jsx
+@@ -82,7 +82,7 @@ export default function ProductPops({ pool = 'mixed', slots, mirror = false, ton
+         return (
+           <span key={k} className={`pp__pop${still ? ' is-still' : ''}`}
+             style={{ left: mirror ? `calc(${100 - x}% - ${size}px)` : `${x}%`, top: `${y}%`, '--pp': `${size}px`, '--tilt': `${((i * 7) % 13) - 6}deg` }}>
+-            <span className="pp__ring"><img src={smallPhoto(it.image)} alt="" decoding="async" /></span>
++            <span className="pp__ring"><img src={smallPhoto(it.image, 160)} alt="" decoding="async" /></span>
+             {off >= 5 && <i className="pp__off">−{off}%</i>}
+             <b className="pp__price">{money(it.price)}</b>
+           </span>
+@@ -121,7 +121,7 @@ export function DealParade({ pool = 'offers', title = 'On sale right now', sale
+                 return (
+                   <li key={`${it.key}-${i}`} aria-hidden={dup || undefined}>
+                     <Link to={it.href} className="dp__card" tabIndex={dup ? -1 : undefined}>
+-                      <span className="dp__img"><img src={smallPhoto(it.image)} alt="" loading="lazy" decoding="async" />{off > 0 && <i>−{off}%</i>}</span>
++                      <span className="dp__img"><img src={smallPhoto(it.image, 160)} alt="" loading="lazy" decoding="async" />{off > 0 && <i>−{off}%</i>}</span>
+                       <span className="dp__txt">
+                         {it.brand && <small>{it.brand}</small>}
+                         <span className="dp__name">{it.name}</span>
+diff --git a/src/components/ShopByOccasion.jsx b/src/components/ShopByOccasion.jsx
+index 002aae8..59fcf84 100644
+--- a/src/components/ShopByOccasion.jsx
++++ b/src/components/ShopByOccasion.jsx
+@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
+ import Icon from './Icon.jsx';
+ import { supabase } from '../lib/supabase.js';
+ import { fetchCategoryCovers } from '../lib/insights.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // Shop by occasion (owner, 2026-11-20: more features, round 14). Six ways in by what
+@@ -46,7 +47,7 @@ export default function ShopByOccasion({ className = '' }) {
+           {tiles.map((t) => (
+             <li key={t.id}>
+               <Link to={t.href} className="sora-occ__tile">
+-                <span className="sora-occ__img"><img src={t.image} alt="" width="320" height="400" loading="lazy" decoding="async" /></span>
++                <span className="sora-occ__img"><img src={smallPhoto(t.image, cardWidth())} alt="" width="320" height="400" loading="lazy" decoding="async" /></span>
+                 <span className="sora-occ__body"><b>{t.label}</b><em>{t.note}</em></span>
+               </Link>
+             </li>
+diff --git a/src/components/ShopExtras.jsx b/src/components/ShopExtras.jsx
+index 37c4ea6..7ec6900 100644
+--- a/src/components/ShopExtras.jsx
++++ b/src/components/ShopExtras.jsx
+@@ -4,7 +4,7 @@ import Icon from './Icon.jsx';
+ import { money } from '../lib/format.js';
+ import { supabase } from '../lib/supabase.js';
+ import { cataloguePrice } from '../lib/newArrivals.js';
+-import { smallPhoto } from '../lib/productImageVariants.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // Shop extras (owner, 2026-11-13: features 28, 29, 30).
+@@ -121,7 +121,7 @@ export function LastChance({ wrap = 'hx-wrap', max = 10 }) {
+           {cards.map((c) => (
+             <li key={c.key}>
+               <Link to={c.href} className="hx-deals__card">
+-                <span className="hx-deals__img"><img src={smallPhoto(c.image)} alt="" width="240" height="240" loading="lazy" decoding="async" /><b className="sora-last__left">Only {c.left} left</b></span>
++                <span className="hx-deals__img"><img src={smallPhoto(c.image, cardWidth())} alt="" width="240" height="240" loading="lazy" decoding="async" /><b className="sora-last__left">Only {c.left} left</b></span>
+                 <span className="hx-deals__name">{c.name}</span>
+                 <span className="hx-deals__price"><b>{money(c.price)}</b></span>
+               </Link>
 diff --git a/src/components/SiteAssist.jsx b/src/components/SiteAssist.jsx
 index 679f4b3..2f4666f 100644
 --- a/src/components/SiteAssist.jsx
@@ -906,11 +1548,40 @@ index 2af3210..ccdc9c2 100644
  
  /** Which store a path belongs to; '' for the site-wide pages. Pure. */
  export function storeOf(pathname) {
+diff --git a/src/components/StripArt.jsx b/src/components/StripArt.jsx
+index 4e0fb77..135e03e 100644
+--- a/src/components/StripArt.jsx
++++ b/src/components/StripArt.jsx
+@@ -1,6 +1,7 @@
+ import { useEffect, useState } from 'react';
+ import { supabase } from '../lib/supabase.js';
+ import { fetchCategoryCovers } from '../lib/insights.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // Pictures on the edit banners (owner, 2026-11-21: "winter edit everything leather jaise
+@@ -41,7 +42,7 @@ export default function StripArt({ id }) {
+   if (!list.length) return null;
+   return (
+     <span className="hx-wedstrip__art" aria-hidden="true">
+-      {list.map((src, k) => <img key={src} src={src} alt="" width="120" height="150" loading="lazy" decoding="async" style={{ '--k': k - (list.length - 1) / 2 }} />)}
++      {list.map((src, k) => <img key={src} src={smallPhoto(src, cardWidth() < 300 ? 110 : 270)} alt="" width="120" height="150" loading="lazy" decoding="async" style={{ '--k': k - (list.length - 1) / 2 }} />)}
+     </span>
+   );
+ }
 diff --git a/src/components/WalletPointsShop.jsx b/src/components/WalletPointsShop.jsx
-index 4826778..4b595b4 100644
+index 4826778..1fcf987 100644
 --- a/src/components/WalletPointsShop.jsx
 +++ b/src/components/WalletPointsShop.jsx
-@@ -10,7 +10,7 @@ import { POINTS_CAP, fmt, pointsSplit } from '../lib/membership.js';
+@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
+ import { Link } from 'react-router-dom';
+ import { products, getCatalogVersion, isPurchasable } from '../data/products.js';
+ import { POINTS_CAP, fmt, pointsSplit } from '../lib/membership.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // "Shop with your points" (owner, 2026-12-21: "reedem points ke niche products show ho ek horizontal line mein and
+@@ -10,7 +11,7 @@ import { POINTS_CAP, fmt, pointsSplit } from '../lib/membership.js';
  // what is left to pay.
  //
  // The figure is the checkout's own, for an order of just that item: points_quote (0064) gives
@@ -919,6 +1590,106 @@ index 4826778..4b595b4 100644
  // (shipping ₹0, no platform or packaging fee, tax inside the price). pointsSplit is that same sum in whole-number
  // arithmetic, and `balance` is my_membership's points, which is sora_points_available, the figure points_quote reads.
  // Only for an active member, who is the only one the checkout lets use points. Products with sizes are left out,
+@@ -102,7 +103,7 @@ export default function WalletPointsShop({ balance, tier = 'gold' }) {
+             <Link className="wl-shop__card" to={it.href}
+               aria-label={`${it.name}: ${fmt(it.points)} SORA Points take ₹${fmt(it.points)} off. You pay ₹${fmt(it.pay)} instead of ₹${fmt(it.price)}.`}>
+               <span className="wl-shop__img" aria-hidden="true">
+-                <img src={it.image} alt="" width="300" height="300" loading="lazy" decoding="async" />
++                <img src={smallPhoto(it.image, cardWidth())} alt="" width="300" height="300" loading="lazy" decoding="async" />
+                 <span className="wl-shop__tag"><small>Save</small>₹{fmt(it.points)}</span>
+               </span>
+               <span className="wl-shop__name" aria-hidden="true">{it.name}</span>
+diff --git a/src/components/WinterDeals.jsx b/src/components/WinterDeals.jsx
+index 137646c..a737920 100644
+--- a/src/components/WinterDeals.jsx
++++ b/src/components/WinterDeals.jsx
+@@ -239,7 +239,7 @@ function HeroDeal({ heroes }) {
+     return () => window.clearInterval(t);
+   }, [n, paused]);
+   // The next picture is fetched ahead, so the change never shows an empty frame.
+-  useEffect(() => { if (n > 1) { const img = new Image(); img.src = heroes[(i + 1) % n].image; } }, [i, n, heroes]);
++  useEffect(() => { if (n > 1) { const img = new Image(); img.src = smallPhoto(heroes[(i + 1) % n].image, 160); } }, [i, n, heroes]);
+   const h = heroes[i % n];
+   return (
+     <Link to={h.href} className="sora-winter__hero" style={{ '--n': 0 }}
+@@ -251,7 +251,7 @@ function HeroDeal({ heroes }) {
+         <strong className="sora-winter__price">{rupees(h.price)}</strong>
+         <span className="sora-winter__name">{h.name.split(' - ')[0]}</span>
+         <span className="sora-winter__heroimg">
+-          <img src={h.image} alt="" width="160" height="160" decoding="async" />
++          <img src={smallPhoto(h.image, 160)} alt="" width="160" height="160" decoding="async" />
+           <span className="sora-winter__save">{h.off}% off</span>
+         </span>
+       </span>
+@@ -330,7 +330,7 @@ export default function WinterDeals() {
+                 : <span className="sora-winter__badge sora-winter__badge--pick"><b>Gift pick</b></span>}
+               <span className="sora-winter__tname">{t.title}</span>
+               <span className="sora-winter__pile">
+-                {t.images.map((src, k) => <img key={k} src={smallPhoto(src)} alt="" width="72" height="72" loading="lazy" decoding="async" style={{ '--k': k }} />)}
++                {t.images.map((src, k) => <img key={k} src={smallPhoto(src, 72)} alt="" width="72" height="72" loading="lazy" decoding="async" style={{ '--k': k }} />)}
+               </span>
+             </Link>
+           ))}
+diff --git a/src/components/pdp/PdpOwnerKit.jsx b/src/components/pdp/PdpOwnerKit.jsx
+index 3680d1e..b4db04b 100644
+--- a/src/components/pdp/PdpOwnerKit.jsx
++++ b/src/components/pdp/PdpOwnerKit.jsx
+@@ -154,8 +154,8 @@ export function PdpCompare({ items }) {
+           <thead>
+             <tr><td />{list.map((p) => (
+               <th key={p.key} scope="col" className={p.current ? 'is-current' : undefined}>
+-                {p.current ? <span className="pdpk-cmp__item">{p.image && <img src={smallPhoto(p.image)} alt="" width="120" height="120" loading="lazy" />}<span>{p.name}</span><em>This item</em></span>
+-                  : <Link to={p.href} className="pdpk-cmp__item">{p.image && <img src={smallPhoto(p.image)} alt="" width="120" height="120" loading="lazy" />}<span>{p.name}</span></Link>}
++                {p.current ? <span className="pdpk-cmp__item">{p.image && <img src={smallPhoto(p.image, 120)} alt="" width="120" height="120" loading="lazy" />}<span>{p.name}</span><em>This item</em></span>
++                  : <Link to={p.href} className="pdpk-cmp__item">{p.image && <img src={smallPhoto(p.image, 120)} alt="" width="120" height="120" loading="lazy" />}<span>{p.name}</span></Link>}
+               </th>
+             ))}</tr>
+           </thead>
+@@ -206,7 +206,7 @@ export function PdpBrandRail({ brand, items }) {
+         {list.map((p) => (
+           <li key={p.key}>
+             <Link to={p.href} className="pdpk-rail__card">
+-              <span className="pdpk-rail__img">{p.image && <img src={smallPhoto(p.image)} alt="" width="180" height="180" loading="lazy" />}</span>
++              <span className="pdpk-rail__img">{p.image && <img src={smallPhoto(p.image, 180)} alt="" width="180" height="180" loading="lazy" />}</span>
+               <span className="pdpk-rail__name">{p.name}</span>
+               <span className="pdpk-rail__price">{p.pct > 0 && <i>-{p.pct}%</i>}<b>{money(p.price)}</b></span>
+               {p.mrp > p.price && <span className="pdpk-rail__mrp">M.R.P.: <s>{money(p.mrp)}</s></span>}
+@@ -235,7 +235,7 @@ export function PdpBundle({ items, canAddAll = false, onAddAll = null }) {
+             <li key={p.key}>
+               {i > 0 && <span className="pdpk-fbt__plus" aria-hidden="true">+</span>}
+               <Link to={p.href} className="pdpk-fbt__item">
+-                <span className="pdpk-rail__img">{p.image && <img src={smallPhoto(p.image)} alt="" width="140" height="140" loading="lazy" />}</span>
++                <span className="pdpk-rail__img">{p.image && <img src={smallPhoto(p.image, 140)} alt="" width="140" height="140" loading="lazy" />}</span>
+                 <span className="pdpk-rail__name">{i === 0 ? <b>This item: </b> : null}{p.name}</span>
+                 <span className="pdpk-rail__price"><b>{money(p.price)}</b></span>
+               </Link>
+@@ -287,7 +287,7 @@ export function PdpRecent({ items }) {
+         {list.map((p) => (
+           <li key={p.key}>
+             <Link to={p.href} className="pdpk-rail__card">
+-              <span className="pdpk-rail__img">{p.image && <img src={smallPhoto(p.image)} alt="" width="180" height="180" loading="lazy" />}</span>
++              <span className="pdpk-rail__img">{p.image && <img src={smallPhoto(p.image, 180)} alt="" width="180" height="180" loading="lazy" />}</span>
+               <span className="pdpk-rail__name">{p.name}</span>
+               {p.price > 0 && <span className="pdpk-rail__price"><b>{money(p.price)}</b></span>}
+             </Link>
+@@ -325,7 +325,7 @@ export function PdpCheaper({ items, current }) {
+         {list.map((p) => (
+           <li key={p.key}>
+             <Link to={p.href} className="pdpk-rail__card">
+-              <span className="pdpk-rail__img">{p.image && <img src={smallPhoto(p.image)} alt="" width="180" height="180" loading="lazy" />}</span>
++              <span className="pdpk-rail__img">{p.image && <img src={smallPhoto(p.image, 180)} alt="" width="180" height="180" loading="lazy" />}</span>
+               <span className="pdpk-rail__name">{p.name}</span>
+               <span className="pdpk-rail__price"><b>{money(p.price)}</b></span>
+               <span className="pdpk-rail__save">{money(p.save)} less</span>
+@@ -349,7 +349,7 @@ export function PdpLook({ items }) {
+         {list.map((p) => (
+           <li key={p.key}>
+             <Link to={p.href} className="pdpk-rail__card">
+-              <span className="pdpk-rail__img">{p.image && <img src={smallPhoto(p.image)} alt="" width="180" height="180" loading="lazy" />}</span>
++              <span className="pdpk-rail__img">{p.image && <img src={smallPhoto(p.image, 180)} alt="" width="180" height="180" loading="lazy" />}</span>
+               <span className="pdpk-rail__name">{p.name}</span>
+               <span className="pdpk-rail__price"><b>{money(p.price)}</b></span>
+             </Link>
 diff --git a/src/components/shop/ShopDesigner.jsx b/src/components/shop/ShopDesigner.jsx
 index d3e24d7..1812496 100644
 --- a/src/components/shop/ShopDesigner.jsx
@@ -998,6 +1769,19 @@ index d69f4af..ef1e477 100644
          </>
        )}
        {live && <button type="button" className="gd__gone dkclose" disabled={busy} onClick={close}>Close my store for now</button>}
+diff --git a/src/components/shop/ShopFront.jsx b/src/components/shop/ShopFront.jsx
+index 3871850..a8c55e3 100644
+--- a/src/components/shop/ShopFront.jsx
++++ b/src/components/shop/ShopFront.jsx
+@@ -9,7 +9,7 @@ import { smallPhoto } from '../../lib/productImageVariants.js';
+ // jayegi"). The name is live text and the products are real photos set into the rendered frames.
+ // ============================================================
+ /** A photo small enough for a card: SORA's small copy, or a narrower one from the partner's image server. */
+-export const cardPhoto = (src, w = 480) => { const s = smallPhoto(src); return /^https:\/\/cdn\.shopify\.com\//.test(s || '') ? s.replace(/([?&])width=\d+/, `$1width=${w}`) : s; };
++export const cardPhoto = (src, w = 480) => smallPhoto(src, w, 1);
+ 
+ // The fronts are rendered in 3D (r3d/fronts.py, 2026-12-22, owner: "more detailed, more textures, more luxury") without any
+ // colour: each file is only light, shade, brass, marble and flowers, laid over the store's own colours here. One world
 diff --git a/src/components/shop/ShopGrowth.jsx b/src/components/shop/ShopGrowth.jsx
 new file mode 100644
 index 0000000..2250e78
@@ -1166,11 +1950,58 @@ index 0000000..a90de9f
 +  x.fillStyle = p.muted; x.font = `400 26px ${f.body}`; x.fillText('#ad I earn from my store', 540, at + 148);
 +  return new Promise((ok) => { c.toBlob(ok, 'image/jpeg', 0.93); });
 +}
+diff --git a/src/fashion/FashionEdit.jsx b/src/fashion/FashionEdit.jsx
+index a7a5c74..f3c0d27 100644
+--- a/src/fashion/FashionEdit.jsx
++++ b/src/fashion/FashionEdit.jsx
+@@ -7,6 +7,7 @@ import { usePageMeta } from '../lib/pageMeta.js';
+ import SkeletonGrid from '../components/Skeleton.jsx';
+ import PageShare from '../components/PageShare.jsx';
+ import StripArt from '../components/StripArt.jsx';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // /fashion/winter and /fashion/leather (round 12, 2026-11-20) — fashionEdits.js has what
+ // is shown and why. The same page as the Wedding edit, with the edit's own sections.
+@@ -51,7 +52,7 @@ export default function FashionEdit({ id }) {
+                   {s.items.map((c, i) => (
+                     <li key={c.key}>
+                       <Link to={c.href} className="hx-deals__card">
+-                        <span className="hx-deals__img">{c.image && <img src={c.image} alt="" width="300" height="300" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />}</span>
++                        <span className="hx-deals__img">{c.image && <img src={smallPhoto(c.image, cardWidth())} alt="" width="300" height="300" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />}</span>
+                         <span className="hx-deals__name">{c.name}</span>
+                         <span className="hx-deals__price"><b>{money(c.price)}</b></span>
+                       </Link>
 diff --git a/src/fashion/FashionHome.jsx b/src/fashion/FashionHome.jsx
-index 19b9310..0647e40 100644
+index 19b9310..0e819c7 100644
 --- a/src/fashion/FashionHome.jsx
 +++ b/src/fashion/FashionHome.jsx
-@@ -172,6 +172,8 @@ export default function FashionHome() {
+@@ -24,6 +24,7 @@ import { useStorefrontSection } from '../lib/storefrontSections.js';
+ import WinterDeals from '../components/WinterDeals.jsx';
+ import LoadMore, { useRememberedShowMore } from '../components/LoadMore.jsx';
+ import SkeletonGrid from '../components/Skeleton.jsx';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // /fashion — circular category tiles, the benefits strip, the hero (image
+@@ -48,7 +49,7 @@ function CategoryTiles({ tree }) {
+     <nav className="fs-tiles" aria-label="Shop by">
+       {tiles.map((c) => (
+         <Link key={c.id} to={['men', 'women'].includes(c.slug) ? `/fashion/${c.slug}` : categoryHref(c)} className="fs-tile">
+-          <span className="fs-tile__img">{circleArt(c) ? <img src={circleArt(c)} alt="" loading="lazy" decoding="async" width="200" height="200" /> : <b aria-hidden="true">{c.name.slice(0, 1)}</b>}</span>
++          <span className="fs-tile__img">{circleArt(c) ? <img src={smallPhoto(circleArt(c), 120)} alt="" loading="lazy" decoding="async" width="200" height="200" /> : <b aria-hidden="true">{c.name.slice(0, 1)}</b>}</span>
+           <span className="fs-tile__name">{c.name}</span>
+         </Link>
+       ))}
+@@ -120,7 +121,7 @@ function ShopByCategory({ tree, copy }) {
+       <div className="fs-catcards">
+         {roots.map((c) => (
+           <Link key={c.id} to={categoryHref(c)} className="fs-catcard">
+-            <span className="fs-catcard__img">{cardArt(c) ? <img src={cardArt(c)} alt="" loading="lazy" decoding="async" width="480" height="360" /> : <b aria-hidden="true">{c.name.slice(0, 1)}</b>}</span>
++            <span className="fs-catcard__img">{cardArt(c) ? <img src={smallPhoto(cardArt(c), cardWidth())} alt="" loading="lazy" decoding="async" width="480" height="360" /> : <b aria-hidden="true">{c.name.slice(0, 1)}</b>}</span>
+             <span className="fs-catcard__body">
+               <strong>{c.name}</strong>
+               {c.tagline && <em>{c.tagline}</em>}
+@@ -172,6 +173,8 @@ export default function FashionHome() {
    }, [winterTop]);
    return (
      <div className="fs-home">
@@ -1179,6 +2010,72 @@ index 19b9310..0647e40 100644
        {/* Winter deals first (owner, 2026-12-07: "winter deals sabse uper dikhni chahiye uske uper jo bhi hai
            usko hta do"): the hero banner is gone from the top, the category chips sit under the band. */}
        <WinterDeals />
+diff --git a/src/fashion/FashionProductCard.jsx b/src/fashion/FashionProductCard.jsx
+index 23e3406..662f182 100644
+--- a/src/fashion/FashionProductCard.jsx
++++ b/src/fashion/FashionProductCard.jsx
+@@ -8,6 +8,7 @@ import { useFashionWishlist } from '../lib/fashionWishlist.js';
+ import { useStore } from '../lib/store.jsx';
+ import { VariantSheet } from './FashionVariantPicker.jsx';
+ import { usePriceDrop } from '../lib/priceDrops.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ /**
+  * The sizes in stock, for the card (round 9, 2026-11-16): any colour of that size has
+@@ -66,9 +67,9 @@ export default function FashionProductCard({ view, layout = 'grid', mediaLoading
+     <article className={`fs-card${layout === 'list' ? ' fs-card--list' : ''}${out ? ' is-out' : ''}`} data-product={view.slug}>
+       <div className="fs-card__media">
+         <Link to={href} className="fs-card__img" aria-label={view.name}>
+-          {view.image ? <img src={view.image} alt="" loading={mediaLoading} decoding="async" width="600" height="600" /> : <span className="fs-card__noimg" aria-hidden="true">{view.name.slice(0, 1)}</span>}
++          {view.image ? <img src={smallPhoto(view.image, cardWidth())} alt="" loading={mediaLoading} decoding="async" width="600" height="600" /> : <span className="fs-card__noimg" aria-hidden="true">{view.name.slice(0, 1)}</span>}
+           {/* The second picture, shown on hover with a mouse (2026-11-13 redesign: product cards). */}
+-          {view.image && view.images?.[1] && view.images[1] !== view.image && <img className="fs-card__alt" src={view.images[1]} alt="" loading="lazy" decoding="async" width="600" height="600" onError={(e) => { e.currentTarget.remove(); }} />}
++          {view.image && view.images?.[1] && view.images[1] !== view.image && <img className="fs-card__alt" src={smallPhoto(view.images[1], cardWidth())} alt="" loading="lazy" decoding="async" width="600" height="600" onError={(e) => { e.currentTarget.remove(); }} />}
+         </Link>
+         {out ? <span className="fs-badge fs-badge--out">Sold out</span>
+           : view.hasDiscount ? <span className="fs-badge">{view.discountPct}% OFF</span>
+diff --git a/src/fashion/FashionVariantPicker.jsx b/src/fashion/FashionVariantPicker.jsx
+index b4612dc..14caa84 100644
+--- a/src/fashion/FashionVariantPicker.jsx
++++ b/src/fashion/FashionVariantPicker.jsx
+@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
+ import Icon from '../components/Icon.jsx';
+ import { money } from '../lib/format.js';
+ import { selectionState } from '../lib/fashionPdp.js';
++import { smallPhoto } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // The size × colour choice, shared by the PDP and the quick-add sheet.
+@@ -69,7 +70,7 @@ export function VariantSheet({ view, onAdd, onClose }) {
+       <button type="button" className="fs-sheet__scrim" aria-label="Close" onClick={onClose} />
+       <div className="fs-sheet__panel">
+         <header className="fs-sheet__head">
+-          {view.image && <img src={view.image} alt="" width="64" height="64" />}
++          {view.image && <img src={smallPhoto(view.image, 64)} alt="" width="64" height="64" />}
+           <div className="fs-sheet__title">
+             <strong>{view.name}</strong>
+             <span className="fs-price"><b><span className="fs-price__cur">₹</span>{money(st.price).replace(/^₹\s?/, '')}</b>{view.hasDiscount && <s>{money(view.mrp)}</s>}</span>
+diff --git a/src/fashion/WeddingEdit.jsx b/src/fashion/WeddingEdit.jsx
+index 8c08fa3..a43d46c 100644
+--- a/src/fashion/WeddingEdit.jsx
++++ b/src/fashion/WeddingEdit.jsx
+@@ -6,6 +6,7 @@ import { usePageMeta } from '../lib/pageMeta.js';
+ import SkeletonGrid from '../components/Skeleton.jsx';
+ import PageShare from '../components/PageShare.jsx';
+ import StripArt from '../components/StripArt.jsx';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // /fashion/wedding — the Wedding & Festive edit (weddingEdit.js has what is shown and why).
+ export default function WeddingEdit() {
+@@ -39,7 +40,7 @@ export default function WeddingEdit() {
+                   {s.items.map((c, i) => (
+                     <li key={c.key}>
+                       <Link to={c.href} className="hx-deals__card">
+-                        <span className="hx-deals__img">{c.image && <img src={c.image} alt="" width="300" height="300" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />}</span>
++                        <span className="hx-deals__img">{c.image && <img src={smallPhoto(c.image, cardWidth())} alt="" width="300" height="300" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />}</span>
+                         <span className="hx-deals__name">{c.name}</span>
+                         <span className="hx-deals__price"><b>{money(c.price)}</b></span>
+                       </Link>
 diff --git a/src/fashion/departmentContent.js b/src/fashion/departmentContent.js
 index c0010d9..9fb4382 100644
 --- a/src/fashion/departmentContent.js
@@ -1192,6 +2089,63 @@ index c0010d9..9fb4382 100644
      hero: artwork('men-hero-desktop', 'Black and cream hoodie styling in a minimal urban setting', {
        width: 1600, height: 900, mobile: '/img/fashion-editorial/men-hero-mobile.webp',
        srcSet: '/img/fashion-editorial/men-hero-desktop-1000.webp 1000w, /img/fashion-editorial/men-hero-desktop.webp 1600w',
+diff --git a/src/homeliving/HomeLivingHome.jsx b/src/homeliving/HomeLivingHome.jsx
+index 83850a8..498df97 100644
+--- a/src/homeliving/HomeLivingHome.jsx
++++ b/src/homeliving/HomeLivingHome.jsx
+@@ -10,6 +10,7 @@ import BudgetChips from '../components/BudgetChips.jsx';
+ import OfferBanner from '../components/OfferBanner.jsx';
+ import { BagReminder } from '../components/HomeExtras.jsx';
+ import SkeletonGrid from '../components/Skeleton.jsx';
++import { smallPhoto } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // /homeliving — the hero (to the top of the page, the shell's header floats
+@@ -162,7 +163,7 @@ function CategoryCircles({ categories }) {
+         <nav className="hl-circles" aria-label="Shop by category" ref={track} onScroll={measure}>
+           {categories.map((c) => (
+             <Link key={c.id} to={categoryHref(c)} className="hl-circle">
+-              <span className="hl-circle__img">{c.image_url ? <img src={c.image_url} alt="" loading="lazy" decoding="async" width="200" height="200" /> : <b aria-hidden="true">{c.name.slice(0, 1)}</b>}</span>
++              <span className="hl-circle__img">{c.image_url ? <img src={smallPhoto(c.image_url, 120)} alt="" loading="lazy" decoding="async" width="200" height="200" /> : <b aria-hidden="true">{c.name.slice(0, 1)}</b>}</span>
+               <span className="hl-circle__name">{c.name}</span>
+             </Link>
+           ))}
+diff --git a/src/homeliving/HomeLivingProductCard.jsx b/src/homeliving/HomeLivingProductCard.jsx
+index 570fa60..cdddc01 100644
+--- a/src/homeliving/HomeLivingProductCard.jsx
++++ b/src/homeliving/HomeLivingProductCard.jsx
+@@ -4,6 +4,7 @@ import { money } from '../lib/format.js';
+ import { useStore } from '../lib/store.jsx';
+ import { useHomeLivingWishlist } from '../lib/homelivingWishlist.js';
+ import { usePriceDrop } from '../lib/priceDrops.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // Home & Living product card — image, brand line, name, size, price, and
+@@ -31,7 +32,7 @@ export default function HomeLivingProductCard({ product, layout = 'grid', mediaL
+       <div className="hl-card__media">
+         <Link to={href} className="hl-card__img" aria-label={product.name}>
+           {image
+-            ? <><img src={image} alt="" loading={mediaLoading} decoding="async" width="400" height="400" />{product.images?.[1] && product.images[1] !== image && <img className="hl-card__alt" src={product.images[1]} alt="" loading="lazy" decoding="async" width="400" height="400" onError={(e) => { e.currentTarget.remove(); }} />}</>
++            ? <><img src={smallPhoto(image, cardWidth())} alt="" loading={mediaLoading} decoding="async" width="400" height="400" />{product.images?.[1] && product.images[1] !== image && <img className="hl-card__alt" src={smallPhoto(product.images[1], cardWidth())} alt="" loading="lazy" decoding="async" width="400" height="400" onError={(e) => { e.currentTarget.remove(); }} />}</>
+             : <span className="hl-card__noimg" aria-hidden="true">{product.name.slice(0, 1)}</span>}
+         </Link>
+         <button type="button" className={`hl-card__heart${saved ? ' is-on' : ''}`} aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`} aria-pressed={saved} onClick={() => wish.toggle(product.id)}><Icon name="heart" size={16} fill={saved ? 'currentColor' : 'none'} /></button>
+diff --git a/src/lib/adminApi.js b/src/lib/adminApi.js
+index 8cb2e6e..9fb24a0 100644
+--- a/src/lib/adminApi.js
++++ b/src/lib/adminApi.js
+@@ -919,7 +919,9 @@ function dbMediaToApp(row) {
+ // Upload one image into the product-images bucket and return BOTH the generated
+ // storage path (kept on the media row so the object can be deleted later) and
+ // its public URL. The path is server-side-random — never client-controlled.
+-export async function uploadProductMediaFile(file) {
++export async function uploadProductMediaFile(given) {
++  // A heavy photo is made light first; the converter loads only then, so shoppers never download it.
++  const file = given?.size > 200000 ? await import('./storeCatalogueImage.js').then((m) => m.lighterPhoto(given), () => given) : given;
+   const validated = await validateImageUpload(file, { allowedTypes: MEDIA_ALLOWED_TYPES, maxBytes: MEDIA_MAX_BYTES });
+   const path = `products/${cryptoRandomId()}.${validated.extension}`;
+   try {
 diff --git a/src/lib/chirpyPicks.js b/src/lib/chirpyPicks.js
 index 3dc85a8..2d36b5f 100644
 --- a/src/lib/chirpyPicks.js
@@ -1519,6 +2473,38 @@ index ce8f9a0..898dc9c 100644
    if (!supabase) return null;
    try {
      const { data, error } = await supabase.rpc('my_membership_welcome');
+diff --git a/src/lib/popProducts.js b/src/lib/popProducts.js
+index 6cc9630..d211bf7 100644
+--- a/src/lib/popProducts.js
++++ b/src/lib/popProducts.js
+@@ -19,7 +19,7 @@ const thumb = (src) => {
+   if (!src) return null;
+   const s = String(src);
+   return /^https:\/\/cdn\.shopify\.com\//.test(s)
+-    ? (/[?&]width=\d+/.test(s) ? s.replace(/([?&])width=\d+/, '$1width=240') : `${s}${s.includes('?') ? '&' : '?'}width=240`)
++    ? (/[?&]width=\d+/.test(s) ? s.replace(/([?&])width=\d+/, '$1width=640') : `${s}${s.includes('?') ? '&' : '?'}width=640`)
+     : s;
+ };
+ 
+diff --git a/src/lib/productImageVariants.js b/src/lib/productImageVariants.js
+index 39e299c..29234ee 100644
+--- a/src/lib/productImageVariants.js
++++ b/src/lib/productImageVariants.js
+@@ -1,4 +1,5 @@
+ import { PRODUCT_CARD_KEYS } from '../data/productCards.js';
++import { cardWidth, sizedPhoto } from './photoSize.js';
+ 
+ const PRODUCT_OBJECT_MARKER = '/storage/v1/object/public/product-images/products/';
+ 
+@@ -39,5 +40,6 @@ export function productCardImageUrl(src) {
+   return key && PRODUCT_CARD_KEYS.has(key.slice(0, 8)) ? `/img/pcard/${key}.webp` : null;
+ }
+ 
+-/** For small pictures (tiles, thumbnails): the small copy when there is one, otherwise the photo as given. */
+-export const smallPhoto = (src) => productCardImageUrl(src) || src;
++/** A photo for a tile or thumbnail `css` pixels wide: the light copy of it when there is one, otherwise the photo as given. */
++export const smallPhoto = (src, css = 240, dpr = undefined) => { const sized = sizedPhoto(src, css, dpr); return sized !== src ? sized : productCardImageUrl(src) || src; };
++export { cardWidth };
 diff --git a/src/lib/shopApi.js b/src/lib/shopApi.js
 index 4425079..c55b9e1 100644
 --- a/src/lib/shopApi.js
@@ -1735,6 +2721,29 @@ index 41d7933..e5865f4 100644
      toast('Added to cart', { kind: 'cart' });
      return true;
    }, [toast]);
+diff --git a/src/lib/storeCatalogueImage.js b/src/lib/storeCatalogueImage.js
+index 486c927..d8e714b 100644
+--- a/src/lib/storeCatalogueImage.js
++++ b/src/lib/storeCatalogueImage.js
+@@ -99,3 +99,18 @@ export async function compressToWebp(file, { decode = decodeInBrowser, encode =
+   } finally { image.close?.(); }
+   throw new Error(`“${file.name}” could not be brought under ${kb(maxBytes)} at ${WEBP_SIDES[WEBP_SIDES.length - 1]} px or more. Crop it closer, or use a less detailed image.`);
+ }
++
++/**
++ * A wellness product photo as it goes to the site (2026-12-24: a 1.2 MB PNG had gone up as it was). A heavy JPEG or PNG
++ * becomes a WebP of at most 1600 px at quality 0.9, which looks the same; anything that can't be read, or would not get at
++ * least a quarter lighter, goes up as given. The file on the owner's computer isn't touched.
++ */
++export async function lighterPhoto(file, { decode = decodeInBrowser, encode = encodeInBrowser, over = 200000 } = {}) {
++  if (!file || !(file.size > over) || !['image/jpeg', 'image/png'].includes(file.type)) return file;
++  let image;
++  try {
++    image = await decode(file); const k = Math.min(1, 1600 / Math.max(image.width, image.height));
++    const blob = await encode(image, { width: Math.round(image.width * k), height: Math.round(image.height * k), quality: 0.9 });
++    return blob && blob.type === 'image/webp' && blob.size < file.size * 0.75 ? new File([blob], webpName(file.name), { type: 'image/webp' }) : file;
++  } catch { return file; } finally { image?.close?.(); }
++}
 diff --git a/src/lifestyle/LifestyleHome.jsx b/src/lifestyle/LifestyleHome.jsx
 index 2eda6d1..68260e0 100644
 --- a/src/lifestyle/LifestyleHome.jsx
@@ -1773,6 +2782,69 @@ index eb39f00..83da353 100644
    { id: 'creator', label: 'Creator Program', icon: 'award' },
    { id: 'settings', label: 'Settings', icon: 'settings' },
  ];
+diff --git a/src/pages/AllCategories.jsx b/src/pages/AllCategories.jsx
+index ae2cf6d..9a40e13 100644
+--- a/src/pages/AllCategories.jsx
++++ b/src/pages/AllCategories.jsx
+@@ -8,6 +8,7 @@ import { useHomeLivingCatalogue } from '../data/homelivingHomepage.js';
+ import { FashionCatalogueProvider, useFashionCatalogue } from '../fashion/FashionCatalogue.jsx';
+ import { fashionGroups, flatTiles } from '../lib/allCategories.js';
+ import { usePageMeta } from '../lib/pageMeta.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // /categories (2026-11-13 redesign): every store's categories on one page, with
+@@ -18,7 +19,7 @@ function Tile({ t, small = false }) {
+   return (
+     <li>
+       <Link to={t.href} className={`sora-cat${small ? ' sora-cat--sm' : ''}`}>
+-        <span className="sora-cat__img">{t.image ? <img src={t.image} alt="" width="240" height="240" loading="lazy" decoding="async" /> : <span className="sora-cat__ph" aria-hidden="true">{t.name.slice(0, 1)}</span>}</span>
++        <span className="sora-cat__img">{t.image ? <img src={smallPhoto(t.image, cardWidth())} alt="" width="240" height="240" loading="lazy" decoding="async" /> : <span className="sora-cat__ph" aria-hidden="true">{t.name.slice(0, 1)}</span>}</span>
+         <span className="sora-cat__name">{t.name}</span>
+         {t.count ? <span className="sora-cat__count">{t.count} {t.count === 1 ? 'product' : 'products'}</span> : null}
+       </Link>
+diff --git a/src/pages/BrandPage.jsx b/src/pages/BrandPage.jsx
+index c3b73e8..edfea25 100644
+--- a/src/pages/BrandPage.jsx
++++ b/src/pages/BrandPage.jsx
+@@ -10,6 +10,7 @@ import { BRANDS, brandImage } from '../lib/brands.js';
+ import { BRAND_SORTS, useCatalogueBrand, wellnessBrandCards, arrangeBrandCards, brandCategories } from '../lib/brandPage.js';
+ import { usePageMeta } from '../lib/pageMeta.js';
+ import NotFound from './NotFound.jsx';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // /brands/:id — one partner brand's page (2026-11-13 redesign): its banner and
+@@ -81,7 +82,7 @@ export default function BrandPage() {
+                   {shown.slice(0, paging.shown).map((c, i) => (
+                     <li key={c.key}>
+                       <Link to={c.href} className="hx-deals__card">
+-                        <span className={`hx-deals__img${c.whole ? ' sora-brand__whole' : ''}`}><img src={c.image} alt="" width="300" height="300" loading={i < 8 ? 'eager' : 'lazy'} decoding="async" /></span>
++                        <span className={`hx-deals__img${c.whole ? ' sora-brand__whole' : ''}`}><img src={smallPhoto(c.image, cardWidth())} alt="" width="300" height="300" loading={i < 8 ? 'eager' : 'lazy'} decoding="async" /></span>
+                         <span className="hx-deals__name">{c.name}</span>
+                         <span className="hx-deals__price"><b>{money(c.price)}</b>{c.mrp ? <s>{money(c.mrp)}</s> : null}</span>
+                       </Link>
+diff --git a/src/pages/Brands.jsx b/src/pages/Brands.jsx
+index 852cf3e..40f2f7a 100644
+--- a/src/pages/Brands.jsx
++++ b/src/pages/Brands.jsx
+@@ -6,6 +6,7 @@ import { products } from '../data/products.js';
+ import { productBrandName } from '../lib/homeMerchandising.js';
+ import { BRANDS, brandImage, brandCounts } from '../lib/brands.js';
+ import { usePageMeta } from '../lib/pageMeta.js';
++import { smallPhoto } from '../lib/productImageVariants.js';
+ 
+ // /brands — every partner brand on SORA Lifestyle (brands.js has the list).
+ const isBiosash = (p) => productBrandName(p).toLowerCase() === 'biosash';
+@@ -41,7 +42,7 @@ export default function Brands() {
+               <li key={b.id}>
+                 <Link to={b.page} className="hx-brands__card">
+                   <span className={`hx-brands__img${b.imageFrom ? ' is-whole' : ''}`}>
+-                    {img && <img src={img} alt="" width="600" height="450" loading={i < 3 ? 'eager' : 'lazy'} decoding="async" />}
++                    {img && <img src={smallPhoto(img, 480)} alt="" width="600" height="450" loading={i < 3 ? 'eager' : 'lazy'} decoding="async" />}
+                   </span>
+                   <span className="hx-brands__body">
+                     <em>{b.store}{counts[b.id] ? ` · ${counts[b.id]} products` : ''}</em>
 diff --git a/src/pages/Checkout.jsx b/src/pages/Checkout.jsx
 index d2728ea..3d342c8 100644
 --- a/src/pages/Checkout.jsx
@@ -1799,6 +2871,57 @@ index 8acba98..763a04c 100644
              </ul>
              <Link className="sc-cta" to="/stores"><span className="sc-sheen" aria-hidden="true" />See SORA Stores</Link>
            </div>
+diff --git a/src/pages/Gifts.jsx b/src/pages/Gifts.jsx
+index b127f77..925c7bd 100644
+--- a/src/pages/Gifts.jsx
++++ b/src/pages/Gifts.jsx
+@@ -7,6 +7,7 @@ import SkeletonGrid from '../components/Skeleton.jsx';
+ import PageShare from '../components/PageShare.jsx';
+ import { RECIPIENTS, BUDGETS, inBudget, budgetCounts, useGiftCards, giftAddPlan } from '../lib/giftFinder.js';
+ import { useStore } from '../lib/store.jsx';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // /gifts — the gift finder (round 13, 2026-11-20); giftFinder.js has the rules.
+ export default function Gifts() {
+@@ -60,7 +61,7 @@ export default function Gifts() {
+                   {shown.map((c, i) => (
+                     <li key={c.key} className="sora-gifts__item">
+                       <Link to={c.href} className="hx-deals__card">
+-                        <span className="hx-deals__img"><img src={c.image} alt="" width="300" height="300" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" /></span>
++                        <span className="hx-deals__img"><img src={smallPhoto(c.image, cardWidth())} alt="" width="300" height="300" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" /></span>
+                         <span className="hx-deals__name">{c.name}</span>
+                         <span className="hx-deals__price"><b>{money(c.price)}</b>{c.mrp > c.price ? <s>{money(c.mrp)}</s> : null}</span>
+                       </Link>
+diff --git a/src/pages/Hamper.jsx b/src/pages/Hamper.jsx
+index d48a712..fac01ac 100644
+--- a/src/pages/Hamper.jsx
++++ b/src/pages/Hamper.jsx
+@@ -6,6 +6,7 @@ import { useStore } from '../lib/store.jsx';
+ import { products } from '../data/products.js';
+ import { categories } from '../data/categories.js';
+ import { usePageMeta } from '../lib/pageMeta.js';
++import { smallPhoto } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // Build your hamper (owner, 2026-11-13: "Apna Diwali hamper banao"). Pick three to
+@@ -56,7 +57,7 @@ export default function Hamper() {
+             return (
+               <li key={p.id}>
+                 <button type="button" className={`sora-hamper__card${on ? ' is-on' : ''}`} aria-pressed={on} disabled={full} onClick={() => setPicked((x) => toggleHamper(x, p.id))}>
+-                  <span className="hx-deals__img sora-brand__whole"><img src={p.image} alt="" width="300" height="300" loading="lazy" decoding="async" /><i className="sora-hamper__tick" aria-hidden="true"><Icon name={on ? 'check' : 'plus'} size={16} /></i></span>
++                  <span className="hx-deals__img sora-brand__whole"><img src={smallPhoto(p.image, 300)} alt="" width="300" height="300" loading="lazy" decoding="async" /><i className="sora-hamper__tick" aria-hidden="true"><Icon name={on ? 'check' : 'plus'} size={16} /></i></span>
+                   <span className="hx-deals__name">{p.name}</span>
+                   <span className="hx-deals__price"><b>{money(p.price)}</b></span>
+                 </button>
+@@ -68,7 +69,7 @@ export default function Hamper() {
+       <div className="sora-hamper__bar" role="region" aria-label="Your hamper">
+         <div className="sora-hamper__bar-in">
+           <ul className="sora-hamper__picked">
+-            {chosen.map((p) => <li key={p.id}><img src={p.image} alt={p.name} width="40" height="40" /></li>)}
++            {chosen.map((p) => <li key={p.id}><img src={smallPhoto(p.image, 40)} alt={p.name} width="40" height="40" /></li>)}
+             {Array.from({ length: Math.max(0, HAMPER_MIN - chosen.length) }, (_, i) => <li key={`e${i}`} className="is-empty" aria-hidden="true" />)}
+           </ul>
+           <p><b>{chosen.length} of {HAMPER_MAX}</b> · {money(hamperTotal(chosen))}<span>{ready ? 'Ready to add' : `Pick ${HAMPER_MIN - chosen.length} more`}</span></p>
 diff --git a/src/pages/Home.jsx b/src/pages/Home.jsx
 index ab91f30..135dc3b 100644
 --- a/src/pages/Home.jsx
@@ -1909,11 +3032,32 @@ index 316571f..a15b51a 100644
      </div>
    );
  }
+diff --git a/src/pages/NewArrivalsPage.jsx b/src/pages/NewArrivalsPage.jsx
+index d294d34..f9480ad 100644
+--- a/src/pages/NewArrivalsPage.jsx
++++ b/src/pages/NewArrivalsPage.jsx
+@@ -5,6 +5,7 @@ import { useNewArrivals } from '../lib/newArrivals.js';
+ import LoadMore, { useShowMore } from '../components/LoadMore.jsx';
+ import { usePageMeta } from '../lib/pageMeta.js';
+ import SkeletonGrid from '../components/Skeleton.jsx';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // /new — every product flagged new, across wellness, fashion and Home & Living,
+@@ -50,7 +51,7 @@ export default function NewArrivalsPage() {
+                     <li key={c.key}>
+                       <Link to={c.href} className="hx-deals__card">
+                         <span className="hx-deals__img">
+-                          {c.image && <img src={c.image} alt="" width="300" height="300" loading={i < 8 ? 'eager' : 'lazy'} decoding="async" />}
++                          {c.image && <img src={smallPhoto(c.image, cardWidth())} alt="" width="300" height="300" loading={i < 8 ? 'eager' : 'lazy'} decoding="async" />}
+                           <b className="hx-deals__pct hx-new__tag">New</b>
+                         </span>
+                         <span className="hx-deals__name">{c.name}</span>
 diff --git a/src/pages/NotFound.jsx b/src/pages/NotFound.jsx
-index 836ca29..aeb2a48 100644
+index 836ca29..307f8f2 100644
 --- a/src/pages/NotFound.jsx
 +++ b/src/pages/NotFound.jsx
-@@ -1,9 +1,10 @@
+@@ -1,18 +1,35 @@
 -import { useState } from 'react';
 +import { useEffect, useState } from 'react';
  import FunNote from '../components/FunNote.jsx';
@@ -1924,9 +3068,10 @@ index 836ca29..aeb2a48 100644
  import { money } from '../lib/format.js';
 +import { usePageMeta } from '../lib/pageMeta.js';
  import { slugWords, similarByWords, searchFor } from '../lib/notFoundHelp.js';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
  
  // ============================================================
-@@ -11,8 +12,23 @@ import { slugWords, similarByWords, searchFor } from '../lib/notFoundHelp.js';
+ // Not found (round 17, 2026-11-20: not a dead end). A search box and the main ways
  // in; and for an old wellness product link (/product/<slug>), live products named
  // like it and a search for its words (notFoundHelp.js).
  // ============================================================
@@ -1950,7 +3095,7 @@ index 836ca29..aeb2a48 100644
    const navigate = useNavigate();
    const [q, setQ] = useState('');
    const m = /^\/product\/([^/?#]+)/.exec(pathname || '');
-@@ -23,7 +39,7 @@ export default function NotFound() {
+@@ -23,7 +40,7 @@ export default function NotFound() {
      <div className="container section">
        <div className="state">
          <span className="state-ic"><Icon name="leaf" size={32} /></span>
@@ -1959,6 +3104,45 @@ index 836ca29..aeb2a48 100644
          <FunNote set="lost" className="fun--inline" />
          <p>{m ? 'This product is no longer in the shop — it may have sold out or been replaced.' : "We couldn't find that page. It may have moved, or the link is out of date."}</p>
          <form className="sora-nf__search" role="search" onSubmit={go}>
+@@ -43,7 +60,7 @@ export default function NotFound() {
+           <ul className="hx-offers__grid">
+             {like.map((p) => (
+               <li key={p.id}><Link to={`/product/${p.slug}`} className="hx-deals__card">
+-                <span className="hx-deals__img"><img src={p.image} alt="" width="300" height="300" loading="lazy" decoding="async" /></span>
++                <span className="hx-deals__img"><img src={smallPhoto(p.image, cardWidth())} alt="" width="300" height="300" loading="lazy" decoding="async" /></span>
+                 <span className="hx-deals__name">{p.name}</span>
+                 <span className="hx-deals__price"><b>{money(p.price)}</b></span>
+               </Link></li>
+diff --git a/src/pages/Offers.jsx b/src/pages/Offers.jsx
+index 809a32c..a823241 100644
+--- a/src/pages/Offers.jsx
++++ b/src/pages/Offers.jsx
+@@ -12,6 +12,7 @@ import { offerShareText } from '../components/PromoCard.jsx';
+ import { usePageMeta } from '../lib/pageMeta.js';
+ import SkeletonGrid from '../components/Skeleton.jsx';
+ import { LastChance } from '../components/ShopExtras.jsx';
++import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+ 
+ // ============================================================
+ // /offers — every product on a real discount, across the stores, biggest discount
+@@ -84,7 +85,7 @@ function TodayPick({ deals }) {
+   return (
+     <section className="hx-today" aria-labelledby="hx-today-h">
+       <Link to={d.href} className="hx-today__card">
+-        <span className="hx-today__img">{d.image && <img src={d.image} alt="" width="320" height="320" loading="eager" decoding="async" />}</span>
++        <span className="hx-today__img">{d.image && <img src={smallPhoto(d.image, cardWidth())} alt="" width="320" height="320" loading="eager" decoding="async" />}</span>
+         <span className="hx-today__body">
+           <em id="hx-today-h">Today’s top pick</em>
+           <b>{d.name}</b>
+@@ -178,7 +179,7 @@ export default function Offers() {
+                 <li key={d.key}>
+                   <Link to={d.href} className="hx-deals__card">
+                     <span className="hx-deals__img">
+-                      {d.image && <img src={d.image} alt="" width="300" height="300" loading={i < 8 ? 'eager' : 'lazy'} decoding="async" />}
++                      {d.image && <img src={smallPhoto(d.image, cardWidth())} alt="" width="300" height="300" loading={i < 8 ? 'eager' : 'lazy'} decoding="async" />}
+                       <b className="hx-deals__pct">−{d.pct}%</b>
+                     </span>
+                     <span className="hx-deals__name">{d.name}</span>
 diff --git a/src/pages/OpenStore.jsx b/src/pages/OpenStore.jsx
 index 2a62aa8..e96fcfb 100644
 --- a/src/pages/OpenStore.jsx

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { fetchCategoryCovers } from '../lib/insights.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // Pictures on the edit banners (owner, 2026-11-21: "winter edit everything leather jaise
@@ -41,7 +42,7 @@ export default function StripArt({ id }) {
   if (!list.length) return null;
   return (
     <span className="hx-wedstrip__art" aria-hidden="true">
-      {list.map((src, k) => <img key={src} src={src} alt="" width="120" height="150" loading="lazy" decoding="async" style={{ '--k': k - (list.length - 1) / 2 }} />)}
+      {list.map((src, k) => <img key={src} src={smallPhoto(src, cardWidth() < 300 ? 110 : 270)} alt="" width="120" height="150" loading="lazy" decoding="async" style={{ '--k': k - (list.length - 1) / 2 }} />)}
     </span>
   );
 }

@@ -128,7 +128,7 @@ function GiftPick({ picks }) {
     const t = window.setInterval(() => { if (!document.hidden) setI((v) => (v + 1) % n); }, PICK_EVERY_MS);
     return () => window.clearInterval(t);
   }, [n, paused]);
-  useEffect(() => { if (n > 1) { const img = new Image(); img.src = picks[(i + 1) % n].image; } }, [i, n, picks]);
+  useEffect(() => { if (n > 1) { const img = new Image(); img.src = smallPhoto(picks[(i + 1) % n].image, 160); } }, [i, n, picks]);
   const p = picks[i % n];
   return (
     <Link to={p.href} className="sora-xmas__pick" style={{ '--n': 0 }}
@@ -140,7 +140,7 @@ function GiftPick({ picks }) {
         <strong className="sora-xmas__price">{rupees(p.price)}</strong>
         <span className="sora-xmas__pname">{short(p.name)}</span>
         <span className="sora-xmas__pimg">
-          <img src={smallPhoto(p.image)} alt="" width="160" height="160" decoding="async" />
+          <img src={smallPhoto(p.image, 160)} alt="" width="160" height="160" decoding="async" />
           <span className="sora-xmas__save">{p.off}% off</span>
         </span>
       </span>
@@ -167,7 +167,7 @@ function GiftTile({ t, n, awake }) {
     }, n * 450);
     return () => { window.clearTimeout(t1); if (t2) window.clearInterval(t2); };
   }, [m, n, awake]);
-  useEffect(() => { if (m > 1) sets[(i + 1) % m].forEach((src) => { const img = new Image(); img.src = src; }); }, [i, m]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (m > 1) sets[(i + 1) % m].forEach((src) => { const img = new Image(); img.src = smallPhoto(src, 96); }); }, [i, m]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Link to={t.href} className="sora-xmas__tile" style={{ '--n': n + 1 }}>
       <span className="sora-xmas__tname">{t.title}</span>
@@ -176,7 +176,7 @@ function GiftTile({ t, n, awake }) {
         ? <span className="sora-xmas__badge">Up to <b>{t.upTo}%</b> off</span>
         : <span className="sora-xmas__from">From {rupees(t.from)}</span>}
       <span key={i} className="sora-xmas__pile">
-        {sets[i % m].map((src, k) => <img key={src} src={src} alt="" width="96" height="96" decoding="async" style={{ '--k': k }} />)}
+        {sets[i % m].map((src, k) => <img key={src} src={smallPhoto(src, 96)} alt="" width="96" height="96" decoding="async" style={{ '--k': k }} />)}
       </span>
     </Link>
   );
@@ -279,7 +279,7 @@ export default function ChristmasShop({ shop, s }) {
               {rail.map((p, k) => (
                 <li key={p.key} style={{ '--k': Math.min(k, 6) }}>
                   <Link to={p.href} className="sora-xmas__card">
-                    <span className="sora-xmas__cimg"><img src={smallPhoto(p.image)} alt="" width="180" height="180" loading="lazy" decoding="async" /></span>
+                    <span className="sora-xmas__cimg"><img src={smallPhoto(p.image, 180)} alt="" width="180" height="180" loading="lazy" decoding="async" /></span>
                     <span className="sora-xmas__cname">{short(p.name)}</span>
                     {p.off > 0 && <span className="sora-xmas__coff">{p.off}% OFF</span>}
                     <span className="sora-xmas__cprice"><b>{rupees(p.price)}</b>{p.mrp > 0 && <s aria-label={`MRP ${rupees(p.mrp)}`}>{rupees(p.mrp)}</s>}</span>

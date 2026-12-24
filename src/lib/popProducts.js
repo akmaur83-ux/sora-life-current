@@ -19,7 +19,7 @@ const thumb = (src) => {
   if (!src) return null;
   const s = String(src);
   return /^https:\/\/cdn\.shopify\.com\//.test(s)
-    ? (/[?&]width=\d+/.test(s) ? s.replace(/([?&])width=\d+/, '$1width=240') : `${s}${s.includes('?') ? '&' : '?'}width=240`)
+    ? (/[?&]width=\d+/.test(s) ? s.replace(/([?&])width=\d+/, '$1width=640') : `${s}${s.includes('?') ? '&' : '?'}width=640`)
     : s;
 };
 

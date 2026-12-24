@@ -99,3 +99,18 @@ export async function compressToWebp(file, { decode = decodeInBrowser, encode = 
   } finally { image.close?.(); }
   throw new Error(`“${file.name}” could not be brought under ${kb(maxBytes)} at ${WEBP_SIDES[WEBP_SIDES.length - 1]} px or more. Crop it closer, or use a less detailed image.`);
 }
+
+/**
+ * A wellness product photo as it goes to the site (2026-12-24: a 1.2 MB PNG had gone up as it was). A heavy JPEG or PNG
+ * becomes a WebP of at most 1600 px at quality 0.9, which looks the same; anything that can't be read, or would not get at
+ * least a quarter lighter, goes up as given. The file on the owner's computer isn't touched.
+ */
+export async function lighterPhoto(file, { decode = decodeInBrowser, encode = encodeInBrowser, over = 200000 } = {}) {
+  if (!file || !(file.size > over) || !['image/jpeg', 'image/png'].includes(file.type)) return file;
+  let image;
+  try {
+    image = await decode(file); const k = Math.min(1, 1600 / Math.max(image.width, image.height));
+    const blob = await encode(image, { width: Math.round(image.width * k), height: Math.round(image.height * k), quality: 0.9 });
+    return blob && blob.type === 'image/webp' && blob.size < file.size * 0.75 ? new File([blob], webpName(file.name), { type: 'image/webp' }) : file;
+  } catch { return file; } finally { image?.close?.(); }
+}

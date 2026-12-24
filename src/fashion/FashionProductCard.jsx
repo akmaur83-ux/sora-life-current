@@ -8,6 +8,7 @@ import { useFashionWishlist } from '../lib/fashionWishlist.js';
 import { useStore } from '../lib/store.jsx';
 import { VariantSheet } from './FashionVariantPicker.jsx';
 import { usePriceDrop } from '../lib/priceDrops.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 /**
  * The sizes in stock, for the card (round 9, 2026-11-16): any colour of that size has
@@ -66,9 +67,9 @@ export default function FashionProductCard({ view, layout = 'grid', mediaLoading
     <article className={`fs-card${layout === 'list' ? ' fs-card--list' : ''}${out ? ' is-out' : ''}`} data-product={view.slug}>
       <div className="fs-card__media">
         <Link to={href} className="fs-card__img" aria-label={view.name}>
-          {view.image ? <img src={view.image} alt="" loading={mediaLoading} decoding="async" width="600" height="600" /> : <span className="fs-card__noimg" aria-hidden="true">{view.name.slice(0, 1)}</span>}
+          {view.image ? <img src={smallPhoto(view.image, cardWidth())} alt="" loading={mediaLoading} decoding="async" width="600" height="600" /> : <span className="fs-card__noimg" aria-hidden="true">{view.name.slice(0, 1)}</span>}
           {/* The second picture, shown on hover with a mouse (2026-11-13 redesign: product cards). */}
-          {view.image && view.images?.[1] && view.images[1] !== view.image && <img className="fs-card__alt" src={view.images[1]} alt="" loading="lazy" decoding="async" width="600" height="600" onError={(e) => { e.currentTarget.remove(); }} />}
+          {view.image && view.images?.[1] && view.images[1] !== view.image && <img className="fs-card__alt" src={smallPhoto(view.images[1], cardWidth())} alt="" loading="lazy" decoding="async" width="600" height="600" onError={(e) => { e.currentTarget.remove(); }} />}
         </Link>
         {out ? <span className="fs-badge fs-badge--out">Sold out</span>
           : view.hasDiscount ? <span className="fs-badge">{view.discountPct}% OFF</span>

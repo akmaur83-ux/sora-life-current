@@ -55,6 +55,28 @@ export function useDeferredMedia(eager = false, identity = null) {
 }
 
 /**
+ * Is a sliding row near the screen? It starts looking at the first scroll, not while the page is still filling in: until
+ * then every row sits near the top for a moment, and rows 8,000 px down were fetching two pages of photos each (2026-12-24).
+ * The photos on screen don't wait for this; it only lets the row's next page load ahead.
+ */
+export function useNearAfterScroll() {
+  const ref = useRef(null); const [near, setNear] = useState(false);
+  useEffect(() => {
+    if (near || typeof window === 'undefined' || typeof window.IntersectionObserver === 'undefined') return undefined;
+    let io;
+    const start = () => {
+      if (io || !ref.current) return;
+      window.removeEventListener('scroll', start);
+      io = new window.IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) setNear(true); }, { rootMargin: '600px 180px' }); io.observe(ref.current);
+    };
+    if (window.scrollY > 0) start();
+    window.addEventListener('scroll', start, { passive: true });
+    return () => { window.removeEventListener('scroll', start); io?.disconnect(); };
+  }, [near]);
+  return { ref, near };
+}
+
+/**
  * @param sources  optional [{ media, srcSet }] — rendered as <source> elements
  *                 inside a <picture>, so the BROWSER picks the file by media
  *                 query and downloads only that one. No JavaScript decides.

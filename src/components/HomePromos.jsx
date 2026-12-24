@@ -111,8 +111,8 @@ export function MemberPromo() {
             const role = (i - active + TIER_ORDER.length) % TIER_ORDER.length;
             return (
               <span key={k} className={`hp__mcard hp__mcard--${k} hp__mcard--r${role}`}>
-                <img src={`${IMG}/lux-${k}.webp`} alt="" loading="lazy" decoding="async" />
-                <span className="hp__glint" style={{ WebkitMaskImage: `url(${IMG}/lux-${k}.webp)`, maskImage: `url(${IMG}/lux-${k}.webp)` }} />
+                <img src={`${IMG}/lux-${k}-s.webp`} alt="" loading="lazy" decoding="async" />
+                <span className="hp__glint" style={{ WebkitMaskImage: `url(${IMG}/lux-${k}-s.webp)`, maskImage: `url(${IMG}/lux-${k}-s.webp)` }} />
                 <span className="hp__mcard-name">{TIERS[k].name}</span>
                 <span className="hp__mcard-foot"><span>SORA LIFESTYLE · Member</span><span>One of {fmt(TIERS[k].seats)}</span></span>
               </span>

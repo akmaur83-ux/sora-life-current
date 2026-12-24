@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { products, getCatalogVersion } from '../data/products.js';
 import { chirpyPicks, PICK_LINES, withPoints } from '../lib/chirpyPicks.js';
 import { indiaDay } from '../lib/chirpyNest.js';
-import { smallPhoto } from '../lib/productImageVariants.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 import { money } from '../lib/format.js';
 import { POINTS_CAP } from '../lib/membership.js';
 
@@ -26,7 +26,7 @@ export default function ChirpyPicks({ member, points, onMore, onLook }) {
           return (
             <li key={p.id}>
               <Link to={`/product/${p.slug}`} onClick={() => onLook?.()}>
-                <span className="nest-picks__img"><img src={smallPhoto(p.image)} alt="" width="220" height="220" loading="lazy" decoding="async" /></span>
+                <span className="nest-picks__img"><img src={smallPhoto(p.image, cardWidth())} alt="" width="220" height="220" loading="lazy" decoding="async" /></span>
                 <i>“{PICK_LINES[(i + round) % PICK_LINES.length]}”</i>
                 <b>{p.name}</b>
                 <span className="nest-picks__price"><strong>{money(p.price)}</strong>{was > 0 && <s aria-label={`MRP ${money(was)}`}>{money(was)}</s>}</span>

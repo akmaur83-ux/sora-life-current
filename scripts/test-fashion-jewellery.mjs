@@ -14,6 +14,7 @@
 //   node scripts/test-fashion-jewellery.mjs
 //   FASHION_SRC_ROOT=<pre-change checkout> node scripts/test-fashion-jewellery.mjs   (must fail)
 // ============================================================
+import './photo-size-shim.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';

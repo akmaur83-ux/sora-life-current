@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { products, getCatalogVersion, isPurchasable } from '../data/products.js';
 import { POINTS_CAP, fmt, pointsSplit } from '../lib/membership.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // "Shop with your points" (owner, 2026-12-21: "reedem points ke niche products show ho ek horizontal line mein and
@@ -102,7 +103,7 @@ export default function WalletPointsShop({ balance, tier = 'gold' }) {
             <Link className="wl-shop__card" to={it.href}
               aria-label={`${it.name}: ${fmt(it.points)} SORA Points take ₹${fmt(it.points)} off. You pay ₹${fmt(it.pay)} instead of ₹${fmt(it.price)}.`}>
               <span className="wl-shop__img" aria-hidden="true">
-                <img src={it.image} alt="" width="300" height="300" loading="lazy" decoding="async" />
+                <img src={smallPhoto(it.image, cardWidth())} alt="" width="300" height="300" loading="lazy" decoding="async" />
                 <span className="wl-shop__tag"><small>Save</small>₹{fmt(it.points)}</span>
               </span>
               <span className="wl-shop__name" aria-hidden="true">{it.name}</span>

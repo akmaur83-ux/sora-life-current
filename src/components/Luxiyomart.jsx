@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import { useStorefrontSection } from '../lib/storefrontSections.js';
 import { LUXIYOMART, LUXIYOMART_SECTION, LUXIYOMART_TILES } from '../lib/luxiyomart.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // Luxiyomart banner (homepage, high up: under the store circles) — luxiyomart.js has what is
@@ -27,7 +28,7 @@ export default function Luxiyomart({ tiles = LUXIYOMART_TILES } = {}) {
           {tiles.map((t) => (
             <li key={t.id}>
               <Link to={t.href} className="hx-lx__tile">
-                <span className="hx-lx__ph"><img src={t.image} alt={t.alt} width="600" height="750" loading="lazy" decoding="async" /></span>
+                <span className="hx-lx__ph"><img src={smallPhoto(t.image, cardWidth())} alt={t.alt} width="600" height="750" loading="lazy" decoding="async" /></span>
                 <span className="hx-lx__name"><em>{t.kind}</em>{t.label}</span>
               </Link>
             </li>

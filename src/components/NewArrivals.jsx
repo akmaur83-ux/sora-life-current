@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
-import DeferredImage, { useDeferredMedia } from './DeferredImage.jsx';
+import DeferredImage, { useNearAfterScroll } from './DeferredImage.jsx';
 import { useStorefrontSection } from '../lib/storefrontSections.js';
 import { useNewArrivals } from '../lib/newArrivals.js';
 import { money } from '../lib/format.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // New Arrivals — mid-page on the wellness homepage (Home.jsx: after the
@@ -56,7 +57,7 @@ export function NewArrivals({ items: given, autoplayMs = NEW_ARRIVALS_AUTOPLAY_M
   const [index, setIndex] = useState(0);
   // 2026-12-19: once the rail is near the screen, the next page's pictures load ahead, so a slide never
   // shows an empty box while its picture is still on the way.
-  const { ref: railRef, ready: railNear } = useDeferredMedia(false, 'rail');
+  const { ref: railRef, near: railNear } = useNearAfterScroll();
   const [paused, setPaused] = useState(false);
   const [per, setPer] = useState(1);
   const track = useRef(null);
@@ -115,7 +116,7 @@ export function NewArrivals({ items: given, autoplayMs = NEW_ARRIVALS_AUTOPLAY_M
                 <li key={p.key} className="hx-new__item" aria-hidden={!inView}>
                   <Link to={p.href} className="hx-new__card" tabIndex={inView ? undefined : -1}>
                     <span className={`hx-new__art${p.store === 'wellness' ? ' hx-new__art--whole' : ''}`}>
-                      {p.image && <DeferredImage src={p.image} alt="" width={600} height={600} className="hx-new__image" loading={railNear && i < index + per * 2 ? 'eager' : undefined} />}
+                      {p.image && <DeferredImage src={smallPhoto(p.image, cardWidth())} alt="" width={600} height={600} className="hx-new__image" loading={railNear && i < index + per * 2 ? 'eager' : undefined} />}
                     </span>
                     <span className="hx-new__name">{p.name}</span>
                     <span className="hx-new__price">{money(p.price)}</span>

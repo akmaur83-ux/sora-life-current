@@ -4,6 +4,7 @@ import Icon from './Icon.jsx';
 import { money } from '../lib/format.js';
 import { compareApi, useCompareList, COMPARE_MAX } from '../lib/compareList.js';
 import { usePageMeta } from '../lib/pageMeta.js';
+import { smallPhoto } from '../lib/productImageVariants.js';
 
 // ============================================================
 // Compare (owner, 2026-11-13): the "Compare" button on product pages, the tray at
@@ -33,7 +34,7 @@ export function CompareTray() {
       <ul>
         {list.map((p) => (
           <li key={p.key}>
-            {p.image && <img src={p.image} alt="" width="44" height="44" />}
+            {p.image && <img src={smallPhoto(p.image, 44)} alt="" width="44" height="44" />}
             <button type="button" aria-label={`Remove ${p.name}`} onClick={() => compareApi.remove(p.key)}><Icon name="x" size={12} /></button>
           </li>
         ))}
@@ -73,7 +74,7 @@ export default function ComparePage() {
               <thead>
                 <tr><td />{list.map((p) => (
                   <th key={p.key} scope="col">
-                    <Link to={p.href} className="sora-cmp__item">{p.image && <img src={p.image} alt="" width="160" height="160" />}<span>{p.name}</span></Link>
+                    <Link to={p.href} className="sora-cmp__item">{p.image && <img src={smallPhoto(p.image, 160)} alt="" width="160" height="160" />}<span>{p.name}</span></Link>
                     <button type="button" className="sora-cmp__rm" onClick={() => compareApi.remove(p.key)}>Remove</button>
                   </th>
                 ))}</tr>

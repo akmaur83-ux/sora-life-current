@@ -6,6 +6,7 @@ import { products } from '../data/products.js';
 import { money } from '../lib/format.js';
 import { usePageMeta } from '../lib/pageMeta.js';
 import { slugWords, similarByWords, searchFor } from '../lib/notFoundHelp.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // Not found (round 17, 2026-11-20: not a dead end). A search box and the main ways
@@ -59,7 +60,7 @@ function Missing() {
           <ul className="hx-offers__grid">
             {like.map((p) => (
               <li key={p.id}><Link to={`/product/${p.slug}`} className="hx-deals__card">
-                <span className="hx-deals__img"><img src={p.image} alt="" width="300" height="300" loading="lazy" decoding="async" /></span>
+                <span className="hx-deals__img"><img src={smallPhoto(p.image, cardWidth())} alt="" width="300" height="300" loading="lazy" decoding="async" /></span>
                 <span className="hx-deals__name">{p.name}</span>
                 <span className="hx-deals__price"><b>{money(p.price)}</b></span>
               </Link></li>

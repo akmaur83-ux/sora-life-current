@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import { supabase } from '../lib/supabase.js';
 import { useStorefrontSection } from '../lib/storefrontSections.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // "Diwali gift shop" on the wellness homepage (owner, 2026-11-09: more features):
@@ -59,7 +60,7 @@ export default function GiftShop() {
           {tiles.map((t) => (
             <li key={t.slug}>
               <Link to={t.href} className="hx-gifts__tile">
-                <span className="hx-gifts__img"><img src={pics[t.slug]} alt="" width="600" height="600" loading="lazy" decoding="async" /></span>
+                <span className="hx-gifts__img"><img src={smallPhoto(pics[t.slug], cardWidth())} alt="" width="600" height="600" loading="lazy" decoding="async" /></span>
                 <span className="hx-gifts__label">{t.label} <Icon name="arrowRight" size={15} /></span>
               </Link>
             </li>

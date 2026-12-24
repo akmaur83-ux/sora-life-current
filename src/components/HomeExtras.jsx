@@ -5,7 +5,7 @@ import { money } from '../lib/format.js';
 import { useStore } from '../lib/store.jsx';
 import { products, productById } from '../data/products.js';
 import { useStorefrontSection } from '../lib/storefrontSections.js';
-import { smallPhoto } from '../lib/productImageVariants.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // Three small homepage sections (owner, 2026-11-10: more features):
@@ -93,7 +93,7 @@ function DealRow({ id, title, items, more, autoMs = 0 }) {
             <li key={p.id}>
               <Link to={`/product/${p.slug}`} className="hx-deals__card">
                 <span className="hx-deals__img">
-                  {p.image && <img src={smallPhoto(p.image)} alt="" width="300" height="300" loading="lazy" decoding="async" />}
+                  {p.image && <img src={smallPhoto(p.image, cardWidth())} alt="" width="300" height="300" loading="lazy" decoding="async" />}
                   {p.discountPct > 0 && p.mrp > p.price
                     ? <b className="hx-deals__pct">−{Math.round(p.discountPct)}%</b>
                     : /atomy/i.test(p.brand || '') && <b className="hx-deals__pct hx-deals__pct--brand">Atomy</b>}

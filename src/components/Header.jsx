@@ -143,7 +143,7 @@ export default function Header() {
       <p className="hx-xsg__h">In Fashion &amp; Home &amp; Living</p>
       {others.map((p) => (
         <Link key={p.key} to={p.href} className="hx-xsg__item" onClick={onPick}>
-          <span className="hx-xsg__img">{p.image && <img src={smallPhoto(p.image)} alt="" width="40" height="40" decoding="async" />}</span>
+          <span className="hx-xsg__img">{p.image && <img src={smallPhoto(p.image, 40)} alt="" width="40" height="40" decoding="async" />}</span>
           <span className="hx-xsg__name">{p.name}<em>{p.storeLabel}</em></span>
           <b>{money(p.price)}</b>
         </Link>

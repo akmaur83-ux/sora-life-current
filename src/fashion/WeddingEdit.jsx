@@ -6,6 +6,7 @@ import { usePageMeta } from '../lib/pageMeta.js';
 import SkeletonGrid from '../components/Skeleton.jsx';
 import PageShare from '../components/PageShare.jsx';
 import StripArt from '../components/StripArt.jsx';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // /fashion/wedding — the Wedding & Festive edit (weddingEdit.js has what is shown and why).
 export default function WeddingEdit() {
@@ -39,7 +40,7 @@ export default function WeddingEdit() {
                   {s.items.map((c, i) => (
                     <li key={c.key}>
                       <Link to={c.href} className="hx-deals__card">
-                        <span className="hx-deals__img">{c.image && <img src={c.image} alt="" width="300" height="300" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />}</span>
+                        <span className="hx-deals__img">{c.image && <img src={smallPhoto(c.image, cardWidth())} alt="" width="300" height="300" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />}</span>
                         <span className="hx-deals__name">{c.name}</span>
                         <span className="hx-deals__price"><b>{money(c.price)}</b></span>
                       </Link>

@@ -1,4 +1,5 @@
 // Offline regression: real routes/cards, department isolation and banner entry.
+import './photo-size-shim.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';

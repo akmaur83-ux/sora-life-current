@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import { supabase } from '../lib/supabase.js';
 import { fetchCategoryCovers } from '../lib/insights.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // Shop by occasion (owner, 2026-11-20: more features, round 14). Six ways in by what
@@ -46,7 +47,7 @@ export default function ShopByOccasion({ className = '' }) {
           {tiles.map((t) => (
             <li key={t.id}>
               <Link to={t.href} className="sora-occ__tile">
-                <span className="sora-occ__img"><img src={t.image} alt="" width="320" height="400" loading="lazy" decoding="async" /></span>
+                <span className="sora-occ__img"><img src={smallPhoto(t.image, cardWidth())} alt="" width="320" height="400" loading="lazy" decoding="async" /></span>
                 <span className="sora-occ__body"><b>{t.label}</b><em>{t.note}</em></span>
               </Link>
             </li>

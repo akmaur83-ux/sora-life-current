@@ -53,7 +53,7 @@ export default function PriceDrops({ items, className = '' }) {
         {drops.slice(0, 6).map((d) => (
           <li key={d.key}>
             <Link to={d.href} className="hx-drops__item">
-              {d.image ? <img src={smallPhoto(d.image)} alt="" width="48" height="48" loading="lazy" /> : <span className="hx-drops__ph" aria-hidden="true" />}
+              {d.image ? <img src={smallPhoto(d.image, 48)} alt="" width="48" height="48" loading="lazy" /> : <span className="hx-drops__ph" aria-hidden="true" />}
               <span className="hx-drops__name">{d.name}</span>
               <span className="hx-drops__price"><b>{money(d.price)}</b> <em>{money(d.less)} less than on {day(d.since)}</em></span>
             </Link>

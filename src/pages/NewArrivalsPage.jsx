@@ -5,6 +5,7 @@ import { useNewArrivals } from '../lib/newArrivals.js';
 import LoadMore, { useShowMore } from '../components/LoadMore.jsx';
 import { usePageMeta } from '../lib/pageMeta.js';
 import SkeletonGrid from '../components/Skeleton.jsx';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // /new — every product flagged new, across wellness, fashion and Home & Living,
@@ -50,7 +51,7 @@ export default function NewArrivalsPage() {
                     <li key={c.key}>
                       <Link to={c.href} className="hx-deals__card">
                         <span className="hx-deals__img">
-                          {c.image && <img src={c.image} alt="" width="300" height="300" loading={i < 8 ? 'eager' : 'lazy'} decoding="async" />}
+                          {c.image && <img src={smallPhoto(c.image, cardWidth())} alt="" width="300" height="300" loading={i < 8 ? 'eager' : 'lazy'} decoding="async" />}
                           <b className="hx-deals__pct hx-new__tag">New</b>
                         </span>
                         <span className="hx-deals__name">{c.name}</span>

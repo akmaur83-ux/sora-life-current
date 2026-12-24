@@ -12,6 +12,7 @@ import { offerShareText } from '../components/PromoCard.jsx';
 import { usePageMeta } from '../lib/pageMeta.js';
 import SkeletonGrid from '../components/Skeleton.jsx';
 import { LastChance } from '../components/ShopExtras.jsx';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // /offers — every product on a real discount, across the stores, biggest discount
@@ -84,7 +85,7 @@ function TodayPick({ deals }) {
   return (
     <section className="hx-today" aria-labelledby="hx-today-h">
       <Link to={d.href} className="hx-today__card">
-        <span className="hx-today__img">{d.image && <img src={d.image} alt="" width="320" height="320" loading="eager" decoding="async" />}</span>
+        <span className="hx-today__img">{d.image && <img src={smallPhoto(d.image, cardWidth())} alt="" width="320" height="320" loading="eager" decoding="async" />}</span>
         <span className="hx-today__body">
           <em id="hx-today-h">Today’s top pick</em>
           <b>{d.name}</b>
@@ -178,7 +179,7 @@ export default function Offers() {
                 <li key={d.key}>
                   <Link to={d.href} className="hx-deals__card">
                     <span className="hx-deals__img">
-                      {d.image && <img src={d.image} alt="" width="300" height="300" loading={i < 8 ? 'eager' : 'lazy'} decoding="async" />}
+                      {d.image && <img src={smallPhoto(d.image, cardWidth())} alt="" width="300" height="300" loading={i < 8 ? 'eager' : 'lazy'} decoding="async" />}
                       <b className="hx-deals__pct">−{d.pct}%</b>
                     </span>
                     <span className="hx-deals__name">{d.name}</span>

@@ -10,6 +10,7 @@
 //   node scripts/test-fashion-cart.mjs
 //   FASHION_SRC_ROOT=<pre-change checkout> node scripts/test-fashion-cart.mjs   (must fail)
 // ============================================================
+import './photo-size-shim.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';

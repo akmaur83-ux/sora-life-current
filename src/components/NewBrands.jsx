@@ -5,6 +5,7 @@ import {
   SKININSPIRED, SKININSPIRED_SECTION, SKININSPIRED_TILES,
   HOLY_KITCHEN, HOLY_KITCHEN_SECTION, HOLY_KITCHEN_TILES,
 } from '../lib/newBrands.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // New brands band (homepage, under Luxiyomart's) — newBrands.js has what is shown and why.
@@ -27,7 +28,7 @@ function Panel({ id, tone, s, brand, tiles }) {
         {tiles.map((t) => (
           <li key={t.id}>
             <Link to={t.href} className="hx-nb__tile">
-              <span className="hx-nb__ph"><img src={t.image} alt={t.alt} width="600" height="750" loading="lazy" decoding="async" /></span>
+              <span className="hx-nb__ph"><img src={smallPhoto(t.image, cardWidth())} alt={t.alt} width="600" height="750" loading="lazy" decoding="async" /></span>
               <span className="hx-nb__name"><em>{t.kind}</em>{t.label}</span>
             </Link>
           </li>

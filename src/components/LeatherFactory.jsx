@@ -3,6 +3,7 @@ import Icon from './Icon.jsx';
 import { SlidingRail } from './HomeCategoryRails.jsx';
 import { useStorefrontSection } from '../lib/storefrontSections.js';
 import { LF_SECTION, LF_SHOWCASE, LF_TILES, LF_LISTING, useLeatherRange } from '../lib/leatherFactory.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // Leather Factory on the wellness homepage (owner, 2026-11-08) — leatherFactory.js
@@ -46,7 +47,7 @@ export function LeatherFactoryShowcase({ tiles = LF_TILES } = {}) {
             <li key={t.id} className="hx-wv__film">
               <Link to={t.href} className="hx-wv__tile">
                 <span className="hx-wv__media hx-lf__media">
-                  <img className="hx-lf__img" src={t.image} alt="" width={720} height={720} loading="lazy" decoding="async" />
+                  <img className="hx-lf__img" src={smallPhoto(t.image, cardWidth())} alt="" width={720} height={720} loading="lazy" decoding="async" />
                 </span>
                 <span className="hx-wv__label">{t.label} <Icon name="arrowRight" size={14} /></span>
               </Link>

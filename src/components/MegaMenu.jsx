@@ -6,6 +6,7 @@ import { categories as wellnessCategories } from '../data/categories.js';
 import { products as wellnessProducts } from '../data/products.js';
 import { fetchCategoryCovers } from '../lib/insights.js';
 import { flatTiles } from '../lib/allCategories.js';
+import { smallPhoto } from '../lib/productImageVariants.js';
 
 // ============================================================
 // The mega menu (owner, 2026-11-13: "store-wise mega menu with images"). On a
@@ -45,7 +46,7 @@ export default function MegaMenu({ store, onClose }) {
   let body = null;
   if (store === 'wellness') {
     const tiles = flatTiles(wellnessCategories, wellnessProducts, { catOf: (p) => p.category, imageOf: (p) => p.image, href: (c) => `/category/${c.slug}`, key: (c) => c.slug }).slice(0, 10);
-    body = <ul className="sora-mega__tiles">{tiles.map((t) => <li key={t.key}><Link to={t.href} onClick={onClose}><span className="sora-mega__img is-whole">{t.image && <img src={t.image} alt="" width="120" height="120" loading="lazy" />}</span><b>{t.name}</b></Link></li>)}</ul>;
+    body = <ul className="sora-mega__tiles">{tiles.map((t) => <li key={t.key}><Link to={t.href} onClick={onClose}><span className="sora-mega__img is-whole">{t.image && <img src={smallPhoto(t.image, 120)} alt="" width="120" height="120" loading="lazy" />}</span><b>{t.name}</b></Link></li>)}</ul>;
   } else if (!data) {
     body = <p className="sora-mega__wait">Loading…</p>;
   } else if (store === 'fashion') {
@@ -53,7 +54,7 @@ export default function MegaMenu({ store, onClose }) {
       <div className="sora-mega__cols">
         {fashionMenu(data.rows, data.covers).slice(0, 6).map((g) => (
           <div key={g.id} className="sora-mega__col">
-            <Link to={g.href} className="sora-mega__head" onClick={onClose}><span className="sora-mega__img">{g.image && <img src={g.image} alt="" width="200" height="140" loading="lazy" />}</span><b>{g.name} <Icon name="chevronRight" size={13} /></b></Link>
+            <Link to={g.href} className="sora-mega__head" onClick={onClose}><span className="sora-mega__img">{g.image && <img src={smallPhoto(g.image, 200)} alt="" width="200" height="140" loading="lazy" />}</span><b>{g.name} <Icon name="chevronRight" size={13} /></b></Link>
             <ul>{g.children.map((c) => <li key={c.id}><Link to={c.href} onClick={onClose}>{c.name}</Link></li>)}</ul>
           </div>
         ))}
@@ -66,7 +67,7 @@ export default function MegaMenu({ store, onClose }) {
     );
   } else {
     const hl = (data.rows || []).filter((r) => r.store === 'homeliving');
-    body = <ul className="sora-mega__tiles">{hl.map((r) => <li key={r.id}><Link to={`/homeliving/category/${r.slug}`} onClick={onClose}><span className="sora-mega__img">{(r.image_url || data.covers[r.id]) && <img src={r.image_url || data.covers[r.id]} alt="" width="120" height="120" loading="lazy" />}</span><b>{r.name}</b></Link></li>)}</ul>;
+    body = <ul className="sora-mega__tiles">{hl.map((r) => <li key={r.id}><Link to={`/homeliving/category/${r.slug}`} onClick={onClose}><span className="sora-mega__img">{(r.image_url || data.covers[r.id]) && <img src={smallPhoto(r.image_url || data.covers[r.id], 120)} alt="" width="120" height="120" loading="lazy" />}</span><b>{r.name}</b></Link></li>)}</ul>;
   }
   const all = { wellness: ['/shop', 'Shop all wellness'], fashion: ['/fashion', 'Visit the Fashion store'], homeliving: ['/homeliving', 'Visit Home & Living'] }[store];
   return (

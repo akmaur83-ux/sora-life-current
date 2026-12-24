@@ -3,6 +3,7 @@ import Icon from './Icon.jsx';
 import { SlidingRail } from './HomeCategoryRails.jsx';
 import { useStorefrontSection } from '../lib/storefrontSections.js';
 import { ANSARI_SECTION, ANSARI_POSTERS_SECTION, ANSARI_POSTERS, ANSARI_LISTING, useAnsariRange } from '../lib/ansariFashion.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // Ansari Fashion (partner, 2026-11-13) — ansariFashion.js has what is shown and why:
@@ -42,7 +43,7 @@ export function AnsariPosters({ posters = ANSARI_POSTERS } = {}) {
           {posters.map((p) => (
             <li key={p.id}>
               <Link to={p.href} className="hx-ans__poster">
-                <img src={p.image} alt={p.alt} width="900" height="1200" loading="lazy" decoding="async" />
+                <img src={smallPhoto(p.image, cardWidth())} alt={p.alt} width="900" height="1200" loading="lazy" decoding="async" />
                 <span className="hx-ans__label">{p.label} <Icon name="arrowRight" size={15} /></span>
               </Link>
             </li>

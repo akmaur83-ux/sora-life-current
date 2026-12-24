@@ -8,6 +8,7 @@
 //   node scripts/fashion-ssr-dump.mjs
 //   FASHION_SRC_ROOT=<checkout> node scripts/fashion-ssr-dump.mjs
 // ============================================================
+import './photo-size-shim.mjs';
 import { buildFashionApp } from './fashion-ssr.mjs';
 
 export const PAGES = [

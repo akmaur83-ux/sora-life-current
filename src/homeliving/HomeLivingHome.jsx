@@ -10,6 +10,7 @@ import BudgetChips from '../components/BudgetChips.jsx';
 import OfferBanner from '../components/OfferBanner.jsx';
 import { BagReminder } from '../components/HomeExtras.jsx';
 import SkeletonGrid from '../components/Skeleton.jsx';
+import { smallPhoto } from '../lib/productImageVariants.js';
 
 // ============================================================
 // /homeliving — the hero (to the top of the page, the shell's header floats
@@ -162,7 +163,7 @@ function CategoryCircles({ categories }) {
         <nav className="hl-circles" aria-label="Shop by category" ref={track} onScroll={measure}>
           {categories.map((c) => (
             <Link key={c.id} to={categoryHref(c)} className="hl-circle">
-              <span className="hl-circle__img">{c.image_url ? <img src={c.image_url} alt="" loading="lazy" decoding="async" width="200" height="200" /> : <b aria-hidden="true">{c.name.slice(0, 1)}</b>}</span>
+              <span className="hl-circle__img">{c.image_url ? <img src={smallPhoto(c.image_url, 120)} alt="" loading="lazy" decoding="async" width="200" height="200" /> : <b aria-hidden="true">{c.name.slice(0, 1)}</b>}</span>
               <span className="hl-circle__name">{c.name}</span>
             </Link>
           ))}

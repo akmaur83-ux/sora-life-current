@@ -6,6 +6,7 @@ import { products } from '../data/products.js';
 import { productBrandName } from '../lib/homeMerchandising.js';
 import { BRANDS, brandImage, brandCounts } from '../lib/brands.js';
 import { usePageMeta } from '../lib/pageMeta.js';
+import { smallPhoto } from '../lib/productImageVariants.js';
 
 // /brands — every partner brand on SORA Lifestyle (brands.js has the list).
 const isBiosash = (p) => productBrandName(p).toLowerCase() === 'biosash';
@@ -41,7 +42,7 @@ export default function Brands() {
               <li key={b.id}>
                 <Link to={b.page} className="hx-brands__card">
                   <span className={`hx-brands__img${b.imageFrom ? ' is-whole' : ''}`}>
-                    {img && <img src={img} alt="" width="600" height="450" loading={i < 3 ? 'eager' : 'lazy'} decoding="async" />}
+                    {img && <img src={smallPhoto(img, 480)} alt="" width="600" height="450" loading={i < 3 ? 'eager' : 'lazy'} decoding="async" />}
                   </span>
                   <span className="hx-brands__body">
                     <em>{b.store}{counts[b.id] ? ` · ${counts[b.id]} products` : ''}</em>

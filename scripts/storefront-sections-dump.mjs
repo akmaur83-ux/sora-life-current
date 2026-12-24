@@ -13,6 +13,7 @@
 // the sections were editable, and compares: with nothing published they match
 // byte for byte.
 // ============================================================
+import './photo-size-shim.mjs';
 import { readFileSync } from 'node:fs';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';

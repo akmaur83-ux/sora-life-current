@@ -13,6 +13,7 @@
 //   node scripts/test-homeliving-listing.mjs
 //   GROCERY_SRC_ROOT=<pre-change checkout> node scripts/test-homeliving-listing.mjs   (must fail)
 // ============================================================
+import './photo-size-shim.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { ROOT, read, has, loadModule, buildHomeLivingApp, loadHomeLivingData, CATEGORIES, PRODUCTS, LISTING, LISTING_CATEGORIES, LISTING_PRODUCTS } from './homeliving-ssr.mjs';

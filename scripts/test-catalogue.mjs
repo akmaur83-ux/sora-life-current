@@ -14,6 +14,7 @@
 //   node scripts/test-catalogue.mjs
 //   GROCERY_SRC_ROOT=<pre-change checkout> node scripts/test-catalogue.mjs   (must fail)
 // ============================================================
+import './photo-size-shim.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, symlinkSync } from 'node:fs';

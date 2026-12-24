@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { money } from '../lib/format.js';
 import { selectionState } from '../lib/fashionPdp.js';
+import { smallPhoto } from '../lib/productImageVariants.js';
 
 // ============================================================
 // The size × colour choice, shared by the PDP and the quick-add sheet.
@@ -69,7 +70,7 @@ export function VariantSheet({ view, onAdd, onClose }) {
       <button type="button" className="fs-sheet__scrim" aria-label="Close" onClick={onClose} />
       <div className="fs-sheet__panel">
         <header className="fs-sheet__head">
-          {view.image && <img src={view.image} alt="" width="64" height="64" />}
+          {view.image && <img src={smallPhoto(view.image, 64)} alt="" width="64" height="64" />}
           <div className="fs-sheet__title">
             <strong>{view.name}</strong>
             <span className="fs-price"><b><span className="fs-price__cur">₹</span>{money(st.price).replace(/^₹\s?/, '')}</b>{view.hasDiscount && <s>{money(view.mrp)}</s>}</span>

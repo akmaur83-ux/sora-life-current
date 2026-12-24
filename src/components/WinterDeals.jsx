@@ -239,7 +239,7 @@ function HeroDeal({ heroes }) {
     return () => window.clearInterval(t);
   }, [n, paused]);
   // The next picture is fetched ahead, so the change never shows an empty frame.
-  useEffect(() => { if (n > 1) { const img = new Image(); img.src = heroes[(i + 1) % n].image; } }, [i, n, heroes]);
+  useEffect(() => { if (n > 1) { const img = new Image(); img.src = smallPhoto(heroes[(i + 1) % n].image, 160); } }, [i, n, heroes]);
   const h = heroes[i % n];
   return (
     <Link to={h.href} className="sora-winter__hero" style={{ '--n': 0 }}
@@ -251,7 +251,7 @@ function HeroDeal({ heroes }) {
         <strong className="sora-winter__price">{rupees(h.price)}</strong>
         <span className="sora-winter__name">{h.name.split(' - ')[0]}</span>
         <span className="sora-winter__heroimg">
-          <img src={h.image} alt="" width="160" height="160" decoding="async" />
+          <img src={smallPhoto(h.image, 160)} alt="" width="160" height="160" decoding="async" />
           <span className="sora-winter__save">{h.off}% off</span>
         </span>
       </span>
@@ -330,7 +330,7 @@ export default function WinterDeals() {
                 : <span className="sora-winter__badge sora-winter__badge--pick"><b>Gift pick</b></span>}
               <span className="sora-winter__tname">{t.title}</span>
               <span className="sora-winter__pile">
-                {t.images.map((src, k) => <img key={k} src={smallPhoto(src)} alt="" width="72" height="72" loading="lazy" decoding="async" style={{ '--k': k }} />)}
+                {t.images.map((src, k) => <img key={k} src={smallPhoto(src, 72)} alt="" width="72" height="72" loading="lazy" decoding="async" style={{ '--k': k }} />)}
               </span>
             </Link>
           ))}

@@ -919,7 +919,9 @@ function dbMediaToApp(row) {
 // Upload one image into the product-images bucket and return BOTH the generated
 // storage path (kept on the media row so the object can be deleted later) and
 // its public URL. The path is server-side-random — never client-controlled.
-export async function uploadProductMediaFile(file) {
+export async function uploadProductMediaFile(given) {
+  // A heavy photo is made light first; the converter loads only then, so shoppers never download it.
+  const file = given?.size > 200000 ? await import('./storeCatalogueImage.js').then((m) => m.lighterPhoto(given), () => given) : given;
   const validated = await validateImageUpload(file, { allowedTypes: MEDIA_ALLOWED_TYPES, maxBytes: MEDIA_MAX_BYTES });
   const path = `products/${cryptoRandomId()}.${validated.extension}`;
   try {

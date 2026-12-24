@@ -4,6 +4,7 @@ import { SlidingRail } from './HomeCategoryRails.jsx';
 import { useStorefrontSection } from '../lib/storefrontSections.js';
 import { products } from '../data/products.js';
 import { ATOMY_SECTION, ATOMY_SHOWCASE, ATOMY_TILES, ATOMY_LISTING, selectAtomyRange } from '../lib/atomy.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // Atomy on the wellness homepage (partner, 2026-11-11) — atomy.js has what is
@@ -41,7 +42,7 @@ export function AtomyShowcase({ tiles = ATOMY_TILES } = {}) {
             <li key={t.id} className="hx-wv__film">
               <Link to={t.href} className="hx-wv__tile">
                 <span className="hx-wv__media hx-lf__media">
-                  <img className="hx-lf__img" src={t.image} alt="" width={720} height={720} loading="lazy" decoding="async" />
+                  <img className="hx-lf__img" src={smallPhoto(t.image, cardWidth())} alt="" width={720} height={720} loading="lazy" decoding="async" />
                 </span>
                 <span className="hx-wv__label">{t.label} <Icon name="arrowRight" size={14} /></span>
               </Link>

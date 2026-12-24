@@ -7,6 +7,7 @@ import SkeletonGrid from '../components/Skeleton.jsx';
 import PageShare from '../components/PageShare.jsx';
 import { RECIPIENTS, BUDGETS, inBudget, budgetCounts, useGiftCards, giftAddPlan } from '../lib/giftFinder.js';
 import { useStore } from '../lib/store.jsx';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // /gifts — the gift finder (round 13, 2026-11-20); giftFinder.js has the rules.
 export default function Gifts() {
@@ -60,7 +61,7 @@ export default function Gifts() {
                   {shown.map((c, i) => (
                     <li key={c.key} className="sora-gifts__item">
                       <Link to={c.href} className="hx-deals__card">
-                        <span className="hx-deals__img"><img src={c.image} alt="" width="300" height="300" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" /></span>
+                        <span className="hx-deals__img"><img src={smallPhoto(c.image, cardWidth())} alt="" width="300" height="300" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" /></span>
                         <span className="hx-deals__name">{c.name}</span>
                         <span className="hx-deals__price"><b>{money(c.price)}</b>{c.mrp > c.price ? <s>{money(c.mrp)}</s> : null}</span>
                       </Link>

@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase.js';
 import { products } from '../data/products.js';
 import { productBrandName } from '../lib/homeMerchandising.js';
 import { BRANDS, brandImage, brandCounts } from '../lib/brands.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // "Our brands" on the homepage (2026-11-13 redesign: one sliding row in place of the
@@ -42,7 +43,7 @@ export default function BrandCarousel() {
             return (
               <li key={b.id}>
                 <Link to={b.page} className="sora-bc__card">
-                  <span className={`sora-bc__img${b.imageFrom ? ' is-whole' : ''}`}>{img && <img src={img} alt="" width="420" height="520" loading="lazy" decoding="async" />}</span>
+                  <span className={`sora-bc__img${b.imageFrom ? ' is-whole' : ''}`}>{img && <img src={smallPhoto(img, cardWidth())} alt="" width="420" height="520" loading="lazy" decoding="async" />}</span>
                   <span className="sora-bc__body">
                     <em><span className="sora-bc__store">{b.store}{counts[b.id] ? ' · ' : ''}</span>{counts[b.id] ? `${counts[b.id]} products` : ''}</em>
                     <b>{b.name}</b>

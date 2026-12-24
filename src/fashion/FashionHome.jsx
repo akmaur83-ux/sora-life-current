@@ -24,6 +24,7 @@ import { useStorefrontSection } from '../lib/storefrontSections.js';
 import WinterDeals from '../components/WinterDeals.jsx';
 import LoadMore, { useRememberedShowMore } from '../components/LoadMore.jsx';
 import SkeletonGrid from '../components/Skeleton.jsx';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // /fashion — circular category tiles, the benefits strip, the hero (image
@@ -48,7 +49,7 @@ function CategoryTiles({ tree }) {
     <nav className="fs-tiles" aria-label="Shop by">
       {tiles.map((c) => (
         <Link key={c.id} to={['men', 'women'].includes(c.slug) ? `/fashion/${c.slug}` : categoryHref(c)} className="fs-tile">
-          <span className="fs-tile__img">{circleArt(c) ? <img src={circleArt(c)} alt="" loading="lazy" decoding="async" width="200" height="200" /> : <b aria-hidden="true">{c.name.slice(0, 1)}</b>}</span>
+          <span className="fs-tile__img">{circleArt(c) ? <img src={smallPhoto(circleArt(c), 120)} alt="" loading="lazy" decoding="async" width="200" height="200" /> : <b aria-hidden="true">{c.name.slice(0, 1)}</b>}</span>
           <span className="fs-tile__name">{c.name}</span>
         </Link>
       ))}
@@ -120,7 +121,7 @@ function ShopByCategory({ tree, copy }) {
       <div className="fs-catcards">
         {roots.map((c) => (
           <Link key={c.id} to={categoryHref(c)} className="fs-catcard">
-            <span className="fs-catcard__img">{cardArt(c) ? <img src={cardArt(c)} alt="" loading="lazy" decoding="async" width="480" height="360" /> : <b aria-hidden="true">{c.name.slice(0, 1)}</b>}</span>
+            <span className="fs-catcard__img">{cardArt(c) ? <img src={smallPhoto(cardArt(c), cardWidth())} alt="" loading="lazy" decoding="async" width="480" height="360" /> : <b aria-hidden="true">{c.name.slice(0, 1)}</b>}</span>
             <span className="fs-catcard__body">
               <strong>{c.name}</strong>
               {c.tagline && <em>{c.tagline}</em>}

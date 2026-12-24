@@ -10,6 +10,7 @@ import { BRANDS, brandImage } from '../lib/brands.js';
 import { BRAND_SORTS, useCatalogueBrand, wellnessBrandCards, arrangeBrandCards, brandCategories } from '../lib/brandPage.js';
 import { usePageMeta } from '../lib/pageMeta.js';
 import NotFound from './NotFound.jsx';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // /brands/:id — one partner brand's page (2026-11-13 redesign): its banner and
@@ -81,7 +82,7 @@ export default function BrandPage() {
                   {shown.slice(0, paging.shown).map((c, i) => (
                     <li key={c.key}>
                       <Link to={c.href} className="hx-deals__card">
-                        <span className={`hx-deals__img${c.whole ? ' sora-brand__whole' : ''}`}><img src={c.image} alt="" width="300" height="300" loading={i < 8 ? 'eager' : 'lazy'} decoding="async" /></span>
+                        <span className={`hx-deals__img${c.whole ? ' sora-brand__whole' : ''}`}><img src={smallPhoto(c.image, cardWidth())} alt="" width="300" height="300" loading={i < 8 ? 'eager' : 'lazy'} decoding="async" /></span>
                         <span className="hx-deals__name">{c.name}</span>
                         <span className="hx-deals__price"><b>{money(c.price)}</b>{c.mrp ? <s>{money(c.mrp)}</s> : null}</span>
                       </Link>

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { money } from '../lib/format.js';
 import { useOtherStoreMatches } from '../lib/crossStoreSearch.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // The Fashion and Home & Living products that match a wellness search
 // (/shop?q=…; crossStoreSearch.js). Nothing matching, or not loaded: nothing.
@@ -16,7 +17,7 @@ export default function OtherStoreResults({ query, limit = 24 }) {
         {found.slice(0, limit).map((p) => (
           <li key={p.key}>
             <Link to={p.href} className="hx-xs__card">
-              <span className="hx-xs__img">{p.image && <img src={p.image} alt="" width="300" height="300" loading="lazy" decoding="async" />}</span>
+              <span className="hx-xs__img">{p.image && <img src={smallPhoto(p.image, cardWidth())} alt="" width="300" height="300" loading="lazy" decoding="async" />}</span>
               <span className="hx-xs__store">{p.storeLabel}</span>
               <span className="hx-xs__name">{p.name}</span>
               <span className="hx-xs__price"><b>{money(p.price)}</b>{p.mrp > p.price && <s>{money(p.mrp)}</s>}</span>

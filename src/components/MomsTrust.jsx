@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import { useStorefrontSection } from '../lib/storefrontSections.js';
 import { MOMS_TRUST, MOMS_TRUST_SECTION, MOMS_TRUST_TILES } from '../lib/momsTrust.js';
-import { smallPhoto } from '../lib/productImageVariants.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // Mom's Trust banner (homepage, under the store circles) — momsTrust.js has what is shown and why.
@@ -27,7 +27,7 @@ export default function MomsTrust({ tiles = MOMS_TRUST_TILES } = {}) {
           {tiles.map((t, i) => (
             <li key={t.id} className={i === 0 ? 'hx-mt__cell hx-mt__cell--lead' : 'hx-mt__cell'}>
               <Link to={t.href} className="hx-mt__tile">
-                <span className="hx-mt__ph"><img src={smallPhoto(t.image)} alt={t.alt} width="640" height="640" loading="lazy" decoding="async" /></span>
+                <span className="hx-mt__ph"><img src={smallPhoto(t.image, cardWidth())} alt={t.alt} width="640" height="640" loading="lazy" decoding="async" /></span>
                 <span className="hx-mt__name">{t.label}<em>{t.size}</em></span>
               </Link>
             </li>

@@ -20,6 +20,7 @@
 //   * the admin page edits every store's sections through the WebP converter,
 //     with the claim checker's warnings; no storefront page imports the editor.
 // ============================================================
+import './photo-size-shim.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync, readdirSync, statSync, readFileSync } from 'node:fs';

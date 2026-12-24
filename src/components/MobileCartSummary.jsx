@@ -5,6 +5,7 @@ import { money } from '../lib/format.js';
 import Icon from './Icon.jsx';
 import MobileTabBar from './MobileTabBar.jsx';
 import RollNumber from './RollNumber.jsx';
+import { smallPhoto } from '../lib/productImageVariants.js';
 
 // The phone's floating cart bar, sitting on the bottom navigation.
 // Round 35 (owner, 2026-11-21: "Blinkit/Zepto jaise" — the pattern, SORA's look): it now
@@ -39,7 +40,7 @@ export default function MobileCartSummary({ tabbar = null }) {
         <aside key={bump} className={`v2-mobile-cart${bump ? ' v2-mobile-cart--bump' : ''}`} aria-label="Cart summary">
           {thumbs.length > 0 && (
             <span className="v2-mobile-cart__thumbs" aria-hidden="true">
-              {thumbs.map((src, i) => <img key={src + i} src={src} alt="" width="34" height="34" loading="lazy" decoding="async" style={{ '--i': i }} />)}
+              {thumbs.map((src, i) => <img key={src + i} src={smallPhoto(src, 34)} alt="" width="34" height="34" loading="lazy" decoding="async" style={{ '--i': i }} />)}
             </span>
           )}
           {/* Count and amount share one line: the stacked block made the bar

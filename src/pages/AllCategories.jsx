@@ -8,6 +8,7 @@ import { useHomeLivingCatalogue } from '../data/homelivingHomepage.js';
 import { FashionCatalogueProvider, useFashionCatalogue } from '../fashion/FashionCatalogue.jsx';
 import { fashionGroups, flatTiles } from '../lib/allCategories.js';
 import { usePageMeta } from '../lib/pageMeta.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // /categories (2026-11-13 redesign): every store's categories on one page, with
@@ -18,7 +19,7 @@ function Tile({ t, small = false }) {
   return (
     <li>
       <Link to={t.href} className={`sora-cat${small ? ' sora-cat--sm' : ''}`}>
-        <span className="sora-cat__img">{t.image ? <img src={t.image} alt="" width="240" height="240" loading="lazy" decoding="async" /> : <span className="sora-cat__ph" aria-hidden="true">{t.name.slice(0, 1)}</span>}</span>
+        <span className="sora-cat__img">{t.image ? <img src={smallPhoto(t.image, cardWidth())} alt="" width="240" height="240" loading="lazy" decoding="async" /> : <span className="sora-cat__ph" aria-hidden="true">{t.name.slice(0, 1)}</span>}</span>
         <span className="sora-cat__name">{t.name}</span>
         {t.count ? <span className="sora-cat__count">{t.count} {t.count === 1 ? 'product' : 'products'}</span> : null}
       </Link>

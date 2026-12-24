@@ -9,7 +9,7 @@ import { smallPhoto } from '../../lib/productImageVariants.js';
 // jayegi"). The name is live text and the products are real photos set into the rendered frames.
 // ============================================================
 /** A photo small enough for a card: SORA's small copy, or a narrower one from the partner's image server. */
-export const cardPhoto = (src, w = 480) => { const s = smallPhoto(src); return /^https:\/\/cdn\.shopify\.com\//.test(s || '') ? s.replace(/([?&])width=\d+/, `$1width=${w}`) : s; };
+export const cardPhoto = (src, w = 480) => smallPhoto(src, w, 1);
 
 // The fronts are rendered in 3D (r3d/fronts.py, 2026-12-22, owner: "more detailed, more textures, more luxury") without any
 // colour: each file is only light, shade, brass, marble and flowers, laid over the store's own colours here. One world

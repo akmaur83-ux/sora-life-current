@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import { useStorefrontSection } from '../lib/storefrontSections.js';
 import { NEW_JEWELLERY_SECTION, NEW_JEWELLERY_TILES, KIARA, JOIYA, TEOT, JEWELHIRA } from '../lib/newJewellery.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
 // New in Jewellery (homepage) — newJewellery.js has what is shown and why.
@@ -34,7 +35,7 @@ export default function NewJewellery({ tiles = NEW_JEWELLERY_TILES } = {}) {
           {tiles.map((t, i) => (
             <li key={t.id} className={i === 0 ? 'hx-nj__cell hx-nj__cell--lead' : 'hx-nj__cell'}>
               <Link to={t.href} className="hx-nj__tile">
-                <img src={t.image} alt={t.alt} width="900" height="1200" loading="lazy" decoding="async" style={t.pos ? { objectPosition: t.pos } : undefined} />
+                <img src={smallPhoto(t.image, cardWidth())} alt={t.alt} width="900" height="1200" loading="lazy" decoding="async" style={t.pos ? { objectPosition: t.pos } : undefined} />
                 <span className="hx-nj__label">
                   <span className="hx-nj__chip">{t.brand}</span>
                   <span className="hx-nj__name">{t.label} <Icon name="arrowRight" size={i === 0 ? 18 : 15} /></span>

@@ -35,7 +35,7 @@ test('pop items: only products with a picture and a payable price; the saving is
   ];
   const items = pop.popItems(rows, [{ id: 'b1', slug: 'juice', name: 'Juice', image: '/j.webp', price: 400, mrp: 500 }, { id: 'b2', slug: 'x', name: 'No price', image: '/x.webp', price: 0 }]);
   assert.deepEqual(items.map((i) => i.key), ['w-b1', 'fashion-1', 'fashion-2']);
-  assert.equal(items.find((i) => i.key === 'fashion-1').image, 'https://cdn.shopify.com/a.jpg?width=240', 'small pictures for small circles');
+  assert.equal(items.find((i) => i.key === 'fashion-1').image, 'https://cdn.shopify.com/a.jpg?width=640', 'a light picture; each circle then asks for its own size');
   assert.deepEqual(items.map((i) => i.href), ['/product/juice', '/fashion/p/gold-ring', '/fashion/p/jacket']);
   assert.deepEqual(pop.POOLS.offers(items).map((i) => i.key), ['w-b1', 'fashion-1']);
   assert.deepEqual(pop.POOLS.jewellery(items).map((i) => i.key), ['fashion-1']);

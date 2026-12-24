@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { products } from '../data/products.js';
 import { BRANDS } from '../lib/brands.js';
 import { money } from '../lib/format.js';
+import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 /*
  * "New tie-ups" on the homepage (owner, 2026-12-19: "2 tie ups isko dalo and iski jhalak homepage pe daal dena").
@@ -48,7 +49,7 @@ export default function NewTieUps() {
                 {items.map((p) => (
                   <li key={p.id}>
                     <Link to={`/product/${p.slug}`} className="tu__card">
-                      <span className="tu__img"><img src={p.image} alt="" width="800" height="800" loading="lazy" decoding="async" /></span>
+                      <span className="tu__img"><img src={smallPhoto(p.image, cardWidth())} alt="" width="800" height="800" loading="lazy" decoding="async" /></span>
                       <span className="tu__pname">{p.name}</span>
                       <b className="tu__price">{money(p.price)}</b>
                     </Link>

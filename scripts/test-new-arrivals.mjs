@@ -24,6 +24,7 @@
 //   node scripts/test-new-arrivals.mjs
 // CATALOGUE_SRC_ROOT=<pre-change checkout> runs it against the old tree.
 // ============================================================
+import './photo-size-shim.mjs';
 import assert from 'node:assert/strict';
 import { ROOT, read, has, loadModule, mount, h, findAll, textOf, hooks } from './catalogue-admin-harness.mjs';
 import { pathToFileURL } from 'node:url';

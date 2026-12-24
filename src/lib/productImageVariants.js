@@ -1,4 +1,5 @@
 import { PRODUCT_CARD_KEYS } from '../data/productCards.js';
+import { cardWidth, sizedPhoto } from './photoSize.js';
 
 const PRODUCT_OBJECT_MARKER = '/storage/v1/object/public/product-images/products/';
 
@@ -39,5 +40,6 @@ export function productCardImageUrl(src) {
   return key && PRODUCT_CARD_KEYS.has(key.slice(0, 8)) ? `/img/pcard/${key}.webp` : null;
 }
 
-/** For small pictures (tiles, thumbnails): the small copy when there is one, otherwise the photo as given. */
-export const smallPhoto = (src) => productCardImageUrl(src) || src;
+/** A photo for a tile or thumbnail `css` pixels wide: the light copy of it when there is one, otherwise the photo as given. */
+export const smallPhoto = (src, css = 240, dpr = undefined) => { const sized = sizedPhoto(src, css, dpr); return sized !== src ? sized : productCardImageUrl(src) || src; };
+export { cardWidth };

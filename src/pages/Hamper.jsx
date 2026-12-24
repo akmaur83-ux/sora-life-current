@@ -6,6 +6,7 @@ import { useStore } from '../lib/store.jsx';
 import { products } from '../data/products.js';
 import { categories } from '../data/categories.js';
 import { usePageMeta } from '../lib/pageMeta.js';
+import { smallPhoto } from '../lib/productImageVariants.js';
 
 // ============================================================
 // Build your hamper (owner, 2026-11-13: "Apna Diwali hamper banao"). Pick three to
@@ -56,7 +57,7 @@ export default function Hamper() {
             return (
               <li key={p.id}>
                 <button type="button" className={`sora-hamper__card${on ? ' is-on' : ''}`} aria-pressed={on} disabled={full} onClick={() => setPicked((x) => toggleHamper(x, p.id))}>
-                  <span className="hx-deals__img sora-brand__whole"><img src={p.image} alt="" width="300" height="300" loading="lazy" decoding="async" /><i className="sora-hamper__tick" aria-hidden="true"><Icon name={on ? 'check' : 'plus'} size={16} /></i></span>
+                  <span className="hx-deals__img sora-brand__whole"><img src={smallPhoto(p.image, 300)} alt="" width="300" height="300" loading="lazy" decoding="async" /><i className="sora-hamper__tick" aria-hidden="true"><Icon name={on ? 'check' : 'plus'} size={16} /></i></span>
                   <span className="hx-deals__name">{p.name}</span>
                   <span className="hx-deals__price"><b>{money(p.price)}</b></span>
                 </button>
@@ -68,7 +69,7 @@ export default function Hamper() {
       <div className="sora-hamper__bar" role="region" aria-label="Your hamper">
         <div className="sora-hamper__bar-in">
           <ul className="sora-hamper__picked">
-            {chosen.map((p) => <li key={p.id}><img src={p.image} alt={p.name} width="40" height="40" /></li>)}
+            {chosen.map((p) => <li key={p.id}><img src={smallPhoto(p.image, 40)} alt={p.name} width="40" height="40" /></li>)}
             {Array.from({ length: Math.max(0, HAMPER_MIN - chosen.length) }, (_, i) => <li key={`e${i}`} className="is-empty" aria-hidden="true" />)}
           </ul>
           <p><b>{chosen.length} of {HAMPER_MAX}</b> · {money(hamperTotal(chosen))}<span>{ready ? 'Ready to add' : `Pick ${HAMPER_MIN - chosen.length} more`}</span></p>
