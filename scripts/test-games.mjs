@@ -29,12 +29,20 @@ test('he never stops getting faster, and one bump ends the run (owner, 2026-12-2
   for (let m = 0; m < 12000; m += 25) assert.ok(speedAt(m + 25) > speedAt(m), `${m} m`); assert.ok(speedAt(1000) > speedAt(0) * 1.9); const d = read('src/games/dash3d.js'); assert.doesNotMatch(d, /lives/); assert.match(d, /#bump\(q\) \{\n    const k = q\.userData\.is; this\.state = 'over';/); assert.deepEqual([0, 460, 910, 1360, 1810].map(zoneAt), [0, 1, 2, 3, 0]);
 });
 test('goals and levels: three a level, always something to do, and the score is only a number', () => { for (let l = 1; l < 60; l++) { const g = goalsFor(l); assert.equal(new Set(g.map((x) => x.id)).size, 3); assert.ok(g.every((x) => x.need > 0 && x.text.includes(String(x.need)))); } assert.equal(scoreOf({ metres: 100.9, mangoes: 10, close: 2 }, 1), 170); assert.equal(scoreOf({ metres: 100, mangoes: 0 }, 99), 100 * LEVEL_MAX); assert.ok(LOW.every((k) => stops(k, 0, true))); });
-test('for fun only: no server, no points, no money anywhere in the games', () => {
-  for (const f of ['src/games/ludo.js', 'src/games/track.js', 'src/games/dash3d.js', 'src/games/GameFrame.jsx', 'src/pages/LudoGame.jsx', 'src/pages/DashGame.jsx', 'src/pages/Games.jsx']) assert.doesNotMatch(read(f), /supabase|rpc\(|fetch\(|razorpay|soraWallet|membership/i, f);
+test('for fun only: no points and no money anywhere in the games; only an online Ludo room talks to the server, and only about Ludo', () => {
+  for (const f of ['src/games/ludo.js', 'src/games/track.js', 'src/games/dash3d.js', 'src/games/GameFrame.jsx', 'src/games/LudoTable.jsx', 'src/pages/LudoGame.jsx', 'src/pages/DashGame.jsx', 'src/pages/Games.jsx']) assert.doesNotMatch(read(f), /supabase|rpc\(|fetch\(|razorpay|soraWallet|membership/i, f);
+  const room = read('src/games/ludoRoom.js'); assert.deepEqual([...room.matchAll(/run\('(\w+)'/g)].map((m) => m[1]).sort(), ['ludo_do', 'ludo_join', 'ludo_open']); assert.doesNotMatch(room, /razorpay|soraWallet|membership|\.from\(/i);
+  const sql = read('supabase/migrations/0083_ludo_online.sql').replace(/^--.*$/gm, ''); assert.doesNotMatch(sql, /orders|wallet|points|payment|products|auth\.uid|members/i);
   for (const f of ['src/pages/LudoGame.jsx', 'src/pages/DashGame.jsx']) assert.match(read(f), /Just for fun: nothing to pay, no prizes and no SORA Points\./); assert.match(read('src/pages/Games.jsx'), /no entry fee, no prizes, and SORA Points can’t be used or won here/);
 });
 test('wired in: routes, styles, the 3D only when Dash opens, pictures', () => {
   const app = read('src/App.jsx'); for (const r of ['/games', '/games/ludo', '/games/dash']) assert.ok(app.includes(`path="${r}"`), r); assert.match(read('build/build-css.mjs'), /games\.css/); assert.match(read('src/lib/deferredStyles.js'), /\|games\)/); assert.match(read('src/pages/DashGame.jsx'), /import\('\.\.\/games\/dash3d\.js'\)/);
   assert.doesNotMatch(read('src/pages/LudoGame.jsx'), /from 'three|dash3d/); for (const f of ['dash', 'ludo']) assert.ok(existsSync(new URL(`../public/img/games/${f}.webp`, import.meta.url)));
 });
+test('house rules: a piece already out, a one that opens; the birds stop when every person is home', () => {
+  const g = L.newGame({ pieces: 2, opt: { out: true, easy: true }, players: [{ name: 'A', bot: false }, { name: 'B', bot: true }, { name: 'C', bot: true }] }); assert.deepEqual(g.players.map((q) => q.at), [[0, -1], [0, -1], [0, -1]]); assert.deepEqual(L.movesFor(g, 1), [0, 1]); assert.deepEqual(L.movesFor(L.newGame({ pieces: 2, players: [{ name: 'A' }, { name: 'B' }] }), 1), []);
+  const late = { ...g, dice: 1, players: g.players.map((q, k) => (k === 0 ? { ...q, at: [56, 55] } : k === 1 ? { ...q, at: [56, 56], place: 1 } : q)) }; const m = L.moved(late, 1); assert.equal(m.g.players[0].place, 2); assert.equal(m.g.over, true);
+  const back = L.readGame(JSON.stringify({ ...g, level: 'easy' })); assert.equal(back.level, 'easy'); assert.deepEqual(back.opt, { out: true, easy: true }); for (let i = 0; i < 50; i++) assert.ok(L.movesFor({ ...g, dice: 6 }).includes(L.choose({ ...g, dice: 6 }, 'easy')));
+});
+test('a room code and link: easy to read out, nothing else gets through', async () => { const src = read('src/games/ludoRoom.js'); assert.match(src, /A-HJ-NP-Z2-9/); assert.match(read('supabase/migrations/0083_ludo_online.sql'), /ABCDEFGHJKLMNPQRSTUVWXYZ23456789/); });
 process.exit(failed ? 1 : 0);

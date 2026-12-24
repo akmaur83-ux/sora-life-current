@@ -1,0 +1,3 @@
+-- Undo 0083: rooms being played are lost; nothing else on the site uses them.
+drop function if exists public.ludo_do(text, uuid, text, int), public.ludo_join(text, text), public.ludo_open(text, int, jsonb), public.ludo_view(public.ludo_rooms, int), public.ludo_wait(public.ludo_rooms), public.ludo_throw(public.ludo_rooms), public.ludo_play(public.ludo_rooms, int), public.ludo_save(public.ludo_rooms), public.ludo_note(public.ludo_rooms, jsonb), public.ludo_name(text), public.ludo_dice(), public.ludo_best(jsonb), public.ludo_moved(jsonb, int), public.ludo_rolled(jsonb, int), public.ludo_pass(jsonb), public.ludo_moves(jsonb, int), public.ludo_safe(int), public.ludo_sq(int, int);
+drop table if exists public.ludo_seats, public.ludo_rooms;

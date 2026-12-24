@@ -6,7 +6,7 @@ import { usePageMeta } from '../lib/pageMeta.js';
 // (Online Gaming Act, 2025: nothing here may be played for money or anything worth money).
 const GAMES = [
   { to: '/games/dash', img: 'dash', name: 'Chirpy Dash', text: 'Run through the bazaar. Jump the mango crates, slide under the cloth, dodge the autos.', meta: '1 player' },
-  { to: '/games/ludo', img: 'ludo', name: 'Chirpy Ludo', text: 'Play against Chirpy and his friends, or pass one phone round the family.', meta: '1 to 4 players' },
+  { to: '/games/ludo', img: 'ludo', name: 'Chirpy Ludo', text: 'Play online with friends on their own phones, against Chirpy, or on one phone.', meta: '1 to 4 players, online too' },
 ];
 export default function Games() {
   usePageMeta({ title: 'Games with Chirpy', description: 'Two small games with Chirpy, the SORA LIFESTYLE bird: Chirpy Dash and Chirpy Ludo. Free, just for fun.', path: '/games' });
@@ -19,7 +19,7 @@ export default function Games() {
           <span className="gmp-card__t"><small>{g.meta}</small><b>{g.name}</b><span>{g.text}</span><em>Play <Icon name="arrowRight" size={16} /></em></span>
         </Link>
       ))}</div>
-      <p className="gmp-fine">Just for fun: no entry fee, no prizes, and SORA Points can’t be used or won here. Your scores stay on your own device. <Link to="/chirpy">Visit Chirpy’s Nest</Link></p>
+      <p className="gmp-fine">Just for fun: no entry fee, no prizes, and SORA Points can’t be used or won here. Your scores stay on your own device; an online room is deleted 12 hours after its last move. <Link to="/chirpy">Visit Chirpy’s Nest</Link></p>
     </div>
   );
 }
