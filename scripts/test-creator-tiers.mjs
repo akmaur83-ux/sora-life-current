@@ -347,7 +347,7 @@ await test('HomeLeaderboard renders nothing with no rows; the list component hid
 
 await test('the homepage mounts the board last and the CSS closes the seam into the footer', () => {
   const home = read('src/pages/Home.jsx');
-  assert.match(home, /<Newsletter \/>[\s\S]*<HomeLeaderboard \/>\s*<\/div>/);
+  assert.match(home, /<Newsletter \/>[\s\S]*<HomeLeaderboard \/>\s*<\/Later>\s*<\/LaterPage>\s*<\/div>/);
   const css = read('src/styles/leaderboard.css');
   assert.match(css, /\.v2-home:has\(\.hm-leaderboard\) \{ padding-bottom: 0; \}/);
   assert.match(css, /\.page-main:has\(\.hm-leaderboard\) \+ \.ftr \{ margin-top: 0;/);

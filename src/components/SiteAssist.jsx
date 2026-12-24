@@ -48,12 +48,16 @@ function footOffset() {
   if (typeof document === 'undefined') return 0;
   let h = 0;
   const vh = window.innerHeight;
-  for (const el of document.querySelectorAll('body *')) {
-    if (el.closest('.hx-sa')) continue;
-    const s = getComputedStyle(el);
-    if (s.position !== 'fixed' || s.display === 'none' || s.visibility === 'hidden') continue;
-    const r = el.getBoundingClientRect();
-    if (r.height > 0 && r.height < vh * 0.4 && r.width > window.innerWidth * 0.5 && Math.abs(r.bottom - vh) < 4) h = Math.max(h, r.height);
+  // Anything over half the width covers the middle of the bottom edge, so only what is there is looked at. It used to
+  // read the style of every element on the page, seven times while it opened: two seconds on a slow phone (2026-12-24).
+  const seen = new Set();
+  for (const hit of document.elementsFromPoint?.(window.innerWidth / 2, vh - 2) || []) {
+    for (let el = hit; el && el !== document.body && !seen.has(el); el = el.parentElement) {
+      seen.add(el);
+      if (el.closest('.hx-sa') || getComputedStyle(el).position !== 'fixed') continue;
+      const r = el.getBoundingClientRect();
+      if (r.height > 0 && r.height < vh * 0.4 && r.width > window.innerWidth * 0.5 && Math.abs(r.bottom - vh) < 4) h = Math.max(h, r.height);
+    }
   }
   return Math.round(h);
 }

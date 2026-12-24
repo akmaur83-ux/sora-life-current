@@ -1494,7 +1494,7 @@ index 37c4ea6..7ec6900 100644
                  <span className="hx-deals__price"><b>{money(c.price)}</b></span>
                </Link>
 diff --git a/src/components/SiteAssist.jsx b/src/components/SiteAssist.jsx
-index 679f4b3..2f4666f 100644
+index 679f4b3..6f21226 100644
 --- a/src/components/SiteAssist.jsx
 +++ b/src/components/SiteAssist.jsx
 @@ -20,7 +20,7 @@ import AppNudge from './AppNudge.jsx';
@@ -1506,7 +1506,27 @@ index 679f4b3..2f4666f 100644
  const PRODUCT = /^\/(product|fashion\/p|homeliving\/p|grocery\/p)\/[^/]+/;
  const LISTING = /^\/(shop|category\/[^/]+|fashion\/(c\/[^/]+|search|wishlist|men|women|jewellery)|homeliving\/(category\/[^/]+|search|wishlist))\/?$/;
  
-@@ -58,6 +58,22 @@ function footOffset() {
+@@ -48,16 +48,36 @@ function footOffset() {
+   if (typeof document === 'undefined') return 0;
+   let h = 0;
+   const vh = window.innerHeight;
+-  for (const el of document.querySelectorAll('body *')) {
+-    if (el.closest('.hx-sa')) continue;
+-    const s = getComputedStyle(el);
+-    if (s.position !== 'fixed' || s.display === 'none' || s.visibility === 'hidden') continue;
+-    const r = el.getBoundingClientRect();
+-    if (r.height > 0 && r.height < vh * 0.4 && r.width > window.innerWidth * 0.5 && Math.abs(r.bottom - vh) < 4) h = Math.max(h, r.height);
++  // Anything over half the width covers the middle of the bottom edge, so only what is there is looked at. It used to
++  // read the style of every element on the page, seven times while it opened: two seconds on a slow phone (2026-12-24).
++  const seen = new Set();
++  for (const hit of document.elementsFromPoint?.(window.innerWidth / 2, vh - 2) || []) {
++    for (let el = hit; el && el !== document.body && !seen.has(el); el = el.parentElement) {
++      seen.add(el);
++      if (el.closest('.hx-sa') || getComputedStyle(el).position !== 'fixed') continue;
++      const r = el.getBoundingClientRect();
++      if (r.height > 0 && r.height < vh * 0.4 && r.width > window.innerWidth * 0.5 && Math.abs(r.bottom - vh) < 4) h = Math.max(h, r.height);
++    }
+   }
    return Math.round(h);
  }
  
@@ -1529,7 +1549,7 @@ index 679f4b3..2f4666f 100644
  export default function SiteAssist() {
    const { pathname } = useLocation();
    const care = useConsumerCare();
-@@ -145,6 +161,8 @@ export default function SiteAssist() {
+@@ -145,6 +165,8 @@ export default function SiteAssist() {
    // themselves: pageMeta.js). Read once the page has rendered.
    useEffect(() => {
      const siteTitle = siteHomeTitle();
@@ -1538,7 +1558,7 @@ index 679f4b3..2f4666f 100644
      if (!LISTING.test(pathname)) {
        if (!PRODUCT.test(pathname)) document.title = siteTitle;   // the home pages and the rest: the site's own title
        return undefined;
-@@ -153,7 +171,9 @@ export default function SiteAssist() {
+@@ -153,7 +175,9 @@ export default function SiteAssist() {
      let release = () => {};
      let last = '';
      const read = () => {
@@ -1614,10 +1634,21 @@ index 4826778..1fcf987 100644
                </span>
                <span className="wl-shop__name" aria-hidden="true">{it.name}</span>
 diff --git a/src/components/WinterDeals.jsx b/src/components/WinterDeals.jsx
-index 137646c..a737920 100644
+index 137646c..cc7f381 100644
 --- a/src/components/WinterDeals.jsx
 +++ b/src/components/WinterDeals.jsx
-@@ -239,7 +239,7 @@ function HeroDeal({ heroes }) {
+@@ -52,7 +52,10 @@ export const SHEET = 420;
+ export function snowSheet(flakes) {
+   return flakes.map(([x, s, d, delay]) => { const y = Math.round(((delay * 97 + x * 53 + d * 31) % 100) * (SHEET / 100)); const r = s / 2; return `radial-gradient(circle at ${x}% ${Math.min(SHEET - s, Math.max(s, y))}px, #fff 0 ${(r * 0.45).toFixed(1)}px, rgba(255,255,255,.55) ${(r * 0.8).toFixed(1)}px, transparent ${(r * 1.25).toFixed(1)}px)`; }).join(',');
+ }
++// Not on phones (owner, 2026-12-24: "chahe to snow particles rok sakte ho"): the settled snow, Santa and the lights stay.
++const snowing = () => typeof window === 'undefined' || window.innerWidth > 760;
+ function Snow({ flakes, className }) {
++  if (!snowing()) return null;
+   const secs = flakes.reduce((n, f) => n + f[2], 0) / flakes.length;
+   return (
+     <div className={`sora-winter__snow ${className}`} aria-hidden="true">
+@@ -239,7 +242,7 @@ function HeroDeal({ heroes }) {
      return () => window.clearInterval(t);
    }, [n, paused]);
    // The next picture is fetched ahead, so the change never shows an empty frame.
@@ -1626,7 +1657,7 @@ index 137646c..a737920 100644
    const h = heroes[i % n];
    return (
      <Link to={h.href} className="sora-winter__hero" style={{ '--n': 0 }}
-@@ -251,7 +251,7 @@ function HeroDeal({ heroes }) {
+@@ -251,7 +254,7 @@ function HeroDeal({ heroes }) {
          <strong className="sora-winter__price">{rupees(h.price)}</strong>
          <span className="sora-winter__name">{h.name.split(' - ')[0]}</span>
          <span className="sora-winter__heroimg">
@@ -1635,7 +1666,7 @@ index 137646c..a737920 100644
            <span className="sora-winter__save">{h.off}% off</span>
          </span>
        </span>
-@@ -330,7 +330,7 @@ export default function WinterDeals() {
+@@ -330,7 +333,7 @@ export default function WinterDeals() {
                  : <span className="sora-winter__badge sora-winter__badge--pick"><b>Gift pick</b></span>}
                <span className="sora-winter__tname">{t.title}</span>
                <span className="sora-winter__pile">
@@ -2416,6 +2447,28 @@ index d2fc123..236d586 100644
    return out;
  }
  
+diff --git a/src/lib/format.js b/src/lib/format.js
+index a76695e..2d324ca 100644
+--- a/src/lib/format.js
++++ b/src/lib/format.js
+@@ -6,13 +6,13 @@
+ // typo beside "₹3,723" — and the tax lines, which are legitimately in paise,
+ // could show one decimal or two depending on the amount. Whole values are
+ // unchanged: ₹1,968 is still ₹1,968.
++// One formatter each, kept: making a new one for every price took longer than drawing the card (2026-12-24).
++const WHOLE = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
++const PAISE = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+ export function money(n, currency = '₹') {
+   const v = Number(n);
+   if (!Number.isFinite(v)) return currency + '0';
+-  return currency + v.toLocaleString('en-IN', {
+-    minimumFractionDigits: Number.isInteger(v) ? 0 : 2,
+-    maximumFractionDigits: 2,
+-  });
++  return currency + (Number.isInteger(v) ? WHOLE : PAISE).format(v);
+ }
+ 
+ // Canonical formatter for creator-program FINANCIAL amounts — earnings,
 diff --git a/src/lib/memberTheme.js b/src/lib/memberTheme.js
 index f6db244..abdbc8e 100644
 --- a/src/lib/memberTheme.js
@@ -2648,6 +2701,38 @@ index 986dbfc..e32134b 100644
  ]);
  
  /** How many benefits a tier carries (its own list). Pure. */
+diff --git a/src/lib/motion.js b/src/lib/motion.js
+index 7196cfa..3292dde 100644
+--- a/src/lib/motion.js
++++ b/src/lib/motion.js
+@@ -22,11 +22,11 @@ const STAGGER_MS = 45;
+ const STAGGER_MAX = 7;
+ 
+ /** Whether an element should get the reveal: below the fold, not inside something that has it. Pure-ish. */
+-export function wantsReveal(el, viewportH) {
++export function wantsReveal(el, viewportH, box = null) {
+   if (!el || el.dataset.rv || el.closest(NEVER)) return false;
+   const parentRv = el.parentElement && el.parentElement.closest('[data-rv="1"].rv');
+   if (parentRv && !el.matches(REVEAL_CARDS)) return false;
+-  const r = el.getBoundingClientRect();
++  const r = box || el.getBoundingClientRect();
+   return r.height > 0 && r.top > viewportH * 0.9;
+ }
+ 
+@@ -47,9 +47,10 @@ function installReveal() {
+   }, { rootMargin: '0px 0px -6% 0px', threshold: 0.01 });
+   const scan = () => {
+     const h = window.innerHeight;
+-    for (const el of document.querySelectorAll(`${REVEAL_SECTIONS}, ${REVEAL_CARDS}`)) {
+-      if (el.dataset.rv) continue;
+-      if (wantsReveal(el, h)) { el.dataset.rv = '1'; el.classList.add('rv'); io.observe(el); } else el.dataset.rv = '0';
++    // Every place is read first and the marks go on after, so the browser lays the page out once, not once a card (2026-12-24).
++    const fresh = [...document.querySelectorAll(`:is(${REVEAL_SECTIONS}, ${REVEAL_CARDS}):not([data-rv])`)].map((el) => [el, el.getBoundingClientRect()]);
++    for (const [el, box] of fresh) {
++      if (wantsReveal(el, h, box)) { el.dataset.rv = '1'; el.classList.add('rv'); io.observe(el); } else el.dataset.rv = '0';
+     }
+   };
+   let queued = 0;
 diff --git a/src/lib/notifications.js b/src/lib/notifications.js
 index ce8f9a0..898dc9c 100644
 --- a/src/lib/notifications.js
@@ -2761,7 +2846,7 @@ index 6cc9630..d211bf7 100644
  };
  
 diff --git a/src/lib/productImageVariants.js b/src/lib/productImageVariants.js
-index 39e299c..29234ee 100644
+index 39e299c..6c5c3b5 100644
 --- a/src/lib/productImageVariants.js
 +++ b/src/lib/productImageVariants.js
 @@ -1,4 +1,5 @@
@@ -2770,7 +2855,18 @@ index 39e299c..29234ee 100644
  
  const PRODUCT_OBJECT_MARKER = '/storage/v1/object/public/product-images/products/';
  
-@@ -39,5 +40,6 @@ export function productCardImageUrl(src) {
+@@ -34,10 +35,17 @@ export function productCardKey(src) {
+ // The small copy is served by the site itself (/img/pcard/), not Supabase Storage (2026-12-22). Uploads use
+ // random names and are never overwritten, so a copy never goes out of date. A photo with no copy yet returns
+ // null, so the page asks for the original once instead of asking for a file that is not there first.
++const copies = new Map(); // the answer for an address never changes
+ export function productCardImageUrl(src) {
++  if (copies.has(src)) return copies.get(src);
++  const url = findCopy(src); if (copies.size < 6000) copies.set(src, url);
++  return url;
++}
++function findCopy(src) {
+   const key = productCardKey(src);
    return key && PRODUCT_CARD_KEYS.has(key.slice(0, 8)) ? `/img/pcard/${key}.webp` : null;
  }
  
@@ -3025,6 +3121,63 @@ index 486c927..d8e714b 100644
 +    return blob && blob.type === 'image/webp' && blob.size < file.size * 0.75 ? new File([blob], webpName(file.name), { type: 'image/webp' }) : file;
 +  } catch { return file; } finally { image?.close?.(); }
 +}
+diff --git a/src/lib/systemBarColor.js b/src/lib/systemBarColor.js
+index cff01b2..ce2e93b 100644
+--- a/src/lib/systemBarColor.js
++++ b/src/lib/systemBarColor.js
+@@ -132,6 +132,14 @@ export function startSystemBarColor() {
+     const c = edgeColor('top');
+     if (c) setThemeColor(c);
+   };
++  // The page changing by itself (a slide, a photo arriving) is read at most once a second and when the phone is free: each
++  // read makes the browser finish its layout first, and on the homepage that was a second of work while it opened (2026-12-24).
++  let calm = 0;
++  const idle = (fn) => (window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 1200 }) : window.setTimeout(fn, 200));
++  const scheduleCalm = () => {
++    if (calm) return;
++    calm = window.setTimeout(() => idle(() => { calm = 0; run(); }), Math.max(520, 1000 - (Date.now() - last)));
++  };
+   // At most four reads a second; the last change always gets read.
+   const schedule = () => {
+     if (timer) return;
+@@ -141,17 +149,17 @@ export function startSystemBarColor() {
+   // Colours that fade in (the hub's tier switch takes 0.45 s) settle after the change.
+   const scheduleSettled = () => { schedule(); window.setTimeout(schedule, 520); };
+ 
+-  schedule();
+-  window.addEventListener('load', scheduleSettled);
++  scheduleCalm();
++  window.addEventListener('load', scheduleCalm);
+   window.addEventListener('scroll', schedule, { passive: true });
+   window.addEventListener('resize', schedule);
+   window.addEventListener('popstate', scheduleSettled);
+   window.addEventListener('pageshow', scheduleSettled);
+   document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(); });
+-  document.addEventListener('transitionend', schedule, true);
+-  document.addEventListener('animationend', schedule, true);
++  document.addEventListener('transitionend', scheduleCalm, true);
++  document.addEventListener('animationend', scheduleCalm, true);
+   if (typeof MutationObserver === 'function') {
+-    new MutationObserver(scheduleSettled).observe(document.documentElement, {
++    new MutationObserver(scheduleCalm).observe(document.documentElement, {
+       subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'data-hub', 'data-bar-color'],
+     });
+   }
+diff --git a/src/lib/winterDeals.js b/src/lib/winterDeals.js
+index 271e850..ed8add9 100644
+--- a/src/lib/winterDeals.js
++++ b/src/lib/winterDeals.js
+@@ -37,7 +37,9 @@ export const HERO_MAX = 8;
+ export const HERO_EVERY_MS = 1500;
+ 
+ /** Whether the band is in season on this date (India time): November to February. */
+-export function isWinterSeason(now = Date.now()) {
++let monthNow = { at: 0, winter: false }; // asked for every product: worked out once a minute (2026-12-24)
++export function isWinterSeason(now = null) {
++  if (now === null) { const t = Date.now(); if (Math.abs(t - monthNow.at) > 60000) monthNow = { at: t, winter: isWinterSeason(t) }; return monthNow.winter; }
+   const m = Number(new Date(now).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata', month: 'numeric' }));
+   return m === 11 || m === 12 || m === 1 || m === 2;
+ }
 diff --git a/src/lifestyle/LifestyleHome.jsx b/src/lifestyle/LifestyleHome.jsx
 index 2eda6d1..68260e0 100644
 --- a/src/lifestyle/LifestyleHome.jsx
@@ -3204,10 +3357,16 @@ index d48a712..fac01ac 100644
            </ul>
            <p><b>{chosen.length} of {HAMPER_MAX}</b> · {money(hamperTotal(chosen))}<span>{ready ? 'Ready to add' : `Pick ${HAMPER_MIN - chosen.length} more`}</span></p>
 diff --git a/src/pages/Home.jsx b/src/pages/Home.jsx
-index ab91f30..135dc3b 100644
+index ab91f30..258d49a 100644
 --- a/src/pages/Home.jsx
 +++ b/src/pages/Home.jsx
-@@ -65,6 +65,8 @@ export default function Home() {
+@@ -1,4 +1,5 @@
+ import { useEffect, useSyncExternalStore } from 'react';
++import { Later, LaterPage } from '../components/Later.jsx';
+ import HomeCategories from '../components/HomeCategories.jsx';
+ import HomeChapter, { HomeSeals, Deco, GoldRibbon } from '../components/HomeChapter.jsx';
+ import { MemberPromo, CreatorPromo } from '../components/HomePromos.jsx';
+@@ -65,6 +66,8 @@ export default function Home() {
  
    return (
      <div className="v2-home">
@@ -3216,6 +3375,64 @@ index ab91f30..135dc3b 100644
        {/* 1–2 · announcement + header are mounted by Layout via Header */}
  
        {/* 2026-11-13 redesign ("homepage cleanup"): the page in four parts, each opened by
+@@ -86,6 +89,7 @@ export default function Home() {
+           home), gifts, shopping by need, the shopper's own picks, and trust. Categories were on the page four
+           times, brands three ways and gifting three times; each now appears once. Nothing is lost: the dropped
+           rows' products live on their store, brand and category pages. */}
++      <LaterPage>
+       <SeasonSwitch />
+       <HomeCategories />
+       {/* The promises as seals (HomeChapter.jsx), in place of the plain trust strip. */}
+@@ -101,10 +105,13 @@ export default function Home() {
+           stickers opens each part (HomeChapter.jsx). */}
+       <OfferBanner wrap="hx-wrap" />
+       <TopDeals />
++      <Later n={1}>
+       <Deco left={['heart']} right={['star']} />
+       <NewArrivals />
+       <OffersShowcase /><HomeOffers appearance={visuals.offers} />
+ 
++      </Later>
++      <Later n={2}>
+       <MemberPromo />
+       {/* Biosash only, a card along every second (owner, 2026-12-19). */}
+       <BiosashRail />
+@@ -114,6 +121,8 @@ export default function Home() {
+       <Deco left={['jar']} right={['berries']} say={1} />
+       <BrandSpotlight />
+ 
++      </Later>
++      <Later n={3}>
+       <HomeChapter n="I" title="Wellness" line="Everyday rituals, from Biosash and friends." art="bottle" props={['berries', 'jar']} theme="wellness" to="/category/wellness" cta="Shop wellness" chips={['Sea buckthorn juices', 'Face care', 'Supplements']} pops="wellness" />
+       <BiosashRange />
+       <Deco left={['capsule']} right={['juice']} />
+@@ -121,6 +130,8 @@ export default function Home() {
+       <HomeChapter n="II" title="Fashion" line="Leather, Banarasi silk and winter wear." art="bag" props={['heart', 'star']} side="left" theme="fashion" to="/fashion" cta="Shop fashion" chips={['Leather jackets', 'Banarasi silk', 'Shawls & stoles']} pops="fashion" />
+       <LifestyleBanner />
+       <Deco left={['star']} right={['heart']} />
++      </Later>
++      <Later n={4}>
+       <TajLeatherPosters />
+       <AnsariPosters />
+       <section className="hx sora-homeedits" aria-label="Edits"><div className="hx-wrap"><EditStrips /></div></section>
+@@ -132,6 +143,8 @@ export default function Home() {
+       <Deco left={['candle']} right={['plant']} say={2} />
+       <LuxuryBeds />
+ 
++      </Later>
++      <Later n={5}>
+       <GiftShop />
+       <Deco left={['berries']} right={['jar']} say={3} />
+       <GoldRibbon />
+@@ -178,6 +191,8 @@ export default function Home() {
+       {/* 12 · CREATOR LEADERBOARD — the dark block that closes the page and
+              runs into the footer. Absent until a creator has confirmed sales. */}
+       <HomeLeaderboard />
++      </Later>
++      </LaterPage>
+     </div>
+   );
+ }
 diff --git a/src/pages/Membership.jsx b/src/pages/Membership.jsx
 index e79b6f8..c970736 100644
 --- a/src/pages/Membership.jsx

@@ -22,11 +22,11 @@ const STAGGER_MS = 45;
 const STAGGER_MAX = 7;
 
 /** Whether an element should get the reveal: below the fold, not inside something that has it. Pure-ish. */
-export function wantsReveal(el, viewportH) {
+export function wantsReveal(el, viewportH, box = null) {
   if (!el || el.dataset.rv || el.closest(NEVER)) return false;
   const parentRv = el.parentElement && el.parentElement.closest('[data-rv="1"].rv');
   if (parentRv && !el.matches(REVEAL_CARDS)) return false;
-  const r = el.getBoundingClientRect();
+  const r = box || el.getBoundingClientRect();
   return r.height > 0 && r.top > viewportH * 0.9;
 }
 
@@ -47,9 +47,10 @@ function installReveal() {
   }, { rootMargin: '0px 0px -6% 0px', threshold: 0.01 });
   const scan = () => {
     const h = window.innerHeight;
-    for (const el of document.querySelectorAll(`${REVEAL_SECTIONS}, ${REVEAL_CARDS}`)) {
-      if (el.dataset.rv) continue;
-      if (wantsReveal(el, h)) { el.dataset.rv = '1'; el.classList.add('rv'); io.observe(el); } else el.dataset.rv = '0';
+    // Every place is read first and the marks go on after, so the browser lays the page out once, not once a card (2026-12-24).
+    const fresh = [...document.querySelectorAll(`:is(${REVEAL_SECTIONS}, ${REVEAL_CARDS}):not([data-rv])`)].map((el) => [el, el.getBoundingClientRect()]);
+    for (const [el, box] of fresh) {
+      if (wantsReveal(el, h, box)) { el.dataset.rv = '1'; el.classList.add('rv'); io.observe(el); } else el.dataset.rv = '0';
     }
   };
   let queued = 0;

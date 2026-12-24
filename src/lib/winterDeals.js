@@ -37,7 +37,9 @@ export const HERO_MAX = 8;
 export const HERO_EVERY_MS = 1500;
 
 /** Whether the band is in season on this date (India time): November to February. */
-export function isWinterSeason(now = Date.now()) {
+let monthNow = { at: 0, winter: false }; // asked for every product: worked out once a minute (2026-12-24)
+export function isWinterSeason(now = null) {
+  if (now === null) { const t = Date.now(); if (Math.abs(t - monthNow.at) > 60000) monthNow = { at: t, winter: isWinterSeason(t) }; return monthNow.winter; }
   const m = Number(new Date(now).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata', month: 'numeric' }));
   return m === 11 || m === 12 || m === 1 || m === 2;
 }

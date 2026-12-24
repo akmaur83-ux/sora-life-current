@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { Later, LaterPage } from '../components/Later.jsx';
 import HomeCategories from '../components/HomeCategories.jsx';
 import HomeChapter, { HomeSeals, Deco, GoldRibbon } from '../components/HomeChapter.jsx';
 import { MemberPromo, CreatorPromo } from '../components/HomePromos.jsx';
@@ -88,6 +89,7 @@ export default function Home() {
           home), gifts, shopping by need, the shopper's own picks, and trust. Categories were on the page four
           times, brands three ways and gifting three times; each now appears once. Nothing is lost: the dropped
           rows' products live on their store, brand and category pages. */}
+      <LaterPage>
       <SeasonSwitch />
       <HomeCategories />
       {/* The promises as seals (HomeChapter.jsx), in place of the plain trust strip. */}
@@ -103,10 +105,13 @@ export default function Home() {
           stickers opens each part (HomeChapter.jsx). */}
       <OfferBanner wrap="hx-wrap" />
       <TopDeals />
+      <Later n={1}>
       <Deco left={['heart']} right={['star']} />
       <NewArrivals />
       <OffersShowcase /><HomeOffers appearance={visuals.offers} />
 
+      </Later>
+      <Later n={2}>
       <MemberPromo />
       {/* Biosash only, a card along every second (owner, 2026-12-19). */}
       <BiosashRail />
@@ -116,6 +121,8 @@ export default function Home() {
       <Deco left={['jar']} right={['berries']} say={1} />
       <BrandSpotlight />
 
+      </Later>
+      <Later n={3}>
       <HomeChapter n="I" title="Wellness" line="Everyday rituals, from Biosash and friends." art="bottle" props={['berries', 'jar']} theme="wellness" to="/category/wellness" cta="Shop wellness" chips={['Sea buckthorn juices', 'Face care', 'Supplements']} pops="wellness" />
       <BiosashRange />
       <Deco left={['capsule']} right={['juice']} />
@@ -123,6 +130,8 @@ export default function Home() {
       <HomeChapter n="II" title="Fashion" line="Leather, Banarasi silk and winter wear." art="bag" props={['heart', 'star']} side="left" theme="fashion" to="/fashion" cta="Shop fashion" chips={['Leather jackets', 'Banarasi silk', 'Shawls & stoles']} pops="fashion" />
       <LifestyleBanner />
       <Deco left={['star']} right={['heart']} />
+      </Later>
+      <Later n={4}>
       <TajLeatherPosters />
       <AnsariPosters />
       <section className="hx sora-homeedits" aria-label="Edits"><div className="hx-wrap"><EditStrips /></div></section>
@@ -134,6 +143,8 @@ export default function Home() {
       <Deco left={['candle']} right={['plant']} say={2} />
       <LuxuryBeds />
 
+      </Later>
+      <Later n={5}>
       <GiftShop />
       <Deco left={['berries']} right={['jar']} say={3} />
       <GoldRibbon />
@@ -180,6 +191,8 @@ export default function Home() {
       {/* 12 · CREATOR LEADERBOARD — the dark block that closes the page and
              runs into the footer. Absent until a creator has confirmed sales. */}
       <HomeLeaderboard />
+      </Later>
+      </LaterPage>
     </div>
   );
 }

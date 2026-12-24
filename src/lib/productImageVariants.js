@@ -35,7 +35,13 @@ export function productCardKey(src) {
 // The small copy is served by the site itself (/img/pcard/), not Supabase Storage (2026-12-22). Uploads use
 // random names and are never overwritten, so a copy never goes out of date. A photo with no copy yet returns
 // null, so the page asks for the original once instead of asking for a file that is not there first.
+const copies = new Map(); // the answer for an address never changes
 export function productCardImageUrl(src) {
+  if (copies.has(src)) return copies.get(src);
+  const url = findCopy(src); if (copies.size < 6000) copies.set(src, url);
+  return url;
+}
+function findCopy(src) {
   const key = productCardKey(src);
   return key && PRODUCT_CARD_KEYS.has(key.slice(0, 8)) ? `/img/pcard/${key}.webp` : null;
 }

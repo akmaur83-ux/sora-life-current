@@ -6,13 +6,13 @@
 // typo beside "₹3,723" — and the tax lines, which are legitimately in paise,
 // could show one decimal or two depending on the amount. Whole values are
 // unchanged: ₹1,968 is still ₹1,968.
+// One formatter each, kept: making a new one for every price took longer than drawing the card (2026-12-24).
+const WHOLE = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const PAISE = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export function money(n, currency = '₹') {
   const v = Number(n);
   if (!Number.isFinite(v)) return currency + '0';
-  return currency + v.toLocaleString('en-IN', {
-    minimumFractionDigits: Number.isInteger(v) ? 0 : 2,
-    maximumFractionDigits: 2,
-  });
+  return currency + (Number.isInteger(v) ? WHOLE : PAISE).format(v);
 }
 
 // Canonical formatter for creator-program FINANCIAL amounts — earnings,

@@ -132,6 +132,14 @@ export function startSystemBarColor() {
     const c = edgeColor('top');
     if (c) setThemeColor(c);
   };
+  // The page changing by itself (a slide, a photo arriving) is read at most once a second and when the phone is free: each
+  // read makes the browser finish its layout first, and on the homepage that was a second of work while it opened (2026-12-24).
+  let calm = 0;
+  const idle = (fn) => (window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 1200 }) : window.setTimeout(fn, 200));
+  const scheduleCalm = () => {
+    if (calm) return;
+    calm = window.setTimeout(() => idle(() => { calm = 0; run(); }), Math.max(520, 1000 - (Date.now() - last)));
+  };
   // At most four reads a second; the last change always gets read.
   const schedule = () => {
     if (timer) return;
@@ -141,17 +149,17 @@ export function startSystemBarColor() {
   // Colours that fade in (the hub's tier switch takes 0.45 s) settle after the change.
   const scheduleSettled = () => { schedule(); window.setTimeout(schedule, 520); };
 
-  schedule();
-  window.addEventListener('load', scheduleSettled);
+  scheduleCalm();
+  window.addEventListener('load', scheduleCalm);
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', schedule);
   window.addEventListener('popstate', scheduleSettled);
   window.addEventListener('pageshow', scheduleSettled);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(); });
-  document.addEventListener('transitionend', schedule, true);
-  document.addEventListener('animationend', schedule, true);
+  document.addEventListener('transitionend', scheduleCalm, true);
+  document.addEventListener('animationend', scheduleCalm, true);
   if (typeof MutationObserver === 'function') {
-    new MutationObserver(scheduleSettled).observe(document.documentElement, {
+    new MutationObserver(scheduleCalm).observe(document.documentElement, {
       subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'data-hub', 'data-bar-color'],
     });
   }

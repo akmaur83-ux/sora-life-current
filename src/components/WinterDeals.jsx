@@ -52,7 +52,10 @@ export const SHEET = 420;
 export function snowSheet(flakes) {
   return flakes.map(([x, s, d, delay]) => { const y = Math.round(((delay * 97 + x * 53 + d * 31) % 100) * (SHEET / 100)); const r = s / 2; return `radial-gradient(circle at ${x}% ${Math.min(SHEET - s, Math.max(s, y))}px, #fff 0 ${(r * 0.45).toFixed(1)}px, rgba(255,255,255,.55) ${(r * 0.8).toFixed(1)}px, transparent ${(r * 1.25).toFixed(1)}px)`; }).join(',');
 }
+// Not on phones (owner, 2026-12-24: "chahe to snow particles rok sakte ho"): the settled snow, Santa and the lights stay.
+const snowing = () => typeof window === 'undefined' || window.innerWidth > 760;
 function Snow({ flakes, className }) {
+  if (!snowing()) return null;
   const secs = flakes.reduce((n, f) => n + f[2], 0) / flakes.length;
   return (
     <div className={`sora-winter__snow ${className}`} aria-hidden="true">
