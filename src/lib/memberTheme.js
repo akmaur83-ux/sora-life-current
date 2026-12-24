@@ -11,11 +11,14 @@
 // and takes the theme off if it no longer applies (signed out, another tier, membership ended).
 // ============================================================
 
+import { demoTier } from './notifications.js';
+
 /** Tiers that get the whole site in their colours. Platinum is the premium tier (navy + wine); Ruby has it too (2026-12-24). */
 export const THEME_TIERS = Object.freeze(['platinum', 'royal']);
 const CLASS = { platinum: 'mt-plat', royal: 'mt-plat' };
 const STORE_KEY = 'sora-member-theme';
-const SHEET = '/public/member-theme.css';
+// One set of rules, two colourings: Ruby's sheet is Platinum's in emerald and rose gold (build/member-theme-royal.mjs).
+const SHEET = { platinum: '/public/member-theme.css', royal: '/public/member-theme-royal.css' };
 const LINK_ATTR = 'data-member-theme-css';
 
 /** Pages that keep their own plain look: the admin, printouts and the creator studio. */
@@ -40,15 +43,16 @@ function keepLast(link) {
   observer.observe(document.head, { childList: true });
 }
 
-function ensureSheet() {
+function ensureSheet(tier) {
   let link = document.querySelector(`link[${LINK_ATTR}]`);
   if (!link) {
     link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = SHEET;
+    link.href = SHEET[tier];
     link.setAttribute(LINK_ATTR, '');
     document.head.appendChild(link);
   }
+  if (link.getAttribute('href') !== SHEET[tier]) link.href = SHEET[tier];
   keepLast(link);
   return link;
 }
@@ -60,7 +64,7 @@ export function applyMemberTheme(tier) {
   const cls = tier ? CLASS[tier] : null;
   Object.values(CLASS).forEach((c) => { if (c !== cls) root.classList.remove(c); });
   if (cls) {
-    ensureSheet();
+    ensureSheet(tier);
     root.classList.add(cls);
     root.dataset.memberTheme = tier;
   } else {
@@ -85,6 +89,7 @@ function hasStoredSession() {
 /** Local test hook: on localhost only, `sora-member-theme-test` in localStorage shows the theme without signing in. */
 export function testTheme() {
   if (typeof window === 'undefined') return null;
+  const demo = demoTier(); if (demo) return demo; // the preview builds' demo mode; never the live domain
   if (!/^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)) return null;
   try { const t = localStorage.getItem('sora-member-theme-test'); return THEME_TIERS.includes(t) ? t : null; } catch { return null; }
 }
@@ -109,18 +114,22 @@ const SPLASH_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGra
   + '<circle cx="32" cy="32" r="29" fill="#0A1430"/><circle class="r" cx="32" cy="32" r="29.5" fill="none" stroke="url(#mtsg)" stroke-width="2.6" pathLength="100" transform="rotate(-90 32 32)"/>'
   + '<g class="c"><path d="M19 41 17 23l8.5 7L32 18l6.5 12 8.5-7-2 18Z" fill="url(#mtsg)"/><rect x="19" y="43" width="26" height="3.6" rx="1.6" fill="url(#mtsg)"/></g></svg>';
 
-function playSplash() {
+/** The same crest in Ruby's colours. */
+const inRuby = (s) => [['#1E3A7A', '#1D6B4C'], ['#0F1D44', '#0B3325'], ['#050B1C', '#03110B'], ['#0A1430', '#06231A'], ['#E8CF8E', '#EBC29C'], ['#F6E6B4', '#FFE9D2'], ['#B8913E', '#B98560'], ['#F3DE9C', '#F2D2B4'], ['#A98030', '#A9744E'], ['232,207,142', '235,194,156'], ['SORA PLATINUM', 'SORA RUBY']].reduce((a, [x, y]) => a.split(x).join(y), s);
+
+function playSplash(tier) {
+  const dress = tier === 'royal' ? inRuby : (s) => s;
   try {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     if (sessionStorage.getItem('sora-pt-splash')) return;
     sessionStorage.setItem('sora-pt-splash', '1');
   } catch { return; }
   const style = document.createElement('style');
-  style.textContent = SPLASH_CSS;
+  style.textContent = dress(SPLASH_CSS);
   const el = document.createElement('div');
   el.className = 'mt-splash';
   el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = `<div class="mt-splash__in">${SPLASH_SVG}<b>SORA PLATINUM</b><i></i></div>`;
+  el.innerHTML = dress(`<div class="mt-splash__in">${SPLASH_SVG}<b>SORA PLATINUM</b><i></i></div>`);
   const show = () => {
     document.head.appendChild(style);
     document.body.appendChild(el);
@@ -136,8 +145,8 @@ export function bootMemberTheme() {
   const test = testTheme();
   let splashTest = false;
   try { splashTest = Boolean(test) && localStorage.getItem('sora-member-splash-test') === '1'; } catch { /* private mode */ }
-  if (test) { applyMemberTheme(test); if (splashTest) playSplash(); return; }
+  if (test) { applyMemberTheme(test); if (splashTest) playSplash(test); return; }
   let tier = null;
   try { tier = localStorage.getItem(STORE_KEY); } catch { /* private mode */ }
-  if (THEME_TIERS.includes(tier) && hasStoredSession()) { applyMemberTheme(tier); playSplash(); }
+  if (THEME_TIERS.includes(tier) && hasStoredSession()) { applyMemberTheme(tier); playSplash(tier); }
 }

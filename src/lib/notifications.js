@@ -142,9 +142,20 @@ export const safeNoticeLink = (link) => (typeof link === 'string' && /^\/(?![/\\
 /** Tiers that have a film in this build. The server queues films only for these tiers too (0068, 0080). */
 export const WELCOME_TIERS = Object.freeze(['platinum', 'royal']);
 
+/** Demo mode's tier ('platinum' or 'royal'), kept for the visit; null outside demo mode. Never on the live domain. */
+export function demoTier() {
+  if (!isDemo()) return null;
+  try {
+    const m = window.location.search.match(/[?&]film=(royal|platinum)(&|$)/);
+    if (m) sessionStorage.setItem('sora-demo-tier', m[1]);
+    return sessionStorage.getItem('sora-demo-tier') === 'royal' ? 'royal' : 'platinum';
+  } catch { return 'platinum'; }
+}
+export const demoWelcome = () => (demoTier() === 'royal' ? DEMO_WELCOME_ROYAL : DEMO_WELCOME);
+
 /** The film waiting for the signed-in member, or null. */
 export async function fetchMyWelcome() {
-  if (isDemo()) return /[?&]film=royal(&|$)/.test(window.location.search) ? DEMO_WELCOME_ROYAL : DEMO_WELCOME;
+  if (isDemo()) return demoWelcome();
   if (!supabase) return null;
   try {
     const { data, error } = await supabase.rpc('my_membership_welcome');

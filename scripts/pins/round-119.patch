@@ -1,8 +1,16 @@
 diff --git a/build/build-css.mjs b/build/build-css.mjs
-index c5691d8..31cc8b5 100644
+index c5691d8..1bca3a9 100644
 --- a/build/build-css.mjs
 +++ b/build/build-css.mjs
-@@ -113,6 +113,8 @@ const DEFERRED = [
+@@ -39,6 +39,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+ import { dirname, resolve } from 'node:path';
+ import { fileURLToPath } from 'node:url';
+ import { remapCss } from './member-theme-remap.mjs';
++import { rubyTheme } from './member-theme-royal.mjs';
+ 
+ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+ 
+@@ -113,6 +114,8 @@ const DEFERRED = [
    'src/styles/lifestyle.css',
    // SORA LIFE membership (/membership) and SORA Creator (/creators), 2026-12-18: namespaced .sc-*.
    'src/styles/circle.css',
@@ -11,6 +19,55 @@ index c5691d8..31cc8b5 100644
    // The member's welcome film (2026-12-21), namespaced .mw*: loaded before it plays (MemberWelcome.jsx).
    'src/styles/member-welcome.css',
  ];
+@@ -149,6 +152,7 @@ function buildMemberTheme() {
+     + `   src/styles/member-theme.css, which wins where both speak. */\n`
+     + `/* ═══ remapped colours ═══ */\n${remap}\n\n${own}`;
+   writeFileSync(resolve(ROOT, 'public/member-theme.css'), out);
++  writeFileSync(resolve(ROOT, 'public/member-theme-royal.css'), rubyTheme(out)); // Ruby: the same sheet in emerald and rose gold
+   return out.length;
+ }
+ 
+diff --git a/build/member-theme-royal.mjs b/build/member-theme-royal.mjs
+new file mode 100644
+index 0000000..26a9855
+--- /dev/null
++++ b/build/member-theme-royal.mjs
+@@ -0,0 +1,35 @@
++// ============================================================
++// SORA RUBY: the member's own site in the colours of her card (owner, 2026-12-24: "site ki theme bhi ruby ke hisab se
++// kro na"). Ruby's card is emerald marble with rose gold, so this takes the finished Platinum sheet (every rule, every
++// header, button, ribbon and seal of it) and turns its three colour families, wherever they are written, including
++// inside the inline SVGs: navy -> emerald, wine -> bronze, yellow gold -> rose gold. Lightness is kept, so the contrast
++// worked out for Platinum holds. Nothing else changes, and Platinum's own sheet is not touched.
++// ============================================================
++const toHsl = (r, g, b) => {
++  const R = r / 255; const G = g / 255; const B = b / 255; const mx = Math.max(R, G, B); const mn = Math.min(R, G, B); const l = (mx + mn) / 2; const d = mx - mn;
++  if (!d) return [0, 0, l];
++  const s = d / (1 - Math.abs(2 * l - 1));
++  const h = mx === R ? ((G - B) / d + 6) % 6 : mx === G ? (B - R) / d + 2 : (R - G) / d + 4;
++  return [h * 60, s, l];
++};
++const toRgb = (h, s, l) => {
++  const c = (1 - Math.abs(2 * l - 1)) * s; const x = c * (1 - Math.abs(((h / 60) % 2) - 1)); const m = l - c / 2;
++  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
++  return [r, g, b].map((v) => Math.round((v + m) * 255));
++};
++/** One colour, turned. Pure. */
++export function rubyColour(r, g, b) {
++  const [h, s, l] = toHsl(r, g, b);
++  if (s < 0.06) return [r, g, b];
++  if (h >= 205 && h <= 262) return toRgb(158, Math.min(0.72, s * (l < 0.35 ? 1.02 : 0.62)), l * (l < 0.35 ? 0.86 : 1)); // navy -> emerald; green looks lighter than blue, so a touch deeper
++  if (h >= 325 && h <= 353) return toRgb(20, l > 0.85 ? s * 0.9 : s * 0.62, l > 0.85 ? l : l * 0.96); // wine -> bronze
++  if (h >= 34 && h <= 54 && l < 0.93) return toRgb(25, Math.min(0.72, s * 0.98), l); // gold -> rose gold
++  return [r, g, b];
++}
++const hex = (v) => v.map((n) => n.toString(16).padStart(2, '0')).join('').toUpperCase();
++export function rubyTheme(css) {
++  return css
++    .replace(/(#|%23)([0-9a-f]{6})\b/gi, (m, p, x) => p + hex(rubyColour(...[0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16)))))
++    .replace(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/gi, (m, r, g, b) => `${m.slice(0, m.indexOf('('))}(${rubyColour(+r, +g, +b).join(', ')}`)
++    .replace(/silk-platinum\.webp/g, 'silk-royal.webp').replace(/wave-platinum\.webp/g, 'wave-royal.webp');
++}
 diff --git a/src/App.jsx b/src/App.jsx
 index dafe724..b7679b8 100644
 --- a/src/App.jsx
@@ -173,7 +230,7 @@ index abbc3a1..8058526 100644
        <p className="mc-note">1 SORA Point = ₹1 off, for up to {POINTS_CAP}% of an order. Points are for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred.</p>
        <p className="mc-links"><Link to="/membership/preview">See a member wallet preview →</Link></p>
 diff --git a/src/components/MemberWelcomeFilm.jsx b/src/components/MemberWelcomeFilm.jsx
-index 418c25b..e12fce2 100644
+index 418c25b..25b08c0 100644
 --- a/src/components/MemberWelcomeFilm.jsx
 +++ b/src/components/MemberWelcomeFilm.jsx
 @@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
@@ -216,7 +273,7 @@ index 418c25b..e12fce2 100644
 +// where the hero sits in the sound track, and the words.
 +const FILMS = {
 +  platinum: { src: SRC, sound: SOUND, hero: 5.84, heroSound: 5.85, title: ['Welcome to', 'the private circle'], times: TIMES, countMs: COUNT_MS },
-+  royal: { src: '/video/member-welcome-ruby-v2', sound: '/video/member-welcome-ruby-v2-sound.mp3', hero: 10.18, heroSound: 10.2, title: ['The gates open', 'for you'],
++  royal: { src: '/video/member-welcome-ruby-v3', sound: '/video/member-welcome-ruby-v3-sound.mp3', hero: 11.08, heroSound: 11.1, title: ['The gates open', 'for you'],
 +    times: { hero: { count: 4500, fly: 11600 }, still: TIMES.still }, countMs: 1500, cut: [1.1, 2.9], art: '/public/img/3d/lux-royal-xl.webp', gems: 14 },
 +};
  const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -243,7 +300,41 @@ index 418c25b..e12fce2 100644
      const v = videoRef.current;
      return v ? v.currentTime : (performance.now() - c.t0) / 1000;
    }
-@@ -188,12 +207,12 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
+@@ -127,7 +146,10 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
+     const target = await waitForWalletCard(4500);
+     if (!card || !from || !target || still || !card.animate) { setLeaving(true); stopSound(400); setTimeout(() => onClose?.(), 500); return; }
+     const to = target.getBoundingClientRect();
+-    target.style.visibility = 'hidden';
++    // Transparent, not hidden: its picture stays painted, so there is no empty card for a moment when it appears.
++    target.style.transition = 'none'; target.style.opacity = '0';
++    target.querySelector('img')?.decode?.().catch(() => {});
++    if (rootRef.current) rootRef.current.dataset.flying = '1';
+     // A transform moves it in screen pixels whatever it sits in, so the deltas are simply target minus start.
+     card.style.transformOrigin = '0 0';
+     const s = to.width / from.width;
+@@ -135,12 +157,19 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
+       { transform: 'none' },
+       { transform: `translate(${(to.left - from.left) * 0.5}px, ${(to.top - from.top) * 0.5 - 30}px) scale(${(1 + s) / 2}) rotate(-2deg)`, offset: 0.5 },
+       { transform: `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${s})` },
+-    ], { duration: 950, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', fill: 'forwards' });
++    ], { duration: film.cut ? 1200 : 950, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', fill: 'forwards' });
+     try { await anim.finished; } catch { /* closed mid-flight */ }
+-    target.style.visibility = '';
++    target.style.opacity = '';
++    await new Promise((ok) => { requestAnimationFrame(() => requestAnimationFrame(ok)); setTimeout(ok, 120); }); // it is on screen before ours goes
++    target.style.transition = '';
+     target.classList.add('mw-landed');
+     setTimeout(() => target.classList.remove('mw-landed'), 1200);
+     stopSound(900);
++    if (film.cut && rootRef.current) { // Ruby lands in a flare: our card is gone, theirs is in its place, the sparks finish
++      const r = target.getBoundingClientRect(); card.style.visibility = 'hidden';
++      rootRef.current.dataset.landed = `${r.left + r.width / 2},${r.top + r.height / 2}`;
++      await new Promise((ok) => setTimeout(ok, 1100));
++    }
+     onClose?.();
+   }
+ 
+@@ -188,12 +217,12 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
        if (clock.current.hero) return;
        clock.current.hero = performance.now();
        const a = audioRef.current;
@@ -259,7 +350,7 @@ index 418c25b..e12fce2 100644
      return () => { cancelAnimationFrame(raf); clearTimeout(guard); };
    }, [phase]);
  
-@@ -208,13 +227,13 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
+@@ -208,13 +237,13 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
    useEffect(() => {
      if (phase !== 'hero' && phase !== 'still') return undefined;
      measure();
@@ -275,17 +366,17 @@ index 418c25b..e12fce2 100644
          setPoints(Math.round(total * (1 - (1 - k) ** 3)));
          if (k < 1) raf = requestAnimationFrame(step);
        };
-@@ -225,47 +244,66 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
+@@ -225,47 +254,66 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
      // eslint-disable-next-line react-hooks/exhaustive-deps
    }, [phase]);
  
 +  // Ruby: the beam, its sparks, and the light around the points.
 +  useEffect(() => {
-+    if (phase !== 'hero' || !film.cut || still || flying || !sparksRef.current) return undefined;
++    if (phase !== 'hero' || !film.cut || still || !sparksRef.current) return undefined;
 +    const c = film.times.hero.count / 1000;
 +    return runSparks(sparksRef.current, rootRef.current, () => (performance.now() - clock.current.hero) / 1000, { cut: film.cut, count: [c, c + film.countMs / 1000] });
 +    // eslint-disable-next-line react-hooks/exhaustive-deps
-+  }, [phase, flying]);
++  }, [phase]);
 +
    return (
      <div ref={rootRef} tabIndex={-1} onClick={tapForSound}
@@ -351,10 +442,10 @@ index 418c25b..e12fce2 100644
            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
 diff --git a/src/components/MemberWelcomeSparks.js b/src/components/MemberWelcomeSparks.js
 new file mode 100644
-index 0000000..9e6de0b
+index 0000000..9afc227
 --- /dev/null
 +++ b/src/components/MemberWelcomeSparks.js
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,64 @@
 +// The Ruby film's laser beam, its sparks, and the light that pours into the points (MemberWelcomeFilm.jsx, 2026-12-24).
 +// One canvas over the film, on the film's own clock (seconds from the hero frame). It reads where the laser's tip and
 +// the number are on screen each frame, so it follows the camera moves made in CSS. Decoration only: aria-hidden.
@@ -371,6 +462,7 @@ index 0000000..9e6de0b
 +  const P = []; let raf = 0; let last = performance.now(); let burst = false; let ring = 0; let ringAt = null;
 +  const spark = (x, y, a, v, life, c, size, grav) => P.length < 520 && P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, max: life, c, size, grav });
 +  const glow = (x, y, r, c) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
++  const cardEl = root.querySelector('.mwv__card .mc-card'); let trailAcc = 0; let landed = false;
 +  const step = (ms) => {
 +    raf = requestAnimationFrame(step);
 +    const dt = Math.min(0.05, (ms - last) / 1000); last = ms; const t = now();
@@ -397,6 +489,16 @@ index 0000000..9e6de0b
 +      ring += dt; const k = Math.min(1, ring / 0.8); const e = 1 - (1 - k) ** 3;
 +      if (k < 1) { const o = c || ringAt; g.strokeStyle = `rgba(255,226,180,${0.8 * (1 - k)})`; g.lineWidth = (7 * (1 - k) + 0.6) * u; g.beginPath(); g.ellipse(o.x, o.y, 260 * e * u, 150 * e * u, -0.12, 0, Math.PI * 2); g.stroke(); glow(o.x, o.y, 230 * u, `rgba(255,232,190,${0.55 * (1 - k)})`); }
 +    }
++    // into the wallet: gold dust falls off the card as it flies, and it lands in a flare (root.dataset.landed = "x,y")
++    if (root.classList.contains('is-flying')) {
++      if (root.dataset.landed && !landed) {
++        landed = true; const [lx, ly] = root.dataset.landed.split(',').map(Number); ringAt = { x: lx, y: ly }; ring = 0.0001;
++        for (let i = 0; i < 110; i++) { const a = rnd(0, Math.PI * 2); spark(lx + Math.cos(a) * 130 * u, ly + Math.sin(a) * 78 * u, a, rnd(40, 330) * u, rnd(0.4, 1.1), i % 3 ? '255,214,160' : '110,255,190', rnd(1, 2.4) * u, 190 * u); }
++      } else if (!root.dataset.landed && root.dataset.flying) {
++        const r = cardEl?.getBoundingClientRect(); trailAcc += dt * 190;
++        while (r && trailAcc > 1) { trailAcc -= 1; spark(rnd(r.left, r.right), rnd(r.top + r.height * 0.4, r.bottom), rnd(0.2, Math.PI - 0.2), rnd(10, 90) * u, rnd(0.5, 1.2), Math.random() < 0.7 ? '255,214,160' : '110,255,190', rnd(0.9, 2.2) * u, 130 * u); }
++      }
++    }
 +    for (let i = P.length - 1; i >= 0; i--) {
 +      const q = P[i]; q.life -= dt; if (q.life <= 0) { P.splice(i, 1); continue; }
 +      const k = q.life / q.max; const px = q.x; const py = q.y;
@@ -409,14 +511,23 @@ index 0000000..9e6de0b
 +  return () => { cancelAnimationFrame(raf); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); };
 +}
 diff --git a/src/components/Platinum.jsx b/src/components/Platinum.jsx
-index d562f50..6fb2d78 100644
+index d562f50..cb4790f 100644
 --- a/src/components/Platinum.jsx
 +++ b/src/components/Platinum.jsx
-@@ -19,9 +19,9 @@ export function usePlatinum() {
+@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
+ import { useLocation } from 'react-router-dom';
+ import { useCustomerAuth } from '../lib/customerAuth.jsx';
+ import { useSoraWallet } from '../lib/soraWallet.js';
++import { demoTier, demoWelcome } from '../lib/notifications.js';
+ import { testTheme, THEME_OFF, THEME_TIERS } from '../lib/memberTheme.js';
+ 
+ // ============================================================
+@@ -19,9 +20,10 @@ export function usePlatinum() {
    const { user, loading } = useCustomerAuth() || {};
    const w = useSoraWallet();
    const test = testTheme();
 -  if (test) return { on: true, name: 'Akshay Kumar', points: 3200, expires: '2027-03-21T00:00:00Z' };
++  if (demoTier()) { const d = demoWelcome(); return { on: true, name: d.card_name, points: d.points, expires: d.expires_at, tier: d.tier }; }
 +  if (test) return { on: true, name: 'Akshay Kumar', points: 3200, expires: '2027-03-21T00:00:00Z', tier: test };
    const on = !loading && w.ready && !w.failed && w.key === (user?.id || null) && w.active && THEME_TIERS.includes(w.tier);
 -  return on ? { on: true, name: w.name || '', points: w.points, expires: w.expires } : { on: false };
@@ -425,26 +536,115 @@ index d562f50..6fb2d78 100644
  
  /** Where a Platinum part goes: <PlatinumSlot part="bar|picks|cart|order" />. Null for everyone else. */
 diff --git a/src/components/PlatinumParts.jsx b/src/components/PlatinumParts.jsx
-index 7674a5c..ec91f71 100644
+index 7674a5c..35b2cda 100644
 --- a/src/components/PlatinumParts.jsx
 +++ b/src/components/PlatinumParts.jsx
-@@ -63,14 +63,14 @@ function Bar({ member }) {
+@@ -21,23 +21,29 @@ const dateLabel = (iso) => {
+   const d = new Date(iso);
+   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+ };
+-/** The Platinum crest: gold ring, navy field, a crown that settles. `draw` animates the ring on. */
+-export function Crest({ size = 28, draw = false, className = '' }) {
++/** Ruby or Platinum, as people read it. */
++const tierName = (m) => (m?.tier === 'royal' ? 'Ruby' : 'Platinum');
++const INK = { platinum: ['#F6E6B4', '#B8913E', '#F3DE9C', '#A98030', '#24407F', '#0A1430', '#E8CF8E'], royal: ['#FFE9D2', '#B98560', '#F2D2B4', '#A9744E', '#1D6B4C', '#06231A', '#EBC29C'] };
++
++/** The member's crest: gold ring, navy field (emerald and rose gold for Ruby), a crown that settles. `draw` animates the ring on. */
++export function Crest({ size = 28, draw = false, className = '', tier }) {
++  const t = tier || (typeof document !== 'undefined' && document.documentElement.dataset.memberTheme === 'royal' ? 'royal' : 'platinum');
++  const c = INK[t] || INK.platinum; const g = `ptg-${t}`; const n = `ptn-${t}`;
+   return (
+     <svg className={`pt-crest${draw ? ' pt-crest--draw' : ''} ${className}`.trim()} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+       <defs>
+-        <linearGradient id="ptg" x1="0" y1="0" x2="1" y2="1">
+-          <stop offset="0" stopColor="#F6E6B4" /><stop offset=".45" stopColor="#B8913E" /><stop offset=".7" stopColor="#F3DE9C" /><stop offset="1" stopColor="#A98030" />
++        <linearGradient id={g} x1="0" y1="0" x2="1" y2="1">
++          <stop offset="0" stopColor={c[0]} /><stop offset=".45" stopColor={c[1]} /><stop offset=".7" stopColor={c[2]} /><stop offset="1" stopColor={c[3]} />
+         </linearGradient>
+-        <radialGradient id="ptn" cx=".4" cy=".35" r=".75"><stop offset="0" stopColor="#24407F" /><stop offset="1" stopColor="#0A1430" /></radialGradient>
++        <radialGradient id={n} cx=".4" cy=".35" r=".75"><stop offset="0" stopColor={c[4]} /><stop offset="1" stopColor={c[5]} /></radialGradient>
+       </defs>
+-      <circle className="pt-crest__disc" cx="32" cy="32" r="29" fill="url(#ptn)" />
+-      <circle className="pt-crest__ring" cx="32" cy="32" r="29.5" fill="none" stroke="url(#ptg)" strokeWidth="3" pathLength="100" />
+-      <circle cx="32" cy="32" r="24" fill="none" stroke="#E8CF8E" strokeOpacity=".6" strokeWidth=".8" strokeDasharray="1.5 2.4" />
++      <circle className="pt-crest__disc" cx="32" cy="32" r="29" fill={`url(#${n})`} />
++      <circle className="pt-crest__ring" cx="32" cy="32" r="29.5" fill="none" stroke={`url(#${g})`} strokeWidth="3" pathLength="100" />
++      <circle cx="32" cy="32" r="24" fill="none" stroke={c[6]} strokeOpacity=".6" strokeWidth=".8" strokeDasharray="1.5 2.4" />
+       <g className="pt-crest__crown">
+-        <path d="M19 41 17 23l8.5 7L32 18l6.5 12 8.5-7-2 18Z" fill="url(#ptg)" />
+-        <rect x="19" y="43" width="26" height="3.6" rx="1.6" fill="url(#ptg)" />
+-        <circle cx="17" cy="22" r="2" fill="#F6E6B4" /><circle cx="32" cy="16.5" r="2.2" fill="#F6E6B4" /><circle cx="47" cy="22" r="2" fill="#F6E6B4" />
++        <path d="M19 41 17 23l8.5 7L32 18l6.5 12 8.5-7-2 18Z" fill={`url(#${g})`} />
++        <rect x="19" y="43" width="26" height="3.6" rx="1.6" fill={`url(#${g})`} />
++        <circle cx="17" cy="22" r="2" fill={c[0]} /><circle cx="32" cy="16.5" r="2.2" fill={c[0]} /><circle cx="47" cy="22" r="2" fill={c[0]} />
+       </g>
+     </svg>
+   );
+@@ -63,18 +69,18 @@ function Bar({ member }) {
        <button type="button" className="pt-bar__btn" aria-expanded={open} aria-controls="pt-menu" onClick={() => setOpen((v) => !v)}>
          <span className="pt-bar__bow" aria-hidden="true" />
          <Crest size={22} />
 -        <span className="pt-bar__tier">Platinum</span>
-+        <span className="pt-bar__tier">{member.tier === 'royal' ? 'Ruby' : 'Platinum'}</span>
++        <span className="pt-bar__tier">{tierName(member)}</span>
          {name && <span className="pt-bar__hi">Welcome, {name}</span>}
          <span className="pt-bar__pts"><b>{fmt(member.points)}</b> points</span>
          <Icon name="chevronDown" size={15} />
        </button>
        {open && (
-         <div id="pt-menu" className="pt-menu" role="menu" aria-label="Your Platinum membership">
+-        <div id="pt-menu" className="pt-menu" role="menu" aria-label="Your Platinum membership">
 -          <p className="pt-menu__h"><Crest size={30} /><span><b>SORA Platinum</b>{member.expires ? <em>Member until {dateLabel(member.expires)}</em> : null}</span></p>
-+          <p className="pt-menu__h"><Crest size={30} /><span><b>SORA {member.tier === 'royal' ? 'Ruby' : 'Platinum'}</b>{member.expires ? <em>Member until {dateLabel(member.expires)}</em> : null}</span></p>
++        <div id="pt-menu" className="pt-menu" role="menu" aria-label={`Your ${tierName(member)} membership`}>
++          <p className="pt-menu__h"><Crest size={30} /><span><b>SORA {tierName(member)}</b>{member.expires ? <em>Member until {dateLabel(member.expires)}</em> : null}</span></p>
            <Link role="menuitem" to="/wallet"><Icon name="card" size={17} /> Wallet and SORA Points <i>{fmt(member.points)}</i></Link>
            <Link role="menuitem" to="/#platinum-picks"><Icon name="sparkle" size={17} /> The Private Collection</Link>
            <Link role="menuitem" to="/account/orders"><Icon name="package" size={17} /> My orders</Link>
+-          <Link role="menuitem" to="/membership"><Icon name="crown" size={17} /> My Platinum benefits</Link>
++          <Link role="menuitem" to="/membership"><Icon name="crown" size={17} /> My {tierName(member)} benefits</Link>
+         </div>
+       )}
+     </div>
+@@ -82,7 +88,7 @@ function Bar({ member }) {
+ }
+ 
+ /** A members-only rail: the finest of the wellness store, one per brand first, each under a Platinum Pick ribbon. */
+-function Picks() {
++function Picks({ member }) {
+   const picks = useMemo(() => {
+     const ok = products.filter((p) => p && p.slug && Number(p.price) > 0 && p.stock !== 0 && p.image);
+     ok.sort((a, b) => Number(b.price) - Number(a.price));
+@@ -96,12 +102,12 @@ function Picks() {
+       <div className="pt-picks__head">
+         <p className="pt-picks__eyebrow">Members only</p>
+         <h2 id="pt-picks-h" className="pt-picks__h">The Private Collection</h2>
+-        <p className="pt-picks__sub">Our finest pieces, set aside for Platinum members.</p>
++        <p className="pt-picks__sub">Our finest pieces, set aside for {tierName(member)} members.</p>
+       </div>
+       <div className="pt-picks__rail">
+         {picks.map((p) => (
+           <div key={p.id} className="pt-pick">
+-            <span className="pt-pick__ribbon" aria-hidden="true">Platinum pick</span>
++            <span className="pt-pick__ribbon" aria-hidden="true">{tierName(member)} pick</span>
+             <ProductCard product={p} />
+           </div>
+         ))}
+@@ -117,7 +123,7 @@ function Note({ member, kind }) {
+     return (
+       <div className="pt-note pt-note--order">
+         <Crest size={44} />
+-        <p><b>Thank you{name ? `, ${name}` : ''}.</b> Your order is placed as a SORA Platinum member.</p>
++        <p><b>Thank you{name ? `, ${name}` : ''}.</b> Your order is placed as a SORA {tierName(member)} member.</p>
+       </div>
+     );
+   }
+@@ -132,7 +138,7 @@ function Note({ member, kind }) {
+ 
+ export default function PlatinumParts({ part, member, ...rest }) {
+   if (part === 'bar') return <Bar member={member} />;
+-  if (part === 'picks') return <Picks />;
++  if (part === 'picks') return <Picks member={member} />;
+   if (part === 'cart') return <Note member={member} kind="cart" />;
+   if (part === 'order') return <Note member={member} kind="order" {...rest} />;
+   return null;
 diff --git a/src/components/SiteAssist.jsx b/src/components/SiteAssist.jsx
 index 679f4b3..6412878 100644
 --- a/src/components/SiteAssist.jsx
@@ -498,22 +698,101 @@ index 6c0318e..af47ab1 100644
      start: 'store',
    },
 diff --git a/src/lib/memberTheme.js b/src/lib/memberTheme.js
-index f6db244..c41203c 100644
+index f6db244..abdbc8e 100644
 --- a/src/lib/memberTheme.js
 +++ b/src/lib/memberTheme.js
-@@ -11,9 +11,9 @@
+@@ -11,11 +11,14 @@
  // and takes the theme off if it no longer applies (signed out, another tier, membership ended).
  // ============================================================
  
 -/** Tiers that get the whole site in their colours. Platinum is the premium tier (navy + wine). */
 -export const THEME_TIERS = Object.freeze(['platinum']);
 -const CLASS = { platinum: 'mt-plat' };
++import { demoTier } from './notifications.js';
++
 +/** Tiers that get the whole site in their colours. Platinum is the premium tier (navy + wine); Ruby has it too (2026-12-24). */
 +export const THEME_TIERS = Object.freeze(['platinum', 'royal']);
 +const CLASS = { platinum: 'mt-plat', royal: 'mt-plat' };
  const STORE_KEY = 'sora-member-theme';
- const SHEET = '/public/member-theme.css';
+-const SHEET = '/public/member-theme.css';
++// One set of rules, two colourings: Ruby's sheet is Platinum's in emerald and rose gold (build/member-theme-royal.mjs).
++const SHEET = { platinum: '/public/member-theme.css', royal: '/public/member-theme-royal.css' };
  const LINK_ATTR = 'data-member-theme-css';
+ 
+ /** Pages that keep their own plain look: the admin, printouts and the creator studio. */
+@@ -40,15 +43,16 @@ function keepLast(link) {
+   observer.observe(document.head, { childList: true });
+ }
+ 
+-function ensureSheet() {
++function ensureSheet(tier) {
+   let link = document.querySelector(`link[${LINK_ATTR}]`);
+   if (!link) {
+     link = document.createElement('link');
+     link.rel = 'stylesheet';
+-    link.href = SHEET;
++    link.href = SHEET[tier];
+     link.setAttribute(LINK_ATTR, '');
+     document.head.appendChild(link);
+   }
++  if (link.getAttribute('href') !== SHEET[tier]) link.href = SHEET[tier];
+   keepLast(link);
+   return link;
+ }
+@@ -60,7 +64,7 @@ export function applyMemberTheme(tier) {
+   const cls = tier ? CLASS[tier] : null;
+   Object.values(CLASS).forEach((c) => { if (c !== cls) root.classList.remove(c); });
+   if (cls) {
+-    ensureSheet();
++    ensureSheet(tier);
+     root.classList.add(cls);
+     root.dataset.memberTheme = tier;
+   } else {
+@@ -85,6 +89,7 @@ function hasStoredSession() {
+ /** Local test hook: on localhost only, `sora-member-theme-test` in localStorage shows the theme without signing in. */
+ export function testTheme() {
+   if (typeof window === 'undefined') return null;
++  const demo = demoTier(); if (demo) return demo; // the preview builds' demo mode; never the live domain
+   if (!/^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)) return null;
+   try { const t = localStorage.getItem('sora-member-theme-test'); return THEME_TIERS.includes(t) ? t : null; } catch { return null; }
+ }
+@@ -109,18 +114,22 @@ const SPLASH_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGra
+   + '<circle cx="32" cy="32" r="29" fill="#0A1430"/><circle class="r" cx="32" cy="32" r="29.5" fill="none" stroke="url(#mtsg)" stroke-width="2.6" pathLength="100" transform="rotate(-90 32 32)"/>'
+   + '<g class="c"><path d="M19 41 17 23l8.5 7L32 18l6.5 12 8.5-7-2 18Z" fill="url(#mtsg)"/><rect x="19" y="43" width="26" height="3.6" rx="1.6" fill="url(#mtsg)"/></g></svg>';
+ 
+-function playSplash() {
++/** The same crest in Ruby's colours. */
++const inRuby = (s) => [['#1E3A7A', '#1D6B4C'], ['#0F1D44', '#0B3325'], ['#050B1C', '#03110B'], ['#0A1430', '#06231A'], ['#E8CF8E', '#EBC29C'], ['#F6E6B4', '#FFE9D2'], ['#B8913E', '#B98560'], ['#F3DE9C', '#F2D2B4'], ['#A98030', '#A9744E'], ['232,207,142', '235,194,156'], ['SORA PLATINUM', 'SORA RUBY']].reduce((a, [x, y]) => a.split(x).join(y), s);
++
++function playSplash(tier) {
++  const dress = tier === 'royal' ? inRuby : (s) => s;
+   try {
+     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+     if (sessionStorage.getItem('sora-pt-splash')) return;
+     sessionStorage.setItem('sora-pt-splash', '1');
+   } catch { return; }
+   const style = document.createElement('style');
+-  style.textContent = SPLASH_CSS;
++  style.textContent = dress(SPLASH_CSS);
+   const el = document.createElement('div');
+   el.className = 'mt-splash';
+   el.setAttribute('aria-hidden', 'true');
+-  el.innerHTML = `<div class="mt-splash__in">${SPLASH_SVG}<b>SORA PLATINUM</b><i></i></div>`;
++  el.innerHTML = dress(`<div class="mt-splash__in">${SPLASH_SVG}<b>SORA PLATINUM</b><i></i></div>`);
+   const show = () => {
+     document.head.appendChild(style);
+     document.body.appendChild(el);
+@@ -136,8 +145,8 @@ export function bootMemberTheme() {
+   const test = testTheme();
+   let splashTest = false;
+   try { splashTest = Boolean(test) && localStorage.getItem('sora-member-splash-test') === '1'; } catch { /* private mode */ }
+-  if (test) { applyMemberTheme(test); if (splashTest) playSplash(); return; }
++  if (test) { applyMemberTheme(test); if (splashTest) playSplash(test); return; }
+   let tier = null;
+   try { tier = localStorage.getItem(STORE_KEY); } catch { /* private mode */ }
+-  if (THEME_TIERS.includes(tier) && hasStoredSession()) { applyMemberTheme(tier); playSplash(); }
++  if (THEME_TIERS.includes(tier) && hasStoredSession()) { applyMemberTheme(tier); playSplash(tier); }
+ }
 diff --git a/src/lib/membership.js b/src/lib/membership.js
 index 986dbfc..d54930f 100644
 --- a/src/lib/membership.js
@@ -619,7 +898,7 @@ index 986dbfc..d54930f 100644
  
  /** How many benefits a tier carries (its own list). Pure. */
 diff --git a/src/lib/notifications.js b/src/lib/notifications.js
-index ce8f9a0..4564b63 100644
+index ce8f9a0..b9950d9 100644
 --- a/src/lib/notifications.js
 +++ b/src/lib/notifications.js
 @@ -31,6 +31,7 @@ const DEMO_ROWS = () => [
@@ -630,7 +909,7 @@ index ce8f9a0..4564b63 100644
  
  const POLL_MS = 90 * 1000;
  let state = { unread: 0, uid: null };
-@@ -138,12 +139,12 @@ export const safeNoticeLink = (link) => (typeof link === 'string' && /^\/(?![/\\
+@@ -138,12 +139,23 @@ export const safeNoticeLink = (link) => (typeof link === 'string' && /^\/(?![/\\
  // The welcome film (owner, 2026-12-21: Platinum first; Silver and Gold later).
  // ------------------------------------------------------------
  
@@ -638,11 +917,22 @@ index ce8f9a0..4564b63 100644
 -export const WELCOME_TIERS = Object.freeze(['platinum']);
 +/** Tiers that have a film in this build. The server queues films only for these tiers too (0068, 0080). */
 +export const WELCOME_TIERS = Object.freeze(['platinum', 'royal']);
++
++/** Demo mode's tier ('platinum' or 'royal'), kept for the visit; null outside demo mode. Never on the live domain. */
++export function demoTier() {
++  if (!isDemo()) return null;
++  try {
++    const m = window.location.search.match(/[?&]film=(royal|platinum)(&|$)/);
++    if (m) sessionStorage.setItem('sora-demo-tier', m[1]);
++    return sessionStorage.getItem('sora-demo-tier') === 'royal' ? 'royal' : 'platinum';
++  } catch { return 'platinum'; }
++}
++export const demoWelcome = () => (demoTier() === 'royal' ? DEMO_WELCOME_ROYAL : DEMO_WELCOME);
  
  /** The film waiting for the signed-in member, or null. */
  export async function fetchMyWelcome() {
 -  if (isDemo()) return DEMO_WELCOME;
-+  if (isDemo()) return /[?&]film=royal(&|$)/.test(window.location.search) ? DEMO_WELCOME_ROYAL : DEMO_WELCOME;
++  if (isDemo()) return demoWelcome();
    if (!supabase) return null;
    try {
      const { data, error } = await supabase.rpc('my_membership_welcome');
@@ -815,6 +1105,39 @@ index 0619704..163b173 100644
        </section>
      </div>
    );
+diff --git a/src/pages/Wallet.jsx b/src/pages/Wallet.jsx
+index 9493d16..b649518 100644
+--- a/src/pages/Wallet.jsx
++++ b/src/pages/Wallet.jsx
+@@ -4,6 +4,7 @@ import { PointsWallet, WalletView } from '../components/MemberCard.jsx';
+ import { fetchMyMembership } from '../lib/membership.js';
+ import { useCustomerAuth } from '../lib/customerAuth.jsx';
+ import { Backdrop, HubSwitch, useHubChrome } from './Membership.jsx';
++import { demoTier, demoWelcome } from '../lib/notifications.js';
+ import { usePageMeta } from '../lib/pageMeta.js';
+ 
+ // ============================================================
+@@ -14,15 +15,18 @@ import { usePageMeta } from '../lib/pageMeta.js';
+ // ============================================================
+ export default function Wallet() {
+   usePageMeta({ title: 'SORA Points wallet', description: 'Your SORA Points: 1 point is ₹1 off, for up to 30% of an order. See your balance, history and card.', path: '/wallet' });
+-  const { session, user, loading } = useCustomerAuth();
++  const auth = useCustomerAuth(); const { user } = auth;
++  // Preview builds' demo mode (never the live domain): the sample member's wallet, so the welcome film has a card to land on.
++  const demo = demoTier(); const session = demo ? 'demo' : auth.session; const loading = demo ? false : auth.loading;
+   const [d, setD] = useState(undefined);
+   useEffect(() => {
+     if (!session) { setD(null); return undefined; }
+     let live = true;
+     setD(undefined);
++    if (demo) { import('./MembershipPreview.jsx').then((m) => { if (!live) return; const s = m.sampleWallet(demo); const w = demoWelcome(); setD({ ...s, points: w.points, member: { ...s.member, card_name: w.card_name, expires_at: w.expires_at } }); }); return () => { live = false; }; }
+     fetchMyMembership().then((v) => { if (live) setD(v || { points: 0, history: [] }); });
+     return () => { live = false; };
+-  }, [session]);
++  }, [session, demo]);
+   useHubChrome(d?.member?.tier || 'gold');
+   // The member wallet's own chrome (2026-12-19): header and bar take the wallet's silk colour.
+   useEffect(() => { if (!d?.member) return undefined; const r = document.documentElement; r.classList.add('sora-wallet'); return () => r.classList.remove('sora-wallet'); }, [d?.member]);
 diff --git a/src/styles/circle.css b/src/styles/circle.css
 index 502199d..2bd376c 100644
 --- a/src/styles/circle.css
@@ -875,8 +1198,20 @@ index 3cf815b..db49ca5 100644
 +}
 +.wl-view--royal .wl-ribbon, .wl-view--royal .wl-band { filter: hue-rotate(38deg) saturate(.62) brightness(1.45); }
 +.wl-view--royal .wr__chip.is-on { background: #0C3528; border-color: #0C3528; color: #F2D2B4; }
+diff --git a/src/styles/member-theme.css b/src/styles/member-theme.css
+index 4607b26..89d5bf1 100644
+--- a/src/styles/member-theme.css
++++ b/src/styles/member-theme.css
+@@ -606,3 +606,7 @@ html.mt-plat .gs-card__media::before, html.mt-plat .ls-card__media::before { con
+ @media (prefers-reduced-motion: reduce) {
+   html.mt-plat .v2-hdr::after, html.mt-plat .fs-hdr::after, html.mt-plat .gs-hdr::after, html.mt-plat .ls-hdr::after, html.mt-plat .hl-hdr::after { animation: none; opacity: .8; }
+ }
++
++/* The membership hub and the points wallet are dark pages with their own headings: the dark ink set for `main h1`
++   above must not reach them (2026-12-24, it did: the first words of "Wellness, elevated." could not be read). */
++html.mt-plat main .sc h1.sc-h1, html.mt-plat .sc h1.sc-h1:not([class*="pt-"]) { color: var(--text); }
 diff --git a/src/styles/member-welcome.css b/src/styles/member-welcome.css
-index 08cfdad..2e1cc75 100644
+index 08cfdad..9cd3969 100644
 --- a/src/styles/member-welcome.css
 +++ b/src/styles/member-welcome.css
 @@ -8,7 +8,7 @@
@@ -884,7 +1219,7 @@ index 08cfdad..2e1cc75 100644
     is the same point of the film everywhere: the film's card stops at left 11%, width 78%, top 13.6% (from
     scripts/member-welcome/card_rect.json), and the member's card is laid exactly there.
 -   Times below are from the hero frame (.is-hero), about 5.8 s into the video.
-+   Times below are from the hero frame (.is-hero), about 5.8 s into the Platinum video and 10.2 s into Ruby's.
++   Times below are from the hero frame (.is-hero), about 5.8 s into the Platinum video and 11.1 s into Ruby's.
     ============================================================ */
  .mw {
    --mw-bg: #05070D; --mw-ink: #F2F4F8; --mw-muted: #B6BFCD;

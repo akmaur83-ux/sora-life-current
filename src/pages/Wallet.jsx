@@ -4,6 +4,7 @@ import { PointsWallet, WalletView } from '../components/MemberCard.jsx';
 import { fetchMyMembership } from '../lib/membership.js';
 import { useCustomerAuth } from '../lib/customerAuth.jsx';
 import { Backdrop, HubSwitch, useHubChrome } from './Membership.jsx';
+import { demoTier, demoWelcome } from '../lib/notifications.js';
 import { usePageMeta } from '../lib/pageMeta.js';
 
 // ============================================================
@@ -14,15 +15,18 @@ import { usePageMeta } from '../lib/pageMeta.js';
 // ============================================================
 export default function Wallet() {
   usePageMeta({ title: 'SORA Points wallet', description: 'Your SORA Points: 1 point is ₹1 off, for up to 30% of an order. See your balance, history and card.', path: '/wallet' });
-  const { session, user, loading } = useCustomerAuth();
+  const auth = useCustomerAuth(); const { user } = auth;
+  // Preview builds' demo mode (never the live domain): the sample member's wallet, so the welcome film has a card to land on.
+  const demo = demoTier(); const session = demo ? 'demo' : auth.session; const loading = demo ? false : auth.loading;
   const [d, setD] = useState(undefined);
   useEffect(() => {
     if (!session) { setD(null); return undefined; }
     let live = true;
     setD(undefined);
+    if (demo) { import('./MembershipPreview.jsx').then((m) => { if (!live) return; const s = m.sampleWallet(demo); const w = demoWelcome(); setD({ ...s, points: w.points, member: { ...s.member, card_name: w.card_name, expires_at: w.expires_at } }); }); return () => { live = false; }; }
     fetchMyMembership().then((v) => { if (live) setD(v || { points: 0, history: [] }); });
     return () => { live = false; };
-  }, [session]);
+  }, [session, demo]);
   useHubChrome(d?.member?.tier || 'gold');
   // The member wallet's own chrome (2026-12-19): header and bar take the wallet's silk colour.
   useEffect(() => { if (!d?.member) return undefined; const r = document.documentElement; r.classList.add('sora-wallet'); return () => r.classList.remove('sora-wallet'); }, [d?.member]);

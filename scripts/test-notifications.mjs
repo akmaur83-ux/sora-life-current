@@ -1,5 +1,6 @@
 // SORA notifications and the member welcome film (owner, 2026-12-21).
 //   node scripts/test-notifications.mjs
+import { rubyTheme, rubyColour } from '../build/member-theme-royal.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { loadModule } from './catalogue-admin-harness.mjs';
@@ -102,6 +103,15 @@ test('a member never sees their seat number; only the admin does', () => {
   assert.doesNotMatch(card, /Card number/, 'no Card number row');
   assert.match(card, /\{serial != null && <span className="mc-serial">/, 'the card shows a number only when given one');
   assert.match(read('src/admin/pages/Membership.jsx'), /No\. \{m\.serial\}/, 'the admin still sees it');
+});
+
+test('Ruby has its own site theme: the Platinum sheet in emerald and rose gold', () => {
+  const [r, g, b] = rubyColour(15, 29, 68); assert.ok(g > r && g > b, 'navy turns green');
+  assert.deepEqual(rubyColour(255, 255, 255), [255, 255, 255]); assert.deepEqual(rubyColour(204, 0, 0), [204, 0, 0], 'a true red (errors) is left alone');
+  const plat = read('public/member-theme.css'); const ruby = read('public/member-theme-royal.css');
+  assert.equal(ruby, rubyTheme(plat), 'built from the same rules'); assert.equal((ruby.match(/\{/g) || []).length, (plat.match(/\{/g) || []).length);
+  assert.doesNotMatch(ruby, /#0F1D44|#7A1736|silk-platinum/i); assert.match(plat, /#0F1D44/i, 'Platinum stays navy');
+  assert.match(read('src/lib/memberTheme.js'), /royal: '\/public\/member-theme-royal\.css'/);
 });
 
 console.log(failed ? `\n${failed} failed` : '\nAll notification tests passed.');

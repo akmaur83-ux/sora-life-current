@@ -14,6 +14,7 @@ export function runSparks(canvas, root, now, at) {
   const P = []; let raf = 0; let last = performance.now(); let burst = false; let ring = 0; let ringAt = null;
   const spark = (x, y, a, v, life, c, size, grav) => P.length < 520 && P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, max: life, c, size, grav });
   const glow = (x, y, r, c) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  const cardEl = root.querySelector('.mwv__card .mc-card'); let trailAcc = 0; let landed = false;
   const step = (ms) => {
     raf = requestAnimationFrame(step);
     const dt = Math.min(0.05, (ms - last) / 1000); last = ms; const t = now();
@@ -39,6 +40,16 @@ export function runSparks(canvas, root, now, at) {
     if (ring) {
       ring += dt; const k = Math.min(1, ring / 0.8); const e = 1 - (1 - k) ** 3;
       if (k < 1) { const o = c || ringAt; g.strokeStyle = `rgba(255,226,180,${0.8 * (1 - k)})`; g.lineWidth = (7 * (1 - k) + 0.6) * u; g.beginPath(); g.ellipse(o.x, o.y, 260 * e * u, 150 * e * u, -0.12, 0, Math.PI * 2); g.stroke(); glow(o.x, o.y, 230 * u, `rgba(255,232,190,${0.55 * (1 - k)})`); }
+    }
+    // into the wallet: gold dust falls off the card as it flies, and it lands in a flare (root.dataset.landed = "x,y")
+    if (root.classList.contains('is-flying')) {
+      if (root.dataset.landed && !landed) {
+        landed = true; const [lx, ly] = root.dataset.landed.split(',').map(Number); ringAt = { x: lx, y: ly }; ring = 0.0001;
+        for (let i = 0; i < 110; i++) { const a = rnd(0, Math.PI * 2); spark(lx + Math.cos(a) * 130 * u, ly + Math.sin(a) * 78 * u, a, rnd(40, 330) * u, rnd(0.4, 1.1), i % 3 ? '255,214,160' : '110,255,190', rnd(1, 2.4) * u, 190 * u); }
+      } else if (!root.dataset.landed && root.dataset.flying) {
+        const r = cardEl?.getBoundingClientRect(); trailAcc += dt * 190;
+        while (r && trailAcc > 1) { trailAcc -= 1; spark(rnd(r.left, r.right), rnd(r.top + r.height * 0.4, r.bottom), rnd(0.2, Math.PI - 0.2), rnd(10, 90) * u, rnd(0.5, 1.2), Math.random() < 0.7 ? '255,214,160' : '110,255,190', rnd(0.9, 2.2) * u, 130 * u); }
+      }
     }
     for (let i = P.length - 1; i >= 0; i--) {
       const q = P[i]; q.life -= dt; if (q.life <= 0) { P.splice(i, 1); continue; }

@@ -39,6 +39,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { remapCss } from './member-theme-remap.mjs';
+import { rubyTheme } from './member-theme-royal.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -151,6 +152,7 @@ function buildMemberTheme() {
     + `   src/styles/member-theme.css, which wins where both speak. */\n`
     + `/* ═══ remapped colours ═══ */\n${remap}\n\n${own}`;
   writeFileSync(resolve(ROOT, 'public/member-theme.css'), out);
+  writeFileSync(resolve(ROOT, 'public/member-theme-royal.css'), rubyTheme(out)); // Ruby: the same sheet in emerald and rose gold
   return out.length;
 }
 

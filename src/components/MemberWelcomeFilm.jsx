@@ -55,7 +55,7 @@ const COUNT_MS = 1100;
 // where the hero sits in the sound track, and the words.
 const FILMS = {
   platinum: { src: SRC, sound: SOUND, hero: 5.84, heroSound: 5.85, title: ['Welcome to', 'the private circle'], times: TIMES, countMs: COUNT_MS },
-  royal: { src: '/video/member-welcome-ruby-v2', sound: '/video/member-welcome-ruby-v2-sound.mp3', hero: 10.18, heroSound: 10.2, title: ['The gates open', 'for you'],
+  royal: { src: '/video/member-welcome-ruby-v3', sound: '/video/member-welcome-ruby-v3-sound.mp3', hero: 11.08, heroSound: 11.1, title: ['The gates open', 'for you'],
     times: { hero: { count: 4500, fly: 11600 }, still: TIMES.still }, countMs: 1500, cut: [1.1, 2.9], art: '/public/img/3d/lux-royal-xl.webp', gems: 14 },
 };
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -146,7 +146,10 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
     const target = await waitForWalletCard(4500);
     if (!card || !from || !target || still || !card.animate) { setLeaving(true); stopSound(400); setTimeout(() => onClose?.(), 500); return; }
     const to = target.getBoundingClientRect();
-    target.style.visibility = 'hidden';
+    // Transparent, not hidden: its picture stays painted, so there is no empty card for a moment when it appears.
+    target.style.transition = 'none'; target.style.opacity = '0';
+    target.querySelector('img')?.decode?.().catch(() => {});
+    if (rootRef.current) rootRef.current.dataset.flying = '1';
     // A transform moves it in screen pixels whatever it sits in, so the deltas are simply target minus start.
     card.style.transformOrigin = '0 0';
     const s = to.width / from.width;
@@ -154,12 +157,19 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
       { transform: 'none' },
       { transform: `translate(${(to.left - from.left) * 0.5}px, ${(to.top - from.top) * 0.5 - 30}px) scale(${(1 + s) / 2}) rotate(-2deg)`, offset: 0.5 },
       { transform: `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${s})` },
-    ], { duration: 950, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', fill: 'forwards' });
+    ], { duration: film.cut ? 1200 : 950, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', fill: 'forwards' });
     try { await anim.finished; } catch { /* closed mid-flight */ }
-    target.style.visibility = '';
+    target.style.opacity = '';
+    await new Promise((ok) => { requestAnimationFrame(() => requestAnimationFrame(ok)); setTimeout(ok, 120); }); // it is on screen before ours goes
+    target.style.transition = '';
     target.classList.add('mw-landed');
     setTimeout(() => target.classList.remove('mw-landed'), 1200);
     stopSound(900);
+    if (film.cut && rootRef.current) { // Ruby lands in a flare: our card is gone, theirs is in its place, the sparks finish
+      const r = target.getBoundingClientRect(); card.style.visibility = 'hidden';
+      rootRef.current.dataset.landed = `${r.left + r.width / 2},${r.top + r.height / 2}`;
+      await new Promise((ok) => setTimeout(ok, 1100));
+    }
     onClose?.();
   }
 
@@ -246,11 +256,11 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
 
   // Ruby: the beam, its sparks, and the light around the points.
   useEffect(() => {
-    if (phase !== 'hero' || !film.cut || still || flying || !sparksRef.current) return undefined;
+    if (phase !== 'hero' || !film.cut || still || !sparksRef.current) return undefined;
     const c = film.times.hero.count / 1000;
     return runSparks(sparksRef.current, rootRef.current, () => (performance.now() - clock.current.hero) / 1000, { cut: film.cut, count: [c, c + film.countMs / 1000] });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, flying]);
+  }, [phase]);
 
   return (
     <div ref={rootRef} tabIndex={-1} onClick={tapForSound}
