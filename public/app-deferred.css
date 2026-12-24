@@ -11186,12 +11186,13 @@ html.gm-open, html.gm-open body { overflow: hidden; overscroll-behavior: none; }
 }
 .mw--royal.is-hero .mwv__rig { animation: mw-shots-ruby 7.25s 0.25s both; }
 .mw--royal.is-hero .mwv__bg { animation: mw-bgcam 7.25s 0.25s both, mw-dof-ruby 7.25s 0.25s both; }
-@keyframes mw-dof-ruby { 0% { filter: none; } 11% { filter: blur(9px) brightness(0.4); } 84% { filter: blur(9px) brightness(0.4); } 100% { filter: blur(2px) brightness(0.72); } }
-/* the lens: only a band of the close-up is sharp */
-.mwv__lens { position: absolute; inset: 0; pointer-events: none; opacity: 0; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
-  -webkit-mask-image: linear-gradient(176deg, #000 14%, transparent 33%, transparent 64%, #000 84%); mask-image: linear-gradient(176deg, #000 14%, transparent 33%, transparent 64%, #000 84%); }
-.mw.is-hero .mwv__lens { animation: mw-lens 7.25s 0.25s both; }
-@keyframes mw-lens { 0%, 5% { opacity: 0; } 12% { opacity: 1; } 84% { opacity: 1; } 92%, 100% { opacity: 0; } }
+/* In the close-ups nothing soft or half-seen shares the screen with the card: the hall goes dark, and a still, even glow
+   fills the whole screen behind it (owner, 2026-12-24: "ek blur patti ati hai ... htao"). The shots change on clean cuts. */
+@keyframes mw-dof-ruby { 0% { opacity: 1; filter: none; } 9% { opacity: 0; filter: none; } 86% { opacity: 0; filter: none; } 100% { opacity: 1; filter: brightness(0.78); } }
+.mw--royal::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(90vmax 70vmax at 50% 42%, #0C3A2A 0%, #062117 38%, #020806 100%); }
+.mw--royal.is-hero::before { animation: mw-glow-ruby 7.25s 0.25s both; }
+@keyframes mw-glow-ruby { 0% { opacity: 0; } 9%, 86% { opacity: 1; } 100% { opacity: 0; } }
+.mw--royal.is-flying::before { display: none; }
 .mw--royal .mwv__card .mc-card__art { filter: brightness(0.94) contrast(1.04); }
 .mw--royal.is-hero .mwv__card .mc-card__art { animation: mw-light-ruby 7.25s 0.25s both; }
 @keyframes mw-light-ruby { 0% { filter: brightness(0.94) contrast(1.04); } 11%, 40% { filter: brightness(0.76) contrast(1.12); } 40.02%, 53.79% { filter: brightness(1.02) contrast(1.06); } 53.81%, 78% { filter: brightness(0.8) contrast(1.12); } 82% { filter: brightness(1.18) contrast(1.02); } 100% { filter: brightness(1.05) contrast(1.02); } }
@@ -11206,10 +11207,8 @@ html.gm-open, html.gm-open body { overflow: hidden; overscroll-behavior: none; }
 .mw.is-hero .mwv__metal { opacity: 1; }
 .mw.is-hero .mwv__metal::before { animation: mw-metal 1.5s ease-in-out 0.1s, mw-metal 1.7s ease-in-out 2.75s, mw-metal 1.3s ease-in-out 4.05s, mw-metal 1.7s ease-in-out 6.05s, mw-metal 2s ease-in-out 8.6s; }
 @keyframes mw-metal { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(330%) skewX(-18deg); } }
-.mw--royal.is-hero .mwv__sheen::before { animation: mw-sweep-ruby 1.3s ease-in-out 6.5s both; }
-@keyframes mw-sweep-ruby { 0% { transform: translateX(-160%) skewX(-12deg); opacity: 1; } 100% { transform: translateX(380%) skewX(-12deg); opacity: 1; } }
+.mw--royal .mwv__sheen { display: none; }
 .mw--royal.is-hero .mwv__glare { animation: none; }
-.mw--royal.is-hero .mwv__whip { animation: mw-whip 0.28s ease 3.01s, mw-whip 0.28s ease 4.01s; }
 /* the laser and what it leaves: letters that come out white-hot and cool to gold */
 .mw--royal .mwv__laser { left: 11.2%; top: 83.6%; height: 4.4cqw; }
 .mw--royal .mwv__laser i { width: 1cqw; height: 1cqw; margin: -0.5cqw 0 0 -0.5cqw; background: #FFF; box-shadow: 0 0 1.2cqw 0.5cqw rgba(190, 255, 225, 0.9), 0 0 5cqw 1.8cqw rgba(30, 220, 135, 0.5); }
@@ -11218,7 +11217,7 @@ html.gm-open, html.gm-open body { overflow: hidden; overscroll-behavior: none; }
 .mw--royal.is-hero .mwv__laser i { animation: mw-laser-run 1.8s linear 1.1s both; }
 .mw--royal.is-hero .mwv__card .mc-name { animation: mw-engrave 1.8s linear 1.1s forwards, mw-cool-ruby 2.4s ease-out 1.6s both; }
 @keyframes mw-cool-ruby { 0% { filter: brightness(1.9) drop-shadow(0 0 0.7cqw rgba(150, 255, 210, 0.95)); } 45% { filter: brightness(1.6) drop-shadow(0 0 0.6cqw rgba(255, 210, 150, 0.8)); } 100% { filter: brightness(1) drop-shadow(0 0.15cqw 0.2cqw rgba(0, 0, 0, 0.55)); } }
-.mw--royal.is-hero .mwv__card .mc-points { animation: mw-fade 0.3s ease 4.1s forwards; }
+.mw--royal.is-hero .mwv__card .mc-points { animation: mw-fade 0.3s ease 4.16s forwards; }
 .mw--royal.is-hero .mwv__card .mc-points b { animation: mw-land-ruby 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) 5.98s; }
 @keyframes mw-land-ruby { 0% { transform: scale(1); filter: none; } 18% { transform: scale(1.32); filter: brightness(1.9) drop-shadow(0 0 1.6cqw rgba(255, 225, 170, 1)); } 100% { transform: scale(1); filter: none; } }
 .mw--royal.is-hero .mwv__card .mc-valid { animation-delay: 7.1s; }
@@ -11245,7 +11244,7 @@ html.gm-open, html.gm-open body { overflow: hidden; overscroll-behavior: none; }
 .mw.is-hero .mwv__gems i { animation: mw-gemfall 4.2s cubic-bezier(0.4, 0.1, 0.8, 0.7) calc(6.6s + var(--d)) infinite; }
 @keyframes mw-gemfall { 0% { transform: none; opacity: 0; } 8% { opacity: 0.95; } 82% { opacity: 0.95; } 100% { transform: translateY(210cqw) rotate(var(--r)); opacity: 0; } }
 .mw.is-flying .mwv__gems, .mw.is-flying .mwv__twinkle { opacity: 0 !important; transition: opacity 0.4s ease; }
-.mw.is-flying .mwv__twinkle, .mw.is-flying .mwv__metal, .mw.is-flying .mwv__lens { display: none; }
+.mw.is-flying .mwv__twinkle, .mw.is-flying .mwv__metal { display: none; }
 
 /* Reduced motion: the component starts on the still; nothing moves. */
 @media (prefers-reduced-motion: reduce) {
@@ -11253,6 +11252,6 @@ html.gm-open, html.gm-open body { overflow: hidden; overscroll-behavior: none; }
   .mwv__card, .mwv__plate, .mwv__scrim, .mw__kicker, .mw__title, .mw__line, .mw__points, .mw__next,
   .mwv__card .mc-points, .mwv__card .mc-tier, .mwv__card .mc-valid, .mwv__card .mc-serial { opacity: 1 !important; transform: none !important; }
   .mwv__card .mc-name, .mwv__card .mc-tier, .mwv__card .mc-valid, .mwv__card .mc-serial { clip-path: none !important; }
-  .mwv__laser, .mw__sound, .mwv__twinkle, .mwv__gems, .mwv__metal, .mwv__lens { display: none !important; }
+  .mwv__laser, .mw__sound, .mwv__twinkle, .mwv__gems, .mwv__metal { display: none !important; }
   .mwv__card .mc-card__art { filter: none !important; }
 }
