@@ -230,7 +230,7 @@ index abbc3a1..8058526 100644
        <p className="mc-note">1 SORA Point = ₹1 off, for up to {POINTS_CAP}% of an order. Points are for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred.</p>
        <p className="mc-links"><Link to="/membership/preview">See a member wallet preview →</Link></p>
 diff --git a/src/components/MemberWelcomeFilm.jsx b/src/components/MemberWelcomeFilm.jsx
-index 418c25b..25b08c0 100644
+index 418c25b..4998c0a 100644
 --- a/src/components/MemberWelcomeFilm.jsx
 +++ b/src/components/MemberWelcomeFilm.jsx
 @@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
@@ -366,7 +366,7 @@ index 418c25b..25b08c0 100644
          setPoints(Math.round(total * (1 - (1 - k) ** 3)));
          if (k < 1) raf = requestAnimationFrame(step);
        };
-@@ -225,47 +254,66 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
+@@ -225,47 +254,65 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
      // eslint-disable-next-line react-hooks/exhaustive-deps
    }, [phase]);
  
@@ -415,7 +415,8 @@ index 418c25b..25b08c0 100644
 +            {film.gems && <span className="mwv__twinkle" aria-hidden="true" />}
            </div>
          </div>
-         <span className="mwv__whip" aria-hidden="true" />
+-        <span className="mwv__whip" aria-hidden="true" />
++        {!film.cut && <span className="mwv__whip" aria-hidden="true" />}
          <span className="mwv__scrim" aria-hidden="true" />
  
 +        {film.gems && !still && (
@@ -434,7 +435,6 @@ index 418c25b..25b08c0 100644
          </div>
        </div>
  
-+      {film.cut && !still && <span className="mwv__lens" aria-hidden="true" />}
 +      {film.cut && !still && <canvas ref={sparksRef} className="mwv__sparks" aria-hidden="true" />}
 +
        {muted && !flying && (
@@ -1211,7 +1211,7 @@ index 4607b26..89d5bf1 100644
 +   above must not reach them (2026-12-24, it did: the first words of "Wellness, elevated." could not be read). */
 +html.mt-plat main .sc h1.sc-h1, html.mt-plat .sc h1.sc-h1:not([class*="pt-"]) { color: var(--text); }
 diff --git a/src/styles/member-welcome.css b/src/styles/member-welcome.css
-index 08cfdad..9cd3969 100644
+index 08cfdad..322e938 100644
 --- a/src/styles/member-welcome.css
 +++ b/src/styles/member-welcome.css
 @@ -8,7 +8,7 @@
@@ -1223,7 +1223,7 @@ index 08cfdad..9cd3969 100644
     ============================================================ */
  .mw {
    --mw-bg: #05070D; --mw-ink: #F2F4F8; --mw-muted: #B6BFCD;
-@@ -199,12 +199,105 @@
+@@ -199,12 +199,104 @@
  @keyframes mw-pop { from { opacity: 0; transform: scale(0.86); } to { opacity: 1; transform: none; } }
  @keyframes mw-shim { to { background-position: -200% center; } }
  
@@ -1259,12 +1259,13 @@ index 08cfdad..9cd3969 100644
 +}
 +.mw--royal.is-hero .mwv__rig { animation: mw-shots-ruby 7.25s 0.25s both; }
 +.mw--royal.is-hero .mwv__bg { animation: mw-bgcam 7.25s 0.25s both, mw-dof-ruby 7.25s 0.25s both; }
-+@keyframes mw-dof-ruby { 0% { filter: none; } 11% { filter: blur(9px) brightness(0.4); } 84% { filter: blur(9px) brightness(0.4); } 100% { filter: blur(2px) brightness(0.72); } }
-+/* the lens: only a band of the close-up is sharp */
-+.mwv__lens { position: absolute; inset: 0; pointer-events: none; opacity: 0; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
-+  -webkit-mask-image: linear-gradient(176deg, #000 14%, transparent 33%, transparent 64%, #000 84%); mask-image: linear-gradient(176deg, #000 14%, transparent 33%, transparent 64%, #000 84%); }
-+.mw.is-hero .mwv__lens { animation: mw-lens 7.25s 0.25s both; }
-+@keyframes mw-lens { 0%, 5% { opacity: 0; } 12% { opacity: 1; } 84% { opacity: 1; } 92%, 100% { opacity: 0; } }
++/* In the close-ups nothing soft or half-seen shares the screen with the card: the hall goes dark, and a still, even glow
++   fills the whole screen behind it (owner, 2026-12-24: "ek blur patti ati hai ... htao"). The shots change on clean cuts. */
++@keyframes mw-dof-ruby { 0% { opacity: 1; filter: none; } 9% { opacity: 0; filter: none; } 86% { opacity: 0; filter: none; } 100% { opacity: 1; filter: brightness(0.78); } }
++.mw--royal::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(90vmax 70vmax at 50% 42%, #0C3A2A 0%, #062117 38%, #020806 100%); }
++.mw--royal.is-hero::before { animation: mw-glow-ruby 7.25s 0.25s both; }
++@keyframes mw-glow-ruby { 0% { opacity: 0; } 9%, 86% { opacity: 1; } 100% { opacity: 0; } }
++.mw--royal.is-flying::before { display: none; }
 +.mw--royal .mwv__card .mc-card__art { filter: brightness(0.94) contrast(1.04); }
 +.mw--royal.is-hero .mwv__card .mc-card__art { animation: mw-light-ruby 7.25s 0.25s both; }
 +@keyframes mw-light-ruby { 0% { filter: brightness(0.94) contrast(1.04); } 11%, 40% { filter: brightness(0.76) contrast(1.12); } 40.02%, 53.79% { filter: brightness(1.02) contrast(1.06); } 53.81%, 78% { filter: brightness(0.8) contrast(1.12); } 82% { filter: brightness(1.18) contrast(1.02); } 100% { filter: brightness(1.05) contrast(1.02); } }
@@ -1279,10 +1280,8 @@ index 08cfdad..9cd3969 100644
 +.mw.is-hero .mwv__metal { opacity: 1; }
 +.mw.is-hero .mwv__metal::before { animation: mw-metal 1.5s ease-in-out 0.1s, mw-metal 1.7s ease-in-out 2.75s, mw-metal 1.3s ease-in-out 4.05s, mw-metal 1.7s ease-in-out 6.05s, mw-metal 2s ease-in-out 8.6s; }
 +@keyframes mw-metal { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(330%) skewX(-18deg); } }
-+.mw--royal.is-hero .mwv__sheen::before { animation: mw-sweep-ruby 1.3s ease-in-out 6.5s both; }
-+@keyframes mw-sweep-ruby { 0% { transform: translateX(-160%) skewX(-12deg); opacity: 1; } 100% { transform: translateX(380%) skewX(-12deg); opacity: 1; } }
++.mw--royal .mwv__sheen { display: none; }
 +.mw--royal.is-hero .mwv__glare { animation: none; }
-+.mw--royal.is-hero .mwv__whip { animation: mw-whip 0.28s ease 3.01s, mw-whip 0.28s ease 4.01s; }
 +/* the laser and what it leaves: letters that come out white-hot and cool to gold */
 +.mw--royal .mwv__laser { left: 11.2%; top: 83.6%; height: 4.4cqw; }
 +.mw--royal .mwv__laser i { width: 1cqw; height: 1cqw; margin: -0.5cqw 0 0 -0.5cqw; background: #FFF; box-shadow: 0 0 1.2cqw 0.5cqw rgba(190, 255, 225, 0.9), 0 0 5cqw 1.8cqw rgba(30, 220, 135, 0.5); }
@@ -1291,7 +1290,7 @@ index 08cfdad..9cd3969 100644
 +.mw--royal.is-hero .mwv__laser i { animation: mw-laser-run 1.8s linear 1.1s both; }
 +.mw--royal.is-hero .mwv__card .mc-name { animation: mw-engrave 1.8s linear 1.1s forwards, mw-cool-ruby 2.4s ease-out 1.6s both; }
 +@keyframes mw-cool-ruby { 0% { filter: brightness(1.9) drop-shadow(0 0 0.7cqw rgba(150, 255, 210, 0.95)); } 45% { filter: brightness(1.6) drop-shadow(0 0 0.6cqw rgba(255, 210, 150, 0.8)); } 100% { filter: brightness(1) drop-shadow(0 0.15cqw 0.2cqw rgba(0, 0, 0, 0.55)); } }
-+.mw--royal.is-hero .mwv__card .mc-points { animation: mw-fade 0.3s ease 4.1s forwards; }
++.mw--royal.is-hero .mwv__card .mc-points { animation: mw-fade 0.3s ease 4.16s forwards; }
 +.mw--royal.is-hero .mwv__card .mc-points b { animation: mw-land-ruby 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) 5.98s; }
 +@keyframes mw-land-ruby { 0% { transform: scale(1); filter: none; } 18% { transform: scale(1.32); filter: brightness(1.9) drop-shadow(0 0 1.6cqw rgba(255, 225, 170, 1)); } 100% { transform: scale(1); filter: none; } }
 +.mw--royal.is-hero .mwv__card .mc-valid { animation-delay: 7.1s; }
@@ -1318,7 +1317,7 @@ index 08cfdad..9cd3969 100644
 +.mw.is-hero .mwv__gems i { animation: mw-gemfall 4.2s cubic-bezier(0.4, 0.1, 0.8, 0.7) calc(6.6s + var(--d)) infinite; }
 +@keyframes mw-gemfall { 0% { transform: none; opacity: 0; } 8% { opacity: 0.95; } 82% { opacity: 0.95; } 100% { transform: translateY(210cqw) rotate(var(--r)); opacity: 0; } }
 +.mw.is-flying .mwv__gems, .mw.is-flying .mwv__twinkle { opacity: 0 !important; transition: opacity 0.4s ease; }
-+.mw.is-flying .mwv__twinkle, .mw.is-flying .mwv__metal, .mw.is-flying .mwv__lens { display: none; }
++.mw.is-flying .mwv__twinkle, .mw.is-flying .mwv__metal { display: none; }
 +
  /* Reduced motion: the component starts on the still; nothing moves. */
  @media (prefers-reduced-motion: reduce) {
@@ -1327,7 +1326,7 @@ index 08cfdad..9cd3969 100644
    .mwv__card .mc-points, .mwv__card .mc-tier, .mwv__card .mc-valid, .mwv__card .mc-serial { opacity: 1 !important; transform: none !important; }
    .mwv__card .mc-name, .mwv__card .mc-tier, .mwv__card .mc-valid, .mwv__card .mc-serial { clip-path: none !important; }
 -  .mwv__laser, .mw__sound { display: none !important; }
-+  .mwv__laser, .mw__sound, .mwv__twinkle, .mwv__gems, .mwv__metal, .mwv__lens { display: none !important; }
++  .mwv__laser, .mw__sound, .mwv__twinkle, .mwv__gems, .mwv__metal { display: none !important; }
    .mwv__card .mc-card__art { filter: none !important; }
  }
 diff --git a/src/styles/sora-ds.css b/src/styles/sora-ds.css

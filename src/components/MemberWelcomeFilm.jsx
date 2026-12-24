@@ -293,7 +293,7 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
             {film.gems && <span className="mwv__twinkle" aria-hidden="true" />}
           </div>
         </div>
-        <span className="mwv__whip" aria-hidden="true" />
+        {!film.cut && <span className="mwv__whip" aria-hidden="true" />}
         <span className="mwv__scrim" aria-hidden="true" />
 
         {film.gems && !still && (
@@ -311,7 +311,6 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
         </div>
       </div>
 
-      {film.cut && !still && <span className="mwv__lens" aria-hidden="true" />}
       {film.cut && !still && <canvas ref={sparksRef} className="mwv__sparks" aria-hidden="true" />}
 
       {muted && !flying && (
