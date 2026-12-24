@@ -232,3 +232,25 @@ export function orderEmail(kind, order) {
     text: textVersion([copy.subject(order), copy.intro(order), `Order number: ${order.order_number}`, `${SITE}/account`]),
   };
 }
+
+// ------------------------------------------------------------------
+// 5. To a SORA store's owner: a real order came in (0082). The buyer is named only if they agreed to share their details.
+// ------------------------------------------------------------------
+export function storeSaleEmail({ owner, store, orderNumber, items = [], earn = 0, buyer = '', first = false } = {}) {
+  const hi = firstName(owner);
+  const amount = `₹${(Number(earn) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const subject = first ? `Your first order! You earn about ${amount}` : `New order in ${store}: you earn about ${amount}`;
+  const body = chirpySays(first ? 'Pehla order! Chirpy naach raha hai, aap bhi naach lo. 💃' : 'Ek aur order! Dukaan chal padi hai, shutter mat girana. 🛍️', 'dance')
+    + heading(first ? 'Your first order is in' : 'You have a new order')
+    + para(`${hi ? `Hi ${esc(hi)}! ` : ''}${buyer ? `${esc(buyer)} just bought` : 'Someone just bought'} from your store, ${esc(store)}.`)
+    + itemsTable(items)
+    + para(`<strong>You earn about ${amount}</strong>`, 'text-align:right;margin-top:8px')
+    + small('It is confirmed once the return window closes. If the order is cancelled or returned, the earning goes with it.')
+    + para('Nothing for you to do: SORA packs, ships and handles returns.')
+    + button(`${SITE}/stores/my/orders`, 'See the order');
+  return {
+    subject,
+    html: layout({ preheader: `Order ${orderNumber}`, body, footerNote: 'You got this email because you own a store on soralifestyle.in.' }),
+    text: textVersion([subject, `Order number: ${orderNumber}`, 'It is confirmed once the return window closes.', `${SITE}/stores/my/orders`]),
+  };
+}

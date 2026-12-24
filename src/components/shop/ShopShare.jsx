@@ -7,6 +7,9 @@ import { useStore } from '../../lib/store.jsx';
 import { money } from '../../lib/format.js';
 import { loadShopFont, normalizeDesign, palette, shopFont, shopVars } from '../../lib/shopDesign.js';
 import { shopItemPath } from '../../lib/shopScope.jsx';
+import { TodayCard } from './ShopGrowth.jsx';
+import { taggedLink } from '../../lib/shopGrowth.js';
+import { noteShared, shopTraffic } from '../../lib/shopApi.js';
 
 // Promoting a store: its link, a QR to print, ready words, and a story-size picture drawn from the store's own design.
 const SITE = 'https://www.soralifestyle.in';
@@ -42,20 +45,22 @@ export default function ShopShare({ d }) {
   const { toast } = useStore(); const s = d.store; const design = useMemo(() => normalizeDesign(s.design, s), [s]); const url = `${SITE}/s/${s.slug}`; const live = s.status === 'live' && !s.held;
   const [busy, setBusy] = useState(false); const box = useRef(null); const [q, setQ] = useState('');
   useEffect(() => { loadShopFont(design.font); }, [design.font]);
+  const [t, setT] = useState(null); useEffect(() => { let on = true; shopTraffic().then((r) => { if (on && r?.ok) setT(r); }); return () => { on = false; }; }, []);
   const copy = async (t, what = 'Link copied') => { try { await navigator.clipboard.writeText(t); toast(what); } catch { toast('Couldn’t copy. Press and hold the link instead.'); } };
-  const send = async (title, u) => { try { if (navigator.share) { await navigator.share({ title, url: u }); return; } } catch (e) { if (e?.name === 'AbortError') return; } copy(u); };
+  const send = async (title, u) => { try { if (navigator.share) { await navigator.share({ title, url: u }); noteShared('link'); return; } } catch (e) { if (e?.name === 'AbortError') return; } copy(u); noteShared('link'); };
   const make = async () => { setBusy(true); try { const b = await story(box.current.querySelector('svg'), design, s, d.owner, d.goods.map((g) => cardPhoto(g.image, 360)).filter(Boolean)); const file = new File([b], `${s.slug}-story.jpg`, { type: 'image/jpeg' }); if (navigator.canShare?.({ files: [file] }) && /Mobi|Android/i.test(navigator.userAgent)) { try { await navigator.share({ files: [file] }); } catch { /* closed */ } } else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click(); window.setTimeout(() => URL.revokeObjectURL(a.href), 5000); } } catch { toast('The picture couldn’t be made. Try again.'); } setBusy(false); };
-  const words = [`My store is open: ${s.title}. Everything in it is something I’d pick myself. ${url}`, `${s.tagline || `My favourites, all in one place`}. Free delivery by SORA LIFESTYLE. ${url}`];
+  const words = [`My store is open: ${s.title}. Everything in it is something I’d pick myself. ${taggedLink(url, 'link')}`, `${s.tagline || `My favourites, all in one place`}. Free delivery by SORA LIFESTYLE. ${taggedLink(url, 'link')}`];
   const front = ['photo', 'name'].includes(design.front) ? 'arches' : design.front; const goods = d.goods.filter((g) => `${g.name} ${g.brand}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 12);
   return (
     <div className="dk"><header className="dkhead"><h1>Share your store</h1><p>Every link opens inside your store, and whatever they buy there is counted to you.</p></header>
       {!live && <p className="dknote">These links start working once your store is live.</p>}
+      <TodayCard d={d} traffic={t} onShared={() => setT((o) => (o && !o.shared_today ? { ...o, shared_today: true, share_days: Math.min(7, o.share_days + 1) } : o))} />
       <section className="dkcard ssh"><div className="ssh__front" ref={box} style={shopVars(design)}><ShopFront design={{ ...design, front }} title={s.title} goods={d.goods} level={s.level} since={s.since} /></div>
-        <div><p className="ssh__url">{url.replace('https://www.', '')}</p><div className="dkrow"><button type="button" className="stb" onClick={() => send(s.title, url)}><Icon name="share" size={17} /> Share</button><button type="button" className="stb stb--line" onClick={() => copy(url)}>Copy link</button><a className="stb stb--line" href={`https://wa.me/?text=${encodeURIComponent(words[0])}`} target="_blank" rel="noopener noreferrer">WhatsApp</a></div></div></section>
+        <div><p className="ssh__url">{url.replace('https://www.', '')}</p><div className="dkrow"><button type="button" className="stb" onClick={() => send(s.title, taggedLink(url, 'link'))}><Icon name="share" size={17} /> Share</button><button type="button" className="stb stb--line" onClick={() => { copy(taggedLink(url, 'link')); noteShared('link'); }}>Copy link</button><a className="stb stb--line" href={`https://wa.me/?text=${encodeURIComponent(words[0].replace('from=link', 'from=wa'))}`} target="_blank" rel="noopener noreferrer" onClick={() => noteShared('whatsapp')}>WhatsApp</a></div></div></section>
       <div className="ssh__two"><section className="dkcard"><h2>For your story</h2><p>A 1080 × 1920 picture of your store with its link, ready for Instagram or WhatsApp status.</p><button type="button" className="stb" disabled={busy} onClick={make}>{busy ? 'Making it…' : 'Make the picture'}</button></section>
-        <section className="dkcard ssh__qr"><Qr url={url} /><div><h2>To print</h2><p>Put this on your counter, a parcel or a visiting card. Scanning it opens your store.</p></div></section></div>
+        <section className="dkcard ssh__qr"><Qr url={taggedLink(url, 'qr')} /><div><h2>To print</h2><p>Put this on your counter, a parcel or a visiting card. Scanning it opens your store.</p></div></section></div>
       <section className="dkcard"><h2>Words to go with it</h2><ul className="ssh__words">{words.map((t) => <li key={t}><p>{t}</p><button type="button" className="stb stb--sm stb--line" onClick={() => copy(t, 'Copied')}>Copy</button></li>)}</ul><p className="dkfine">When you post about your store, say that you earn from it. #ad or “I earn from this” is enough.</p></section>
-      {d.goods.length > 0 && <section className="dkcard"><h2>Share one product</h2>{d.goods.length > 8 && <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a product" aria-label="Find a product" />}<ul className="gdlist">{goods.map((g) => <li key={g.ref} className="gd"><div className="gd__row"><img src={cardPhoto(g.image, 200)} alt="" width="56" height="56" loading="lazy" /><div className="gd__name"><b>{g.name}</b><span>{money(g.price)}</span></div><button type="button" className="gd__edit" onClick={() => send(g.name, `${SITE}${shopItemPath(s.slug, g.kind, g.slug)}`)}>Share</button></div></li>)}</ul></section>}
+      {d.goods.length > 0 && <section className="dkcard"><h2>Share one product</h2>{d.goods.length > 8 && <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a product" aria-label="Find a product" />}<ul className="gdlist">{goods.map((g) => <li key={g.ref} className="gd"><div className="gd__row"><img src={cardPhoto(g.image, 200)} alt="" width="56" height="56" loading="lazy" /><div className="gd__name"><b>{g.name}</b><span>{money(g.price)}</span></div><button type="button" className="gd__edit" onClick={() => send(g.name, taggedLink(`${SITE}${shopItemPath(s.slug, g.kind, g.slug)}`, 'link'))}>Share</button></div></li>)}</ul></section>}
       {!live && <p><Link to="/stores/my" className="stb stb--line">Back to my store</Link></p>}
     </div>
   );

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useState, useCallback, useRef, useSyncExternalStore } from 'react';
 import { trackSite } from './siteTrack.js';
+import { countGood } from './shopApi.js';
 import { productById, getCatalogVersion, isCatalogHydrated, isPurchasable } from '../data/products.js';
 import { hydrateCartLine, cartSubtotal, cartMrpTotal, cartSavings } from './cartLine.js';
 import {
@@ -237,6 +238,7 @@ export function StoreProvider({ children }) {
     const st = storeOf(store);
     if (st) dispatch({ type: 'ADD_STORE', id: product.id, qty, variant: label, variantId, store: st });
     else dispatch({ type: 'ADD', id: product.id, qty, variant: label, variantId });
+    if (st) countGood(store.slug, 'cart', 'w', product.slug);   // a count for the store's owner (0082)
     toast(`Added to cart`, { product: product.id, kind: 'cart' });
     return true;
   }, [toast]);
@@ -257,6 +259,7 @@ export function StoreProvider({ children }) {
     const label = [variant.size, variant.colour].filter(Boolean).join(' · ') || null;
     const st = storeOf(store);
     dispatch({ type: st ? 'ADD_STORE' : 'ADD', catalogue: FASHION_CATALOGUE, id: String(view.id), qty, variant: label, variantId: String(variant.id), ...(st ? { store: st } : {}) });
+    if (st) countGood(store.slug, 'cart', 'f', view.slug);
     toast('Added to cart', { kind: 'cart' });
     return true;
   }, [toast]);
@@ -295,6 +298,7 @@ export function StoreProvider({ children }) {
     const label = hasVariants ? [variant.size, variant.colour].filter(Boolean).join(' · ') || null : (view.net_content || null);
     const st = storeOf(store);
     dispatch({ type: st ? 'ADD_STORE' : 'ADD', catalogue: HOMELIVING_CATALOGUE, id: String(view.id), qty, variant: label, variantId: hasVariants ? String(variant.id) : null, ...(st ? { store: st } : {}) });
+    if (st) countGood(store.slug, 'cart', 'h', view.slug);
     toast('Added to cart', { kind: 'cart' });
     return true;
   }, [toast]);

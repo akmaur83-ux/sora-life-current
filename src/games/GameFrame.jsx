@@ -5,12 +5,12 @@ import Icon from '../components/Icon.jsx';
 import { setSound, soundOn, wake } from '../chirpy3d/sound.js';
 
 // The full-screen frame both games sit in: a way out, sound on or off (the same switch as Chirpy's Nest), start again.
-export default function GameFrame({ title, onRestart, children, dark = false }) {
+export default function GameFrame({ title, onRestart, children, dark = false, plain = false }) {
   const [loud, setLoud] = useState(soundOn);
   useEffect(() => { const b = document.documentElement; b.classList.add('gm-open'); return () => b.classList.remove('gm-open'); }, []);
   const sound = () => { const v = !loud; setSound(v); setLoud(v); if (v) wake(); };
   return createPortal(
-    <div className={`gm${dark ? ' gm--dark' : ''}`} role="region" aria-label={title}>
+    <div className={`gm${dark ? ' gm--dark' : ''}${plain ? ' gm--plain' : ''}`} role="region" aria-label={title}>
       <div className="gm-bar">
         <Link to="/games" className="gm-ico" aria-label="Leave the game"><Icon name="x" size={20} /></Link>
         <b>{title}</b>

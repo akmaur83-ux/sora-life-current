@@ -10,6 +10,8 @@
 //     days, shipped within 3 days, …). email_claim() makes each mail go out at most once. So calling them
 //     by hand can at most deliver a correct mail that was going to be sent anyway — never a false one,
 //     never twice.
+//   * store (0082) tells a SORA store's owner about a sale. Same rules: only an id comes in, the sale is re-read, it must be
+//     real (cash on delivery or paid), recent and not the owner's own, and each order mails its owner at most once.
 //   * weekly is run by Vercel Cron. It only mails people whose latest choice is yes, and each address can
 //     get at most one mail per ISO week (claim key = week + address), so an extra call sends nothing new.
 //   * unsubscribe needs the signed token from the link. GET shows a confirm button (so link scanners in
@@ -19,7 +21,7 @@
 import { getSupabaseConfig, callRpc } from './supabaseAdmin.js';
 import { enforceRateLimit } from './rateLimit.js';
 import { sendEmail, emailConfigured, unsubscribeUrl, listUnsubscribeHeaders, checkUnsubscribeToken } from './resend.js';
-import { welcomeEmail, weeklyEmail, orderEmail, isoWeek } from './emailTemplates.js';
+import { welcomeEmail, weeklyEmail, orderEmail, storeSaleEmail, isoWeek } from './emailTemplates.js';
 import { SITE, esc } from './emailTheme.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -82,6 +84,39 @@ async function handleOrder(req, res, cfg) {
     if (r.sent) sent.push(kind);
   }
   return json(res, 200, { ok: true, sent });
+}
+
+/** Is this a sale its store's owner should hear about now? (pure, tested) */
+export function storeSaleDue(c, o, now = Date.now()) {
+  if (!c?.store_id || !o || !['pending', 'eligible'].includes(c.status) || o.status === 'cancelled' || o.fulfillment_status === 'cancelled') return false;
+  return o.payment_status === 'paid' ? recent(o.paid_at || o.updated_at, now) : o.payment_method === 'cod' && recent(o.created_at, now);
+}
+
+async function handleStore(req, res, cfg) {
+  const id = String(bodyOf(req).order_id || '');
+  if (!UUID_RE.test(id)) return json(res, 400, { ok: false });
+  const no = () => json(res, 200, { ok: true, sent: false });
+  const [c] = await restGet(`creator_conversions?order_id=eq.${id}&store_id=not.is.null&select=id,store_id,creator_id,order_number,status,eligible_sales,rate_override,contact_ok&limit=1`, cfg);
+  if (!c) return no();
+  const [o] = await restGet(`orders?id=eq.${id}&select=status,payment_status,payment_method,fulfillment_status,paid_at,created_at,updated_at,customer&limit=1`, cfg);
+  if (!storeSaleDue(c, o)) return no();
+  const [[store], [owner], items, before] = await Promise.all([
+    restGet(`creator_stores?id=eq.${c.store_id}&select=title&limit=1`, cfg), restGet(`creator_partners?id=eq.${c.creator_id}&select=user_id,display_name&limit=1`, cfg),
+    restGet(`creator_conversion_items?conversion_id=eq.${c.id}&select=product_name_snapshot,variant_label_snapshot,quantity,line_amount&order=order_item_index`, cfg),
+    restGet(`creator_conversions?store_id=eq.${c.store_id}&id=neq.${c.id}&status=in.(pending,eligible)&select=id&limit=1`, cfg),
+  ]);
+  if (!UUID_RE.test(String(owner?.user_id || ''))) return no();
+  const r = await fetch(`${cfg.url}/auth/v1/admin/users/${owner.user_id}`, { headers: { apikey: cfg.serviceKey, Authorization: `Bearer ${cfg.serviceKey}` }, signal: AbortSignal.timeout(10000) });
+  const to = String((r.ok ? await r.json().catch(() => null) : null)?.email || '').trim().toLowerCase();
+  if (!EMAIL_RE.test(to)) return no();
+  const mail = storeSaleEmail({
+    owner: owner.display_name, store: store?.title || 'your store', orderNumber: c.order_number, first: !before.length,
+    items: items.map((i) => ({ name: i.product_name_snapshot, variant: i.variant_label_snapshot, qty: i.quantity, line_total: i.line_amount })),
+    earn: Math.round((Number(c.eligible_sales) || 0) * (Number(c.rate_override) || 0)) / 100,
+    buyer: c.contact_ok === true ? String(o.customer?.firstName || '').trim().slice(0, 30) : '',
+  });
+  const out = await sendOnce({ kind: 'store_sale', ref: id, to, mail }, cfg);
+  return json(res, 200, { ok: true, sent: out.sent });
 }
 
 async function handleWelcome(req, res, cfg) {
@@ -180,18 +215,19 @@ async function handleTest(req, res, cfg) {
   return json(res, 200, { ok: sent > 0, sent, to });
 }
 
-export const EMAIL_ACTIONS = ['order', 'welcome', 'weekly', 'unsubscribe', 'test'];
+export const EMAIL_ACTIONS = ['order', 'store', 'welcome', 'weekly', 'unsubscribe', 'test'];
 
 export async function emailRoute(action, req, res) {
   const cfg = getSupabaseConfig();
   if (!EMAIL_ACTIONS.includes(action)) return json(res, 404, { ok: false });
-  if (!(await enforceRateLimit(req, res, { name: `email-${action}`, limit: action === 'order' || action === 'welcome' ? 240 : 20, windowSeconds: 60 }, cfg))) return;
+  if (!(await enforceRateLimit(req, res, { name: `email-${action}`, limit: ['order', 'store', 'welcome'].includes(action) ? 240 : 20, windowSeconds: 60 }, cfg))) return;
   if (!cfg.configured) return json(res, 503, { ok: false });
   const methodOk = action === 'weekly' ? req.method === 'GET' : action === 'unsubscribe' ? ['GET', 'POST'].includes(req.method) : req.method === 'POST';
   if (!methodOk) return json(res, 405, { ok: false });
   if (action !== 'unsubscribe' && !emailConfigured()) return json(res, 503, { ok: false, error: 'Email sending is not set up yet.' });
   try {
     if (action === 'order') return await handleOrder(req, res, cfg);
+    if (action === 'store') return await handleStore(req, res, cfg);
     if (action === 'welcome') return await handleWelcome(req, res, cfg);
     if (action === 'weekly') return await handleWeekly(req, res, cfg);
     if (action === 'unsubscribe') return await handleUnsubscribe(req, res, cfg);
