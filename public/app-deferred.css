@@ -10325,6 +10325,9 @@ body:has(.shop) .hx-sa, body:has(.my) .hx-sa { display: none; }
 .sc-join__tier { min-height: 58px; border-radius: 14px; border: 1px solid var(--line); background: transparent; color: var(--text); font: 600 14px Inter, sans-serif; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .sc-join__tier span { font-size: 12px; font-weight: 500; color: var(--muted); }
 .sc-join__tier.is-on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.sc-join__gate { display: flex; flex-direction: column; gap: 14px; }
+.sc-join__gate p { margin: 0; line-height: 1.55; }
+.sc-join__as { margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .sc-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
 .sc-field input { height: 52px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: 500 16px Inter, sans-serif; }
 .sc-field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
