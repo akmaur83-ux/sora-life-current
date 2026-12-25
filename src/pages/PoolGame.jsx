@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import GameFrame from '../games/GameFrame.jsx';
 import PoolTable, { MiniBall, Plate } from '../games/PoolTable.jsx';
 import { judge, missed, newGame, placed, playShot, think, tidy } from '../games/pool.js';
-import { buzz, ring } from '../games/LudoTable.jsx';
+import { buzz, ring, useHurry } from '../games/LudoTable.jsx';
+import { sfx } from '../games/gameSound.js';
 import { WHY, askRoom, cleanCode, findMatch, forgetRoom, joinRoom, openRoom, playersNow, roomLink, savedName, savedRoom, useRoom } from '../games/poolRoom.js';
 import { CLOTHS, CUES, LINES as GUIDES, addStars, readLook, readStars, saveLook, totalStars } from '../games/poolLook.js';
 import { TRICKS, judgeTrick, starsFor, trickGame } from '../games/poolTricks.js';
@@ -37,6 +38,11 @@ function noteFor(before, after, names, you) {
   if (l.took) { const mine = before.turn === you; const n = { solid: 'the solids, 1 to 7', stripe: 'the stripes, 9 to 15' }[l.took]; return { text: `${mine ? 'You have' : `${names[before.turn]} has`} ${n}.` }; }
   if (after.turn !== before.turn) return { text: him ? 'Your turn' : `${next}’s turn` }; return null;
 }
+/** What the room makes of a shot. */
+function hear(was, now, run = 0) {
+  const l = now.last; if (l.foul) { sfx(l.foul === 'cue' ? 'oops' : 'foul'); return; } if (now.over) return; const down = l.potted.filter(Boolean).length; if (down) { if (run >= 3) sfx('run', run); else if (down > 1 || !was.broke) sfx('good'); return; }
+  const near = now.balls.some(([x, y, on], i) => i > 0 && on && (x !== was.balls[i][0] || y !== was.balls[i][1]) && [[0, 0], [100, 0], [200, 0], [0, 100], [100, 100], [200, 100]].some(([a, b]) => Math.hypot(x - a, y - b) < 11)); if (near) sfx('near');
+}
 const why = (g, names, you) => { const w = g.won; const l = 1 - w; const n = (k) => (k === you ? 'You' : names[k]); return { nine: `${n(w)} put the 9 away.`, clear: 'The table is clear.', eight: `${n(w)} put the 8 away.`, 'eight-foul': `${n(l)} fouled on the 8.`, 'eight-early': `${n(l)} put the 8 in too soon.` }[g.why] || ''; };
 function countGame(won) { const s = load(STATS) || {}; const run = won ? (s.run | 0) + 1 : 0; save(STATS, { n: (s.n | 0) + 1, w: (s.w | 0) + (won ? 1 : 0), run, best: Math.max(s.best | 0, run) }); }
 /** A game kept on this device, checked before it is trusted. */
@@ -55,7 +61,7 @@ function Levels({ stars, onPick }) { const to = openTo(stars); return <><p>Pot e
 
 const MODES = [['bird', 'Play Chirpy'], ['online', 'Online'], ['tricks', 'Trick shots'], ['phone', 'One phone'], ['solo', 'Practice'], ['look', 'My cue']];
 function Setup({ saved, room, back, first, onResume, onStart, onTrick, onRoom, onBack }) {
-  const [mode, setMode] = useState(room || back ? 'online' : first || 'bird'); const [level, setLevel] = useState(() => (['easy', 'smart', 'pro', 'master'].includes(load(LEVEL)) ? load(LEVEL) : 'easy')); const [rules, setRules] = useState('eight'); const [frames, setFrames] = useState(1); const [names, setNames] = useState(['', '']); const [name, setName] = useState(savedName); const [code, setCode] = useState(room); const [busy, setBusy] = useState(false); const [bad, setBad] = useState(''); const [now, setNow] = useState(null); const [net, setNet] = useState(Boolean(room || back)); const st = useMemo(() => load(STATS), []); const stars = useMemo(readStars, []);
+  const [mode, setMode] = useState(room ? 'online' : first || 'bird'); const [level, setLevel] = useState(() => (['easy', 'smart', 'pro', 'master'].includes(load(LEVEL)) ? load(LEVEL) : 'easy')); const [rules, setRules] = useState('eight'); const [frames, setFrames] = useState(1); const [names, setNames] = useState(['', '']); const [name, setName] = useState(savedName); const [code, setCode] = useState(room); const [busy, setBusy] = useState(false); const [bad, setBad] = useState(''); const [now, setNow] = useState(null); const [net, setNet] = useState(Boolean(room || back)); const st = useMemo(() => load(STATS), []); const stars = useMemo(readStars, []);
   // Online shows only where the rooms answer (0084), so it never leads to a dead end.
   useEffect(() => { let on = true; playersNow().then((x) => { if (on && x != null) { setNet(true); setNow(x); } }); return () => { on = false; }; }, []);
   useEffect(() => { if (mode !== 'online') return undefined; let on = true; const look = () => playersNow().then((x) => { if (on) setNow(x); }); look(); const t = window.setInterval(look, 15000); return () => { on = false; window.clearInterval(t); }; }, [mode]);
@@ -67,19 +73,18 @@ function Setup({ saved, room, back, first, onResume, onStart, onTrick, onRoom, o
       {st?.n > 0 && !invited && <p className="ld-stats"><b>{st.n}</b> played <b>{st.w}</b> won{st.best > 1 && <> <b>{st.best}</b> best streak</>}</p>}
       {invited ? <p>Your friend is waiting at table <b>{room}</b>.</p> : <div className="pl-tiles" role="tablist" aria-label="How to play">{MODES.filter(([v]) => v !== 'online' || net).map(([v, t]) => <button key={v} type="button" role="tab" aria-selected={mode === v} onClick={() => { setMode(v); setBad(''); }}>{t}</button>)}</div>}
       {mode === 'online' ? <>
-        {back && !invited && <button type="button" className="gm-btn" onClick={onBack}>Back to your game</button>}
         {!invited && <section className="ld-quick"><button type="button" className="gm-btn" disabled={busy} onClick={() => go(findMatch, true)}>{busy ? 'One moment…' : 'Play now'}</button><p>{now > 0 ? <><i aria-hidden="true" />{now === 1 ? '1 person is playing right now.' : `${now} people are playing right now.`}</> : 'We’ll find someone who’s online. If nobody turns up in 20 seconds, Chirpy plays.'}</p></section>}
+        {back && !invited && <button type="button" className="gm-btn gm-btn--line" onClick={onBack}>Back to your last table</button>}
         {!invited && <h2 className="ld-or">Or play a friend</h2>}
         <div className="gm-names ld-name"><input value={name} maxLength={14} placeholder="Your name" aria-label="Your name" autoComplete="nickname" onChange={(e) => setName(e.target.value)} /></div>
         {invited ? <button type="button" className="gm-btn" disabled={busy} onClick={join}>{busy ? 'Joining…' : 'Join the game'}</button> : <><button type="button" className="gm-btn gm-btn--line" disabled={busy} onClick={() => go(() => openRoom(name.trim()))}>{busy ? 'One moment…' : 'Make a table'}</button>
           <form className="ld-join" onSubmit={(e) => { e.preventDefault(); if (code.length === 5) join(); }}><input value={code} onChange={(e) => setCode(cleanCode(e.target.value))} placeholder="Table code" aria-label="Table code" autoCapitalize="characters" autoComplete="off" spellCheck="false" /><button type="submit" className="gm-btn gm-btn--line" disabled={code.length !== 5 || busy}>Join</button></form></>}
         {bad && <p className="ld-why" role="alert">{bad}</p>}
       </> : mode === 'look' ? <Look stars={stars} /> : mode === 'tricks' ? <Levels stars={stars} onPick={onTrick} /> : <>
-        {saved && <button type="button" className="gm-btn" onClick={onResume}>Continue your game</button>}
         {mode === 'bird' && <Pick value={level} set={setLevel} label="Chirpy" options={[['easy', 'Easy'], ['smart', 'Good'], ['pro', 'Pro'], ['master', 'Master']]} />}
         {mode === 'phone' && <div className="gm-names">{names.map((v, i) => <input key={i} value={v} maxLength={14} placeholder={`Player ${i + 1}`} aria-label={`Name of player ${i + 1}`} onChange={(e) => setNames(names.map((x, k) => (k === i ? e.target.value : x)))} />)}</div>}
         {mode === 'solo' ? <p>The whole table to yourself. Pot the balls in any order.</p> : <><Pick value={rules} set={setRules} label="Game" options={[['eight', '8-ball'], ['nine', '9-ball']]} /><Pick value={frames} set={setFrames} label="Match" options={[[1, 'One game'], [3, 'Best of 3'], [5, 'Best of 5']]} /></>}
-        <button type="button" className={`gm-btn${saved ? ' gm-btn--line' : ''}`} onClick={start}>{saved ? 'Start a new game' : 'Start playing'}</button></>}
+        <button type="button" className="gm-btn" onClick={start}>Start playing</button>{saved && <button type="button" className="ld-back" onClick={onResume}>Your page closed mid-game. Go back to it</button>}</>}
       <details><summary>How to play</summary><ul><li>Drag on the table to turn the cue, or tap where you want to aim. Pull the power bar down and let go to shoot. The white ball at the bottom sets the spin.</li><li><b>8-ball:</b> the first ball you pot after the break decides your set, solids (1 to 7) or stripes (9 to 15). Pot all of yours, then the 8. The 8 before that loses the game.</li><li><b>9-ball:</b> always hit the lowest number first. Any ball may drop, and whoever pots the 9 wins.</li><li>A foul is potting the cue ball, hitting the wrong ball first or nothing at all, or nothing reaching a cushion. The other player then puts the cue ball anywhere.</li>{mode === 'online' && <li>Online is 8-ball, with 45 seconds a turn. Missing two turns running loses the game.</li>}</ul></details>
       <p className="gm-fine">Just for fun: nothing to pay, no prizes and no SORA Points.</p>
     </div>
@@ -99,13 +104,13 @@ function Local({ start, onLeave }) {
   const talk = (id) => { if (mode !== 'bird' || !LINES[id]) return; setMood(FACE[id] || 'happy'); setSay(pick(LINES[id])); window.clearTimeout(quiet.current); quiet.current = window.setTimeout(() => { if (alive.current) setSay(''); }, 4200); };
   const tell = (n) => { if (!n) { setNote(null); return; } const k = Date.now(); setNote({ ...n, k }); window.setTimeout(() => { if (alive.current) setNote((x) => (x?.k === k ? null : x)); }, n.bad ? 4200 : 2600); };
   const put = (x) => { gr.current = x; setG(x); }; const keep = (x, sc) => save(KEY, x ? { mode, level, frames, score: sc, g: x } : null);
-  const begin = (x) => { put(x); setEnded(false); setBusy(false); setNote(null); tally.current = blank(); talk('start'); ring('greet'); tell(x.solo || x.broke ? null : { text: mode === 'bird' ? (x.turn ? 'Chirpy breaks' : 'You break. Pull the bar down and let go.') : `${x.players[x.turn].name} breaks` }); };
-  useEffect(() => { begin(start.g); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const begin = (x) => { put(x); setEnded(false); setBusy(false); setNote(null); tally.current = blank(); talk('start'); ring('greet'); sfx('start'); tell(x.solo || x.broke ? null : { text: mode === 'bird' ? (x.turn ? 'Chirpy breaks' : 'You break. Pull the bar down and let go.') : `${x.players[x.turn].name} breaks` }); };
+  useEffect(() => { begin(start.g); return () => save(KEY, null); }, []); // leaving a game ends it // eslint-disable-line react-hooks/exhaustive-deps
   const shoot = useCallback(async (shot) => {
     const was = gr.current; lastShot.current = { g: was, shot }; setBusy(true); setNote(null); const sim = await table.current.play(shot); if (!alive.current) return; const r = judge(placed(was, shot.c), sim); put(r.g); const mine = was.turn === 0; talk(mode === 'bird' ? (mine ? `${r.say}You` : r.say) : null);
     const t = tally.current[was.turn]; const down = r.g.last.foul ? 0 : r.g.last.potted.filter(Boolean).length; t.s += 1; if (down && (r.g.solo || r.g.over || r.g.turn === was.turn)) { t.hit += 1; t.run += down; t.best = Math.max(t.best, t.run); } else t.run = 0;
-    const n = noteFor(was, r.g, r.g.players.map((p) => p.name), mode === 'phone' ? null : 0); tell(n || (t.run >= 3 && down && !r.g.over ? { text: `${t.run} in a row!` } : null)); if (r.g.last.foul && mine && mode !== 'phone') { ring('no'); buzz(60); }
-    if (r.g.over) { const won = mode !== 'bird' || r.g.won === 0; ring(won ? 'proud' : 'no'); if (mode === 'bird') countGame(won); const sc = [...scoreR.current]; if (!r.g.solo) sc[r.g.won] += 1; scoreR.current = sc; setScore(sc); const more = !r.g.solo && Math.max(...sc) < need; keep(more ? nextRack(r.g) : null, sc); await wait(700); if (alive.current) setEnded(true); } else keep(r.g, scoreR.current); setBusy(false);
+    const n = noteFor(was, r.g, r.g.players.map((p) => p.name), mode === 'phone' ? null : 0); tell(n || (t.run >= 3 && down && !r.g.over ? { text: `${t.run} in a row!` } : null)); if (r.g.last.foul && mine && mode !== 'phone') buzz(60); hear(was, r.g, t.run);
+    if (r.g.over) { const won = mode !== 'bird' || r.g.won === 0; sfx(won ? 'win' : 'lose'); if (mode === 'bird') countGame(won); const sc = [...scoreR.current]; if (!r.g.solo) sc[r.g.won] += 1; scoreR.current = sc; setScore(sc); const more = !r.g.solo && Math.max(...sc) < need; keep(more ? nextRack(r.g) : null, sc); await wait(700); if (alive.current) setEnded(true); } else keep(r.g, scoreR.current); setBusy(false);
   }, [mode, level]); // eslint-disable-line react-hooks/exhaustive-deps
   const scoreR = useRef(score); const nextRack = (x) => newGame({ players: x.players, solo: x.solo, rules: x.rules, turn: x.solo ? 0 : 1 - x.won });
   useEffect(() => { table.current?.show(g, !busy && !g.over && !bot ? 'aim' : 'watch'); }, [g, busy, bot]);
@@ -114,6 +119,7 @@ function Local({ start, onLeave }) {
     (async () => { await wait(650); const s = on && (await think(gr.current, level, () => !on)); if (!s || !on || !alive.current) return; const shot = tidy(s); await table.current.mime(shot, 1300); if (!on || !alive.current) return; shoot(shot); })(); return () => { on = false; };
   }, [bot, g.n, g.over, busy]); // eslint-disable-line react-hooks/exhaustive-deps
   const can = !busy && !g.over && !bot;
+  useEffect(() => { if (can && g.n > 0 && mode === 'bird') sfx('chalk'); }, [can]); // eslint-disable-line react-hooks/exhaustive-deps
   const again = () => { if (champion != null || g.solo) { scoreR.current = [0, 0]; setScore([0, 0]); } begin(nextRack(gr.current)); };
   const replay = async () => { const l = lastShot.current; if (!l) return; setEnded(false); setBusy(true); table.current.show(l.g, 'watch'); setNote({ k: 'slow', text: 'Slow motion' }); await wait(500); setNote(null); await table.current.play(l.shot, 0.4); if (!alive.current) return; table.current.show(gr.current, 'watch'); await wait(300); if (alive.current) { setBusy(false); setEnded(true); } };
   const who = g.won === you ? 'You' : names[g.won]; const wins = g.won === you ? 'win' : 'wins';
@@ -134,7 +140,7 @@ function Tricks({ level, onLevel, onLeave }) {
   useEffect(() => { table.current?.show(g, !busy && !won ? 'aim' : 'watch'); }, [g, busy, won]);
   const shoot = useCallback(async (shot) => {
     setBusy(true); setNote(null); const n = used + 1; const sim = await table.current.play(shot); if (!alive.current) return; const r = judgeTrick(t, gr.current, sim, n); put(r.g); setUsed(n);
-    if (r.end === 'done') { const s = starsFor(tries, shown); addStars(level, s); ring('proud'); buzz(40); await wait(500); if (alive.current) setWon(s); } else if (r.end !== 'on') { ring('no'); setNote({ k: `n${tries}`, bad: true, text: WENT[r.end] }); await wait(1300); if (!alive.current) return; setNote(null); setTries(tries + 1); reset(); } if (alive.current) setBusy(false);
+    if (r.end === 'done') { const s = starsFor(tries, shown); addStars(level, s); sfx('star', s); if (s === 3) sfx('good'); buzz(40); await wait(500); if (alive.current) setWon(s); } else if (r.end !== 'on') { sfx(r.end === 'cue' ? 'oops' : r.end === 'guard' ? 'foul' : 'dud'); setNote({ k: `n${tries}`, bad: true, text: WENT[r.end] }); await wait(1300); if (!alive.current) return; setNote(null); setTries(tries + 1); reset(); } if (alive.current) setBusy(false);
   }, [t, used, tries, shown, level]); // eslint-disable-line react-hooks/exhaustive-deps
   const demo = async () => { setBusy(true); setShown(true); reset(); await wait(300); for (const s of t.answer) { if (!alive.current) return; const shot = tidy(s); table.current.show(gr.current, 'watch'); await table.current.mime(shot, 1500); await wait(350); if (!alive.current) return; const sim = await table.current.play(shot, 0.8); if (!alive.current) return; put(judgeTrick(t, gr.current, sim, 0).g); await wait(400); } await wait(700); if (!alive.current) return; reset(); setBusy(false); setNote({ k: 'you', text: 'Your turn now' }); window.setTimeout(() => { if (alive.current) setNote((n) => (n?.k === 'you' ? null : n)); }, 2200); };
   const left = t.goal.filter((i) => g.balls[i][2]);
@@ -159,15 +165,15 @@ function Online({ session, first, asking, onStay, onGone, onNext, onBird }) {
     while (alive.current) {
       const r = latest.current; if (r.phase === 'lobby') break; if (!table.current) { await wait(40); continue; } const ns = [0, 1].map((k) => r.seats.find((s) => s.k === k)?.name || 'Player');
       if (seed.current !== r.seed || count.current > r.shots.length) { // a new rack, or coming back to one: straight to where it stands
-        let x = newGame({ players: ns.map((name) => ({ name })), seed: r.seed, turn: r.first }); const old = r.shots.slice(0, -1); for (const s of old) x = s.t === 'miss' ? missed(x) : playShot(x, s).g; const fresh = seed.current !== null && !r.shots.length; seed.current = r.seed; count.current = old.length; put(x); setDone(null); setNote(null); table.current?.show(x, 'watch'); if (!r.shots.length) { ring('greet'); tell({ text: r.first === r.k ? 'You break. Pull the bar down and let go.' : `${ns[r.first]} breaks` }); if (fresh) setSays({}); } continue;
+        let x = newGame({ players: ns.map((name) => ({ name })), seed: r.seed, turn: r.first }); const old = r.shots.slice(0, -1); for (const s of old) x = s.t === 'miss' ? missed(x) : playShot(x, s).g; const fresh = seed.current !== null && !r.shots.length; seed.current = r.seed; count.current = old.length; put(x); setDone(null); setNote(null); table.current?.show(x, 'watch'); if (!r.shots.length) { ring('greet'); sfx('start'); tell({ text: r.first === r.k ? 'You break. Pull the bar down and let go.' : `${ns[r.first]} breaks` }); if (fresh) setSays({}); } continue;
       }
       if (count.current < r.shots.length) {
         const s = r.shots[count.current]; const was = gr.current; count.current += 1;
-        if (s.t === 'miss') { const x = missed(was); put(x); tell(noteFor(was, x, ns, r.k)); } else { table.current.show(was, 'watch'); if (was.turn !== r.k) await table.current.mime(tidy(s), 700); if (!alive.current) return; const sim = await table.current.play(tidy(s)); if (!alive.current) return; const j = judge(placed(was, tidy(s).c), sim); put(j.g); table.current.show(j.g, 'watch'); tell(noteFor(was, j.g, ns, r.k)); if (j.g.last.foul && was.turn === r.k) { ring('no'); buzz(60); } }
+        if (s.t === 'miss') { const x = missed(was); put(x); tell(noteFor(was, x, ns, r.k)); } else { table.current.show(was, 'watch'); if (was.turn !== r.k) await table.current.mime(tidy(s), 700); if (!alive.current) return; const sim = await table.current.play(tidy(s)); if (!alive.current) return; const j = judge(placed(was, tidy(s).c), sim); put(j.g); table.current.show(j.g, 'watch'); tell(noteFor(was, j.g, ns, r.k)); hear(was, j.g); if (j.g.last.foul && was.turn === r.k) buzz(60); }
         continue;
       }
       const x = gr.current; if (r.why !== 'void' && r.shots.length && r.why !== 'left' && r.why !== 'away' && (x.turn !== r.turn && !x.over || x.over !== (r.phase === 'over') || (x.over && x.won !== r.winner))) { actR.current?.('void'); } // the two phones don't agree
-      if (r.phase === 'over') { if (counted.current !== r.seed && r.winner != null) { counted.current = r.seed; countGame(r.winner === r.k); ring(r.winner === r.k ? 'proud' : 'no'); } await wait(500); if (alive.current && latest.current.phase === 'over') setDone({ winner: r.winner, why: r.why }); }
+      if (r.phase === 'over') { if (counted.current !== r.seed && r.winner != null) { counted.current = r.seed; countGame(r.winner === r.k); sfx(r.winner === r.k ? 'win' : 'lose'); } await wait(500); if (alive.current && latest.current.phase === 'over') setDone({ winner: r.winner, why: r.why }); }
       setClock(r.phase === 'play' ? { k: r.v, left: Math.max(0, Math.min(45, r.left - (Date.now() - r.at) / 1000)) } : null); if (latest.current === r) break;
     }
     working.current = false; if (alive.current) setBusy(false);
@@ -178,7 +184,7 @@ function Online({ session, first, asking, onStay, onGone, onNext, onBird }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const { act, lost } = useRoom(session, first, onView); actR.current = act;
   const mine = Boolean(g && room.phase === 'play' && room.turn === me && g.turn === me && !g.over && !done); const can = mine && !busy && count.current === room.shots.length;
-  useEffect(() => { if (g) table.current?.show(g, can ? 'aim' : 'watch'); }, [g, can]); useEffect(() => { if (can) { buzz(30); ring('place'); } }, [can]);
+  useEffect(() => { if (g) table.current?.show(g, can ? 'aim' : 'watch'); }, [g, can]); useEffect(() => { if (can) { buzz(30); sfx('turn'); } }, [can]); useHurry(clock, can);
   const shoot = async (shot) => { // sent at once; both tables then play it
     const was = gr.current; const n = count.current; const r = playShot(was, shot); const x = { n, ...shot, next: r.g.turn, over: r.g.over, win: r.g.won ?? 0, ms: Math.round((r.sim.t / 1.15) * 1000) + 600 }; setBusy(true); setClock(null);
     for (let i = 0; i < 6; i += 1) { const a = await act('shot', x); if (!alive.current) return; if (a.ok) { if (a.shots && a.shots.length <= n) { setBusy(false); setMsg('That shot came too late.'); } return; } setMsg('Sending your shot again…'); await wait(1200); } setBusy(false); setMsg(WHY.server);
@@ -205,7 +211,7 @@ export default function PoolGame() {
   usePageMeta({ title: 'Chirpy Pool: 8-ball and 9-ball', description: 'Play 8-ball and 9-ball pool free in your browser: against Chirpy the bird, someone online, a friend on one phone, or through 30 trick shots. No sign-up, nothing to pay.', path: '/games/pool' });
   const [q, setQ] = useSearchParams(); const [invite, setInvite] = useState(() => cleanCode(q.get('room'))); const [game, setGame] = useState(null); const [live, setLive] = useState(null); const [back, setBack] = useState(savedRoom); const [asking, setAsking] = useState(false); const [msg, setMsg] = useState(''); const [saved, setSaved] = useState(readGame); const [trick, setTrick] = useState(0); const [first, setFirst] = useState('');
   useEffect(() => { if (q.get('room')) setQ({}, { replace: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const enter = (r) => { setMsg(''); setAsking(false); setLive({ session: { code: r.code, token: r.token }, first: r }); }; const leave = () => { setGame(null); setFirst(''); setSaved(readGame()); setMsg(''); };
+  const enter = (r) => { setMsg(''); setAsking(false); setLive({ session: { code: r.code, token: r.token }, first: r }); }; const leave = () => { save(KEY, null); setGame(null); setFirst(''); setSaved(null); setMsg(''); };
   useEffect(() => { if (!msg) return undefined; const t = window.setTimeout(() => setMsg(''), 5000); return () => window.clearTimeout(t); }, [msg]);
   const bird = (text) => { setMsg(text); setLive(null); setBack(null); const level = load(LEVEL) || 'smart'; setGame({ key: Date.now(), start: { mode: 'bird', level, g: newGame({ players: [{ name: 'You' }, { name: 'Chirpy', bot: true }] }) } }); };
   return (

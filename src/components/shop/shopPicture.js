@@ -19,7 +19,8 @@ export function wrapLines(ctx, text, width, most) {
 }
 /** One product for a story: 1080 × 1920, everything between the places Instagram and WhatsApp cover with their own buttons. */
 export async function productStory(g, design, store) {
-  const im = await drawable(cardPhoto(g.image, 1080)); if (!im) return null;
+  // the large photo; where its server won't let a picture be made from it, SORA's own copy
+  const im = (await drawable(cardPhoto(g.image, 1080))) || (await drawable(cardPhoto(g.image, 560))); if (!im) return null;
   const p = palette(design); const f = shopFont(design.font); await typeReady(design, f);
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const x = c.getContext('2d');
   x.fillStyle = p.bg; x.fillRect(0, 0, 1080, 1920); x.strokeStyle = p.trim; x.lineWidth = 2; x.strokeRect(44, 44, 992, 1832); x.strokeRect(56, 56, 968, 1808);

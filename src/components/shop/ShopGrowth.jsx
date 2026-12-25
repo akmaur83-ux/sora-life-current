@@ -7,7 +7,7 @@ import { useStore } from '../../lib/store.jsx';
 import { loadShopFont, normalizeDesign } from '../../lib/shopDesign.js';
 import { shopItemPath } from '../../lib/shopScope.jsx';
 import { SOURCES, captionsFor, indiaDay, storeScore, taggedLink, todaysPick } from '../../lib/shopGrowth.js';
-import { noteShared } from '../../lib/shopApi.js';
+import { asData, noteShared } from '../../lib/shopApi.js';
 
 // What moves a store forward (0082, owner 2026-12-24): how ready it is and the one thing to do next, one product to share
 // today with its picture and words, and where visitors come from. Every figure is the database's.
@@ -33,9 +33,11 @@ export function TodayCard({ d, traffic, onShared }) {
   const g = useMemo(() => todaysPick(d.goods, day, skip), [d.goods, day, skip]); const [pic, setPic] = useState(null); const [say, setSay] = useState('plain'); const live = s.status === 'live' && !s.held;
   useEffect(() => { loadShopFont(design.font); }, [design.font]);
   useEffect(() => {
-    if (!g || !live) return undefined; let on = true; let url = null; setPic(null);
-    productStory(g, design, s).then((b) => { if (!on) return; if (!b) { setPic(false); return; } url = URL.createObjectURL(b); setPic({ url, file: new File([b], `${s.slug}-${g.slug}`.slice(0, 80) + '.jpg', { type: 'image/jpeg' }) }); }).catch(() => { if (on) setPic(false); });
-    return () => { on = false; if (url) URL.revokeObjectURL(url); };
+    if (!g || !live) return undefined; let on = true; setPic(null);
+    // Shown as data, not a blob address: the site's own safety rule allows only pictures from the web or from data, so the blob one
+    // stayed blank on the live site (2026-12-25).
+    productStory(g, design, s).then(async (b) => { if (!on) return; if (!b) { setPic(false); return; } const url = await asData(b); if (on) setPic({ url, file: new File([b], `${s.slug}-${g.slug}`.slice(0, 80) + '.jpg', { type: 'image/jpeg' }) }); }).catch(() => { if (on) setPic(false); });
+    return () => { on = false; };
   }, [g?.ref, g?.price, g?.note, design, live]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!live || !g) return null;
   const link = `${SITE}${shopItemPath(s.slug, g.kind, g.slug)}`; const text = (from) => captionsFor(g, s, taggedLink(link, from)).find((c) => c.id === say).text; const done = (via) => { noteShared(via); onShared?.(); };
@@ -47,7 +49,7 @@ export function TodayCard({ d, traffic, onShared }) {
   };
   return (
     <section className="dkcard grday">
-      <div className="grday__pic">{pic ? <img src={pic.url} alt={`Story picture of ${g.name}`} width="1080" height="1920" /> : <div className="grday__wait">{pic === false ? <img src={cardPhoto(g.image, 480)} alt="" /> : <span role="status">Making your picture…</span>}</div>}</div>
+      <div className="grday__pic">{pic ? <img src={pic.url} alt={`Story picture of ${g.name}`} width="1080" height="1920" /> : <div className="grday__wait">{g.image && <img src={cardPhoto(g.image, 480)} alt="" />}{pic !== false && <span role="status">Making your picture…</span>}</div>}</div>
       <div className="grday__in">
         <header><h2>Share this today</h2>{traffic && <p>{traffic.shared_today ? <><Icon name="check" size={15} /> Shared today. </> : null}{traffic.share_days > 0 ? `You’ve shared on ${traffic.share_days} of the last 7 days.` : 'One share a day beats ten in one day.'}</p>}</header>
         <p className="grday__name"><b>{g.name}</b></p>

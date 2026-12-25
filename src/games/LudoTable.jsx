@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { COLOURS, DONE, LANE, SAFE, START, TRACK, choose, moved, movesFor, placeOf, rolled } from './ludo.js';
 import { play, soundOn, wake } from '../chirpy3d/sound.js';
+import { sfx } from './gameSound.js';
 
 // The Ludo table every way of playing shares: a plain, clear board (owner, 2026-12-24: "zayada designs vgera htao texturs
 // bhi"), the pieces, the dice, and the stage that plays rolls and moves on it one after another.
 export const ring = (id) => { if (wake()) play(id, { over: true }); };
 export const buzz = (ms) => { try { if (soundOn()) navigator.vibrate?.(ms); } catch { /* not on this phone */ } };
+
+/** The last five seconds of your own turn, heard. */
+export function useHurry(clock, mine) { const k = clock?.k; useEffect(() => { if (!mine || !clock) return undefined; const ts = [5, 4, 3, 2, 1].map((s, i) => { const w = (clock.left - s) * 1000; return w > 0 ? window.setTimeout(() => sfx('clock', i), w) : 0; }); return () => ts.forEach((t) => window.clearTimeout(t)); }, [k, mine]); } // eslint-disable-line react-hooks/exhaustive-deps
 
 /** Holds the game on screen and animates what happens to it. roll() and move() finish when the eye has seen them. */
 export function useStage(fast) {
@@ -16,13 +20,13 @@ export function useStage(fast) {
   useEffect(() => stop, [stop]);
   const set = useCallback((x) => { gr.current = x; setG(x); }, []);
   const roll = useCallback(async (d) => {
-    const id = run.current; const was = gr.current; setBusy(true); setRolling(true); ring('tick'); setFace(d); setSpin((v) => v + 1); setLast((l) => ({ ...l, [was.turn]: d })); await wait(560); if (id !== run.current) return null;
-    setRolling(false); ring('place'); const r = rolled(was, d); if (r.say) { ring('no'); await wait(560); if (id !== run.current) return null; } set(r.g); setBusy(false); return r;
+    const id = run.current; const was = gr.current; setBusy(true); setRolling(true); sfx('shake'); setFace(d); setSpin((v) => v + 1); setLast((l) => ({ ...l, [was.turn]: d })); await wait(560); if (id !== run.current) return null;
+    setRolling(false); sfx('land'); const r = rolled(was, d); if (!r.say && d === 6) sfx('six'); if (r.say) { sfx(r.say === 'three' ? 'three' : 'dud'); await wait(560); if (id !== run.current) return null; } set(r.g); setBusy(false); return r;
   }, [set, wait]);
   const move = useCallback(async (i) => {
     const id = run.current; const was = gr.current; const r = moved(was, i); if (!r) return null; setBusy(true); const me = was.players[was.turn]; const from = me.at[i]; const to = from === -1 ? 0 : from + was.dice;
-    for (const p of from === -1 ? [0] : Array.from({ length: was.dice }, (_, k) => from + k + 1)) { setWalk({ who: was.turn, i, p }); ring('tick'); await wait(150); if (id !== run.current) return null; }
-    setWalk(null); if (r.took.length) { setHit({ who: was.turn, i, to, k: Date.now() }); ring('catch'); window.setTimeout(() => { if (id === run.current) setHit(null); }, 700); } else if (r.won) ring('proud'); else if (to === DONE) ring('right');
+    for (const p of from === -1 ? [0] : Array.from({ length: was.dice }, (_, k) => from + k + 1)) { setWalk({ who: was.turn, i, p }); if (from === -1) sfx('out'); else sfx('step', p - from); await wait(150); if (id !== run.current) return null; }
+    setWalk(null); if (r.took.length) { setHit({ who: was.turn, i, to, k: Date.now() }); sfx('caught'); window.setTimeout(() => { if (id === run.current) setHit(null); }, 700); } else if (to === DONE) { if (!r.won) sfx('home'); } else if (from !== -1 && to <= 50 && SAFE.has((START[me.seat] + to) % 52)) sfx('safe');
     set(r.g); await wait(110); if (id !== run.current) return null; setBusy(false); return { ...r, who: was.turn, i, to };
   }, [set, wait]);
   return { g, now: gr, set, roll, move, stop, wait, face, spin, rolling, walk, hit, last, setLast, busy };

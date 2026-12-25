@@ -3,14 +3,15 @@ import { useSearchParams } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import GameFrame from '../games/GameFrame.jsx';
 import { COLOURS, DONE, choose, movesFor, newGame, readGame, rollDice } from '../games/ludo.js';
-import { Dice, LudoTable, buzz, canPick, ring, suggest, useStage } from '../games/LudoTable.jsx';
+import { sfx } from '../games/gameSound.js';
+import { Dice, LudoTable, buzz, canPick, ring, suggest, useHurry, useStage } from '../games/LudoTable.jsx';
 import { WHY, askRoom, cleanCode, findMatch, forgetRoom, joinRoom, playersNow, openRoom, roomLink, savedName, savedRoom, useRoom } from '../games/ludoRoom.js';
 import { usePageMeta } from '../lib/pageMeta.js';
 
 // ============================================================
 // Chirpy Ludo (/games/ludo): against Chirpy and his friends, online with whoever is looking ("Play now") or with friends by a room code (0083), or passed
 // round on one phone. The rules are in src/games/ludo.js. For fun only: nothing to pay, nothing to win, no SORA Points.
-// A game half played is kept on this device, so a closed tab loses nothing.
+// Coming back always starts afresh (owner, 2026-12-25): leaving a game ends it. Only a page that closed by itself mid-game offers it once, below the start button.
 // ============================================================
 const KEY = 'sora:ludo'; const STATS = 'sora:ludo-stats'; const FAST = 'sora:ludo-fast'; const BOTS = ['Chirpy', 'Mithu', 'Pinky'];
 const pick = (l) => l[Math.floor(Math.random() * l.length)]; const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }; const save = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
@@ -37,7 +38,7 @@ const Pick = ({ value, set, options, label }) => <div className="gm-pick" role="
 const Tick = ({ on, set, children }) => <label className="ld-tick"><input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /><span>{children}</span></label>;
 
 function Setup({ saved, room, back, onResume, onStart, onRoom, onBack }) {
-  const [mode, setMode] = useState(room || back ? 'online' : 'bots'); const [n, setN] = useState(2); const [pieces, setPieces] = useState(2); const [names, setNames] = useState(['', '', '', '']); const [level, setLevel] = useState('smart'); const [colour, setColour] = useState(3); const [out, setOut] = useState(false); const [easy, setEasy] = useState(false); const [fast, setFast] = useState(() => load(FAST) === true);
+  const [mode, setMode] = useState(room ? 'online' : 'bots'); const [n, setN] = useState(2); const [pieces, setPieces] = useState(2); const [names, setNames] = useState(['', '', '', '']); const [level, setLevel] = useState('smart'); const [colour, setColour] = useState(3); const [out, setOut] = useState(false); const [easy, setEasy] = useState(false); const [fast, setFast] = useState(() => load(FAST) === true);
   const [name, setName] = useState(savedName); const [code, setCode] = useState(room); const [busy, setBusy] = useState(false); const [why, setWhy] = useState(''); const [want, setWant] = useState(2); const [now, setNow] = useState(null);
   useEffect(() => { if (mode !== 'online') return undefined; let on = true; const look = () => playersNow().then((x) => { if (on) setNow(x); }); look(); const t = window.setInterval(look, 15000); return () => { on = false; window.clearInterval(t); }; }, [mode]); const st = useMemo(() => load(STATS), []); const opt = { out, easy };
   const online = async (f, free) => { if (busy) return; if (!free && !name.trim()) { setWhy('Add your name first, so your friends know who is winning.'); return; } setBusy(true); setWhy(''); const r = await f(); setBusy(false); if (r.ok) onRoom(r, fast); else setWhy(WHY[r.reason] || WHY.server); };
@@ -52,8 +53,8 @@ function Setup({ saved, room, back, onResume, onStart, onRoom, onBack }) {
       {st?.n > 0 && !invited && <p className="ld-stats"><b>{st.n}</b> played <b>{st.w}</b> won{st.best > 1 && <> <b>{st.best}</b> best streak</>}</p>}
       {invited ? <p>Your friend has saved you a seat in room <b>{room}</b>.</p> : <div className="ld-modes" role="tablist" aria-label="How to play">{[['bots', 'With Chirpy'], ['online', 'Online'], ['phone', 'One phone']].map(([v, t]) => <button key={v} type="button" role="tab" aria-selected={mode === v} onClick={() => { setMode(v); setWhy(''); }}>{t}</button>)}</div>}
       {mode === 'online' ? <>
-        {back && !invited && <button type="button" className="gm-btn" onClick={onBack}>Back to your game</button>}
         {!invited && <section className="ld-quick"><Pick value={want} set={setWant} label="Players" options={[[2, '2'], [4, '4']]} /><button type="button" className="gm-btn" disabled={busy} onClick={quick}>{busy ? 'One moment…' : 'Play now'}</button><p>{now > 0 ? <><i aria-hidden="true" />{now === 1 ? '1 person is playing right now.' : `${now} people are playing right now.`}</> : 'We’ll find someone who’s online. If nobody turns up in 20 seconds, Chirpy plays.'}</p></section>}
+        {back && !invited && <button type="button" className="gm-btn gm-btn--line" onClick={onBack}>Back to your last room</button>}
         {!invited && <h2 className="ld-or">Or play with friends</h2>}
         <div className="gm-names ld-name"><input value={name} maxLength={14} placeholder="Your name" aria-label="Your name" autoComplete="nickname" onChange={(e) => setName(e.target.value)} /></div>
         {invited ? <button type="button" className="gm-btn" disabled={busy} onClick={join}>{busy ? 'Joining…' : 'Join the game'}</button> : <>
@@ -62,10 +63,9 @@ function Setup({ saved, room, back, onResume, onStart, onRoom, onBack }) {
           <form className="ld-join" onSubmit={(e) => { e.preventDefault(); if (code.length === 5) join(); }}><input value={code} onChange={(e) => setCode(cleanCode(e.target.value))} placeholder="Room code" aria-label="Room code" autoCapitalize="characters" autoComplete="off" spellCheck="false" /><button type="submit" className="gm-btn gm-btn--line" disabled={code.length !== 5 || busy}>Join</button></form></>}
         {why && <p className="ld-why" role="alert">{why}</p>}
       </> : <>
-        {saved && <button type="button" className="gm-btn" onClick={() => onResume(fast)}>Continue your game</button>}
         <Pick value={n} set={setN} label="Players" options={[[2, '2'], [3, '3'], [4, '4']]} /><Pick value={pieces} set={setPieces} label="Pieces" options={[[2, 'Quick (2)'], [4, 'Full (4)']]} />
         {mode === 'phone' && <div className="gm-names">{Array.from({ length: n }, (_, i) => <input key={i} value={names[i]} maxLength={14} placeholder={`Player ${i + 1}`} aria-label={`Name of player ${i + 1}`} onChange={(e) => setNames(names.map((x, k) => (k === i ? e.target.value : x)))} />)}</div>}
-        {more}<button type="button" className={`gm-btn${saved ? ' gm-btn--line' : ''}`} onClick={start}>{saved ? 'Start a new game' : 'Start playing'}</button></>}
+        {more}<button type="button" className="gm-btn" onClick={start}>Start playing</button>{saved && <button type="button" className="ld-back" onClick={() => onResume(fast)}>Your page closed mid-game. Go back to it</button>}</>}
       <details><summary>How to play</summary><ul><li>Roll a six to bring a piece out. A six gives you another roll; three sixes in a row lose the turn.</li><li>Land on someone else’s piece and it goes back to its base, and you roll again.</li><li>Nobody can be caught on a star.</li><li>Bring every piece to the middle, by exact count, to win.</li>{mode === 'online' && <li>Play now seats you with anyone who’s looking. You have 30 seconds a turn. If you step away, Chirpy plays for you until you’re back.</li>}</ul></details>
       <p className="gm-fine">Every roll is random and the same for everyone, Chirpy too. Just for fun: nothing to pay, no prizes and no SORA Points.</p>
     </div>
@@ -94,12 +94,12 @@ function Result({ g, you, shift = 0, again, children }) {
 // ---------- against the birds, or one phone passed round ----------
 function Local({ start, extra, onLeave }) {
   const stage = useStage(extra.fast); const { g, busy } = stage; const [say, setSay] = useState(''); const [mood, setMood] = useState('wave'); const [hint, setHint] = useState(null); const { level, shift } = extra; const birds = start.players.some((q) => q.bot); const counted = useRef(false);
-  const begin = (x) => { stage.stop(); stage.set(x); stage.setLast({}); counted.current = false; setHint(null); setMood('wave'); setSay(birds ? pick(LINES.start) : CALL.start()); ring('greet'); };
-  useEffect(() => { begin(start); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const begin = (x) => { stage.stop(); stage.set(x); stage.setLast({}); counted.current = false; setHint(null); setMood('wave'); setSay(birds ? pick(LINES.start) : CALL.start()); ring('greet'); sfx('start'); };
+  useEffect(() => { begin(start); return () => save(KEY, null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const talk = (id, k) => { if (!id) return; const q = stage.now.current.players[k] || start.players[k]; if (!birds) { setMood(FACE[id]); setSay(CALL[id](q.name)); return; } const mine = !q.bot && LINES[`${id}You`] ? `${id}You` : id; setMood(FACE[mine]); setSay(pick(LINES[mine])); };
   const keep = (x) => save(KEY, x && !x.over ? { ...x, dice: null, level, shift } : null);
   const roll = async () => { const k = stage.now.current.turn; const d = rollDice(); const r = await stage.roll(d); if (!r) return; talk(rollWord(r, d), k); keep(r.g); };
-  const go = async (i) => { const k = stage.now.current.turn; setHint(null); const r = await stage.move(i); if (!r) return; const w = moveWord(r); talk(w, k); if (w === 'took' && birds && r.took.some(([q]) => !r.g.players[q].bot)) buzz(60); keep(r.g); if (r.g.over && birds && !counted.current) { counted.current = true; countGame(r.g.players[0].place === 1); } };
+  const go = async (i) => { const k = stage.now.current.turn; setHint(null); const r = await stage.move(i); if (!r) return; const w = moveWord(r); talk(w, k); if (w === 'took' && birds && r.took.some(([q]) => !r.g.players[q].bot)) buzz(60); keep(r.g); if (r.g.over && birds && !counted.current) { counted.current = true; countGame(r.g.players[0].place === 1); sfx(r.g.players[0].place === 1 ? 'win' : 'lose'); } else if (r.g.over && !birds) sfx('win'); };
   const me = g?.players[g.turn]; const you = Boolean(me && !me.bot);
   useEffect(() => { // the birds' turns, and a person's only possible move
     if (!g || g.over || busy) return undefined; const list = canPick(g); const pace = extra.fast ? 0.5 : 1; let t;
@@ -126,7 +126,7 @@ function Online({ session, first, fast, asking: leaving, onStay, onGone, onNext 
     if (working.current) return; working.current = true;
     while (queue.current.length && alive.current) {
       const e = queue.current.shift(); const now = stage.now.current;
-      if (e.t === 'end') { if (sig(now) !== sig(e.g)) show(e.g); else stage.set(e.g); if (e.g.over && !counted.current) { counted.current = true; countGame(e.g.players[e.k].place === 1); } setClock(e.phase === 'play' ? { k: e.v, left: Math.max(0, e.left - (Date.now() - e.at) / 1000) } : null); setSent(false); }
+      if (e.t === 'end') { if (sig(now) !== sig(e.g)) show(e.g); else stage.set(e.g); if (e.g.over && !counted.current) { counted.current = true; countGame(e.g.players[e.k].place === 1); sfx(e.g.players[e.k].place === 1 ? 'win' : 'lose'); } setClock(e.phase === 'play' ? { k: e.v, left: Math.max(0, e.left - (Date.now() - e.at) / 1000) } : null); setSent(false); }
       else if (e.t === 'say') { setSays((s) => ({ ...s, [e.k]: { n: e.n, text: SAYS[e.x] } })); window.setTimeout(() => { if (alive.current) setSays((s) => (s[e.k]?.n === e.n ? { ...s, [e.k]: null } : s)); }, 3200); if (e.k !== e.me) ring('tick'); }
       else if (e.t === 'left') talk('left', e.k);
       else if (e.t === 'roll' && now && now.turn === e.k && !now.dice) { const r = await stage.roll(e.d); if (r) talk(rollWord(r, e.d), e.k); }
@@ -139,13 +139,13 @@ function Online({ session, first, fast, asking: leaving, onStay, onGone, onNext 
     if (!r.g) { queue.current = []; seen.current = null; counted.current = false; show(null); setSay(''); setSays({}); setClock(null); return; }
     const fresh = seen.current == null ? null : r.ev.filter((e) => e.n > seen.current); const gap = !fresh || fresh.some((e) => e.t === 'start') || (fresh.length && fresh[0].n !== seen.current + 1) || fresh.length + queue.current.length > 14; const was = seen.current; seen.current = r.n;
     const end = { t: 'end', g: r.g, v: r.v, left: r.left ?? 0, at: Date.now(), phase: r.phase, k: r.k };
-    if (gap) { queue.current = [end]; show(r.g); if (was == null || fresh?.some((e) => e.t === 'start')) { counted.current = r.phase === 'over'; stage.setLast({}); setMood('wave'); setSay(CALL.start()); ring('greet'); } } else queue.current.push(...fresh.map((e) => ({ ...e, me: r.k })), end);
+    if (gap) { queue.current = [end]; show(r.g); if (was == null || fresh?.some((e) => e.t === 'start')) { counted.current = r.phase === 'over'; stage.setLast({}); setMood('wave'); setSay(CALL.start()); ring('greet'); sfx('start'); } } else queue.current.push(...fresh.map((e) => ({ ...e, me: r.k })), end);
     work();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const { act, lost } = useRoom(session, first, onView);
   const send = async (what, x) => { if (sent) return; setSent(true); setHint(null); const r = await act(what, x); if (!r.ok) { setSent(false); setNote(WHY.server); } };
   const mine = Boolean(g && room.phase === 'play' && g.turn === room.k && !g.over); const ready = mine && !g.dice && !busy && !sent; const can = mine && !busy && !sent ? canPick(g) : [];
-  useEffect(() => { if (ready) { buzz(30); ring('place'); } }, [ready]);
+  useEffect(() => { if (ready) { buzz(30); sfx('turn'); } }, [ready]); useHurry(clock, ready || Boolean(can?.length));
   const leave = async () => { await askRoom(session, 'leave'); forgetRoom(); onGone(''); };
   const ask = leaving && <div className="gm-over"><div className="gm-card"><h2>Leave this room?</h2><p>{room.phase === 'play' ? 'Chirpy will finish the game in your place.' : 'Your friends can still play without you.'}</p><button type="button" className="gm-btn" onClick={onStay}>Stay</button><button type="button" className="gm-btn gm-btn--line" onClick={leave}>Leave the room</button></div></div>;
   if ((!room.g || !g) && room.want) return <><div className="gm-card gm-setup ld-find"><img src="/public/img/mascot/chirpy-shop.webp" alt="" width="150" height="150" /><h1>Looking for players…</h1><p role="status">{room.seats.length > 1 ? `${room.seats.length} of ${room.want} are here.` : 'Nobody else yet.'} Starting in {room.starts ?? 20} seconds{room.seats.length < room.want ? ', with Chirpy in any empty seat' : ''}.</p>
@@ -179,7 +179,7 @@ export default function LudoGame() {
     if (!back) return; let on = true; askRoom(back, 'see').then((r) => { if (!on) return; if (r.ok) { if (asked === back.code) enter({ ...r, token: back.token }); } else if (r.reason === 'none') { forgetRoom(); setBack(null); } }); return () => { on = false; }; // eslint-disable-line consistent-return
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const enter = (r, fast = load(FAST) === true) => { setMsg(''); setLive({ session: { code: r.code, token: r.token }, first: r.phase ? r : null, fast }); if (params.has('room')) setParams({}, { replace: true }); };
-  const raw = load(KEY); const leave = () => { setGame(null); setSaved(readGame(JSON.stringify(load(KEY)))); };
+  const raw = load(KEY); const leave = () => { save(KEY, null); setGame(null); setSaved(null); };
   return (
     <GameFrame title="Chirpy Ludo" plain onRestart={live ? () => setEnding(true) : game ? leave : undefined}>
       {live ? <Online key={live.session.token} session={live.session} first={live.first} fast={live.fast} asking={ending} onStay={() => setEnding(false)} onNext={async (want) => { const old = live.session; const r = await findMatch(want, 2); askRoom(old, 'leave'); if (r.ok) enter(r, live.fast); else setMsg(WHY[r.reason] || WHY.server); }} onGone={(why) => { setLive(null); setEnding(false); setBack(null); setInvite(''); setMsg(why); }} />

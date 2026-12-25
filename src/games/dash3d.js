@@ -12,6 +12,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Chirpy } from '../chirpy3d/rig.js';
 import { Motion } from '../chirpy3d/motion.js';
 import * as sound from '../chirpy3d/sound.js';
+import { sfx } from './gameSound.js';
 import * as P from './dashparts.js';
 import { LANE_W, LOW, POWER_S, TALL, Track, ZONES, ZONE_M, speedAt, stops, zoneAt } from './track.js';
 
@@ -76,17 +77,17 @@ export class Dash {
     Object.assign(this, { rows: [], mangoes: [], gifts: [], metres: 0, x: 0, y: 0, vy: 0, lane: 1, slide: 0, legs: 0, v: speedAt(0), track: new Track(this.random), nextAt: 0, on_: {}, run: { mangoes: 0, slides: 0, jumps: 0, close: 0, powers: 0, bounces: 0 }, chain: 0, chainT: 0, movedT: 9, back: 0, crash: 0, safe: 0, zone: 0, gateAt: ZONE_M, nextGear: 200, want: 0, fly: 0, squash: 0 });
     this.side.forEach((g) => this.#dress(g, 0)); this.gates.forEach((g) => { g.visible = false; }); this.stars.forEach((q) => { q.visible = false; });
   }
-  go() { this.#reset(); this.state = 'run'; let z = -30; while (z > -FAR + 8) { this.#row(z); z -= this.nextAt; } this.nextAt = -FAR + 8 - z; this.m.feel('excited'); sound.setVoice('grown'); this.#ring('excited'); this.#tell(true); }
+  go() { this.#reset(); this.state = 'run'; let z = -30; while (z > -FAR + 8) { this.#row(z); z -= this.nextAt; } this.nextAt = -FAR + 8 - z; this.m.feel('excited'); sound.setVoice('grown'); this.#ring('excited'); sfx('start'); this.#tell(true); }
   pause(v) { if (this.state === 'run' && v) this.state = 'pause'; else if (this.state === 'pause' && !v) { this.state = 'run'; this.last = 0; } this.on.state?.(this.state); }
   stop() { this.dead = true; cancelAnimationFrame(this.raf); this.ro?.disconnect(); this.offs?.forEach((f) => f()); this.env?.dispose(); this.shadeTex?.dispose(); this.scene?.traverse((o) => { o.geometry?.dispose?.(); const l = Array.isArray(o.material) ? o.material : [o.material]; l.forEach((q) => { q?.map?.dispose?.(); q?.dispose?.(); }); }); this.r?.dispose(); }
 
   // ---------- what the player asks for ----------
-  #side(k) { if (this.state !== 'run' || this.lane + k < 0 || this.lane + k > 2) return; this.lane += k; this.movedT = 0; this.#ring('tick'); }
+  #side(k) { if (this.state !== 'run' || this.lane + k < 0 || this.lane + k > 2) return; this.lane += k; this.movedT = 0; sfx('swish'); }
   left() { this.#side(-1); }
   right() { this.#side(1); }
   get quick() { return 1 + max(0, this.v - 10) * 0.028; } // everything he does keeps up with how fast he is going
-  jump() { if (this.state !== 'run' || this.fly > 0) return; if (this.y <= 0.02) { this.vy = 8.7 * this.quick; this.slide = 0; this.#ring('hop'); this.#dust(6); } else this.want = 0.16; }
-  duck() { if (this.state !== 'run' || this.fly > 0) return; if (this.y > 0.02) this.vy = -17 * this.quick; this.slide = 0.72 / Math.sqrt(this.quick); this.#dust(5); }
+  jump() { if (this.state !== 'run' || this.fly > 0) return; if (this.y <= 0.02) { this.vy = 8.7 * this.quick; this.slide = 0; sfx('hop'); this.#dust(6); } else this.want = 0.16; }
+  duck() { if (this.state !== 'run' || this.fly > 0) return; if (this.y > 0.02) this.vy = -17 * this.quick; this.slide = 0.72 / Math.sqrt(this.quick); sfx('slide'); this.#dust(5); }
   #ring(id) { if (sound.wake()) sound.play(id, { over: true }); }
   #controls() {
     const el = this.canvas.parentElement; let from = null; const off = []; const on = (t, e, f, o) => { t.addEventListener(e, f, o); off.push(() => t.removeEventListener(e, f, o)); };
@@ -105,7 +106,7 @@ export class Dash {
     if (w.mangoes) { const { lane, arc } = w.mangoes; const n = arc === 'high' ? 9 : 6; for (let i = 0; i < n; i++) { const u = i / (n - 1); this.mangoes.push({ x: x(lane), y: arc === 'high' ? 1.6 + 3.1 * sin(u * PI) : arc ? 0.75 + 1.35 * sin(u * PI) : 0.75, z: arc === 'high' ? z - 1 - i * 1.75 : z + 4.2 - i * 1.7, a: i * 0.5 }); } }
     if (w.power) { const m = this.#take(w.power.id); m.position.set(x(w.power.lane), 1.1, z - 6); m.scale.setScalar(1.25); this.gifts.push({ m, id: w.power.id }); } this.nextAt = w.gap;
   }
-  #gain(n, x, y, z) { this.run.mangoes += n; this.chain = this.chainT > 0 ? this.chain + 1 : 1; this.chainT = 0.9; this.#burst(x, y, z, 4, '#FFD24A', 0.45); if (sound.wake()) sound.play('tick', { over: true }); if (this.chain % 25 === 0) this.#say(`${this.chain} mangoes in a row!`, 'right'); }
+  #gain(n, x, y, z) { this.run.mangoes += n; this.chain = this.chainT > 0 ? this.chain + 1 : 1; this.chainT = 0.9; this.#burst(x, y, z, 4, '#FFD24A', 0.45); sfx('mango', this.chain); if (this.chain % 25 === 0) this.#say(`${this.chain} mangoes in a row!`, 'right'); }
   #say(text, ring) { this.on.say?.(text); if (ring) this.#ring(ring); }
   #power(id) {
     this.run.powers += 1; this.on_[id] = POWER_S[id]; this.#burst(this.x, 1.3 + this.y, 0, 26, POWER_LOOK[id], 0.8); this.#say({ magnet: 'Mango magnet!', wings: 'Wings! Up we go!', star: 'Double mangoes!' }[id], id === 'wings' ? 'fly' : 'right');
@@ -113,7 +114,7 @@ export class Dash {
   }
   #bump(q) {
     const k = q.userData.is; this.state = 'over'; this.crash = 0.0001; this.back = 7; this.vy = 4.2; this.fly = 0; this.m.feel(null); const mid = 1.2 + this.y; this.#burst(this.x, mid, 0.3, 26, k === 'crate' ? '#FFB21E' : k === 'matka' ? '#C8623A' : '#FFFFFF', 0.9); this.#burst(this.x, mid, 0.2, 12, '#12A36F', 1.1);
-    if (LOW.includes(k)) q.userData.toss = true; this.#ring('surprised'); window.setTimeout(() => { if (!this.dead && this.state === 'over') this.#ring('wrong'); }, 520); try { navigator.vibrate?.(90); } catch { /* not allowed */ } this.#tell(true); this.on.state?.('crash');
+    if (LOW.includes(k)) q.userData.toss = true; sfx('crash'); this.#ring('surprised'); window.setTimeout(() => { if (!this.dead && this.state === 'over') this.#ring('wrong'); }, 520); try { navigator.vibrate?.(90); } catch { /* not allowed */ } this.#tell(true); this.on.state?.('crash');
   }
   #tell(now) { const t = performance.now(); if (!now && t - (this.toldAt || 0) < 90) return; this.toldAt = t; this.on.tick?.({ metres: floor(this.metres), ...this.run, speed: this.v / speedAt(0), powers_: Object.entries(this.on_).filter(([, s]) => s > 0).map(([id, s]) => [id, s / POWER_S[id]]), zone: this.zone }); }
 
@@ -131,7 +132,7 @@ export class Dash {
       this.v += (speedAt(this.metres) * (this.fly > 0 ? 1.12 : 1) - this.v) * min(1, dt * 1.4); const d = this.v * dt; this.metres += d * M; this.legs += dt * (9.5 + this.v * 0.46); this.movedT += dt; if (this.chainT > 0) this.chainT -= dt; for (const k in this.on_) if (this.on_[k] > 0) this.on_[k] -= dt;
       this.x += ((this.lane - 1) * LANE_W - this.x) * min(1, dt * (12.5 + this.v * 0.16)); const q = this.quick;
       if (this.fly > 0) { this.fly -= dt; this.vy = 0; this.y += ((this.fly > 0.45 ? 4.35 + 0.12 * sin(this.t * 4) : 2.6) - this.y) * min(1, dt * 4.5); if (this.fly <= 0) { this.safe = 1.3; this.#say('Landing!'); } }
-      else if (this.y > 0 || this.vy > 0) { this.vy -= G * q * q * dt; this.y += this.vy * dt; if (this.y <= 0) { this.y = 0; this.vy = 0; this.#dust(5); if (this.want > 0) this.jump(); } }
+      else if (this.y > 0 || this.vy > 0) { this.vy -= G * q * q * dt; this.y += this.vy * dt; if (this.y <= 0) { this.y = 0; this.vy = 0; sfx('down'); this.#dust(5); if (this.want > 0) this.jump(); } }
       if (this.want > 0) this.want -= dt; if (this.slide > 0 && this.y < 0.05) this.slide -= dt; if (this.safe > 0) this.safe -= dt;
       this.#world(d); this.nextAt -= d; if (this.nextAt <= 0) this.#row(-FAR + 8); if (this.metres >= this.nextGear) { this.nextGear += 250; if (this.state === 'run') this.#say('Faster!', 'spin'); } if (this.y < 0.02 && this.slide <= 0 && floor(this.legs / PI) !== this.foot) { this.foot = floor(this.legs / PI); this.#dust(1); } if (this.state === 'run') this.#tell(false);
     } else if (this.state === 'wait') this.#world(dt * 1.2, true);

@@ -1,3 +1,4 @@
+import { sfx } from '../games/gameSound.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import GameFrame from '../games/GameFrame.jsx';
@@ -38,7 +39,7 @@ export default function DashGame() {
         tick: (r) => { setHud(r); for (const i of hits(r)) { const k = `${now.current.level}-${i}`; if (!told.current.has(k)) { told.current.add(k); say('Goal done!'); } } },
         over: (r) => {
           const { level, done } = now.current; const got = [...new Set([...done, ...hits(r)])]; const up = got.length === 3; const next = up ? { level: level + 1, done: [] } : { level, done: got }; keepLevel(next); setLv(next);
-          const score = scoreOf(r, level); const was = best0(); if (score > was) { try { localStorage.setItem(KEY, String(score)); } catch { /* private mode */ } setBest(score); } setEnd({ ...r, score, record: score > was && was > 0, line: pick(OVER), was: { level, done: got }, up });
+          const score = scoreOf(r, level); const was = best0(); if (score > was) { try { localStorage.setItem(KEY, String(score)); } catch { /* private mode */ } setBest(score); } window.setTimeout(() => sfx(up || (score > was && was > 0) ? 'win' : 'lose'), 900); setEnd({ ...r, score, record: score > was && was > 0, line: pick(OVER), was: { level, done: got }, up });
         } }); game.current = d;
       if (/^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)) window.__dash = d; // checks drive it by hand
       const ok = await d.start(worn.current); if (gone) return; if (ok) setState('wait'); else fail();

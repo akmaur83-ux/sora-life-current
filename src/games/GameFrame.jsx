@@ -3,14 +3,16 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import { setSound, soundOn, wake } from '../chirpy3d/sound.js';
+import { sfx, wakeGame } from './gameSound.js';
 
 // The full-screen frame both games sit in: a way out, sound on or off (the same switch as Chirpy's Nest), start again.
 export default function GameFrame({ title, onRestart, children, dark = false, plain = false }) {
   const [loud, setLoud] = useState(soundOn);
   useEffect(() => { const b = document.documentElement; b.classList.add('gm-open'); return () => b.classList.remove('gm-open'); }, []);
-  const sound = () => { const v = !loud; setSound(v); setLoud(v); if (v) wake(); };
+  const sound = () => { const v = !loud; setSound(v); setLoud(v); if (v) { wake(); wakeGame(); } };
+  const tap = (e) => { const b = e.target.closest?.('button, a, summary, label'); if (b && !b.disabled && !b.closest('.ld-dice, .ds')) sfx('tap'); };
   return createPortal(
-    <div className={`gm${dark ? ' gm--dark' : ''}${plain ? ' gm--plain' : ''}`} role="region" aria-label={title}>
+    <div className={`gm${dark ? ' gm--dark' : ''}${plain ? ' gm--plain' : ''}`} role="region" aria-label={title} onClickCapture={tap}>
       <div className="gm-bar">
         <Link to="/games" className="gm-ico" aria-label="Leave the game"><Icon name="x" size={20} /></Link>
         <b>{title}</b>

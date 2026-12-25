@@ -48,16 +48,19 @@ export const removePhoto = (id) => run('my_shop_photo_remove', { p_id: id });
 
 // ---------- photos ----------
 export const mediaUrl = (path) => (path ? `${SUPABASE_PUBLIC.url}/storage/v1/object/public/store-media/${path}` : null);
+/** A file as a data address, which the site may show. */
+export const asData = (file) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
 /** Make a photo small enough for a page (longest side `side`, WebP or JPEG), so a 12 MB phone photo uploads as ~300 KB. */
 export async function shrinkPhoto(file, side = 1600) {
-  const url = URL.createObjectURL(file);
   try {
+    // read as data: the live site's safety rule doesn't open blob addresses as pictures, so every upload was failing (2026-12-25)
+    const url = await asData(file);
     const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
     const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight)); const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     for (const [type, ext] of [['image/webp', 'webp'], ['image/jpeg', 'jpg']]) { const b = await new Promise((ok) => { c.toBlob(ok, type, 0.85); }); if (b && b.type === type) return { blob: b, ext, type }; }
     return null;
-  } catch { return null; } finally { URL.revokeObjectURL(url); }
+  } catch { return null; }
 }
 async function upload(file, userId, side) {
   if (!file || !/^image\//.test(file.type)) return { ok: false, reason: 'photo' };
