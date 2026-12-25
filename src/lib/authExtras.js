@@ -44,10 +44,37 @@ export function normaliseIndianMobile(raw) {
   return ten && /^[6-9]\d{9}$/.test(ten) ? `+91${ten}` : null;
 }
 
-/** Text a one-time code to this number (signs up a new number, signs in a known one). */
-export async function sendPhoneCode(phone, fullName) {
-  const { error } = await supabase.auth.signInWithOtp({ phone, options: fullName ? { data: { full_name: fullName } } : undefined });
+/** Text a one-time code to this number. `create: false` (logging in) never starts a second, empty account for someone who
+ * already has one under their email; `create: true` (Create account) opens a new account, or signs in a known number. */
+export async function sendPhoneCode(phone, { fullName, create = true } = {}) {
+  const { error } = await supabase.auth.signInWithOtp({ phone, options: { shouldCreateUser: create, ...(create && fullName ? { data: { full_name: fullName } } : {}) } });
   return { error };
+}
+
+/** A plain sentence for a phone sign-in problem. Pure. */
+export function phoneProblem(err, checking = false) {
+  const m = `${err?.code || ''} ${err?.message || ''}`;
+  if (/signups? not allowed|otp_disabled|user_not_found/i.test(m)) return 'no-account';
+  if (/phone_exists|already (been )?registered/i.test(m)) return 'That number is already the login for another account.';
+  if (/rate|too many|security purposes|seconds/i.test(m)) return 'Too many codes in a row. Wait a minute, then try again.';
+  if (/expired|invalid.*(token|otp)|token.*invalid/i.test(m)) return 'That code didn’t match or has run out. Check it, or send a new one.';
+  return checking ? 'Could not check that code just now. Please try again.' : 'Could not send the code just now. Please try again, or use your email.';
+}
+
+/** Add a mobile number to the account you are signed in to: text a code, then confirm it. */
+export async function addMobile(phone) {
+  const { error } = await supabase.auth.updateUser({ phone });
+  return { error };
+}
+export async function confirmMobile(phone, token) {
+  const { data, error } = await supabase.auth.verifyOtp({ phone, token: String(token).trim(), type: 'phone_change' });
+  return { error, user: data?.user ?? null };
+}
+
+/** '919876543210' (how the account keeps it) as '+91 98765 43210'. Pure. */
+export function showMobile(phone) {
+  const d = String(phone || '').replace(/\D/g, '');
+  return /^91\d{10}$/.test(d) ? `+91 ${d.slice(2, 7)} ${d.slice(7)}` : '';
 }
 
 /** Check the code. On success the session starts and the account page opens. */

@@ -59,6 +59,17 @@ test('waitlist storage: one function writes, admins read, the contact is kept on
   assert.match(read('src/pages/Membership.jsx'), /We use your number or email only for your application and membership\./);
 });
 
+test('0085: apply only when signed in; the admin sees the account and is asked for an email only when there is none', () => {
+  const page = read('src/pages/Membership.jsx'); const admin = read('src/admin/pages/Membership.jsx');
+  assert.match(page, /\{!user \? \(\s*<div className="sc-join__gate">/); assert.match(page, /afterSignIn\(`\/membership\?apply=\$\{tier\}`\)/);
+  assert.match(admin, /\{!row\.has_account && <input/); assert.match(admin, /<th>SORA account<\/th>/);
+  const sql = read('supabase/migrations/0085_card_accounts.sql');
+  assert.match(sql, /if me is null then return jsonb_build_object\('ok', false, 'reason', 'signin'\); end if;/);
+  assert.match(sql, /revoke all on function public\.account_by_contact\(text\) from public, anon, authenticated;/);
+  assert.match(sql, /u\.phone_confirmed_at is not null/);
+  assert.ok(existsSync(new URL('../supabase/migrations/rollback/0085_card_accounts_down.sql', import.meta.url)));
+});
+
 test('no payment on the membership page; you pay only if selected; benefits labelled as planned', () => {
   const page = read('src/pages/Membership.jsx');
   assert.doesNotMatch(page, /razorpay|checkout|payment_/i);

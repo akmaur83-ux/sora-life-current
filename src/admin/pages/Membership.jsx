@@ -15,28 +15,29 @@ const TIER_NAMES = { silver: 'Silver', gold: 'Gold', platinum: 'Platinum', royal
 // more selections (the server checks). Contacts are only for telling people about their application.
 const EMPTY = { pending: 'No applications waiting.', selected: 'Nobody selected and waiting for the fee.', rejected: 'No rejected applications.' };
 const DECIDE_MSG = { full: 'That tier is full.', pending: 'This person already has another application waiting.', missing: 'That application is gone.',
-  not_selected: 'Select the application first.', no_account: 'No SORA account with that email. Ask them to sign up, then enter the email they used.',
+  not_selected: 'Select the application first.', no_account: 'No SORA account with that email or mobile. Ask them to sign up on the site, then enter what they signed up with.',
   already: 'That account is already a member.', member: 'This application is a live member — manage it in the Members tab.', same: 'Nothing to change.', cancelled: 'This membership is cancelled. Reactivate it first.', months: 'Pick 1 to 12 months.', date: 'Pick an end date after they joined.', tier: 'Pick a tier.', name: 'Name on the card: 1 to 26 characters.', amount: 'Enter a number of points.', note: 'Add a short reason.', negative: 'That would take the balance below zero.' };
 
 // Activate (2026-12-18): once the owner has the fee for a SELECTED application, this makes the member — the next serial in
 // the tier, the name on the card, and the tier's joining SORA Points.
 function Activate({ row, onDone }) {
   const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState(row.contact.includes('@') ? row.contact : '');
+  const [email, setEmail] = useState(row.contact);
   const [cardName, setCardName] = useState(row.name || '');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   if (!open) return <button type="button" className="btn btn-sm" onClick={() => setOpen(true)}>Activate…</button>;
   async function go() {
     setBusy(true); setMsg('');
-    const { data, error: e } = await supabase.rpc('membership_activate', { p_application_id: row.id, p_email: email.trim() || null, p_card_name: cardName.trim() || null });
+    const { data, error: e } = await supabase.rpc('membership_activate', { p_application_id: row.id, p_email: row.has_account ? null : email.trim() || null, p_card_name: cardName.trim() || null });
     setBusy(false);
     if (e || !data?.ok) { setMsg(DECIDE_MSG[data?.reason] || 'Couldn’t activate. Try again.'); return; }
     setOpen(false); onDone(`Activated: ${row.tier} No. ${data.serial}, ${data.points} SORA Points.`);
   }
   return (
     <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-      <input className="input" style={{ width: 190 }} placeholder="Their SORA account email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Account email" />
+      {/* Asked only when the site can't tell whose card it is (an old application made without signing in). */}
+      {!row.has_account && <input className="input" style={{ width: 210 }} placeholder="Email or mobile they signed up with" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Account email or mobile" />}
       <input className="input" style={{ width: 150 }} placeholder="Name on the card" maxLength={26} value={cardName} onChange={(e) => setCardName(e.target.value)} aria-label="Name on the card" />
       <button type="button" className="btn btn-sm" disabled={busy} onClick={go}>{busy ? 'Activating…' : 'Fee received: activate'}</button>
       <button type="button" className="btn btn-sm btn-light" onClick={() => setOpen(false)}>Cancel</button>
@@ -76,8 +77,8 @@ function AddMember({ onDone }) {
   return (
     <div style={{ ...box, borderRadius: 10, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
       <b style={{ width: '100%' }}>Add a member directly</b>
-      <span className="adm-hint" style={{ width: '100%', margin: 0 }}>For someone you’ve already taken the fee from. They need a SORA account; use the email they signed up with.</span>
-      <input className="input" style={{ width: 220 }} placeholder="Their SORA account email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} aria-label="Account email" />
+      <span className="adm-hint" style={{ width: '100%', margin: 0 }}>For someone you’ve already taken the fee from. They need a SORA account; use the email or mobile number they sign in with.</span>
+      <input className="input" style={{ width: 220 }} placeholder="Email or mobile they sign in with" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} aria-label="Account email" />
       <select className="input" style={{ width: 130 }} value={f.tier} onChange={(e) => setF({ ...f, tier: e.target.value })} aria-label="Tier">
         {Object.entries(TIER_NAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
       </select>
@@ -269,13 +270,14 @@ function Applications({ filter, onCounts }) {
           {note && <p className="adm-hint" role="alert" style={{ color: note.startsWith('Activated') ? '#1F7A3A' : '#B42318' }}>{note}</p>}
           {rows.length === 0 && <p className="adm-hint">{EMPTY[filter]}</p>}
           {rows.length > 0 && (
-            <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>When</th><th>Tier</th><th>Name</th><th>Contact</th><th>Status</th><th /></tr></thead>
+            <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>When</th><th>Tier</th><th>Name</th><th>Contact</th><th>SORA account</th><th>Status</th><th /></tr></thead>
               <tbody>{rows.slice(0, 200).map((r) => (
                 <tr key={r.id}>
                   <td>{new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td>
                   <td style={{ textTransform: 'capitalize' }}>{TIER_NAMES[r.tier] || r.tier}</td><td>{r.name}</td><td>{r.contact}</td>
+                  <td>{r.has_account ? <span style={{ color: '#1F7A3A' }}>✓ {r.account || 'Linked'}</span> : <span style={{ color: '#9A6700' }}>Not found: ask what they signed up with</span>}</td>
                   <td style={{ textTransform: 'capitalize' }}>{r.status}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
+                  <td style={{ minWidth: 240, lineHeight: 2.6 }}>
                     {members[r.id] ? (
                       <><b style={{ color: '#1F7A3A' }}>Member · {TIER_NAMES[members[r.id].tier]} No. {members[r.id].serial}</b> <span className="adm-hint">Manage in the Members tab</span></>
                     ) : (

@@ -6,7 +6,7 @@ import ProductImage from '../components/ProductImage.jsx';
 import { useStore } from '../lib/store.jsx';
 import { useCustomerAuth } from '../lib/customerAuth.jsx';
 import { readConsent, markEmailPending, fetchMyMarketing, saveMyMarketing, openConsent } from '../lib/consent.js';
-import { useAuthMethods, resendConfirmation, normaliseIndianMobile, sendPhoneCode, verifyPhoneCode } from '../lib/authExtras.js';
+import { useAuthMethods, resendConfirmation, normaliseIndianMobile, sendPhoneCode, verifyPhoneCode, phoneProblem, addMobile, confirmMobile, showMobile } from '../lib/authExtras.js';
 import { supabase } from '../lib/supabase.js';
 import { listAddresses, createAddress, updateAddress, deleteAddress, setDefaultAddress } from '../lib/customerData.js';
 import { enabledOAuthProviders, signInWithProvider, PROVIDER_LABELS } from '../lib/oauth.js';
@@ -332,6 +332,10 @@ function AuthView() {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [codeSentTo, setCodeSentTo] = useState('');
+  // Mobile or email, for both tabs (owner, 2026-12-25: "mobile number se account bne ... login mobile se ho jaye"). `joining` is
+  // which tab the phone form is under: Log in never opens a second, empty account; Create account does open one.
+  const [joining, setJoining] = useState(false);
+  const [touched, setTouched] = useState(false);
 
   // Emails from SORA LIFESTYLE: unticked unless this browser already said yes in the choices pop-up.
   const [wantsEmail, setWantsEmail] = useState(() => readConsent()?.marketing === true);
@@ -345,7 +349,11 @@ function AuthView() {
 
   useEffect(() => { if (cool <= 0) return undefined; const t = window.setTimeout(() => setCool((c) => c - 1), 1000); return () => window.clearTimeout(t); }, [cool]);
 
-  const switchMode = (m) => { setMode(m); setError(''); setInfo(''); setExisting(false); clearOauthError(); };
+  const switchMode = (m) => { setTouched(true); setMode(m); setError(''); setInfo(''); setExisting(false); clearOauthError(); };
+  const pickTab = (join) => { setJoining(join); setCodeSentTo(''); setCode(''); switchMode(mode === 'phone' ? 'phone' : join ? 'signup' : 'login'); };
+  const pickWay = (way) => switchMode(way === 'phone' ? 'phone' : joining ? 'signup' : 'login');
+  // Mobile first, once the project has it switched on, unless they have already started with something else.
+  useEffect(() => { if (methods.phone && !touched && !email && !password) setMode((m) => (m === 'login' || m === 'signup' ? 'phone' : m)); }, [methods.phone]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const startOAuth = async (provider) => {
     if (busy) return;
@@ -387,12 +395,14 @@ function AuthView() {
         const to = normaliseIndianMobile(phone);
         if (!to) { setError('Enter a 10-digit Indian mobile number.'); return; }
         if (!codeSentTo) {
-          const { error: err } = await sendPhoneCode(to, fullName.trim() || undefined);
-          if (err) setError(err.message || 'Could not send the code. Please try again.');
+          const { error: err } = await sendPhoneCode(to, { fullName: fullName.trim(), create: joining });
+          const why = err ? phoneProblem(err) : '';
+          if (why === 'no-account') setError('No account uses this number yet. Tap Create account. If you joined with an email, log in with it and add your number in Settings.');
+          else if (err) setError(why);
           else { setCodeSentTo(to); setCool(60); setInfo(`Code sent to ${to.replace('+91', '+91 ')}. It may take a few seconds.`); }
         } else {
           const { error: err } = await verifyPhoneCode(codeSentTo, code);
-          if (err) setError('That code didn’t match. Check it, or send a new one.');
+          if (err) setError(phoneProblem(err, true));
         }
       } else {
         const { error: err } = await resetPassword(email);
@@ -410,7 +420,7 @@ function AuthView() {
     }
   };
 
-  const heading = mode === 'forgot' ? 'Reset your password' : mode === 'phone' ? 'Continue with your phone' : mode === 'signup' ? 'Create your account' : 'Log in';
+  const heading = mode === 'forgot' ? 'Reset your password' : mode === 'signup' || (mode === 'phone' && joining) ? 'Create your account' : 'Log in';
   const pose = mode === 'signup' ? 'dance' : mode === 'forgot' ? 'lost' : 'wave';
 
   return (
@@ -433,17 +443,23 @@ function AuthView() {
       <div className="auth__form">
         <div className="auth__card">
           <h1 className="auth__h1">{heading}</h1>
-          {mode === 'login' || mode === 'signup' ? (
+          {mode !== 'forgot' ? (
             <div className="auth__tabs">
-              <button type="button" className={mode === 'login' ? 'active' : ''} onClick={() => switchMode('login')}>Log in</button>
-              <button type="button" className={mode === 'signup' ? 'active' : ''} onClick={() => switchMode('signup')}>Create account</button>
+              <button type="button" className={!joining ? 'active' : ''} aria-pressed={!joining} onClick={() => pickTab(false)}>Log in</button>
+              <button type="button" className={joining ? 'active' : ''} aria-pressed={joining} onClick={() => pickTab(true)}>Create account</button>
             </div>
           ) : null}
+          {methods.phone && mode !== 'forgot' && (
+            <div className="auth__ways" role="group" aria-label="Use your mobile number or email">
+              <button type="button" aria-pressed={mode === 'phone'} onClick={() => pickWay('phone')}><Icon name="phone" size={15} /> Mobile number</button>
+              <button type="button" aria-pressed={mode !== 'phone'} onClick={() => pickWay('email')}><Icon name="mail" size={15} /> Email</button>
+            </div>
+          )}
 
           <form onSubmit={submit}>
-            {(mode === 'signup' || (mode === 'phone' && !codeSentTo)) && (
-              <div className="field"><label className="label" htmlFor="account-full-name">Full name{mode === 'phone' ? ' (for a new account)' : ''}</label>
-                <input id="account-full-name" className="input" placeholder="What should Chirpy call you?" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} required={mode === 'signup'} /></div>
+            {(mode === 'signup' || (mode === 'phone' && joining && !codeSentTo)) && (
+              <div className="field"><label className="label" htmlFor="account-full-name">Full name</label>
+                <input id="account-full-name" className="input" placeholder="What should Chirpy call you?" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} required /></div>
             )}
             {mode === 'phone' ? (
               <>
@@ -487,7 +503,7 @@ function AuthView() {
               <div className="auth__note" role="alert">
                 <b>This email already has an account.</b> Log in instead, or reset the password if you’ve forgotten it.
                 <span className="auth__note-btns">
-                  <button type="button" onClick={() => switchMode('login')}>Log in</button>
+                  <button type="button" onClick={() => pickTab(false)}>Log in</button>
                   <button type="button" onClick={() => switchMode('forgot')}>Reset password</button>
                 </span>
               </div>
@@ -503,20 +519,20 @@ function AuthView() {
               {busy ? 'Please wait…' : (mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create account' : mode === 'phone' ? (codeSentTo ? 'Verify and continue' : 'Send code') : 'Send reset link')}
             </button>
             {mode === 'phone' && codeSentTo && (
-              <button type="button" className="auth__resend" disabled={cool > 0 || busy} onClick={async () => { setCool(60); const { error: err } = await sendPhoneCode(codeSentTo); if (err) setError(err.message || 'Could not send the code.'); else setInfo('New code sent.'); }}>
+              <button type="button" className="auth__resend" disabled={cool > 0 || busy} onClick={async () => { setCool(60); setError(''); const { error: err } = await sendPhoneCode(codeSentTo, { create: joining }); if (err) setError(phoneProblem(err)); else setInfo('New code sent.'); }}>
                 {cool > 0 ? `Send a new code in ${cool}s` : 'Send a new code'}
               </button>
             )}
           </form>
 
-          {mode === 'forgot' || mode === 'phone' ? (
+          {mode === 'forgot' ? (
             <p className="auth__guest">
-              <button type="button" onClick={() => switchMode('login')} style={{ background: 'none', border: 0, cursor: 'pointer', color: 'var(--color-primary)', fontWeight: 600 }}>← Back to email log in</button>
+              <button type="button" onClick={() => pickTab(false)} style={{ background: 'none', border: 0, cursor: 'pointer', color: 'var(--color-primary)', fontWeight: 600 }}>← Back to log in</button>
             </p>
           ) : (
             <>
               {/* Only methods that are switched on in the project and in this build. */}
-              {(socialProviders.length > 0 || methods.phone) && (
+              {socialProviders.length > 0 && (
                 <>
                   <div className="auth__or"><span>or</span></div>
                   <div className="auth__social">
@@ -527,11 +543,6 @@ function AuthView() {
                         <span>{PROVIDER_LABELS[provider]}</span>
                       </button>
                     ))}
-                    {methods.phone && (
-                      <button type="button" className="btn btn-social btn-block" disabled={busy} onClick={() => switchMode('phone')}>
-                        <span aria-hidden="true">📱</span><span>Continue with phone number</span>
-                      </button>
-                    )}
                   </div>
                 </>
               )}
@@ -902,6 +913,53 @@ function Profile() {
   );
 }
 
+// Log in with a mobile number as well as an email (2026-12-25): add it to THIS account, confirmed by a code, so points, orders and
+// the card stay in one place. Shown only when the project can send codes.
+function MobileLogin() {
+  const { user } = useCustomerAuth();
+  const methods = useAuthMethods();
+  const [num, setNum] = useState('');
+  const [sentTo, setSentTo] = useState('');
+  const [code, setCode] = useState('');
+  const [saved, setSaved] = useState('');
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  if (!methods.phone || !user) return null;
+  const now = showMobile(saved || (user.phone_confirmed_at ? user.phone : ''));
+  const go = async (e) => {
+    e.preventDefault();
+    const to = normaliseIndianMobile(num);
+    if (!to) { setMsg('Enter a 10-digit Indian mobile number.'); return; }
+    setBusy(true); setMsg('');
+    const { error } = sentTo ? await confirmMobile(sentTo, code) : await addMobile(to);
+    setBusy(false);
+    if (error) { setMsg(phoneProblem(error, Boolean(sentTo))); return; }
+    if (!sentTo) { setSentTo(to); return; }
+    setSaved(sentTo); setSentTo(''); setCode(''); setNum(''); setOpen(false);
+  };
+  return (
+    <div className="mobl">
+      <h3 style={{ fontSize: 'var(--text-md)', marginBottom: 6 }}>Log in with your mobile</h3>
+      {now && !open ? (
+        <p className="mobl__on"><Icon name="check" size={16} /> {now} <button type="button" className="linkbtn" onClick={() => setOpen(true)}>Change</button></p>
+      ) : (
+        <form onSubmit={go}>
+          <p className="muted" style={{ fontSize: 'var(--text-sm)', margin: '0 0 10px' }}>Add your number to this account. Next time, log in with a code: no password.</p>
+          <label className="label" htmlFor="mobl-num">Mobile number</label>
+          <div className="auth__phone"><span>+91</span>
+            <input id="mobl-num" className="input" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="98765 43210" value={num} onChange={(e) => { setNum(e.target.value); setSentTo(''); setCode(''); setMsg(''); }} required /></div>
+          {sentTo && (<><label className="label" htmlFor="mobl-code" style={{ marginTop: 10 }}>6-digit code</label>
+            <input id="mobl-code" className="input auth__otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required /></>)}
+          {msg && <p className="error-text" role="alert" style={{ margin: '8px 0 0' }}>{msg}</p>}
+          <button className="btn btn-sm" type="submit" disabled={busy} style={{ marginTop: 12 }}>{busy ? 'Please wait…' : sentTo ? 'Confirm number' : 'Send code'}</button>
+        </form>
+      )}
+      <hr className="hr" style={{ margin: '20px 0' }} />
+    </div>
+  );
+}
+
 function Settings() {
   // Real choices now (2026-12-19, 0066): the switches that only looked like settings are gone. Each change is
   // saved to the account with the time, so there is always a record of what the person agreed to.
@@ -920,6 +978,7 @@ function Settings() {
     <div>
       <h2 className="serif acct__h">Settings</h2>
       <div className="surface pad-lg" style={{ maxWidth: 620 }}>
+        <MobileLogin />
         <h3 style={{ fontSize: 'var(--text-md)', marginBottom: 12 }}>Messages from SORA LIFESTYLE</h3>
         <button type="button" className="toggle-row" role="switch" aria-checked={emailOn} disabled={!prefs || saving === 'email'} onClick={() => flip('email')} style={{ width: '100%', background: 'none', border: 0, textAlign: 'left', cursor: 'pointer' }}>
           <span><strong>Emails</strong><em>Offers, points reminders and a little fun. A few a week, never spam.</em></span>

@@ -107,7 +107,7 @@ export default function Checkout() {
       setShowSaved(true);
       if (!prefilled.current) {
         const def = addrs.find((a) => a.is_default) || addrs[0] || null;
-        applyPrefill({ email: user?.email, profile, address: def });
+        applyPrefill({ email: user?.email, profile: { ...profile, phone: profile?.phone || (user?.phone ? user.phone.slice(-10) : '') }, address: def });
         setSelectedAddrId(def?.id ?? null);
         prefilled.current = true;
       }

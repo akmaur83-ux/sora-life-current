@@ -1,5 +1,5 @@
 diff --git a/api/_lib/emailRoutes.js b/api/_lib/emailRoutes.js
-index 40da3c8..c13eb79 100644
+index 40da3c81..c13eb79a 100644
 --- a/api/_lib/emailRoutes.js
 +++ b/api/_lib/emailRoutes.js
 @@ -10,6 +10,8 @@
@@ -83,7 +83,7 @@ index 40da3c8..c13eb79 100644
      if (action === 'weekly') return await handleWeekly(req, res, cfg);
      if (action === 'unsubscribe') return await handleUnsubscribe(req, res, cfg);
 diff --git a/api/_lib/emailTemplates.js b/api/_lib/emailTemplates.js
-index 4d7a3cd..c9d6358 100644
+index 4d7a3cde..c9d63589 100644
 --- a/api/_lib/emailTemplates.js
 +++ b/api/_lib/emailTemplates.js
 @@ -232,3 +232,25 @@ export function orderEmail(kind, order) {
@@ -113,7 +113,7 @@ index 4d7a3cd..c9d6358 100644
 +  };
 +}
 diff --git a/api/_lib/pricing.js b/api/_lib/pricing.js
-index 1df3130..7264138 100644
+index 1df3130d..7264138c 100644
 --- a/api/_lib/pricing.js
 +++ b/api/_lib/pricing.js
 @@ -665,8 +665,8 @@ export function computeOrderTotal(items, productRows, deliveryMethod, opts = {})
@@ -143,7 +143,7 @@ index 1df3130..7264138 100644
    const amountDue = round2(totals.total - used);
    const breakdown = {
 diff --git a/api/razorpay/create-order.js b/api/razorpay/create-order.js
-index f9f3e9d..44bac3f 100644
+index f9f3e9d5..44bac3f9 100644
 --- a/api/razorpay/create-order.js
 +++ b/api/razorpay/create-order.js
 @@ -623,7 +623,7 @@ export default async function handler(req, res) {
@@ -156,7 +156,7 @@ index f9f3e9d..44bac3f 100644
      // than silently charged in full, so the customer never pays a figure they were not shown.
      // ------------------------------------------------------------
 diff --git a/build/build-css.mjs b/build/build-css.mjs
-index c5691d8..1bca3a9 100644
+index c5691d84..1bca3a96 100644
 --- a/build/build-css.mjs
 +++ b/build/build-css.mjs
 @@ -39,6 +39,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -186,7 +186,7 @@ index c5691d8..1bca3a9 100644
  
 diff --git a/build/member-theme-royal.mjs b/build/member-theme-royal.mjs
 new file mode 100644
-index 0000000..26a9855
+index 00000000..26a9855c
 --- /dev/null
 +++ b/build/member-theme-royal.mjs
 @@ -0,0 +1,35 @@
@@ -226,7 +226,7 @@ index 0000000..26a9855
 +    .replace(/silk-platinum\.webp/g, 'silk-royal.webp').replace(/wave-platinum\.webp/g, 'wave-royal.webp');
 +}
 diff --git a/src/App.jsx b/src/App.jsx
-index dafe724..8697835 100644
+index dafe7244..86978356 100644
 --- a/src/App.jsx
 +++ b/src/App.jsx
 @@ -40,8 +40,16 @@ const MembershipPreviewChunk = lazy(() => import('./pages/MembershipPreview.jsx'
@@ -266,10 +266,10 @@ index dafe724..8697835 100644
          <Route path="/stores/open" element={<Suspense fallback={null}><OpenStoreChunk /></Suspense>} />
          <Route path="/shop" element={<Shop />} />
 diff --git a/src/admin/pages/Membership.jsx b/src/admin/pages/Membership.jsx
-index 53e3206..1b294dc 100644
+index 53e3206f..b59d4969 100644
 --- a/src/admin/pages/Membership.jsx
 +++ b/src/admin/pages/Membership.jsx
-@@ -9,7 +9,7 @@ import { WELCOME_TIERS } from '../../lib/notifications.js';
+@@ -9,34 +9,35 @@ import { WELCOME_TIERS } from '../../lib/notifications.js';
  // Manage panel (0061: suspend, reactivate, cancel, extend, end date, tier, card name, note, points, history). Every change goes through admin-only functions in the database.
  // ============================================================
  const box = { border: '1px solid #E4E8E1', background: '#fff', padding: 14 };
@@ -278,7 +278,50 @@ index 53e3206..1b294dc 100644
  
  // Membership applications (2026-12-18: limited seats chosen by the owner). Select or reject each one; a full tier takes no
  // more selections (the server checks). Contacts are only for telling people about their application.
-@@ -222,7 +222,7 @@ function Members({ refreshKey, onNote }) {
+ const EMPTY = { pending: 'No applications waiting.', selected: 'Nobody selected and waiting for the fee.', rejected: 'No rejected applications.' };
+ const DECIDE_MSG = { full: 'That tier is full.', pending: 'This person already has another application waiting.', missing: 'That application is gone.',
+-  not_selected: 'Select the application first.', no_account: 'No SORA account with that email. Ask them to sign up, then enter the email they used.',
++  not_selected: 'Select the application first.', no_account: 'No SORA account with that email or mobile. Ask them to sign up on the site, then enter what they signed up with.',
+   already: 'That account is already a member.', member: 'This application is a live member — manage it in the Members tab.', same: 'Nothing to change.', cancelled: 'This membership is cancelled. Reactivate it first.', months: 'Pick 1 to 12 months.', date: 'Pick an end date after they joined.', tier: 'Pick a tier.', name: 'Name on the card: 1 to 26 characters.', amount: 'Enter a number of points.', note: 'Add a short reason.', negative: 'That would take the balance below zero.' };
+ 
+ // Activate (2026-12-18): once the owner has the fee for a SELECTED application, this makes the member — the next serial in
+ // the tier, the name on the card, and the tier's joining SORA Points.
+ function Activate({ row, onDone }) {
+   const [open, setOpen] = useState(false);
+-  const [email, setEmail] = useState(row.contact.includes('@') ? row.contact : '');
++  const [email, setEmail] = useState(row.contact);
+   const [cardName, setCardName] = useState(row.name || '');
+   const [busy, setBusy] = useState(false);
+   const [msg, setMsg] = useState('');
+   if (!open) return <button type="button" className="btn btn-sm" onClick={() => setOpen(true)}>Activate…</button>;
+   async function go() {
+     setBusy(true); setMsg('');
+-    const { data, error: e } = await supabase.rpc('membership_activate', { p_application_id: row.id, p_email: email.trim() || null, p_card_name: cardName.trim() || null });
++    const { data, error: e } = await supabase.rpc('membership_activate', { p_application_id: row.id, p_email: row.has_account ? null : email.trim() || null, p_card_name: cardName.trim() || null });
+     setBusy(false);
+     if (e || !data?.ok) { setMsg(DECIDE_MSG[data?.reason] || 'Couldn’t activate. Try again.'); return; }
+     setOpen(false); onDone(`Activated: ${row.tier} No. ${data.serial}, ${data.points} SORA Points.`);
+   }
+   return (
+     <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+-      <input className="input" style={{ width: 190 }} placeholder="Their SORA account email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Account email" />
++      {/* Asked only when the site can't tell whose card it is (an old application made without signing in). */}
++      {!row.has_account && <input className="input" style={{ width: 210 }} placeholder="Email or mobile they signed up with" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Account email or mobile" />}
+       <input className="input" style={{ width: 150 }} placeholder="Name on the card" maxLength={26} value={cardName} onChange={(e) => setCardName(e.target.value)} aria-label="Name on the card" />
+       <button type="button" className="btn btn-sm" disabled={busy} onClick={go}>{busy ? 'Activating…' : 'Fee received: activate'}</button>
+       <button type="button" className="btn btn-sm btn-light" onClick={() => setOpen(false)}>Cancel</button>
+@@ -76,8 +77,8 @@ function AddMember({ onDone }) {
+   return (
+     <div style={{ ...box, borderRadius: 10, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+       <b style={{ width: '100%' }}>Add a member directly</b>
+-      <span className="adm-hint" style={{ width: '100%', margin: 0 }}>For someone you’ve already taken the fee from. They need a SORA account; use the email they signed up with.</span>
+-      <input className="input" style={{ width: 220 }} placeholder="Their SORA account email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} aria-label="Account email" />
++      <span className="adm-hint" style={{ width: '100%', margin: 0 }}>For someone you’ve already taken the fee from. They need a SORA account; use the email or mobile number they sign in with.</span>
++      <input className="input" style={{ width: 220 }} placeholder="Email or mobile they sign in with" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} aria-label="Account email" />
+       <select className="input" style={{ width: 130 }} value={f.tier} onChange={(e) => setF({ ...f, tier: e.target.value })} aria-label="Tier">
+         {Object.entries(TIER_NAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+       </select>
+@@ -222,7 +223,7 @@ function Members({ refreshKey, onNote }) {
          <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>Card</th><th>Name on card</th><th>Account</th><th>Status</th><th>Points</th><th>Valid till</th><th /></tr></thead>
            <tbody>{shown.map((m) => [
              <tr key={m.user_id}>
@@ -287,16 +330,25 @@ index 53e3206..1b294dc 100644
                <td>{fmtDate(m.expires_at)}{m.status === 'active' && daysLeft(m.expires_at) > 0 && daysLeft(m.expires_at) <= 14 && <span style={{ color: '#9A6700' }}> · {daysLeft(m.expires_at)}d left</span>}</td>
                <td><button type="button" className="btn btn-sm" aria-expanded={open === m.user_id} onClick={() => setOpen(open === m.user_id ? null : m.user_id)}>{open === m.user_id ? 'Close' : 'Manage'}</button></td>
              </tr>,
-@@ -273,7 +273,7 @@ function Applications({ filter, onCounts }) {
+@@ -269,13 +270,14 @@ function Applications({ filter, onCounts }) {
+           {note && <p className="adm-hint" role="alert" style={{ color: note.startsWith('Activated') ? '#1F7A3A' : '#B42318' }}>{note}</p>}
+           {rows.length === 0 && <p className="adm-hint">{EMPTY[filter]}</p>}
+           {rows.length > 0 && (
+-            <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>When</th><th>Tier</th><th>Name</th><th>Contact</th><th>Status</th><th /></tr></thead>
++            <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>When</th><th>Tier</th><th>Name</th><th>Contact</th><th>SORA account</th><th>Status</th><th /></tr></thead>
                <tbody>{rows.slice(0, 200).map((r) => (
                  <tr key={r.id}>
                    <td>{new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td>
 -                  <td style={{ textTransform: 'capitalize' }}>{r.tier}</td><td>{r.name}</td><td>{r.contact}</td>
 +                  <td style={{ textTransform: 'capitalize' }}>{TIER_NAMES[r.tier] || r.tier}</td><td>{r.name}</td><td>{r.contact}</td>
++                  <td>{r.has_account ? <span style={{ color: '#1F7A3A' }}>✓ {r.account || 'Linked'}</span> : <span style={{ color: '#9A6700' }}>Not found: ask what they signed up with</span>}</td>
                    <td style={{ textTransform: 'capitalize' }}>{r.status}</td>
-                   <td style={{ whiteSpace: 'nowrap' }}>
+-                  <td style={{ whiteSpace: 'nowrap' }}>
++                  <td style={{ minWidth: 240, lineHeight: 2.6 }}>
                      {members[r.id] ? (
-@@ -315,7 +315,7 @@ export default function AdminMembership() {
+                       <><b style={{ color: '#1F7A3A' }}>Member · {TIER_NAMES[members[r.id].tier]} No. {members[r.id].serial}</b> <span className="adm-hint">Manage in the Members tab</span></>
+                     ) : (
+@@ -315,7 +317,7 @@ export default function AdminMembership() {
          A rejected person can apply for another tier, never the same one again. Once someone is a member, everything (suspend, cancel, extend, move tier, rename, points) is in <b>Members → Manage</b>. Use contacts only for their application.
        </p>
        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10, marginBottom: 14 }}>
@@ -306,7 +358,7 @@ index 53e3206..1b294dc 100644
              <div style={{ fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', color: '#777' }}>{TIER_NAMES[t]}</div>
              <div style={{ fontSize: 22, fontWeight: 700 }}>{seats[t] ? seats[t].left : '–'} <span style={{ fontSize: 13, fontWeight: 500, color: '#777' }}>of {seats[t] ? seats[t].seats : '–'} seats left</span></div>
 diff --git a/src/admin/pages/Notifications.jsx b/src/admin/pages/Notifications.jsx
-index a30c5c5..424ac26 100644
+index a30c5c5b..424ac26a 100644
 --- a/src/admin/pages/Notifications.jsx
 +++ b/src/admin/pages/Notifications.jsx
 @@ -11,6 +11,7 @@ const AUDIENCES = [
@@ -318,7 +370,7 @@ index a30c5c5..424ac26 100644
    ['silver', 'Silver members'],
  ];
 diff --git a/src/components/AnsariFashion.jsx b/src/components/AnsariFashion.jsx
-index 89a183f..c48c461 100644
+index 89a183fd..c48c461b 100644
 --- a/src/components/AnsariFashion.jsx
 +++ b/src/components/AnsariFashion.jsx
 @@ -3,6 +3,7 @@ import Icon from './Icon.jsx';
@@ -339,7 +391,7 @@ index 89a183f..c48c461 100644
                </Link>
              </li>
 diff --git a/src/components/Atomy.jsx b/src/components/Atomy.jsx
-index a084c05..3eb80d9 100644
+index a084c05a..3eb80d9f 100644
 --- a/src/components/Atomy.jsx
 +++ b/src/components/Atomy.jsx
 @@ -4,6 +4,7 @@ import { SlidingRail } from './HomeCategoryRails.jsx';
@@ -360,7 +412,7 @@ index a084c05..3eb80d9 100644
                  <span className="hx-wv__label">{t.label} <Icon name="arrowRight" size={14} /></span>
                </Link>
 diff --git a/src/components/BrandCarousel.jsx b/src/components/BrandCarousel.jsx
-index c332b24..4bc4939 100644
+index c332b245..4bc49395 100644
 --- a/src/components/BrandCarousel.jsx
 +++ b/src/components/BrandCarousel.jsx
 @@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase.js';
@@ -381,7 +433,7 @@ index c332b24..4bc4939 100644
                      <em><span className="sora-bc__store">{b.store}{counts[b.id] ? ' · ' : ''}</span>{counts[b.id] ? `${counts[b.id]} products` : ''}</em>
                      <b>{b.name}</b>
 diff --git a/src/components/ChirpyBuddy.jsx b/src/components/ChirpyBuddy.jsx
-index c0ab009..23876b7 100644
+index c0ab0099..23876b7a 100644
 --- a/src/components/ChirpyBuddy.jsx
 +++ b/src/components/ChirpyBuddy.jsx
 @@ -21,7 +21,7 @@ import ChirpyFilm from './ChirpyFilm.jsx';
@@ -403,7 +455,7 @@ index c0ab009..23876b7 100644
            <button type="button" className="chb__x" onClick={sendAway} aria-label={`Hide ${MASCOT_NAME} for this visit`}>×</button>
          </div>
 diff --git a/src/components/ChirpyPicks.jsx b/src/components/ChirpyPicks.jsx
-index ddd45a5..684318d 100644
+index ddd45a53..684318d0 100644
 --- a/src/components/ChirpyPicks.jsx
 +++ b/src/components/ChirpyPicks.jsx
 @@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
@@ -425,7 +477,7 @@ index ddd45a5..684318d 100644
                  <b>{p.name}</b>
                  <span className="nest-picks__price"><strong>{money(p.price)}</strong>{was > 0 && <s aria-label={`MRP ${money(was)}`}>{money(was)}</s>}</span>
 diff --git a/src/components/ChristmasShop.jsx b/src/components/ChristmasShop.jsx
-index a1804ca..d13a653 100644
+index a1804cab..d13a653e 100644
 --- a/src/components/ChristmasShop.jsx
 +++ b/src/components/ChristmasShop.jsx
 @@ -128,7 +128,7 @@ function GiftPick({ picks }) {
@@ -474,7 +526,7 @@ index a1804ca..d13a653 100644
                      {p.off > 0 && <span className="sora-xmas__coff">{p.off}% OFF</span>}
                      <span className="sora-xmas__cprice"><b>{rupees(p.price)}</b>{p.mrp > 0 && <s aria-label={`MRP ${rupees(p.mrp)}`}>{rupees(p.mrp)}</s>}</span>
 diff --git a/src/components/Compare.jsx b/src/components/Compare.jsx
-index 967588f..a06df1a 100644
+index 967588f2..a06df1ab 100644
 --- a/src/components/Compare.jsx
 +++ b/src/components/Compare.jsx
 @@ -4,6 +4,7 @@ import Icon from './Icon.jsx';
@@ -504,7 +556,7 @@ index 967588f..a06df1a 100644
                    </th>
                  ))}</tr>
 diff --git a/src/components/DeferredImage.jsx b/src/components/DeferredImage.jsx
-index f931aea..00e1af9 100644
+index f931aea2..00e1af95 100644
 --- a/src/components/DeferredImage.jsx
 +++ b/src/components/DeferredImage.jsx
 @@ -54,6 +54,28 @@ export function useDeferredMedia(eager = false, identity = null) {
@@ -537,7 +589,7 @@ index f931aea..00e1af9 100644
   * @param sources  optional [{ media, srcSet }] — rendered as <source> elements
   *                 inside a <picture>, so the BROWSER picks the file by media
 diff --git a/src/components/Footer.jsx b/src/components/Footer.jsx
-index 2760c1f..d3161b3 100644
+index 2760c1f8..d3161b38 100644
 --- a/src/components/Footer.jsx
 +++ b/src/components/Footer.jsx
 @@ -99,6 +99,7 @@ export default function Footer() {
@@ -549,7 +601,7 @@ index 2760c1f..d3161b3 100644
              <InstallApp />
            </div>
 diff --git a/src/components/GiftShop.jsx b/src/components/GiftShop.jsx
-index 53929a9..5a48e4a 100644
+index 53929a9b..5a48e4a9 100644
 --- a/src/components/GiftShop.jsx
 +++ b/src/components/GiftShop.jsx
 @@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
@@ -570,7 +622,7 @@ index 53929a9..5a48e4a 100644
                </Link>
              </li>
 diff --git a/src/components/Header.jsx b/src/components/Header.jsx
-index 09a2854..a8eb16b 100644
+index 09a28541..a8eb16bc 100644
 --- a/src/components/Header.jsx
 +++ b/src/components/Header.jsx
 @@ -143,7 +143,7 @@ export default function Header() {
@@ -583,7 +635,7 @@ index 09a2854..a8eb16b 100644
            <b>{money(p.price)}</b>
          </Link>
 diff --git a/src/components/HomeCategoryRails.jsx b/src/components/HomeCategoryRails.jsx
-index 76f868d..8699d32 100644
+index 76f868de..8699d327 100644
 --- a/src/components/HomeCategoryRails.jsx
 +++ b/src/components/HomeCategoryRails.jsx
 @@ -1,10 +1,11 @@
@@ -618,7 +670,7 @@ index 76f868d..8699d32 100644
                      <span className="hx-new__name">{p.name}</span>
                      <span className="hx-new__price">{money(p.price)}</span>
 diff --git a/src/components/HomeChapter.jsx b/src/components/HomeChapter.jsx
-index 8c2736a..3277f40 100644
+index 8c2736ae..3277f40e 100644
 --- a/src/components/HomeChapter.jsx
 +++ b/src/components/HomeChapter.jsx
 @@ -40,7 +40,7 @@ const Diamond = ({ className = '', style }) => (
@@ -631,7 +683,7 @@ index 8c2736a..3277f40 100644
          <defs><path id={`hc2-arc-${id}`} d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0" /></defs>
          <circle cx="60" cy="60" r="57" className="hc2-seal__edge" />
 diff --git a/src/components/HomeExtras.jsx b/src/components/HomeExtras.jsx
-index a818c33..7b0d590 100644
+index a818c330..7b0d5902 100644
 --- a/src/components/HomeExtras.jsx
 +++ b/src/components/HomeExtras.jsx
 @@ -5,7 +5,7 @@ import { money } from '../lib/format.js';
@@ -653,7 +705,7 @@ index a818c33..7b0d590 100644
                      ? <b className="hx-deals__pct">−{Math.round(p.discountPct)}%</b>
                      : /atomy/i.test(p.brand || '') && <b className="hx-deals__pct hx-deals__pct--brand">Atomy</b>}
 diff --git a/src/components/HomePromos.jsx b/src/components/HomePromos.jsx
-index 49b70b5..0109323 100644
+index 49b70b53..0109323f 100644
 --- a/src/components/HomePromos.jsx
 +++ b/src/components/HomePromos.jsx
 @@ -79,7 +79,7 @@ export function MemberPromo() {
@@ -687,7 +739,7 @@ index 49b70b5..0109323 100644
            <span className="hp__cta">Become a creator <Arrow /></span>
 diff --git a/src/components/Later.jsx b/src/components/Later.jsx
 new file mode 100644
-index 0000000..75fdec2
+index 00000000..75fdec20
 --- /dev/null
 +++ b/src/components/Later.jsx
 @@ -0,0 +1,27 @@
@@ -719,7 +771,7 @@ index 0000000..75fdec2
 +/** Part `n` (1 to 5) of the page below the first screen. */
 +export const Later = ({ n, children }) => (useContext(Drawn) >= n ? children : null);
 diff --git a/src/components/LeatherFactory.jsx b/src/components/LeatherFactory.jsx
-index 0df2a82..683dd47 100644
+index 0df2a825..683dd478 100644
 --- a/src/components/LeatherFactory.jsx
 +++ b/src/components/LeatherFactory.jsx
 @@ -3,6 +3,7 @@ import Icon from './Icon.jsx';
@@ -740,7 +792,7 @@ index 0df2a82..683dd47 100644
                  <span className="hx-wv__label">{t.label} <Icon name="arrowRight" size={14} /></span>
                </Link>
 diff --git a/src/components/Luxiyomart.jsx b/src/components/Luxiyomart.jsx
-index b71be8d..a639925 100644
+index b71be8dc..a639925c 100644
 --- a/src/components/Luxiyomart.jsx
 +++ b/src/components/Luxiyomart.jsx
 @@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
@@ -761,7 +813,7 @@ index b71be8d..a639925 100644
                </Link>
              </li>
 diff --git a/src/components/MegaMenu.jsx b/src/components/MegaMenu.jsx
-index 20747d6..907ab0d 100644
+index 20747d69..907ab0dc 100644
 --- a/src/components/MegaMenu.jsx
 +++ b/src/components/MegaMenu.jsx
 @@ -6,6 +6,7 @@ import { categories as wellnessCategories } from '../data/categories.js';
@@ -800,7 +852,7 @@ index 20747d6..907ab0d 100644
    const all = { wellness: ['/shop', 'Shop all wellness'], fashion: ['/fashion', 'Visit the Fashion store'], homeliving: ['/homeliving', 'Visit Home & Living'] }[store];
    return (
 diff --git a/src/components/MemberCard.jsx b/src/components/MemberCard.jsx
-index abbc3a1..8058526 100644
+index abbc3a18..8058526f 100644
 --- a/src/components/MemberCard.jsx
 +++ b/src/components/MemberCard.jsx
 @@ -20,8 +20,8 @@ const validTill = (iso) => {
@@ -838,7 +890,7 @@ index abbc3a1..8058526 100644
        <p className="mc-note">1 SORA Point = ₹1 off, for up to {POINTS_CAP}% of an order. Points are for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred.</p>
        <p className="mc-links"><Link to="/membership/preview">See a member wallet preview →</Link></p>
 diff --git a/src/components/MemberWelcomeFilm.jsx b/src/components/MemberWelcomeFilm.jsx
-index 418c25b..da24dca 100644
+index 418c25b6..da24dcae 100644
 --- a/src/components/MemberWelcomeFilm.jsx
 +++ b/src/components/MemberWelcomeFilm.jsx
 @@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
@@ -1050,7 +1102,7 @@ index 418c25b..da24dca 100644
            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
 diff --git a/src/components/MemberWelcomeSparks.js b/src/components/MemberWelcomeSparks.js
 new file mode 100644
-index 0000000..9afc227
+index 00000000..9afc2279
 --- /dev/null
 +++ b/src/components/MemberWelcomeSparks.js
 @@ -0,0 +1,64 @@
@@ -1119,7 +1171,7 @@ index 0000000..9afc227
 +  return () => { cancelAnimationFrame(raf); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); };
 +}
 diff --git a/src/components/MobileCartSummary.jsx b/src/components/MobileCartSummary.jsx
-index c5fdd9e..87416f7 100644
+index c5fdd9e9..87416f74 100644
 --- a/src/components/MobileCartSummary.jsx
 +++ b/src/components/MobileCartSummary.jsx
 @@ -5,6 +5,7 @@ import { money } from '../lib/format.js';
@@ -1140,7 +1192,7 @@ index c5fdd9e..87416f7 100644
            )}
            {/* Count and amount share one line: the stacked block made the bar
 diff --git a/src/components/MomsTrust.jsx b/src/components/MomsTrust.jsx
-index 3d5ff56..5325a0d 100644
+index 3d5ff569..5325a0dd 100644
 --- a/src/components/MomsTrust.jsx
 +++ b/src/components/MomsTrust.jsx
 @@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
@@ -1162,7 +1214,7 @@ index 3d5ff56..5325a0d 100644
                </Link>
              </li>
 diff --git a/src/components/NewArrivals.jsx b/src/components/NewArrivals.jsx
-index 50c4ac6..5734203 100644
+index 50c4ac67..57342039 100644
 --- a/src/components/NewArrivals.jsx
 +++ b/src/components/NewArrivals.jsx
 @@ -1,10 +1,11 @@
@@ -1197,7 +1249,7 @@ index 50c4ac6..5734203 100644
                      <span className="hx-new__name">{p.name}</span>
                      <span className="hx-new__price">{money(p.price)}</span>
 diff --git a/src/components/NewBrands.jsx b/src/components/NewBrands.jsx
-index eccd617..e19cd28 100644
+index eccd6174..e19cd28e 100644
 --- a/src/components/NewBrands.jsx
 +++ b/src/components/NewBrands.jsx
 @@ -5,6 +5,7 @@ import {
@@ -1218,7 +1270,7 @@ index eccd617..e19cd28 100644
              </Link>
            </li>
 diff --git a/src/components/NewJewellery.jsx b/src/components/NewJewellery.jsx
-index 0740b2e..dfe1e1d 100644
+index 0740b2ea..dfe1e1dc 100644
 --- a/src/components/NewJewellery.jsx
 +++ b/src/components/NewJewellery.jsx
 @@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
@@ -1239,7 +1291,7 @@ index 0740b2e..dfe1e1d 100644
                    <span className="hx-nj__chip">{t.brand}</span>
                    <span className="hx-nj__name">{t.label} <Icon name="arrowRight" size={i === 0 ? 18 : 15} /></span>
 diff --git a/src/components/NewTieUps.jsx b/src/components/NewTieUps.jsx
-index 26f05cf..b4dd1be 100644
+index 26f05cf1..b4dd1bed 100644
 --- a/src/components/NewTieUps.jsx
 +++ b/src/components/NewTieUps.jsx
 @@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
@@ -1260,7 +1312,7 @@ index 26f05cf..b4dd1be 100644
                        <b className="tu__price">{money(p.price)}</b>
                      </Link>
 diff --git a/src/components/OffersShowcase.jsx b/src/components/OffersShowcase.jsx
-index ba0cb61..7dc66d3 100644
+index ba0cb615..7dc66d31 100644
 --- a/src/components/OffersShowcase.jsx
 +++ b/src/components/OffersShowcase.jsx
 @@ -82,7 +82,7 @@ export default function OffersShowcase() {
@@ -1273,7 +1325,7 @@ index ba0cb61..7dc66d3 100644
                {deal.brand && <small className="os__brand">{deal.brand}</small>}
                <span className="os__name">{deal.name}</span>
 diff --git a/src/components/OtherStoreResults.jsx b/src/components/OtherStoreResults.jsx
-index 2cd994e..03f9b5c 100644
+index 2cd994e1..03f9b5c6 100644
 --- a/src/components/OtherStoreResults.jsx
 +++ b/src/components/OtherStoreResults.jsx
 @@ -1,6 +1,7 @@
@@ -1294,7 +1346,7 @@ index 2cd994e..03f9b5c 100644
                <span className="hx-xs__name">{p.name}</span>
                <span className="hx-xs__price"><b>{money(p.price)}</b>{p.mrp > p.price && <s>{money(p.mrp)}</s>}</span>
 diff --git a/src/components/Platinum.jsx b/src/components/Platinum.jsx
-index d562f50..cb4790f 100644
+index d562f507..cb4790f7 100644
 --- a/src/components/Platinum.jsx
 +++ b/src/components/Platinum.jsx
 @@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
@@ -1319,7 +1371,7 @@ index d562f50..cb4790f 100644
  
  /** Where a Platinum part goes: <PlatinumSlot part="bar|picks|cart|order" />. Null for everyone else. */
 diff --git a/src/components/PlatinumParts.jsx b/src/components/PlatinumParts.jsx
-index 7674a5c..2fe2800 100644
+index 7674a5c9..2fe2800e 100644
 --- a/src/components/PlatinumParts.jsx
 +++ b/src/components/PlatinumParts.jsx
 @@ -8,7 +8,7 @@ import { POINTS_CAP } from '../lib/membership.js';
@@ -1438,7 +1490,7 @@ index 7674a5c..2fe2800 100644
    if (part === 'order') return <Note member={member} kind="order" {...rest} />;
    return null;
 diff --git a/src/components/PointsPrice.jsx b/src/components/PointsPrice.jsx
-index 365c717..3f07043 100644
+index 365c7172..3f070433 100644
 --- a/src/components/PointsPrice.jsx
 +++ b/src/components/PointsPrice.jsx
 @@ -7,7 +7,7 @@ import { useSoraWallet, pointsFor } from '../lib/soraWallet.js';
@@ -1451,7 +1503,7 @@ index 365c717..3f07043 100644
  // ============================================================
  export default function PointsPrice({ total, variant = 'pdp', className = '' }) {
 diff --git a/src/components/PriceDrops.jsx b/src/components/PriceDrops.jsx
-index 55a24f8..bd026cc 100644
+index 55a24f8a..bd026cc6 100644
 --- a/src/components/PriceDrops.jsx
 +++ b/src/components/PriceDrops.jsx
 @@ -53,7 +53,7 @@ export default function PriceDrops({ items, className = '' }) {
@@ -1464,7 +1516,7 @@ index 55a24f8..bd026cc 100644
                <span className="hx-drops__price"><b>{money(d.price)}</b> <em>{money(d.less)} less than on {day(d.since)}</em></span>
              </Link>
 diff --git a/src/components/ProductPops.jsx b/src/components/ProductPops.jsx
-index a6f7285..dad00b8 100644
+index a6f72857..dad00b87 100644
 --- a/src/components/ProductPops.jsx
 +++ b/src/components/ProductPops.jsx
 @@ -82,7 +82,7 @@ export default function ProductPops({ pool = 'mixed', slots, mirror = false, ton
@@ -1486,7 +1538,7 @@ index a6f7285..dad00b8 100644
                          {it.brand && <small>{it.brand}</small>}
                          <span className="dp__name">{it.name}</span>
 diff --git a/src/components/ShopByOccasion.jsx b/src/components/ShopByOccasion.jsx
-index 002aae8..59fcf84 100644
+index 002aae86..59fcf846 100644
 --- a/src/components/ShopByOccasion.jsx
 +++ b/src/components/ShopByOccasion.jsx
 @@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
@@ -1507,7 +1559,7 @@ index 002aae8..59fcf84 100644
                </Link>
              </li>
 diff --git a/src/components/ShopExtras.jsx b/src/components/ShopExtras.jsx
-index 37c4ea6..7ec6900 100644
+index 37c4ea69..7ec6900b 100644
 --- a/src/components/ShopExtras.jsx
 +++ b/src/components/ShopExtras.jsx
 @@ -4,7 +4,7 @@ import Icon from './Icon.jsx';
@@ -1529,7 +1581,7 @@ index 37c4ea6..7ec6900 100644
                  <span className="hx-deals__price"><b>{money(c.price)}</b></span>
                </Link>
 diff --git a/src/components/SiteAssist.jsx b/src/components/SiteAssist.jsx
-index 679f4b3..6f21226 100644
+index 679f4b35..6f212262 100644
 --- a/src/components/SiteAssist.jsx
 +++ b/src/components/SiteAssist.jsx
 @@ -20,7 +20,7 @@ import AppNudge from './AppNudge.jsx';
@@ -1605,7 +1657,7 @@ index 679f4b3..6f21226 100644
      };
      const timers = [400, 1200, 2500, 5000].map((ms) => setTimeout(read, ms));
 diff --git a/src/components/StoreBar.jsx b/src/components/StoreBar.jsx
-index 2af3210..ccdc9c2 100644
+index 2af32101..ccdc9c28 100644
 --- a/src/components/StoreBar.jsx
 +++ b/src/components/StoreBar.jsx
 @@ -27,7 +27,7 @@ export const SITE_LINKS = Object.freeze([
@@ -1618,7 +1670,7 @@ index 2af3210..ccdc9c2 100644
  /** Which store a path belongs to; '' for the site-wide pages. Pure. */
  export function storeOf(pathname) {
 diff --git a/src/components/StripArt.jsx b/src/components/StripArt.jsx
-index 4e0fb77..135e03e 100644
+index 4e0fb777..135e03e1 100644
 --- a/src/components/StripArt.jsx
 +++ b/src/components/StripArt.jsx
 @@ -1,6 +1,7 @@
@@ -1639,7 +1691,7 @@ index 4e0fb77..135e03e 100644
    );
  }
 diff --git a/src/components/WalletPointsShop.jsx b/src/components/WalletPointsShop.jsx
-index 4826778..1fcf987 100644
+index 48267783..1fcf9872 100644
 --- a/src/components/WalletPointsShop.jsx
 +++ b/src/components/WalletPointsShop.jsx
 @@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
@@ -1669,7 +1721,7 @@ index 4826778..1fcf987 100644
                </span>
                <span className="wl-shop__name" aria-hidden="true">{it.name}</span>
 diff --git a/src/components/WinterDeals.jsx b/src/components/WinterDeals.jsx
-index 137646c..cc7f381 100644
+index 137646c0..cc7f381f 100644
 --- a/src/components/WinterDeals.jsx
 +++ b/src/components/WinterDeals.jsx
 @@ -52,7 +52,10 @@ export const SHEET = 420;
@@ -1711,7 +1763,7 @@ index 137646c..cc7f381 100644
              </Link>
            ))}
 diff --git a/src/components/pdp/PdpOwnerKit.jsx b/src/components/pdp/PdpOwnerKit.jsx
-index 3680d1e..b4db04b 100644
+index 3680d1e1..b4db04bc 100644
 --- a/src/components/pdp/PdpOwnerKit.jsx
 +++ b/src/components/pdp/PdpOwnerKit.jsx
 @@ -154,8 +154,8 @@ export function PdpCompare({ items }) {
@@ -1771,7 +1823,7 @@ index 3680d1e..b4db04b 100644
                <span className="pdpk-rail__price"><b>{money(p.price)}</b></span>
              </Link>
 diff --git a/src/components/shop/ShopDesigner.jsx b/src/components/shop/ShopDesigner.jsx
-index d3e24d7..1812496 100644
+index d3e24d75..18124969 100644
 --- a/src/components/shop/ShopDesigner.jsx
 +++ b/src/components/shop/ShopDesigner.jsx
 @@ -6,6 +6,7 @@ import ShopFront, { cardPhoto } from './ShopFront.jsx';
@@ -1801,7 +1853,7 @@ index d3e24d7..1812496 100644
            {part === 'chirpy' && <><h2>Chirpy in your store</h2><label className="gdall__t"><input type="checkbox" role="switch" checked={v.chirpy.on} onChange={(e) => set({ chirpy: { ...v.chirpy, on: e.target.checked } })} /><span><b>Chirpy helps your shoppers</b>He stands at your shopfront. When someone taps him he asks what they’re after and shows three things from your store.</span></label>{v.chirpy.on && <><label>What he says first<input className="input" maxLength={90} value={v.chirpy.line} onChange={(e) => set({ chirpy: { ...v.chirpy, line: e.target.value } })} placeholder="Shaadi hai ya shopping ka bahana?" /></label><h3>Where he stands</h3><Choices list={[{ id: 'left', name: 'Left' }, { id: 'right', name: 'Right' }]} value={v.chirpy.side} onPick={(x) => set({ chirpy: { ...v.chirpy, side: x } })} cls="dz__opts--row" /></>}</>}
          </div>
 diff --git a/src/components/shop/ShopDesk.jsx b/src/components/shop/ShopDesk.jsx
-index d69f4af..ef1e477 100644
+index d69f4aff..ef1e4778 100644
 --- a/src/components/shop/ShopDesk.jsx
 +++ b/src/components/shop/ShopDesk.jsx
 @@ -7,7 +7,8 @@ import { loadShopFont, normalizeDesign, shopVars } from '../../lib/shopDesign.js
@@ -1850,7 +1902,7 @@ index d69f4af..ef1e477 100644
        )}
        {live && <button type="button" className="gd__gone dkclose" disabled={busy} onClick={close}>Close my store for now</button>}
 diff --git a/src/components/shop/ShopFront.jsx b/src/components/shop/ShopFront.jsx
-index 3871850..4795c51 100644
+index 38718502..4795c519 100644
 --- a/src/components/shop/ShopFront.jsx
 +++ b/src/components/shop/ShopFront.jsx
 @@ -1,7 +1,7 @@
@@ -1893,7 +1945,7 @@ index 3871850..4795c51 100644
    );
 diff --git a/src/components/shop/ShopGrowth.jsx b/src/components/shop/ShopGrowth.jsx
 new file mode 100644
-index 0000000..4d151f6
+index 00000000..4d151f69
 --- /dev/null
 +++ b/src/components/shop/ShopGrowth.jsx
 @@ -0,0 +1,78 @@
@@ -1976,7 +2028,7 @@ index 0000000..4d151f6
 +  );
 +}
 diff --git a/src/components/shop/ShopShare.jsx b/src/components/shop/ShopShare.jsx
-index beac46a..f3172fd 100644
+index beac46a2..f3172fdb 100644
 --- a/src/components/shop/ShopShare.jsx
 +++ b/src/components/shop/ShopShare.jsx
 @@ -7,6 +7,9 @@ import { useStore } from '../../lib/store.jsx';
@@ -2019,7 +2071,7 @@ index beac46a..f3172fd 100644
    );
 diff --git a/src/components/shop/shopPicture.js b/src/components/shop/shopPicture.js
 new file mode 100644
-index 0000000..9a457c5
+index 00000000..9a457c52
 --- /dev/null
 +++ b/src/components/shop/shopPicture.js
 @@ -0,0 +1,39 @@
@@ -2064,7 +2116,7 @@ index 0000000..9a457c5
 +}
 diff --git a/src/data/smallPhotos.js b/src/data/smallPhotos.js
 new file mode 100644
-index 0000000..cf9e826
+index 00000000..cf9e826a
 --- /dev/null
 +++ b/src/data/smallPhotos.js
 @@ -0,0 +1,77 @@
@@ -2146,7 +2198,7 @@ index 0000000..cf9e826
 +  '1yui8n0 1yyhbj3'
 +).split(' '));
 diff --git a/src/fashion/FashionEdit.jsx b/src/fashion/FashionEdit.jsx
-index a7a5c74..f3c0d27 100644
+index a7a5c74a..f3c0d27e 100644
 --- a/src/fashion/FashionEdit.jsx
 +++ b/src/fashion/FashionEdit.jsx
 @@ -7,6 +7,7 @@ import { usePageMeta } from '../lib/pageMeta.js';
@@ -2167,7 +2219,7 @@ index a7a5c74..f3c0d27 100644
                          <span className="hx-deals__price"><b>{money(c.price)}</b></span>
                        </Link>
 diff --git a/src/fashion/FashionHome.jsx b/src/fashion/FashionHome.jsx
-index 19b9310..0e819c7 100644
+index 19b9310d..0e819c77 100644
 --- a/src/fashion/FashionHome.jsx
 +++ b/src/fashion/FashionHome.jsx
 @@ -24,6 +24,7 @@ import { useStorefrontSection } from '../lib/storefrontSections.js';
@@ -2206,7 +2258,7 @@ index 19b9310..0e819c7 100644
            usko hta do"): the hero banner is gone from the top, the category chips sit under the band. */}
        <WinterDeals />
 diff --git a/src/fashion/FashionProductCard.jsx b/src/fashion/FashionProductCard.jsx
-index 23e3406..662f182 100644
+index 23e3406a..662f1829 100644
 --- a/src/fashion/FashionProductCard.jsx
 +++ b/src/fashion/FashionProductCard.jsx
 @@ -8,6 +8,7 @@ import { useFashionWishlist } from '../lib/fashionWishlist.js';
@@ -2230,7 +2282,7 @@ index 23e3406..662f182 100644
          {out ? <span className="fs-badge fs-badge--out">Sold out</span>
            : view.hasDiscount ? <span className="fs-badge">{view.discountPct}% OFF</span>
 diff --git a/src/fashion/FashionProductPage.jsx b/src/fashion/FashionProductPage.jsx
-index 4bf1aa1..3bda58c 100644
+index 4bf1aa1c..3bda58c3 100644
 --- a/src/fashion/FashionProductPage.jsx
 +++ b/src/fashion/FashionProductPage.jsx
 @@ -7,7 +7,8 @@ import Icon from '../components/Icon.jsx';
@@ -2275,7 +2327,7 @@ index 4bf1aa1..3bda58c 100644
    const recent = useRecentlyViewed(view && !shop ? { key: `fs-${view.id}`, href: `/fashion/p/${view.slug}`, name: view.name, image: view.image, price: view.price } : null);
    useHoverZoom('.fs-pdp .fs-gallery__slide', view?.id);
 diff --git a/src/fashion/FashionVariantPicker.jsx b/src/fashion/FashionVariantPicker.jsx
-index b4612dc..14caa84 100644
+index b4612dc0..14caa847 100644
 --- a/src/fashion/FashionVariantPicker.jsx
 +++ b/src/fashion/FashionVariantPicker.jsx
 @@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
@@ -2296,7 +2348,7 @@ index b4612dc..14caa84 100644
              <strong>{view.name}</strong>
              <span className="fs-price"><b><span className="fs-price__cur">₹</span>{money(st.price).replace(/^₹\s?/, '')}</b>{view.hasDiscount && <s>{money(view.mrp)}</s>}</span>
 diff --git a/src/fashion/WeddingEdit.jsx b/src/fashion/WeddingEdit.jsx
-index 8c08fa3..a43d46c 100644
+index 8c08fa35..a43d46c7 100644
 --- a/src/fashion/WeddingEdit.jsx
 +++ b/src/fashion/WeddingEdit.jsx
 @@ -6,6 +6,7 @@ import { usePageMeta } from '../lib/pageMeta.js';
@@ -2317,7 +2369,7 @@ index 8c08fa3..a43d46c 100644
                          <span className="hx-deals__price"><b>{money(c.price)}</b></span>
                        </Link>
 diff --git a/src/fashion/departmentContent.js b/src/fashion/departmentContent.js
-index c0010d9..9fb4382 100644
+index c0010d97..9fb43821 100644
 --- a/src/fashion/departmentContent.js
 +++ b/src/fashion/departmentContent.js
 @@ -11,7 +11,7 @@ const artwork = (name, alt, extra = {}) => ({
@@ -2330,7 +2382,7 @@ index c0010d9..9fb4382 100644
        width: 1600, height: 900, mobile: '/img/fashion-editorial/men-hero-mobile.webp',
        srcSet: '/img/fashion-editorial/men-hero-desktop-1000.webp 1000w, /img/fashion-editorial/men-hero-desktop.webp 1600w',
 diff --git a/src/homeliving/HomeLivingHome.jsx b/src/homeliving/HomeLivingHome.jsx
-index 83850a8..498df97 100644
+index 83850a8a..498df97f 100644
 --- a/src/homeliving/HomeLivingHome.jsx
 +++ b/src/homeliving/HomeLivingHome.jsx
 @@ -10,6 +10,7 @@ import BudgetChips from '../components/BudgetChips.jsx';
@@ -2351,7 +2403,7 @@ index 83850a8..498df97 100644
              </Link>
            ))}
 diff --git a/src/homeliving/HomeLivingProductCard.jsx b/src/homeliving/HomeLivingProductCard.jsx
-index 570fa60..cdddc01 100644
+index 570fa600..cdddc015 100644
 --- a/src/homeliving/HomeLivingProductCard.jsx
 +++ b/src/homeliving/HomeLivingProductCard.jsx
 @@ -4,6 +4,7 @@ import { money } from '../lib/format.js';
@@ -2372,7 +2424,7 @@ index 570fa60..cdddc01 100644
          </Link>
          <button type="button" className={`hl-card__heart${saved ? ' is-on' : ''}`} aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`} aria-pressed={saved} onClick={() => wish.toggle(product.id)}><Icon name="heart" size={16} fill={saved ? 'currentColor' : 'none'} /></button>
 diff --git a/src/lib/adminApi.js b/src/lib/adminApi.js
-index 8cb2e6e..9fb24a0 100644
+index 8cb2e6e0..9fb24a02 100644
 --- a/src/lib/adminApi.js
 +++ b/src/lib/adminApi.js
 @@ -919,7 +919,9 @@ function dbMediaToApp(row) {
@@ -2386,8 +2438,55 @@ index 8cb2e6e..9fb24a0 100644
    const validated = await validateImageUpload(file, { allowedTypes: MEDIA_ALLOWED_TYPES, maxBytes: MEDIA_MAX_BYTES });
    const path = `products/${cryptoRandomId()}.${validated.extension}`;
    try {
+diff --git a/src/lib/authExtras.js b/src/lib/authExtras.js
+index ac009ceb..44802d3c 100644
+--- a/src/lib/authExtras.js
++++ b/src/lib/authExtras.js
+@@ -44,12 +44,39 @@ export function normaliseIndianMobile(raw) {
+   return ten && /^[6-9]\d{9}$/.test(ten) ? `+91${ten}` : null;
+ }
+ 
+-/** Text a one-time code to this number (signs up a new number, signs in a known one). */
+-export async function sendPhoneCode(phone, fullName) {
+-  const { error } = await supabase.auth.signInWithOtp({ phone, options: fullName ? { data: { full_name: fullName } } : undefined });
++/** Text a one-time code to this number. `create: false` (logging in) never starts a second, empty account for someone who
++ * already has one under their email; `create: true` (Create account) opens a new account, or signs in a known number. */
++export async function sendPhoneCode(phone, { fullName, create = true } = {}) {
++  const { error } = await supabase.auth.signInWithOtp({ phone, options: { shouldCreateUser: create, ...(create && fullName ? { data: { full_name: fullName } } : {}) } });
+   return { error };
+ }
+ 
++/** A plain sentence for a phone sign-in problem. Pure. */
++export function phoneProblem(err, checking = false) {
++  const m = `${err?.code || ''} ${err?.message || ''}`;
++  if (/signups? not allowed|otp_disabled|user_not_found/i.test(m)) return 'no-account';
++  if (/phone_exists|already (been )?registered/i.test(m)) return 'That number is already the login for another account.';
++  if (/rate|too many|security purposes|seconds/i.test(m)) return 'Too many codes in a row. Wait a minute, then try again.';
++  if (/expired|invalid.*(token|otp)|token.*invalid/i.test(m)) return 'That code didn’t match or has run out. Check it, or send a new one.';
++  return checking ? 'Could not check that code just now. Please try again.' : 'Could not send the code just now. Please try again, or use your email.';
++}
++
++/** Add a mobile number to the account you are signed in to: text a code, then confirm it. */
++export async function addMobile(phone) {
++  const { error } = await supabase.auth.updateUser({ phone });
++  return { error };
++}
++export async function confirmMobile(phone, token) {
++  const { data, error } = await supabase.auth.verifyOtp({ phone, token: String(token).trim(), type: 'phone_change' });
++  return { error, user: data?.user ?? null };
++}
++
++/** '919876543210' (how the account keeps it) as '+91 98765 43210'. Pure. */
++export function showMobile(phone) {
++  const d = String(phone || '').replace(/\D/g, '');
++  return /^91\d{10}$/.test(d) ? `+91 ${d.slice(2, 7)} ${d.slice(7)}` : '';
++}
++
+ /** Check the code. On success the session starts and the account page opens. */
+ export async function verifyPhoneCode(phone, token) {
+   const { data, error } = await supabase.auth.verifyOtp({ phone, token: String(token).trim(), type: 'sms' });
 diff --git a/src/lib/chirpyPicks.js b/src/lib/chirpyPicks.js
-index 3dc85a8..2d36b5f 100644
+index 3dc85a84..2d36b5fc 100644
 --- a/src/lib/chirpyPicks.js
 +++ b/src/lib/chirpyPicks.js
 @@ -2,7 +2,7 @@
@@ -2400,7 +2499,7 @@ index 3dc85a8..2d36b5f 100644
  // ============================================================
  import { isPurchasable } from '../data/products.js';
 diff --git a/src/lib/deferredStyles.js b/src/lib/deferredStyles.js
-index 6e2e106..cb7107b 100644
+index 6e2e106c..cb7107b9 100644
 --- a/src/lib/deferredStyles.js
 +++ b/src/lib/deferredStyles.js
 @@ -19,7 +19,7 @@
@@ -2413,7 +2512,7 @@ index 6e2e106..cb7107b 100644
  export function loadDeferredStyles() {
    if (typeof document === 'undefined') return;
 diff --git a/src/lib/earnWays.js b/src/lib/earnWays.js
-index 6c0318e..af47ab1 100644
+index 6c0318ea..af47ab17 100644
 --- a/src/lib/earnWays.js
 +++ b/src/lib/earnWays.js
 @@ -24,7 +24,7 @@ export const EARN_WAYS = Object.freeze([
@@ -2426,7 +2525,7 @@ index 6c0318e..af47ab1 100644
      start: 'store',
    },
 diff --git a/src/lib/fashionApi.js b/src/lib/fashionApi.js
-index d2fc123..236d586 100644
+index d2fc1233..236d5862 100644
 --- a/src/lib/fashionApi.js
 +++ b/src/lib/fashionApi.js
 @@ -26,6 +26,13 @@ const VARIANT_COLUMNS = 'id, product_id, size, colour, colour_hex, sku, stock, p
@@ -2486,7 +2585,7 @@ index d2fc123..236d586 100644
  }
  
 diff --git a/src/lib/format.js b/src/lib/format.js
-index a76695e..2d324ca 100644
+index a76695e9..2d324ca0 100644
 --- a/src/lib/format.js
 +++ b/src/lib/format.js
 @@ -6,13 +6,13 @@
@@ -2508,7 +2607,7 @@ index a76695e..2d324ca 100644
  
  // Canonical formatter for creator-program FINANCIAL amounts — earnings,
 diff --git a/src/lib/memberTheme.js b/src/lib/memberTheme.js
-index f6db244..abdbc8e 100644
+index f6db2442..abdbc8e3 100644
 --- a/src/lib/memberTheme.js
 +++ b/src/lib/memberTheme.js
 @@ -11,11 +11,14 @@
@@ -2604,7 +2703,7 @@ index f6db244..abdbc8e 100644
 +  if (THEME_TIERS.includes(tier) && hasStoredSession()) { applyMemberTheme(tier); playSplash(tier); }
  }
 diff --git a/src/lib/membership.js b/src/lib/membership.js
-index 986dbfc..e32134b 100644
+index 986dbfc7..e32134bd 100644
 --- a/src/lib/membership.js
 +++ b/src/lib/membership.js
 @@ -7,26 +7,30 @@ import { supabase } from './supabase.js';
@@ -2740,7 +2839,7 @@ index 986dbfc..e32134b 100644
  
  /** How many benefits a tier carries (its own list). Pure. */
 diff --git a/src/lib/motion.js b/src/lib/motion.js
-index 7196cfa..3292dde 100644
+index 7196cfa4..3292dde2 100644
 --- a/src/lib/motion.js
 +++ b/src/lib/motion.js
 @@ -22,11 +22,11 @@ const STAGGER_MS = 45;
@@ -2772,7 +2871,7 @@ index 7196cfa..3292dde 100644
    };
    let queued = 0;
 diff --git a/src/lib/notifications.js b/src/lib/notifications.js
-index ce8f9a0..898dc9c 100644
+index ce8f9a08..898dc9cd 100644
 --- a/src/lib/notifications.js
 +++ b/src/lib/notifications.js
 @@ -24,13 +24,14 @@ export function isDemo() {
@@ -2829,7 +2928,7 @@ index ce8f9a0..898dc9c 100644
      const { data, error } = await supabase.rpc('my_membership_welcome');
 diff --git a/src/lib/photoSize.js b/src/lib/photoSize.js
 new file mode 100644
-index 0000000..bc44a78
+index 00000000..bc44a781
 --- /dev/null
 +++ b/src/lib/photoSize.js
 @@ -0,0 +1,37 @@
@@ -2871,7 +2970,7 @@ index 0000000..bc44a78
 +  const key = photoKey(src); return SMALL_PHOTO_KEYS.has(key) ? `/img/s/${key}-${w <= 240 ? 240 : 560}.webp` : src;
 +}
 diff --git a/src/lib/popProducts.js b/src/lib/popProducts.js
-index 6cc9630..d211bf7 100644
+index 6cc96303..d211bf72 100644
 --- a/src/lib/popProducts.js
 +++ b/src/lib/popProducts.js
 @@ -19,7 +19,7 @@ const thumb = (src) => {
@@ -2884,7 +2983,7 @@ index 6cc9630..d211bf7 100644
  };
  
 diff --git a/src/lib/productImageVariants.js b/src/lib/productImageVariants.js
-index 39e299c..6c5c3b5 100644
+index 39e299ce..6c5c3b5a 100644
 --- a/src/lib/productImageVariants.js
 +++ b/src/lib/productImageVariants.js
 @@ -1,4 +1,5 @@
@@ -2914,7 +3013,7 @@ index 39e299c..6c5c3b5 100644
 +export const smallPhoto = (src, css = 240, dpr = undefined) => { const sized = sizedPhoto(src, css, dpr); return sized !== src ? sized : productCardImageUrl(src) || src; };
 +export { cardWidth };
 diff --git a/src/lib/shopApi.js b/src/lib/shopApi.js
-index 4425079..0a2750a 100644
+index 44250791..0a2750a5 100644
 --- a/src/lib/shopApi.js
 +++ b/src/lib/shopApi.js
 @@ -1,23 +1,32 @@
@@ -2998,7 +3097,7 @@ index 4425079..0a2750a 100644
    have_store: 'You already have a store.', no_store: 'Open your store first.', design: 'That design is too large to save. Remove a section and try again.', held: 'Your store is on hold. Message SORA support.',
    empty: 'Add at least one product first.', not_active: 'Your creator account is paused. Message SORA support.', product: 'That product can’t be added right now.', full: 'A store can hold 500 chosen products. Turn on “the whole SORA catalogue” for more.',
 diff --git a/src/lib/shopDesign.js b/src/lib/shopDesign.js
-index 758bc4c..eaeef13 100644
+index 758bc4c3..eaeef133 100644
 --- a/src/lib/shopDesign.js
 +++ b/src/lib/shopDesign.js
 @@ -4,6 +4,8 @@
@@ -3021,7 +3120,7 @@ index 758bc4c..eaeef13 100644
  
 diff --git a/src/lib/shopGrowth.js b/src/lib/shopGrowth.js
 new file mode 100644
-index 0000000..07d98d4
+index 00000000..07d98d49
 --- /dev/null
 +++ b/src/lib/shopGrowth.js
 @@ -0,0 +1,85 @@
@@ -3111,7 +3210,7 @@ index 0000000..07d98d4
 +  ];
 +}
 diff --git a/src/lib/soraWallet.js b/src/lib/soraWallet.js
-index f0f078c..0ea7c4d 100644
+index f0f078c3..0ea7c4dc 100644
 --- a/src/lib/soraWallet.js
 +++ b/src/lib/soraWallet.js
 @@ -35,7 +35,7 @@ export function useSoraWallet() {
@@ -3124,7 +3223,7 @@ index f0f078c..0ea7c4d 100644
    const cap = Math.floor((Math.max(0, Number(total) || 0) * POINTS_CAP) / 100);
    return Math.max(0, Math.min(cap, Math.floor(Number(points) || 0)));
 diff --git a/src/lib/store.jsx b/src/lib/store.jsx
-index 41d7933..e5865f4 100644
+index 41d7933d..e5865f4e 100644
 --- a/src/lib/store.jsx
 +++ b/src/lib/store.jsx
 @@ -1,5 +1,6 @@
@@ -3159,7 +3258,7 @@ index 41d7933..e5865f4 100644
      return true;
    }, [toast]);
 diff --git a/src/lib/storeCatalogueImage.js b/src/lib/storeCatalogueImage.js
-index 486c927..d8e714b 100644
+index 486c927a..d8e714bc 100644
 --- a/src/lib/storeCatalogueImage.js
 +++ b/src/lib/storeCatalogueImage.js
 @@ -99,3 +99,18 @@ export async function compressToWebp(file, { decode = decodeInBrowser, encode =
@@ -3182,7 +3281,7 @@ index 486c927..d8e714b 100644
 +  } catch { return file; } finally { image?.close?.(); }
 +}
 diff --git a/src/lib/systemBarColor.js b/src/lib/systemBarColor.js
-index cff01b2..ce2e93b 100644
+index cff01b2d..ce2e93bc 100644
 --- a/src/lib/systemBarColor.js
 +++ b/src/lib/systemBarColor.js
 @@ -132,6 +132,14 @@ export function startSystemBarColor() {
@@ -3224,7 +3323,7 @@ index cff01b2..ce2e93b 100644
      });
    }
 diff --git a/src/lib/winterDeals.js b/src/lib/winterDeals.js
-index 271e850..ed8add9 100644
+index 271e8505..ed8add9a 100644
 --- a/src/lib/winterDeals.js
 +++ b/src/lib/winterDeals.js
 @@ -37,7 +37,9 @@ export const HERO_MAX = 8;
@@ -3239,7 +3338,7 @@ index 271e850..ed8add9 100644
    return m === 11 || m === 12 || m === 1 || m === 2;
  }
 diff --git a/src/lifestyle/LifestyleHome.jsx b/src/lifestyle/LifestyleHome.jsx
-index 2eda6d1..68260e0 100644
+index 2eda6d19..68260e09 100644
 --- a/src/lifestyle/LifestyleHome.jsx
 +++ b/src/lifestyle/LifestyleHome.jsx
 @@ -62,18 +62,18 @@ export function HeroCarousel({ slides = HERO_SLIDES, autoplayMs = AUTOPLAY_MS })
@@ -3265,9 +3364,18 @@ index 2eda6d1..68260e0 100644
        {n > 1 && (
          <div className="ls-hero__ctl">
 diff --git a/src/pages/Account.jsx b/src/pages/Account.jsx
-index eb39f00..83da353 100644
+index eb39f00f..e2bfd8f9 100644
 --- a/src/pages/Account.jsx
 +++ b/src/pages/Account.jsx
+@@ -6,7 +6,7 @@ import ProductImage from '../components/ProductImage.jsx';
+ import { useStore } from '../lib/store.jsx';
+ import { useCustomerAuth } from '../lib/customerAuth.jsx';
+ import { readConsent, markEmailPending, fetchMyMarketing, saveMyMarketing, openConsent } from '../lib/consent.js';
+-import { useAuthMethods, resendConfirmation, normaliseIndianMobile, sendPhoneCode, verifyPhoneCode } from '../lib/authExtras.js';
++import { useAuthMethods, resendConfirmation, normaliseIndianMobile, sendPhoneCode, verifyPhoneCode, phoneProblem, addMobile, confirmMobile, showMobile } from '../lib/authExtras.js';
+ import { supabase } from '../lib/supabase.js';
+ import { listAddresses, createAddress, updateAddress, deleteAddress, setDefaultAddress } from '../lib/customerData.js';
+ import { enabledOAuthProviders, signInWithProvider, PROVIDER_LABELS } from '../lib/oauth.js';
 @@ -89,6 +89,7 @@ const NAV = [
    // Opens the full wallet page, not a panel here (owner, 2026-12-19: "waha membership wallet name kro and usko click krte hi pura wallet open hona chahiye").
    { id: 'membership', label: 'Membership & Wallet', icon: 'crown', to: '/wallet' },
@@ -3276,8 +3384,197 @@ index eb39f00..83da353 100644
    { id: 'creator', label: 'Creator Program', icon: 'award' },
    { id: 'settings', label: 'Settings', icon: 'settings' },
  ];
+@@ -331,6 +332,10 @@ function AuthView() {
+   const [phone, setPhone] = useState('');
+   const [code, setCode] = useState('');
+   const [codeSentTo, setCodeSentTo] = useState('');
++  // Mobile or email, for both tabs (owner, 2026-12-25: "mobile number se account bne ... login mobile se ho jaye"). `joining` is
++  // which tab the phone form is under: Log in never opens a second, empty account; Create account does open one.
++  const [joining, setJoining] = useState(false);
++  const [touched, setTouched] = useState(false);
+ 
+   // Emails from SORA LIFESTYLE: unticked unless this browser already said yes in the choices pop-up.
+   const [wantsEmail, setWantsEmail] = useState(() => readConsent()?.marketing === true);
+@@ -344,7 +349,11 @@ function AuthView() {
+ 
+   useEffect(() => { if (cool <= 0) return undefined; const t = window.setTimeout(() => setCool((c) => c - 1), 1000); return () => window.clearTimeout(t); }, [cool]);
+ 
+-  const switchMode = (m) => { setMode(m); setError(''); setInfo(''); setExisting(false); clearOauthError(); };
++  const switchMode = (m) => { setTouched(true); setMode(m); setError(''); setInfo(''); setExisting(false); clearOauthError(); };
++  const pickTab = (join) => { setJoining(join); setCodeSentTo(''); setCode(''); switchMode(mode === 'phone' ? 'phone' : join ? 'signup' : 'login'); };
++  const pickWay = (way) => switchMode(way === 'phone' ? 'phone' : joining ? 'signup' : 'login');
++  // Mobile first, once the project has it switched on, unless they have already started with something else.
++  useEffect(() => { if (methods.phone && !touched && !email && !password) setMode((m) => (m === 'login' || m === 'signup' ? 'phone' : m)); }, [methods.phone]); // eslint-disable-line react-hooks/exhaustive-deps
+ 
+   const startOAuth = async (provider) => {
+     if (busy) return;
+@@ -386,12 +395,14 @@ function AuthView() {
+         const to = normaliseIndianMobile(phone);
+         if (!to) { setError('Enter a 10-digit Indian mobile number.'); return; }
+         if (!codeSentTo) {
+-          const { error: err } = await sendPhoneCode(to, fullName.trim() || undefined);
+-          if (err) setError(err.message || 'Could not send the code. Please try again.');
++          const { error: err } = await sendPhoneCode(to, { fullName: fullName.trim(), create: joining });
++          const why = err ? phoneProblem(err) : '';
++          if (why === 'no-account') setError('No account uses this number yet. Tap Create account. If you joined with an email, log in with it and add your number in Settings.');
++          else if (err) setError(why);
+           else { setCodeSentTo(to); setCool(60); setInfo(`Code sent to ${to.replace('+91', '+91 ')}. It may take a few seconds.`); }
+         } else {
+           const { error: err } = await verifyPhoneCode(codeSentTo, code);
+-          if (err) setError('That code didn’t match. Check it, or send a new one.');
++          if (err) setError(phoneProblem(err, true));
+         }
+       } else {
+         const { error: err } = await resetPassword(email);
+@@ -409,7 +420,7 @@ function AuthView() {
+     }
+   };
+ 
+-  const heading = mode === 'forgot' ? 'Reset your password' : mode === 'phone' ? 'Continue with your phone' : mode === 'signup' ? 'Create your account' : 'Log in';
++  const heading = mode === 'forgot' ? 'Reset your password' : mode === 'signup' || (mode === 'phone' && joining) ? 'Create your account' : 'Log in';
+   const pose = mode === 'signup' ? 'dance' : mode === 'forgot' ? 'lost' : 'wave';
+ 
+   return (
+@@ -432,17 +443,23 @@ function AuthView() {
+       <div className="auth__form">
+         <div className="auth__card">
+           <h1 className="auth__h1">{heading}</h1>
+-          {mode === 'login' || mode === 'signup' ? (
++          {mode !== 'forgot' ? (
+             <div className="auth__tabs">
+-              <button type="button" className={mode === 'login' ? 'active' : ''} onClick={() => switchMode('login')}>Log in</button>
+-              <button type="button" className={mode === 'signup' ? 'active' : ''} onClick={() => switchMode('signup')}>Create account</button>
++              <button type="button" className={!joining ? 'active' : ''} aria-pressed={!joining} onClick={() => pickTab(false)}>Log in</button>
++              <button type="button" className={joining ? 'active' : ''} aria-pressed={joining} onClick={() => pickTab(true)}>Create account</button>
+             </div>
+           ) : null}
++          {methods.phone && mode !== 'forgot' && (
++            <div className="auth__ways" role="group" aria-label="Use your mobile number or email">
++              <button type="button" aria-pressed={mode === 'phone'} onClick={() => pickWay('phone')}><Icon name="phone" size={15} /> Mobile number</button>
++              <button type="button" aria-pressed={mode !== 'phone'} onClick={() => pickWay('email')}><Icon name="mail" size={15} /> Email</button>
++            </div>
++          )}
+ 
+           <form onSubmit={submit}>
+-            {(mode === 'signup' || (mode === 'phone' && !codeSentTo)) && (
+-              <div className="field"><label className="label" htmlFor="account-full-name">Full name{mode === 'phone' ? ' (for a new account)' : ''}</label>
+-                <input id="account-full-name" className="input" placeholder="What should Chirpy call you?" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} required={mode === 'signup'} /></div>
++            {(mode === 'signup' || (mode === 'phone' && joining && !codeSentTo)) && (
++              <div className="field"><label className="label" htmlFor="account-full-name">Full name</label>
++                <input id="account-full-name" className="input" placeholder="What should Chirpy call you?" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} required /></div>
+             )}
+             {mode === 'phone' ? (
+               <>
+@@ -486,7 +503,7 @@ function AuthView() {
+               <div className="auth__note" role="alert">
+                 <b>This email already has an account.</b> Log in instead, or reset the password if you’ve forgotten it.
+                 <span className="auth__note-btns">
+-                  <button type="button" onClick={() => switchMode('login')}>Log in</button>
++                  <button type="button" onClick={() => pickTab(false)}>Log in</button>
+                   <button type="button" onClick={() => switchMode('forgot')}>Reset password</button>
+                 </span>
+               </div>
+@@ -502,20 +519,20 @@ function AuthView() {
+               {busy ? 'Please wait…' : (mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create account' : mode === 'phone' ? (codeSentTo ? 'Verify and continue' : 'Send code') : 'Send reset link')}
+             </button>
+             {mode === 'phone' && codeSentTo && (
+-              <button type="button" className="auth__resend" disabled={cool > 0 || busy} onClick={async () => { setCool(60); const { error: err } = await sendPhoneCode(codeSentTo); if (err) setError(err.message || 'Could not send the code.'); else setInfo('New code sent.'); }}>
++              <button type="button" className="auth__resend" disabled={cool > 0 || busy} onClick={async () => { setCool(60); setError(''); const { error: err } = await sendPhoneCode(codeSentTo, { create: joining }); if (err) setError(phoneProblem(err)); else setInfo('New code sent.'); }}>
+                 {cool > 0 ? `Send a new code in ${cool}s` : 'Send a new code'}
+               </button>
+             )}
+           </form>
+ 
+-          {mode === 'forgot' || mode === 'phone' ? (
++          {mode === 'forgot' ? (
+             <p className="auth__guest">
+-              <button type="button" onClick={() => switchMode('login')} style={{ background: 'none', border: 0, cursor: 'pointer', color: 'var(--color-primary)', fontWeight: 600 }}>← Back to email log in</button>
++              <button type="button" onClick={() => pickTab(false)} style={{ background: 'none', border: 0, cursor: 'pointer', color: 'var(--color-primary)', fontWeight: 600 }}>← Back to log in</button>
+             </p>
+           ) : (
+             <>
+               {/* Only methods that are switched on in the project and in this build. */}
+-              {(socialProviders.length > 0 || methods.phone) && (
++              {socialProviders.length > 0 && (
+                 <>
+                   <div className="auth__or"><span>or</span></div>
+                   <div className="auth__social">
+@@ -526,11 +543,6 @@ function AuthView() {
+                         <span>{PROVIDER_LABELS[provider]}</span>
+                       </button>
+                     ))}
+-                    {methods.phone && (
+-                      <button type="button" className="btn btn-social btn-block" disabled={busy} onClick={() => switchMode('phone')}>
+-                        <span aria-hidden="true">📱</span><span>Continue with phone number</span>
+-                      </button>
+-                    )}
+                   </div>
+                 </>
+               )}
+@@ -901,6 +913,53 @@ function Profile() {
+   );
+ }
+ 
++// Log in with a mobile number as well as an email (2026-12-25): add it to THIS account, confirmed by a code, so points, orders and
++// the card stay in one place. Shown only when the project can send codes.
++function MobileLogin() {
++  const { user } = useCustomerAuth();
++  const methods = useAuthMethods();
++  const [num, setNum] = useState('');
++  const [sentTo, setSentTo] = useState('');
++  const [code, setCode] = useState('');
++  const [saved, setSaved] = useState('');
++  const [open, setOpen] = useState(false);
++  const [busy, setBusy] = useState(false);
++  const [msg, setMsg] = useState('');
++  if (!methods.phone || !user) return null;
++  const now = showMobile(saved || (user.phone_confirmed_at ? user.phone : ''));
++  const go = async (e) => {
++    e.preventDefault();
++    const to = normaliseIndianMobile(num);
++    if (!to) { setMsg('Enter a 10-digit Indian mobile number.'); return; }
++    setBusy(true); setMsg('');
++    const { error } = sentTo ? await confirmMobile(sentTo, code) : await addMobile(to);
++    setBusy(false);
++    if (error) { setMsg(phoneProblem(error, Boolean(sentTo))); return; }
++    if (!sentTo) { setSentTo(to); return; }
++    setSaved(sentTo); setSentTo(''); setCode(''); setNum(''); setOpen(false);
++  };
++  return (
++    <div className="mobl">
++      <h3 style={{ fontSize: 'var(--text-md)', marginBottom: 6 }}>Log in with your mobile</h3>
++      {now && !open ? (
++        <p className="mobl__on"><Icon name="check" size={16} /> {now} <button type="button" className="linkbtn" onClick={() => setOpen(true)}>Change</button></p>
++      ) : (
++        <form onSubmit={go}>
++          <p className="muted" style={{ fontSize: 'var(--text-sm)', margin: '0 0 10px' }}>Add your number to this account. Next time, log in with a code: no password.</p>
++          <label className="label" htmlFor="mobl-num">Mobile number</label>
++          <div className="auth__phone"><span>+91</span>
++            <input id="mobl-num" className="input" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="98765 43210" value={num} onChange={(e) => { setNum(e.target.value); setSentTo(''); setCode(''); setMsg(''); }} required /></div>
++          {sentTo && (<><label className="label" htmlFor="mobl-code" style={{ marginTop: 10 }}>6-digit code</label>
++            <input id="mobl-code" className="input auth__otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required /></>)}
++          {msg && <p className="error-text" role="alert" style={{ margin: '8px 0 0' }}>{msg}</p>}
++          <button className="btn btn-sm" type="submit" disabled={busy} style={{ marginTop: 12 }}>{busy ? 'Please wait…' : sentTo ? 'Confirm number' : 'Send code'}</button>
++        </form>
++      )}
++      <hr className="hr" style={{ margin: '20px 0' }} />
++    </div>
++  );
++}
++
+ function Settings() {
+   // Real choices now (2026-12-19, 0066): the switches that only looked like settings are gone. Each change is
+   // saved to the account with the time, so there is always a record of what the person agreed to.
+@@ -919,6 +978,7 @@ function Settings() {
+     <div>
+       <h2 className="serif acct__h">Settings</h2>
+       <div className="surface pad-lg" style={{ maxWidth: 620 }}>
++        <MobileLogin />
+         <h3 style={{ fontSize: 'var(--text-md)', marginBottom: 12 }}>Messages from SORA LIFESTYLE</h3>
+         <button type="button" className="toggle-row" role="switch" aria-checked={emailOn} disabled={!prefs || saving === 'email'} onClick={() => flip('email')} style={{ width: '100%', background: 'none', border: 0, textAlign: 'left', cursor: 'pointer' }}>
+           <span><strong>Emails</strong><em>Offers, points reminders and a little fun. A few a week, never spam.</em></span>
 diff --git a/src/pages/AllCategories.jsx b/src/pages/AllCategories.jsx
-index ae2cf6d..9a40e13 100644
+index ae2cf6d8..9a40e13e 100644
 --- a/src/pages/AllCategories.jsx
 +++ b/src/pages/AllCategories.jsx
 @@ -8,6 +8,7 @@ import { useHomeLivingCatalogue } from '../data/homelivingHomepage.js';
@@ -3298,7 +3595,7 @@ index ae2cf6d..9a40e13 100644
          {t.count ? <span className="sora-cat__count">{t.count} {t.count === 1 ? 'product' : 'products'}</span> : null}
        </Link>
 diff --git a/src/pages/BrandPage.jsx b/src/pages/BrandPage.jsx
-index c3b73e8..edfea25 100644
+index c3b73e8b..edfea254 100644
 --- a/src/pages/BrandPage.jsx
 +++ b/src/pages/BrandPage.jsx
 @@ -10,6 +10,7 @@ import { BRANDS, brandImage } from '../lib/brands.js';
@@ -3319,7 +3616,7 @@ index c3b73e8..edfea25 100644
                          <span className="hx-deals__price"><b>{money(c.price)}</b>{c.mrp ? <s>{money(c.mrp)}</s> : null}</span>
                        </Link>
 diff --git a/src/pages/Brands.jsx b/src/pages/Brands.jsx
-index 852cf3e..40f2f7a 100644
+index 852cf3e7..40f2f7a9 100644
 --- a/src/pages/Brands.jsx
 +++ b/src/pages/Brands.jsx
 @@ -6,6 +6,7 @@ import { products } from '../data/products.js';
@@ -3340,9 +3637,18 @@ index 852cf3e..40f2f7a 100644
                    <span className="hx-brands__body">
                      <em>{b.store}{counts[b.id] ? ` · ${counts[b.id]} products` : ''}</em>
 diff --git a/src/pages/Checkout.jsx b/src/pages/Checkout.jsx
-index d2728ea..3d342c8 100644
+index d2728eaf..0298265b 100644
 --- a/src/pages/Checkout.jsx
 +++ b/src/pages/Checkout.jsx
+@@ -107,7 +107,7 @@ export default function Checkout() {
+       setShowSaved(true);
+       if (!prefilled.current) {
+         const def = addrs.find((a) => a.is_default) || addrs[0] || null;
+-        applyPrefill({ email: user?.email, profile, address: def });
++        applyPrefill({ email: user?.email, profile: { ...profile, phone: profile?.phone || (user?.phone ? user.phone.slice(-10) : '') }, address: def });
+         setSelectedAddrId(def?.id ?? null);
+         prefilled.current = true;
+       }
 @@ -187,7 +187,7 @@ export default function Checkout() {
      setPayNotice('');
    };
@@ -3353,7 +3659,7 @@ index d2728ea..3d342c8 100644
    const [wallet, setWallet] = useState(null);
    const [usePoints, setUsePoints] = useState(false);
 diff --git a/src/pages/CreatorProgram.jsx b/src/pages/CreatorProgram.jsx
-index 8acba98..763a04c 100644
+index 8acba989..763a04cb 100644
 --- a/src/pages/CreatorProgram.jsx
 +++ b/src/pages/CreatorProgram.jsx
 @@ -105,7 +105,7 @@ export default function CreatorProgram() {
@@ -3366,7 +3672,7 @@ index 8acba98..763a04c 100644
              <Link className="sc-cta" to="/stores"><span className="sc-sheen" aria-hidden="true" />See SORA Stores</Link>
            </div>
 diff --git a/src/pages/Gifts.jsx b/src/pages/Gifts.jsx
-index b127f77..925c7bd 100644
+index b127f77f..925c7bd3 100644
 --- a/src/pages/Gifts.jsx
 +++ b/src/pages/Gifts.jsx
 @@ -7,6 +7,7 @@ import SkeletonGrid from '../components/Skeleton.jsx';
@@ -3387,7 +3693,7 @@ index b127f77..925c7bd 100644
                          <span className="hx-deals__price"><b>{money(c.price)}</b>{c.mrp > c.price ? <s>{money(c.mrp)}</s> : null}</span>
                        </Link>
 diff --git a/src/pages/Hamper.jsx b/src/pages/Hamper.jsx
-index d48a712..fac01ac 100644
+index d48a7129..fac01ac5 100644
 --- a/src/pages/Hamper.jsx
 +++ b/src/pages/Hamper.jsx
 @@ -6,6 +6,7 @@ import { useStore } from '../lib/store.jsx';
@@ -3417,7 +3723,7 @@ index d48a712..fac01ac 100644
            </ul>
            <p><b>{chosen.length} of {HAMPER_MAX}</b> · {money(hamperTotal(chosen))}<span>{ready ? 'Ready to add' : `Pick ${HAMPER_MIN - chosen.length} more`}</span></p>
 diff --git a/src/pages/Home.jsx b/src/pages/Home.jsx
-index ab91f30..258d49a 100644
+index ab91f30f..258d49ae 100644
 --- a/src/pages/Home.jsx
 +++ b/src/pages/Home.jsx
 @@ -1,4 +1,5 @@
@@ -3494,10 +3800,19 @@ index ab91f30..258d49a 100644
    );
  }
 diff --git a/src/pages/Membership.jsx b/src/pages/Membership.jsx
-index e79b6f8..c970736 100644
+index e79b6f81..534cade7 100644
 --- a/src/pages/Membership.jsx
 +++ b/src/pages/Membership.jsx
-@@ -75,12 +75,12 @@ function Ticket({ tier }) {
+@@ -4,6 +4,8 @@ import { Link, NavLink } from 'react-router-dom';
+ import { TIERS, TIER_ORDER, PERKS, COMPARE, CREATOR_PERKS, POINTS_CAP, TERM_MONTHS, fmt, perkCount, pointsSplit, cleanContact, joinWaitlist, fetchSeats } from '../lib/membership.js';
+ import { Coin3D, Render3D } from '../components/Sora3D.jsx';
+ import { usePageMeta } from '../lib/pageMeta.js';
++import { useCustomerAuth } from '../lib/customerAuth.jsx';
++import { afterSignIn } from '../lib/afterSignIn.js';
+ 
+ // ============================================================
+ // /membership — SORA LIFESTYLE membership, opening soon (owner, 2026-12-18: "Creator + 40% rates + membership
+@@ -75,12 +77,12 @@ function Ticket({ tier }) {
        <path className="sc-ticket__body" d="M8 2h134a6 6 0 0 1 6 6v14a10 10 0 0 0 0 20v14a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6V42a10 10 0 0 0 0-20V8a6 6 0 0 1 6-6z" />
        <path className="sc-ticket__cut" d="M44 8v48" />
        <text x="23" y="38" textAnchor="middle" className="sc-ticket__no">★</text>
@@ -3512,7 +3827,28 @@ index e79b6f8..c970736 100644
  function PointsMeter() {
    const r = 46; const c = 2 * Math.PI * r;
    return (
-@@ -131,7 +131,7 @@ function Apply({ tier, setTier, seats }) {
+@@ -97,12 +99,20 @@ const REASONS = {
+   pending: (t) => `You already have an application for ${TIERS[t]?.name || 'a tier'} waiting. One at a time: you can choose another tier once that one is decided.`,
+   rejected: (t) => `Your application for ${TIERS[t]?.name || 'this tier'} wasn’t selected this time. You can apply for another tier.`,
+   member: (t) => `You’re already a ${TIERS[t]?.name || ''} member.`,
++  signin: () => 'Your sign-in has run out. Please log in again, then apply.',
+   contact: () => 'That number or email doesn’t look right.',
+ };
+ 
+ function Apply({ tier, setTier, seats }) {
++  // Signed in first (owner, 2026-12-25): the card then lands on the right account and nobody has to be asked for an email later.
++  const { user, loading } = useCustomerAuth();
+   const [name, setName] = useState('');
+   const [contact, setContact] = useState('');
++  useEffect(() => {
++    if (!user) return;
++    setName((v) => v || user.user_metadata?.full_name || user.user_metadata?.name || '');
++    setContact((v) => v || (user.phone ? user.phone.slice(-10) : '') || user.email || '');
++  }, [user]);
+   const [state, setState] = useState('idle'); // idle | busy | done | error
+   const [msg, setMsg] = useState('');
+   async function submit(e) {
+@@ -131,36 +141,48 @@ function Apply({ tier, setTier, seats }) {
            const left = seats?.[id]?.left;
            return (
              <button key={id} type="button" role="radio" aria-checked={tier === id} className={`sc-join__tier${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>
@@ -3521,16 +3857,52 @@ index e79b6f8..c970736 100644
              </button>
            );
          })}
-@@ -153,7 +153,7 @@ const STEPS = [
+       </div>
++      {!user ? (
++        <div className="sc-join__gate">
++          <p><strong>Log in first, then apply.</strong> Your card and SORA Points live in your SORA account, so we need to know which one is yours. It’s free.</p>
++          <Link className="sc-cta" to="/account" aria-disabled={loading || undefined} onClick={() => afterSignIn(`/membership?apply=${tier}`)}><span className="sc-sheen" aria-hidden="true" />Log in or create an account</Link>
++          <p className="sc-fine">You’ll come straight back here to finish your {TIERS[tier].name} application.</p>
++        </div>
++      ) : (<>
++      <p className="sc-join__as">Applying as <b>{user.email || `+${user.phone}`}</b></p>
+       <label className="sc-field"><span>Your name</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" required /></label>
+-      <label className="sc-field"><span>Mobile number or email</span><input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={120} autoComplete="tel" inputMode="email" required /></label>
++      <label className="sc-field"><span>Mobile number or email, where we can message you</span><input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={120} autoComplete="tel" inputMode="email" required /></label>
+       {state === 'error' && <p className="sc-join__err" role="alert">{msg}</p>}
+       <button className="sc-cta" type="submit" disabled={state === 'busy'}><span className="sc-sheen" aria-hidden="true" />{state === 'busy' ? 'Sending…' : `Apply for a ${TIERS[tier].name} seat`}</button>
+       <p className="sc-fine">Free to apply. One application at a time; if it isn’t selected, you can apply for another tier. We use your number or email only for your application and membership.</p>
++      </>)}
+     </form>
+   );
+ }
+ 
+ const STEPS = [
+-  ['Apply, free', 'Choose one tier and leave your name and number. Nothing to pay.'],
++  ['Apply, free', 'Log in, choose one tier and leave your name and number. Nothing to pay.'],
+   ['We choose', 'Seats are limited, so we pick members ourselves, seat by seat.'],
+   ['Pay when selected', 'If you’re in, we message you. You pay then, within 48 hours, or the seat goes to the next person.'],
+   ['Your card and points', 'Your card with your name on it, your welcome letter and your SORA Points arrive the moment you join.'],
  ];
  
  export default function Membership() {
 -  usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum · limited seats', description: 'Silver ₹499, Gold ₹999, Platinum ₹1,999: SORA Points to shop with, early access, member deals and more. 1,000, 300 and 50 seats. Apply free.', path: '/membership' });
+-  const [tier, setTier] = useState('gold');
 +  usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum, Ruby', description: 'Silver ₹499, Gold ₹999, Platinum ₹1,999, Ruby ₹4,999: SORA Points to shop with, early access, member deals and more. Limited seats. Apply free.', path: '/membership' });
-   const [tier, setTier] = useState('gold');
++  // Back from signing in: ?apply=<tier> keeps the tier they chose and takes them to the form.
++  const [back] = useState(() => { const v = typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('apply'); return TIERS[v] ? v : ''; });
++  const [tier, setTier] = useState(back || 'gold');
    const [seats, setSeats] = useState(null);
    useEffect(() => { let live = true; fetchSeats().then((v) => { if (live) setSeats(v); }); return () => { live = false; }; }, []);
-@@ -181,7 +181,7 @@ export default function Membership() {
+   const t = TIERS[tier];
+   useHubChrome(tier);
+   const left = seats?.[tier]?.left;
+   const eg = pointsSplit(2000, t.points);
++  useEffect(() => { if (!back) return undefined; const id = window.setTimeout(() => document.getElementById('join')?.scrollIntoView({ block: 'start' }), 350); return () => window.clearTimeout(id); }, [back]);
+   const goJoin = () => {
+     const el = document.getElementById('join');
+     if (!el) return;
+@@ -181,7 +203,7 @@ export default function Membership() {
              <p className="sc-lede">{t.intro}</p>
              <div className="sc-tabs" role="tablist" aria-label="Membership tier">
                {TIER_ORDER.map((id) => (
@@ -3539,7 +3911,7 @@ index e79b6f8..c970736 100644
                ))}
              </div>
            </div>
-@@ -244,12 +244,12 @@ export default function Membership() {
+@@ -244,12 +266,12 @@ export default function Membership() {
  
          <section className="sc-compare" aria-label="Compare the tiers">
            <h2 className="sc-h2">Side by <em>side</em></h2>
@@ -3555,7 +3927,7 @@ index e79b6f8..c970736 100644
                      <tr key={label}><th scope="row">{label}</th>{vals.map((v, i) => <td key={i} className={TIER_ORDER[i] === tier ? 'is-on' : ''}>{v ?? <span className="sc-dash" aria-label="Not included">–</span>}</td>)}</tr>
                    ))}
 diff --git a/src/pages/MembershipPreview.jsx b/src/pages/MembershipPreview.jsx
-index 316571f..a15b51a 100644
+index 316571f1..a15b51ae 100644
 --- a/src/pages/MembershipPreview.jsx
 +++ b/src/pages/MembershipPreview.jsx
 @@ -9,8 +9,7 @@ import { usePageMeta } from '../lib/pageMeta.js';
@@ -3591,7 +3963,7 @@ index 316571f..a15b51a 100644
    );
  }
 diff --git a/src/pages/NewArrivalsPage.jsx b/src/pages/NewArrivalsPage.jsx
-index d294d34..f9480ad 100644
+index d294d343..f9480ad5 100644
 --- a/src/pages/NewArrivalsPage.jsx
 +++ b/src/pages/NewArrivalsPage.jsx
 @@ -5,6 +5,7 @@ import { useNewArrivals } from '../lib/newArrivals.js';
@@ -3612,7 +3984,7 @@ index d294d34..f9480ad 100644
                          </span>
                          <span className="hx-deals__name">{c.name}</span>
 diff --git a/src/pages/NotFound.jsx b/src/pages/NotFound.jsx
-index 836ca29..307f8f2 100644
+index 836ca295..307f8f26 100644
 --- a/src/pages/NotFound.jsx
 +++ b/src/pages/NotFound.jsx
 @@ -1,18 +1,35 @@
@@ -3672,7 +4044,7 @@ index 836ca29..307f8f2 100644
                  <span className="hx-deals__price"><b>{money(p.price)}</b></span>
                </Link></li>
 diff --git a/src/pages/Offers.jsx b/src/pages/Offers.jsx
-index 809a32c..a823241 100644
+index 809a32c6..a823241e 100644
 --- a/src/pages/Offers.jsx
 +++ b/src/pages/Offers.jsx
 @@ -12,6 +12,7 @@ import { offerShareText } from '../components/PromoCard.jsx';
@@ -3702,7 +4074,7 @@ index 809a32c..a823241 100644
                      </span>
                      <span className="hx-deals__name">{d.name}</span>
 diff --git a/src/pages/OpenStore.jsx b/src/pages/OpenStore.jsx
-index 2a62aa8..e96fcfb 100644
+index 2a62aa86..e96fcfb7 100644
 --- a/src/pages/OpenStore.jsx
 +++ b/src/pages/OpenStore.jsx
 @@ -30,7 +30,7 @@ export default function OpenStore() {
@@ -3715,7 +4087,7 @@ index 2a62aa8..e96fcfb 100644
          <div className="ops__in"><div className="ops__front" style={shopVars(design)}><ShopFront design={design} title={title} goods={demo} /></div><h2>Sign in to begin</h2><p>Opening a store is part of SORA Platinum. Sign in with your member account and you’ll come straight back here.</p><Link to="/account" className="stb" onClick={() => afterSignIn(back)}>Sign in or sign up</Link></div>
        ) : !plat ? (
 diff --git a/src/pages/StorePage.jsx b/src/pages/StorePage.jsx
-index b8d56a0..c90482e 100644
+index b8d56a03..c90482e5 100644
 --- a/src/pages/StorePage.jsx
 +++ b/src/pages/StorePage.jsx
 @@ -11,7 +11,7 @@ import { useCustomerAuth } from '../lib/customerAuth.jsx';
@@ -3750,7 +4122,7 @@ index b8d56a0..c90482e 100644
    useEffect(() => { if (store) loadShopFont(design.font); }, [store, design.font]);
    usePageMeta(!kind ? { title: store ? `${store.title} · a SORA store by ${store.owner}` : 'SORA store', description: store?.tagline || 'A store on SORA LIFESTYLE.', path: `/s/${slug}`, image: store && design.cover ? mediaUrl(store.media?.[design.cover]) : undefined } : {}, [store?.title, kind]);
 diff --git a/src/pages/Stores.jsx b/src/pages/Stores.jsx
-index 0619704..163b173 100644
+index 06197046..163b1736 100644
 --- a/src/pages/Stores.jsx
 +++ b/src/pages/Stores.jsx
 @@ -72,7 +72,7 @@ export default function Stores() {
@@ -3772,7 +4144,7 @@ index 0619704..163b173 100644
      </div>
    );
 diff --git a/src/pages/Wallet.jsx b/src/pages/Wallet.jsx
-index 9493d16..d178b17 100644
+index 9493d163..d178b17e 100644
 --- a/src/pages/Wallet.jsx
 +++ b/src/pages/Wallet.jsx
 @@ -4,6 +4,7 @@ import { PointsWallet, WalletView } from '../components/MemberCard.jsx';
@@ -3816,10 +4188,20 @@ index 9493d16..d178b17 100644
          {loading || d === undefined ? <p className="sc-fine">Loading your wallet…</p>
            : !session ? (
 diff --git a/src/styles/circle.css b/src/styles/circle.css
-index 502199d..2bd376c 100644
+index 502199d1..ed9b4462 100644
 --- a/src/styles/circle.css
 +++ b/src/styles/circle.css
-@@ -695,3 +695,17 @@ html.sora-hub .v2-hdr__link:hover, html.sora-hub .v2-hdr__nav a:hover { opacity:
+@@ -141,6 +141,9 @@
+ .sc-join__tier { min-height: 58px; border-radius: 14px; border: 1px solid var(--line); background: transparent; color: var(--text); font: 600 14px Inter, sans-serif; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+ .sc-join__tier span { font-size: 12px; font-weight: 500; color: var(--muted); }
+ .sc-join__tier.is-on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
++.sc-join__gate { display: flex; flex-direction: column; gap: 14px; }
++.sc-join__gate p { margin: 0; line-height: 1.55; }
++.sc-join__as { margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+ .sc-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+ .sc-field input { height: 52px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: 500 16px Inter, sans-serif; }
+ .sc-field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+@@ -695,3 +698,17 @@ html.sora-hub .v2-hdr__link:hover, html.sora-hub .v2-hdr__nav a:hover { opacity:
    .sat-stage { padding: 12px 6px 4px; }
  }
  @media (prefers-reduced-motion: reduce) { .sf-glow { animation: none; } .sat-btn { transition: none; } }
@@ -3838,7 +4220,7 @@ index 502199d..2bd376c 100644
 +.sc-compare__t { min-width: 640px; }
 +@media (max-width: 480px) { .sc-tab { letter-spacing: 0; padding: 0 2px; } .sc-join__tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sc-compare__t { min-width: 580px; } }
 diff --git a/src/styles/home-elite.css b/src/styles/home-elite.css
-index 3cf815b..5f1639f 100644
+index 3cf815b7..5f1639fb 100644
 --- a/src/styles/home-elite.css
 +++ b/src/styles/home-elite.css
 @@ -1407,7 +1407,7 @@ body:has(.auth__chirpy) .chb { display: none; }
@@ -3885,7 +4267,7 @@ index 3cf815b..5f1639f 100644
 +.wl-view--royal .wl-ribbon, .wl-view--royal .wl-band { filter: hue-rotate(38deg) saturate(.62) brightness(1.45); }
 +.wl-view--royal .wr__chip.is-on { background: #0C3528; border-color: #0C3528; color: #F2D2B4; }
 diff --git a/src/styles/member-theme.css b/src/styles/member-theme.css
-index 4607b26..89d5bf1 100644
+index 4607b262..89d5bf1b 100644
 --- a/src/styles/member-theme.css
 +++ b/src/styles/member-theme.css
 @@ -606,3 +606,7 @@ html.mt-plat .gs-card__media::before, html.mt-plat .ls-card__media::before { con
@@ -3897,7 +4279,7 @@ index 4607b26..89d5bf1 100644
 +   above must not reach them (2026-12-24, it did: the first words of "Wellness, elevated." could not be read). */
 +html.mt-plat main .sc h1.sc-h1, html.mt-plat .sc h1.sc-h1:not([class*="pt-"]) { color: var(--text); }
 diff --git a/src/styles/member-welcome.css b/src/styles/member-welcome.css
-index 08cfdad..322e938 100644
+index 08cfdad1..322e9383 100644
 --- a/src/styles/member-welcome.css
 +++ b/src/styles/member-welcome.css
 @@ -8,7 +8,7 @@
@@ -4015,8 +4397,27 @@ index 08cfdad..322e938 100644
 +  .mwv__laser, .mw__sound, .mwv__twinkle, .mwv__gems, .mwv__metal { display: none !important; }
    .mwv__card .mc-card__art { filter: none !important; }
  }
+diff --git a/src/styles/pages.css b/src/styles/pages.css
+index 4e2757ba..82be4d9b 100644
+--- a/src/styles/pages.css
++++ b/src/styles/pages.css
+@@ -959,6 +959,14 @@
+   border-radius: var(--slv2-r-ui); height: 44px; padding: 0 22px; font-size: 13px;
+ }
+ .page-main > .container > .state .btn:hover { transform: none; box-shadow: none; }
++/* Mobile number or email, under the Log in / Create account tabs (2026-12-25). */
++.auth__ways { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: var(--sp-5); }
++.auth__ways button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 10px; border: 1px solid var(--slv2-line); border-radius: var(--slv2-r-ui); background: #fff; color: var(--color-text-muted); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
++.auth__ways button[aria-pressed="true"] { border-color: var(--slv2-accent-primary); box-shadow: inset 0 0 0 1px var(--slv2-accent-primary); color: var(--slv2-ink); }
++.auth__ways button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
++.mobl__on { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; }
++.mobl form { max-width: 340px; }
++
+ .auth__h1 {
+   font-family: var(--slv2-sans);
+   font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2;
 diff --git a/src/styles/shops.css b/src/styles/shops.css
-index ddf6986..ba8b2ea 100644
+index ddf69868..ba8b2ead 100644
 --- a/src/styles/shops.css
 +++ b/src/styles/shops.css
 @@ -320,3 +320,21 @@ body:has(.shop) .hx-sa, body:has(.my) .hx-sa { display: none; }
@@ -4042,7 +4443,7 @@ index ddf6986..ba8b2ea 100644
 +@media (min-width: 761px) { .grday { grid-template-columns: 236px 1fr; gap: 26px; align-items: start; } .grday__pic { width: 236px; margin: 0; } .grday__go { justify-content: start; grid-template-columns: repeat(2, minmax(150px, auto)); } .grsteps { grid-template-columns: repeat(4, 1fr); } .grscore__top svg { width: 96px; height: 96px; } .grscore { grid-template-columns: 1fr 1fr; align-items: center; } .grscore > .dksteps, .grscore__all { grid-column: 1 / -1; } }
 +@media (prefers-reduced-motion: reduce) { .grscore circle + circle { transition: none; } }
 diff --git a/src/styles/sora-ds.css b/src/styles/sora-ds.css
-index bbd21f3..3c05cf4 100644
+index bbd21f3c..3c05cf45 100644
 --- a/src/styles/sora-ds.css
 +++ b/src/styles/sora-ds.css
 @@ -2057,10 +2057,10 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
@@ -4068,7 +4469,7 @@ index bbd21f3..3c05cf4 100644
 +@media (max-width: 560px) { .mc-upsell__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 +.mc-wrap--royal { --mc-acc: #0C4A36; --mc-acc2: #E9F2EC; }
 diff --git a/src/styles/v2-foundation.css b/src/styles/v2-foundation.css
-index 5ac8285..0d3a512 100644
+index 5ac82852..0d3a512c 100644
 --- a/src/styles/v2-foundation.css
 +++ b/src/styles/v2-foundation.css
 @@ -40,7 +40,7 @@
@@ -4081,7 +4482,7 @@ index 5ac8285..0d3a512 100644
    /* ---- commerce price system ----
       Selling price is green, compare/original price is red, and the discount
 diff --git a/src/styles/v2-home.css b/src/styles/v2-home.css
-index e0a566e..1546db1 100644
+index e0a566e9..1546db1e 100644
 --- a/src/styles/v2-home.css
 +++ b/src/styles/v2-home.css
 @@ -779,7 +779,7 @@

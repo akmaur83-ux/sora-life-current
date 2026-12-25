@@ -23,11 +23,23 @@ test('password mood', () => {
 });
 test('buttons only for methods switched on in the project; existing email told; resend offered', () => {
   assert.match(acc, /const socialProviders = buildProviders\.filter\(\(p\) => methods\[p\] === true\);/);
-  assert.match(acc, /\{methods\.phone && \(/);
+  assert.match(acc, /\{methods\.phone && mode !== 'forgot' && \(/);
+  assert.match(acc, /if \(!methods\.phone \|\| !user\) return null;/, 'the mobile login setting waits for the project too');
   assert.match(acc, /This email already has an account\./);
   assert.match(read('src/lib/customerAuth.jsx'), /data\.user\.identities\.length === 0/);
   assert.match(ex, /supabase\.auth\.resend\(\{ type: 'signup', email/);
   assert.match(ex, /\/auth\/v1\/settings/);
+});
+test('mobile login (2026-12-25): Log in never opens a second account; problems in plain words; add a number to the account you have', () => {
+  const grab = (n, end) => { const i = ex.indexOf(`export function ${n}`); return new Function(`${ex.slice(i, ex.indexOf(end, i)).replace('export ', '')}; return ${n};`)(); };
+  const pp = grab('phoneProblem', '/** Add a mobile'); const show = new Function(`${ex.slice(ex.indexOf('export function showMobile'), ex.indexOf('/** Check the code')).replace('export ', '')}; return showMobile;`)();
+  assert.equal(pp({ code: 'otp_disabled', message: 'Signups not allowed for otp' }), 'no-account');
+  assert.match(pp({ code: 'phone_exists', message: 'x' }), /another account/); assert.match(pp({ message: 'For security purposes, you can only request this after 40 seconds.' }), /Wait a minute/);
+  assert.match(pp({ code: 'otp_expired', message: 'Token has expired or is invalid' }, true), /didn’t match or has run out/);
+  assert.match(pp({ message: 'boom' }), /use your email/); assert.match(pp({ message: 'boom' }, true), /check that code/);
+  assert.equal(show('919876543210'), '+91 98765 43210'); assert.equal(show(''), '');
+  assert.match(ex, /shouldCreateUser: create/); assert.match(acc, /sendPhoneCode\(to, \{ fullName: fullName\.trim\(\), create: joining \}\)/);
+  assert.match(ex, /type: 'phone_change'/);
 });
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exitCode = failed ? 1 : 0;

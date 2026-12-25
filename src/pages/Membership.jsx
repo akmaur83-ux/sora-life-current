@@ -4,6 +4,8 @@ import { Link, NavLink } from 'react-router-dom';
 import { TIERS, TIER_ORDER, PERKS, COMPARE, CREATOR_PERKS, POINTS_CAP, TERM_MONTHS, fmt, perkCount, pointsSplit, cleanContact, joinWaitlist, fetchSeats } from '../lib/membership.js';
 import { Coin3D, Render3D } from '../components/Sora3D.jsx';
 import { usePageMeta } from '../lib/pageMeta.js';
+import { useCustomerAuth } from '../lib/customerAuth.jsx';
+import { afterSignIn } from '../lib/afterSignIn.js';
 
 // ============================================================
 // /membership — SORA LIFESTYLE membership, opening soon (owner, 2026-12-18: "Creator + 40% rates + membership
@@ -97,12 +99,20 @@ const REASONS = {
   pending: (t) => `You already have an application for ${TIERS[t]?.name || 'a tier'} waiting. One at a time: you can choose another tier once that one is decided.`,
   rejected: (t) => `Your application for ${TIERS[t]?.name || 'this tier'} wasn’t selected this time. You can apply for another tier.`,
   member: (t) => `You’re already a ${TIERS[t]?.name || ''} member.`,
+  signin: () => 'Your sign-in has run out. Please log in again, then apply.',
   contact: () => 'That number or email doesn’t look right.',
 };
 
 function Apply({ tier, setTier, seats }) {
+  // Signed in first (owner, 2026-12-25): the card then lands on the right account and nobody has to be asked for an email later.
+  const { user, loading } = useCustomerAuth();
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
+  useEffect(() => {
+    if (!user) return;
+    setName((v) => v || user.user_metadata?.full_name || user.user_metadata?.name || '');
+    setContact((v) => v || (user.phone ? user.phone.slice(-10) : '') || user.email || '');
+  }, [user]);
   const [state, setState] = useState('idle'); // idle | busy | done | error
   const [msg, setMsg] = useState('');
   async function submit(e) {
@@ -136,17 +146,26 @@ function Apply({ tier, setTier, seats }) {
           );
         })}
       </div>
+      {!user ? (
+        <div className="sc-join__gate">
+          <p><strong>Log in first, then apply.</strong> Your card and SORA Points live in your SORA account, so we need to know which one is yours. It’s free.</p>
+          <Link className="sc-cta" to="/account" aria-disabled={loading || undefined} onClick={() => afterSignIn(`/membership?apply=${tier}`)}><span className="sc-sheen" aria-hidden="true" />Log in or create an account</Link>
+          <p className="sc-fine">You’ll come straight back here to finish your {TIERS[tier].name} application.</p>
+        </div>
+      ) : (<>
+      <p className="sc-join__as">Applying as <b>{user.email || `+${user.phone}`}</b></p>
       <label className="sc-field"><span>Your name</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" required /></label>
-      <label className="sc-field"><span>Mobile number or email</span><input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={120} autoComplete="tel" inputMode="email" required /></label>
+      <label className="sc-field"><span>Mobile number or email, where we can message you</span><input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={120} autoComplete="tel" inputMode="email" required /></label>
       {state === 'error' && <p className="sc-join__err" role="alert">{msg}</p>}
       <button className="sc-cta" type="submit" disabled={state === 'busy'}><span className="sc-sheen" aria-hidden="true" />{state === 'busy' ? 'Sending…' : `Apply for a ${TIERS[tier].name} seat`}</button>
       <p className="sc-fine">Free to apply. One application at a time; if it isn’t selected, you can apply for another tier. We use your number or email only for your application and membership.</p>
+      </>)}
     </form>
   );
 }
 
 const STEPS = [
-  ['Apply, free', 'Choose one tier and leave your name and number. Nothing to pay.'],
+  ['Apply, free', 'Log in, choose one tier and leave your name and number. Nothing to pay.'],
   ['We choose', 'Seats are limited, so we pick members ourselves, seat by seat.'],
   ['Pay when selected', 'If you’re in, we message you. You pay then, within 48 hours, or the seat goes to the next person.'],
   ['Your card and points', 'Your card with your name on it, your welcome letter and your SORA Points arrive the moment you join.'],
@@ -154,13 +173,16 @@ const STEPS = [
 
 export default function Membership() {
   usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum, Ruby', description: 'Silver ₹499, Gold ₹999, Platinum ₹1,999, Ruby ₹4,999: SORA Points to shop with, early access, member deals and more. Limited seats. Apply free.', path: '/membership' });
-  const [tier, setTier] = useState('gold');
+  // Back from signing in: ?apply=<tier> keeps the tier they chose and takes them to the form.
+  const [back] = useState(() => { const v = typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('apply'); return TIERS[v] ? v : ''; });
+  const [tier, setTier] = useState(back || 'gold');
   const [seats, setSeats] = useState(null);
   useEffect(() => { let live = true; fetchSeats().then((v) => { if (live) setSeats(v); }); return () => { live = false; }; }, []);
   const t = TIERS[tier];
   useHubChrome(tier);
   const left = seats?.[tier]?.left;
   const eg = pointsSplit(2000, t.points);
+  useEffect(() => { if (!back) return undefined; const id = window.setTimeout(() => document.getElementById('join')?.scrollIntoView({ block: 'start' }), 350); return () => window.clearTimeout(id); }, [back]);
   const goJoin = () => {
     const el = document.getElementById('join');
     if (!el) return;
