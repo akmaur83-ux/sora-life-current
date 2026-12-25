@@ -1,3 +1,4 @@
+import { CLOTHS, CUES, readLook } from './poolLook.js';
 import { H, POCKETS, R, Sim, W, canPlace, kind, placed, sight, targets, tidy } from './pool.js';
 
 // ============================================================
@@ -42,8 +43,16 @@ function spin(m, a, b, c, dt) {
 
 export class PoolView {
   constructor(canvas, { onAim, onPlace, onSound }) {
-    this.cv = canvas; this.x = canvas.getContext('2d'); this.on = { onAim, onPlace, onSound }; this.balls = []; this.m = Array.from({ length: 16 }, (_, i) => pose(i, 0)); this.sprite = Array(16).fill(null); this.aim = [1, 0]; this.pull = 0; this.top = [0, 0]; this.mode = 'watch'; this.drops = []; this.g = null; this.dirty = true; this.alive = true; this.bad = false; this.sim = null; this.fade = 0;
+    this.cv = canvas; this.x = canvas.getContext('2d'); this.on = { onAim, onPlace, onSound }; this.balls = []; this.m = Array.from({ length: 16 }, (_, i) => pose(i, 0)); this.sprite = Array(16).fill(null); this.aim = [1, 0]; this.pull = 0; this.top = [0, 0]; this.mode = 'watch'; this.drops = []; this.g = null; this.dirty = true; this.alive = true; this.bad = false; this.sim = null; this.fade = 0; this.rings = []; this.look = readLook();
     this.pic = new Image(); this.pic.onload = () => { this.ground = null; this.draw(); }; this.pic.src = '/public/img/games/pool-table.webp'; this.size(); document.fonts?.load?.('700 30px Inter').then(() => { digits = null; this.sprite.fill(null); this.draw(); }).catch(() => {});
+  }
+  /** Another cue, cloth or aiming line. */
+  dress(l) { const other = l.cloth !== this.look.cloth; this.look = l; if (other) { this.ground = null; this.dyed = null; } this.draw(); }
+  /** The table's picture with its green cloth dyed another colour, shade for shade. */
+  dye() {
+    const c = CLOTHS.find((x) => x.id === this.look.cloth)?.c; if (!c) return this.pic; if (this.dyed) return this.dyed; const k = document.createElement('canvas'); k.width = this.pic.naturalWidth; k.height = this.pic.naturalHeight; const x = k.getContext('2d', { willReadFrequently: true }); x.drawImage(this.pic, 0, 0); const img = x.getImageData(0, 0, k.width, k.height); const d = img.data;
+    for (let i = 0; i < d.length; i += 4) { const g = d[i + 1]; const o = g - Math.max(d[i], d[i + 2] * 1.02); if (o <= 4) continue; const m = Math.min(1, (o - 4) / 22); const s = g / 138; d[i] += (Math.min(255, c[0] * s) - d[i]) * m; d[i + 1] += (Math.min(255, c[1] * s) - g) * m; d[i + 2] += (Math.min(255, c[2] * s) - d[i + 2]) * m; }
+    x.putImageData(img, 0, 0); this.dyed = k; return k;
   }
   destroy() { this.alive = false; cancelAnimationFrame(this.raf); this.skip?.(); }
   size() {
@@ -77,25 +86,25 @@ export class PoolView {
   tween(ms, f) { return new Promise((ok) => { if (document.hidden) { f(1); ok(); return; } let t0 = null; let over = false; const end = () => { if (over) return; over = true; this.skip = null; f(1); ok(); }; this.skip = end; const step = (t) => { if (over || !this.alive) { ok(); return; } if (t0 === null) t0 = t; const k = Math.min(1, (t - t0) / ms); f(k < 1 ? k * k * (3 - 2 * k) : 1); this.paint(); if (k < 1) this.raf = requestAnimationFrame(step); else end(); }; this.raf = requestAnimationFrame(step); }); }
 
   /** Plays a shot and finishes when the last ball is still. Gives back the finished Sim. */
-  async play(shot) {
+  async play(shot, slow = 1) {
     const g = placed(this.g, shot.c); this.balls = g.balls.map((b) => b.slice()); const n = Math.hypot(...shot.a); this.aim = [shot.a[0] / n, shot.a[1] / n]; this.mode = 'mime'; const from = Math.max(this.pull, 8); await this.tween(70, (k) => { this.pull = from * (1 - k) - 6 * k; });
     const sim = new Sim(g.balls); sim.strike(shot); this.sim = sim; this.mode = 'roll'; this.pull = 0; this.top = [0, 0]; let heard = 0; this.fade = 1;
     await new Promise((ok) => {
       let last = null; let owe = 0; const done = () => { sim.finish(); ok(); }; this.skip = done; const hide = () => { if (document.hidden) done(); }; document.addEventListener('visibilitychange', hide); this.unhide = () => document.removeEventListener('visibilitychange', hide); if (document.hidden) { done(); return; }
       const frame = (t) => {
-        if (!this.alive || !sim.moving) { ok(); return; } if (last === null) last = t; owe += Math.min(0.05, (t - last) / 1000) * SPEED; last = t; let k = Math.floor(owe * 500); owe -= k / 500; const dt = k / 500; for (; k > 0 && sim.moving; k -= 1) sim.step();
+        if (!this.alive || !sim.moving) { ok(); return; } if (last === null) last = t; owe += Math.min(0.05, (t - last) / 1000) * SPEED * slow; last = t; let k = Math.floor(owe * 500); owe -= k / 500; const dt = k / 500; for (; k > 0 && sim.moving; k -= 1) sim.step();
         for (let i = 0; i < 16; i += 1) { const q = sim.b[i]; if (!q.on) continue; if (q.vx || q.vy || q.c) { this.m[i] = spin(this.m[i], q.a, q.b, q.c, dt); this.sprite[i] = null; } this.balls[i][0] = q.x; this.balls[i][1] = q.y; }
-        for (; heard < sim.ev.length; heard += 1) { const e = sim.ev[heard]; this.on.onSound?.(e); if (e.k === 'pot') { this.balls[e.i][2] = 0; this.drops.push({ i: e.i, x: e.x, y: e.y, to: POCKETS[e.n], t: t }); } }
+        for (; heard < sim.ev.length; heard += 1) { const e = sim.ev[heard]; this.on.onSound?.(e); if (e.k === 'pot') { this.balls[e.i][2] = 0; this.drops.push({ i: e.i, x: e.x, y: e.y, to: POCKETS[e.n], t: t }); if (e.i) this.rings.push({ at: POCKETS[e.n], t }); } }
         this.fade = Math.max(0, this.fade - 0.06); this.paint(t); this.raf = requestAnimationFrame(frame);
       }; this.raf = requestAnimationFrame(frame);
     });
-    this.unhide?.(); this.skip = null; this.sim = null; if (this.drops.length && this.alive) await this.tween(240, () => {}); this.drops = []; this.balls = sim.balls(); return sim;
+    this.unhide?.(); this.skip = null; this.sim = null; if (this.drops.length && this.alive) await this.tween(240, () => {}); if (this.rings.length && this.alive) await this.tween(260, () => {}); this.rings = []; this.drops = []; this.balls = sim.balls(); return sim;
   }
 
   draw() { if (this.waiting || !this.alive) return; this.waiting = true; requestAnimationFrame(() => { this.waiting = false; if (this.alive) this.paint(); }); }
   back() { // the still part, drawn once at each size
     const c = document.createElement('canvas'); c.width = this.cv.width; c.height = this.cv.height; const x = c.getContext('2d'); x.scale(this.d, this.d); const L = (W + 2 * EDGE) * this.s; const T = (H + 2 * EDGE) * this.s; x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 26; x.shadowOffsetY = 12 * this.d;
-    if (this.tall) { x.translate(this.ox - EDGE * this.s, this.oy + (W + EDGE) * this.s); x.rotate(-Math.PI / 2); } else x.translate(this.ox - EDGE * this.s, this.oy - EDGE * this.s); x.imageSmoothingQuality = 'high'; if (this.pic.complete && this.pic.naturalWidth) x.drawImage(this.pic, 0, 0, L, T); else { x.fillStyle = '#5A2412'; x.fillRect(0, 0, L, T); x.fillStyle = '#0E6B49'; x.fillRect(EDGE * this.s, EDGE * this.s, W * this.s, H * this.s); } x.restore(); this.ground = c;
+    if (this.tall) { x.translate(this.ox - EDGE * this.s, this.oy + (W + EDGE) * this.s); x.rotate(-Math.PI / 2); } else x.translate(this.ox - EDGE * this.s, this.oy - EDGE * this.s); x.imageSmoothingQuality = 'high'; if (this.pic.complete && this.pic.naturalWidth) x.drawImage(this.dye(), 0, 0, L, T); else { x.fillStyle = '#5A2412'; x.fillRect(0, 0, L, T); x.fillStyle = '#0E6B49'; x.fillRect(EDGE * this.s, EDGE * this.s, W * this.s, H * this.s); } x.restore(); this.ground = c;
   }
   ball(i, px, py, k = 1, dark = 0) {
     const n = Math.max(8, Math.round(R * 2 * this.s * this.d) + 2); let s = this.sprite[i]; if (!s || s.n !== n) { const c = this.sprite[i]?.c || this.spare?.[i] || document.createElement('canvas'); (this.spare ||= [])[i] = c; if (c.width !== n) { c.width = n; c.height = n; } paintBall(c.getContext('2d'), n, i, this.m[i], this.tall); s = { c, n }; this.sprite[i] = s; }
@@ -104,8 +113,9 @@ export class PoolView {
   paint(now = performance.now()) {
     if (!this.w || !this.g) return; const x = this.x; if (!this.ground) this.back(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, this.cv.width, this.cv.height); x.drawImage(this.ground, 0, 0); x.setTransform(this.d, 0, 0, this.d, 0, 0); const r = R * this.s; const aiming = this.mode === 'aim' || this.mode === 'mime';
     for (const q of this.drops) { const k = Math.min(1, (now - q.t) / 230); const [a, b] = this.at(q.x + (q.to[0] - q.x) * Math.min(1, k * 1.6), q.y + (q.to[1] - q.y) * Math.min(1, k * 1.6)); if (k < 1) this.ball(q.i, a, b, 1 - 0.32 * k, k * 0.9); }
+    for (const q of this.rings) { const k = Math.min(1, (now - q.t) / 480); if (k >= 1) continue; const [a, b] = this.at(q.at[0], q.at[1]); x.strokeStyle = `rgba(255,214,110,${(1 - k) * 0.95})`; x.lineWidth = 3.2 * (1 - k) + 0.6; x.beginPath(); x.arc(a, b, (6 + 7 * k) * this.s, 0, 7); x.stroke(); }
     x.fillStyle = 'rgba(0,18,10,.34)'; for (let i = 0; i < 16; i += 1) if (this.balls[i][2]) { const [a, b] = this.at(this.balls[i][0], this.balls[i][1]); x.beginPath(); x.ellipse(a + r * 0.24, b + r * 0.34, r * 1.06, r * 1.02, 0, 0, 7); x.fill(); }
-    if (aiming && this.mode === 'aim' && !this.bad) this.line(x, r);
+    if (aiming && this.mode === 'aim' && !this.bad && this.look.line !== 'none') this.line(x, r);
     if (this.mode === 'aim' && this.g.hand) { const [a, b] = this.at(this.balls[0][0], this.balls[0][1]); x.strokeStyle = this.bad ? '#FF6B5E' : 'rgba(255,236,178,.95)'; x.lineWidth = 2; x.setLineDash([5, 4]); x.beginPath(); x.arc(a, b, r * 1.75, 0, 7); x.stroke(); x.setLineDash([]); }
     for (let i = 15; i >= 0; i -= 1) if (this.balls[i][2]) { const [a, b] = this.at(this.balls[i][0], this.balls[i][1]); this.ball(i, a, b); }
     if (this.bad) { const [a, b] = this.at(this.balls[0][0], this.balls[0][1]); x.fillStyle = 'rgba(214,40,40,.5)'; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); }
@@ -114,14 +124,17 @@ export class PoolView {
   line(x, r) {
     const s = sight(this.balls, this.aim[0], this.aim[1]); const [ax, ay] = this.at(this.balls[0][0], this.balls[0][1]); const [gx, gy] = this.at(s.x, s.y); const [dx, dy] = this.dir(s.dx, s.dy); const own = !s.hit || targets(this.g).includes(s.hit); x.lineCap = 'round'; x.lineWidth = Math.max(1.4, r * 0.16); x.strokeStyle = 'rgba(255,255,255,.85)';
     if (Math.hypot(gx - ax, gy - ay) > r) { x.beginPath(); x.moveTo(ax + dx * r, ay + dy * r); x.lineTo(gx - (s.hit ? dx * r : 0), gy - (s.hit ? dy * r : 0)); x.stroke(); } x.beginPath(); x.arc(gx, gy, r, 0, 7); x.stroke();
-    if (!s.hit) return; if (!own) { x.strokeStyle = '#FF6B5E'; x.lineWidth *= 1.5; x.beginPath(); x.moveTo(gx - r * 0.55, gy - r * 0.55); x.lineTo(gx + r * 0.55, gy + r * 0.55); x.moveTo(gx + r * 0.55, gy - r * 0.55); x.lineTo(gx - r * 0.55, gy + r * 0.55); x.stroke(); return; }
-    const [ox, oy] = this.dir(s.ox, s.oy); const [cx, cy] = this.dir(s.cx, s.cy); const [bx, by] = this.at(this.balls[s.hit][0], this.balls[s.hit][1]); const len = 14 * this.s; x.beginPath(); x.moveTo(bx + ox * r, by + oy * r); x.lineTo(bx + ox * (r + len * (0.35 + s.full)), by + oy * (r + len * (0.35 + s.full))); x.stroke(); const cl = Math.hypot(cx, cy); if (cl > 0.05) { x.strokeStyle = 'rgba(255,255,255,.5)'; x.beginPath(); x.moveTo(gx + (cx / cl) * r, gy + (cy / cl) * r); x.lineTo(gx + (cx / cl) * r + cx * len, gy + (cy / cl) * r + cy * len); x.stroke(); }
+    if (!s.hit) { // off the cushion: about where it goes next
+      if (this.look.line !== 'long') return; const side = s.x <= R + 0.01 || s.x >= W - R - 0.01; const mx = side ? -s.dx * 0.8 : s.dx; const my = side ? s.dy : -s.dy * 0.8; const t = sight([[s.x, s.y, 1], ...this.balls.slice(1)], mx, my); const [ex, ey] = this.at(t.x, t.y); const n = Math.min(1, (46 * this.s) / (Math.hypot(ex - gx, ey - gy) || 1)); x.strokeStyle = 'rgba(255,255,255,.42)'; x.setLineDash([4, 6]); x.beginPath(); x.moveTo(gx, gy); x.lineTo(gx + (ex - gx) * n, gy + (ey - gy) * n); x.stroke(); x.setLineDash([]); return;
+    }
+    if (!own) { x.strokeStyle = '#FF6B5E'; x.lineWidth *= 1.5; x.beginPath(); x.moveTo(gx - r * 0.55, gy - r * 0.55); x.lineTo(gx + r * 0.55, gy + r * 0.55); x.moveTo(gx + r * 0.55, gy - r * 0.55); x.lineTo(gx - r * 0.55, gy + r * 0.55); x.stroke(); return; }
+    const [ox, oy] = this.dir(s.ox, s.oy); const [cx, cy] = this.dir(s.cx, s.cy); const [bx, by] = this.at(this.balls[s.hit][0], this.balls[s.hit][1]); if (this.look.line === 'short') return; const len = 14 * this.s; x.beginPath(); x.moveTo(bx + ox * r, by + oy * r); x.lineTo(bx + ox * (r + len * (0.35 + s.full)), by + oy * (r + len * (0.35 + s.full))); x.stroke(); const cl = Math.hypot(cx, cy); if (cl > 0.05) { x.strokeStyle = 'rgba(255,255,255,.5)'; x.beginPath(); x.moveTo(gx + (cx / cl) * r, gy + (cy / cl) * r); x.lineTo(gx + (cx / cl) * r + cx * len, gy + (cy / cl) * r + cy * len); x.stroke(); }
   }
   stick(x, r) {
     const [a, b] = this.at(this.mode === 'roll' ? this.was[0] : this.balls[0][0], this.mode === 'roll' ? this.was[1] : this.balls[0][1]); if (this.mode !== 'roll') this.was = [this.balls[0][0], this.balls[0][1]]; const [dx, dy] = this.dir(this.aim[0], this.aim[1]); const u = this.s; x.save(); if (this.mode === 'roll') x.globalAlpha = this.fade; x.translate(a, b); x.rotate(Math.atan2(dy, dx)); x.translate(-(r + (1.6 + this.pull * 0.26) * u), 0);
     const seg = (p, q, w0, w1, fill) => { x.fillStyle = fill; x.beginPath(); x.moveTo(-p * u, -w0 * u); x.lineTo(-q * u, -w1 * u); x.lineTo(-q * u, w1 * u); x.lineTo(-p * u, w0 * u); x.closePath(); x.fill(); }; const shade = (c0, c1, c2, w) => { const g = x.createLinearGradient(0, -w * u, 0, w * u); g.addColorStop(0, c1); g.addColorStop(0.32, c0); g.addColorStop(1, c2); return g; };
     x.save(); x.translate(2.2 * u * 0.6, 3 * u * 0.6); seg(0, 146, 0.62, 1.75, 'rgba(0,14,8,.26)'); x.restore();
-    seg(0, 0.9, 0.6, 0.62, '#2F78B4'); seg(0.9, 3.2, 0.64, 0.66, shade('#FFFDF5', '#EFE6D0', '#BDB297', 0.66)); seg(3.2, 74, 0.66, 1.18, shade('#F6D9A4', '#DDB274', '#9C6D38', 1.1)); seg(74, 77, 1.2, 1.22, shade('#FFF0BE', '#DDA944', '#8C6118', 1.2)); seg(77, 104, 1.22, 1.45, shade('#2C8A67', '#0C4A36', '#042418', 1.45)); seg(104, 106, 1.46, 1.47, shade('#FFF0BE', '#DDA944', '#8C6118', 1.47)); seg(106, 140, 1.47, 1.72, shade('#7E3B24', '#451A0E', '#200A05', 1.72)); seg(140, 146, 1.74, 1.78, shade('#FFF0BE', '#DDA944', '#8C6118', 1.78)); x.restore();
+    const q = CUES.find((c) => c.id === this.look.cue) || CUES[0]; seg(0, 0.9, 0.6, 0.62, '#2F78B4'); seg(0.9, 3.2, 0.64, 0.66, shade('#FFFDF5', '#EFE6D0', '#BDB297', 0.66)); seg(3.2, 74, 0.66, 1.18, shade(...q.wood, 1.1)); seg(74, 77, 1.2, 1.22, shade(...q.ring, 1.2)); seg(77, 104, 1.22, 1.45, shade(...q.grip, 1.45)); seg(104, 106, 1.46, 1.47, shade(...q.ring, 1.47)); seg(106, 140, 1.47, 1.72, shade(...q.butt, 1.72)); seg(140, 146, 1.74, 1.78, shade(...q.ring, 1.78)); x.restore();
   }
 }
 export { kind };

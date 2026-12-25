@@ -5,7 +5,7 @@ import { usePageMeta } from '../lib/pageMeta.js';
 // The games page (owner, 2026-12-24: "mini games lgao"). Free and for fun: no entry fee, no stakes, no prizes, no SORA Points
 // (Online Gaming Act, 2025: nothing here may be played for money or anything worth money).
 const GAMES = [
-  { to: '/games/pool', img: 'pool', name: 'Chirpy Pool', text: '8-ball on a proper table. Play Chirpy, a friend on the same phone, or practise alone.', meta: '1 or 2 players' },
+  { to: '/games/pool', img: 'pool', name: 'Chirpy Pool', text: '8-ball and 9-ball on a proper table. Play Chirpy, someone online, or 30 trick shots.', meta: '1 or 2 players, online too' },
   { to: '/games/dash', img: 'dash', name: 'Chirpy Dash', text: 'Run through the bazaar. Jump the mango crates, slide under the cloth, dodge the autos.', meta: '1 player' },
   { to: '/games/ludo', img: 'ludo', name: 'Chirpy Ludo', text: 'Play online with whoever is around or with your friends, against Chirpy, or on one phone.', meta: '1 to 4 players, online too' },
 ];

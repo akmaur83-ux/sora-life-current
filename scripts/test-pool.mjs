@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as P from '../src/games/pool.js';
+import { GUARDS, TRICKS, judgeTrick, starsFor, trickGame } from '../src/games/poolTricks.js';
+import { CLOTHS, CUES } from '../src/games/poolLook.js';
 let bad = 0; const test = async (name, fn) => { try { await fn(); console.log(`  PASS  ${name}`); } catch (e) { bad += 1; console.log(`  FAIL  ${name}\n        ${String(e.message).slice(0, 300)}`); } };
 const two = [{ name: 'A' }, { name: 'B' }]; const { W, H, R } = P;
 /** A game with only these balls on the table. */
@@ -42,6 +44,20 @@ await test('Chirpy finishes his games, plays by the rules, and is stronger the h
   const play = async (A, B, seed) => { let g = P.newGame({ players: two, seed, turn: seed % 2 }); let n = 0; while (!g.over && n < 200) { const s = P.tidy(await P.think(g, g.turn ? B : A)); g = P.playShot(g, s).g; n += 1; } assert.ok(g.over, 'it ends'); return g.won; };
   let w = 0; for (let i = 1; i <= 8; i += 1) w += (await play('pro', 'easy', i * 13)) === 0; assert.ok(w >= 6, `${w} of 8`);
 });
+await test('nine-ball: 1 in front, 9 in the middle; lowest ball first; the 9 wins on any fair shot and comes back after a foul', () => {
+  for (let seed = 1; seed < 200; seed += 1) { const b = P.rackNine(seed); assert.deepEqual(b, P.rackNine(seed)); assert.equal(b.filter((x) => x[2]).length, 10); for (let i = 1; i < 10; i += 1) for (let j = i + 1; j < 10; j += 1) assert.ok(Math.hypot(b[i][0] - b[j][0], b[i][1] - b[j][1]) >= 2 * R); assert.ok(b[1][0] < 150.1 && Math.abs(b[9][0] - 150 - 2 * R * Math.sqrt(3)) < 0.3); }
+  const nine = { rules: 'nine' }; assert.deepEqual(P.targets(lay({ 0: [20, 20], 4: [60, 60], 7: [90, 20], 9: [150, 50] }, nine)), [4]);
+  const win = { 0: [150, 50], 9: [180, 80] }; let r = P.playShot(lay(win, nine), to(lay(win), 9, 38)).g; assert.deepEqual([r.over, r.won, r.why], [true, 0, 'nine']);
+  r = P.playShot(lay({ ...win, 2: [40, 40] }, nine), to(lay(win), 9, 38)).g; assert.deepEqual([r.over, r.last.foul, r.turn, r.hand, r.balls[9][2]], [false, 'low', 1, true, 1]); assert.ok(Math.abs(r.balls[9][0] - 150) < 12);
+  r = P.playShot(lay({ 0: [150, 50], 3: [180, 80], 9: [40, 40] }, nine), to(lay({ 0: [150, 50], 3: [180, 80] }), 3, 38)).g; assert.deepEqual([r.over, r.turn, r.last.foul], [false, 0, null]);
+});
+await test('every trick shot can be done: its own answer solves it, nothing overlaps, and it starts unsolved', () => {
+  assert.equal(TRICKS.length, 30); assert.equal(new Set(TRICKS.map((t) => t.name)).size, 30);
+  TRICKS.forEach((t, n) => { let g = trickGame(t); assert.ok(t.goal.every((i) => g.balls[i][2] && !GUARDS.includes(i)), t.name); const on = g.balls.filter((b) => b[2]); on.forEach((a, i) => on.forEach((b, j) => { if (j > i) assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 2 * R, `${n + 1} overlap`); })); assert.ok(t.answer.length <= t.shots);
+    let end = 'on'; t.answer.forEach((s, k) => { if (end !== 'on') return; const sim = new P.Sim(g.balls); sim.strike(P.tidy(s)); sim.finish(); const r = judgeTrick(t, g, sim, k + 1); g = r.g; end = r.end; }); assert.equal(end, 'done', `level ${n + 1} ${t.name}`); });
+  assert.deepEqual([starsFor(1, false), starsFor(2, false), starsFor(4, false), starsFor(1, true)], [3, 2, 1, 1]);
+});
+await test('cues and cloths: something free to start with, and the last opens within the stars there are', () => { for (const L of [CUES, CLOTHS]) { assert.equal(L[0].need, 0); assert.ok(L.every((x) => x.need <= TRICKS.length * 3)); } });
 await test('for fun only: no points, wallet, order or prize anywhere in the game or its rooms; not the other game’s name', () => {
   for (const f of ['src/pages/PoolGame.jsx', 'src/games/poolRoom.js', 'src/games/PoolTable.jsx', 'supabase/migrations/0084_pool_online.sql']) { const s = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/no SORA Points|no prizes?|no stake|an order or a wallet/g, ''); assert.doesNotMatch(s, /wallet|SORA Points|prize|stake\b|coins/i, f); assert.doesNotMatch(s.replace(/owner, 2026-12-24[^)]*\)/g, ''), /8 ball pool/i, f); }
   assert.doesNotMatch(readFileSync(new URL('../src/games/pool.js', import.meta.url), 'utf8').split('export async function think')[0].replace(/const rnd = .*/, '').replace(/seed = Math\.floor\(Math\.random\(\) \* \d+\)/, ''), /Math\.(sin|cos|tan|exp|pow|hypot|random)|[\w)] \*\* [^2]/, 'only arithmetic every phone does alike');

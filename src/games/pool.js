@@ -104,11 +104,19 @@ export function rack(seed) {
   for (let row = 0; row < 5; row += 1) for (let k = 0; k <= row; k += 1) { balls[seat[n]] = [150 + row * (R * 1.7320508075688772 + 0.03) + (next() % 100) * 0.0002, 50 + (2 * k - row) * (R + 0.012) + (next() % 100) * 0.0001, 1]; n += 1; }
   return balls;
 }
-export const newGame = ({ players, seed = Math.floor(Math.random() * 2147483646) + 1, turn = 0, solo = false }) => ({ players, seed, solo, balls: rack(seed), turn, group: [null, null], broke: false, hand: true, over: false, won: null, why: null, n: 0 });
+/** Nine-ball: 1 at the front, 9 in the middle, the rest anywhere; 10 to 15 stay in the box. */
+export function rackNine(seed) {
+  const next = shuffler(seed); const rest_ = [2, 3, 4, 5, 6, 7, 8]; for (let i = 6; i > 0; i -= 1) { const j = next() % (i + 1); [rest_[i], rest_[j]] = [rest_[j], rest_[i]]; }
+  const balls = Array.from({ length: 16 }, () => [0, 0, 0]); balls[0] = [50, 50, 1]; const order = [1, rest_[0], rest_[1], rest_[2], 9, rest_[3], rest_[4], rest_[5], rest_[6]]; let n = 0;
+  for (const [row, count] of [1, 2, 3, 2, 1].entries()) for (let k = 0; k < count; k += 1) { balls[order[n]] = [150 + row * (R * 1.7320508075688772 + 0.03) + (next() % 100) * 0.0002, 50 + (2 * k - count + 1) * (R + 0.012) + (next() % 100) * 0.0001, 1]; n += 1; }
+  return balls;
+}
+export const newGame = ({ players, seed = Math.floor(Math.random() * 2147483646) + 1, turn = 0, solo = false, rules = 'eight' }) => ({ players, seed, solo, rules, balls: rules === 'nine' ? rackNine(seed) : rack(seed), turn, group: [null, null], broke: false, hand: true, over: false, won: null, why: null, n: 0 });
 export const leftOf = (g, k) => { const gr = g.group[k]; if (!gr) return []; const own = []; for (let i = 1; i < 16; i += 1) if (g.balls[i][2] && kind(i) === gr) own.push(i); return own; };
 /** What a player may hit first. */
 export function targets(g, k = g.turn) {
-  if (g.solo) return g.balls.map((b, i) => (i && b[2] ? i : 0)).filter(Boolean); if (!g.group[k]) return g.balls.map((b, i) => (i && i !== 8 && b[2] ? i : 0)).filter(Boolean); const own = leftOf(g, k); return own.length ? own : [8];
+  if (g.rules === 'nine' && !g.solo) { for (let i = 1; i < 10; i += 1) if (g.balls[i][2]) return [i]; return []; }
+  if (g.solo) return g.balls.map((b, i) => (i && b[2] && !g.guards?.includes(i) ? i : 0)).filter(Boolean); if (!g.group[k]) return g.balls.map((b, i) => (i && i !== 8 && b[2] ? i : 0)).filter(Boolean); const own = leftOf(g, k); return own.length ? own : [8];
 }
 export const canPlace = (g, x, y) => x >= R && y >= R && y <= H - R && x <= (g.broke ? W - R : 50) && !g.balls.some(([bx, by, on], i) => i > 0 && on && (bx - x) * (bx - x) + (by - y) * (by - y) < 4 * R * R + 0.02);
 const free = (balls, x, y, me) => !balls.some(([bx, by, on], i) => i !== me && on && (bx - x) * (bx - x) + (by - y) * (by - y) < 4 * R * R + 0.05);
@@ -124,6 +132,7 @@ export function judge(g, sim) {
   const me = g.turn; const him = 1 - me; const balls = sim.balls(); const potted = sim.potted; const cue = potted.includes(0); const eight = potted.includes(8); const objects = potted.filter((i) => i && i !== 8); const next = { ...g, balls, broke: true, hand: false, n: g.n + 1, last: { potted, foul: null } };
   const reset = () => { if (cue) spot(balls, 0, 50, 50, -0.9); };
   if (g.solo) { reset(); next.hand = cue; next.over = !balls.some((b, i) => i && b[2]); if (cue) next.last.foul = 'cue'; if (next.over) { next.won = 0; next.why = 'clear'; } return { g: next, say: next.over ? 'win' : cue ? 'cue' : objects.length || eight ? 'pot' : 'miss' }; }
+  if (g.rules === 'nine') return judgeNine(g, sim, next, reset, cue);
   const legal = targets(g, me); let foul = null;
   if (sim.first === null) foul = 'none'; else if (!legal.includes(sim.first)) foul = 'wrong'; else if (cue) foul = 'cue'; else if (!potted.length && !sim.railAfter) foul = 'rail'; if (cue && foul !== 'wrong') foul = 'cue'; next.last.foul = foul;
   if (eight) {
@@ -134,6 +143,14 @@ export function judge(g, sim) {
   const on = !foul && (g.group[me] ? objects.some((i) => kind(i) === g.group[me]) : objects.length > 0);
   if (foul) { next.turn = him; next.hand = true; } else if (!on) next.turn = him;
   return { g: next, say: foul || (!g.broke ? (objects.length ? 'break' : 'dry') : next.last.took ? 'took' : on ? (objects.length > 1 ? 'two' : 'pot') : objects.length ? 'gift' : 'miss') };
+}
+/** Nine-ball: hit the lowest number first; the 9 wins whenever it drops on a fair shot. */
+function judgeNine(g, sim, next, reset, cue) {
+  const me = g.turn; const him = 1 - me; const low = targets(g)[0]; const { balls } = next; const down = sim.potted.filter(Boolean); let foul = null;
+  if (cue) foul = 'cue'; else if (sim.first === null) foul = 'none'; else if (sim.first !== low) foul = 'low'; else if (!down.length && !sim.railAfter) foul = 'rail'; next.last.foul = foul; reset();
+  if (sim.potted.includes(9)) { if (!foul) { next.over = true; next.won = me; next.why = 'nine'; return { g: next, say: 'win' }; } spot(balls, 9, 150, 50, 0.9); next.last.potted = sim.potted.filter((i) => i !== 9); }
+  if (foul) { next.turn = him; next.hand = true; } else if (!down.length) next.turn = him;
+  return { g: next, say: foul === 'low' ? 'wrong' : foul || (!g.broke ? (down.length ? 'break' : 'dry') : down.length > 1 ? 'two' : down.length ? 'pot' : 'miss') };
 }
 /** Ran out of time: the other player gets the table, cue ball in hand. */
 export const missed = (g) => ({ ...g, turn: 1 - g.turn, hand: true, n: g.n + 1, last: { potted: [], foul: 'time' } });
@@ -163,7 +180,7 @@ export function pots(g, list = targets(g)) {
   } }
   return out.sort((a, b) => b.ease - a.ease);
 }
-const LEVELS = { easy: { miss: 0.048, look: 5, deep: 1 }, smart: { miss: 0.0085, look: 7, deep: 2 }, pro: { miss: 0.0022, look: 9, deep: 3 } };
+const LEVELS = { easy: { miss: 0.048, look: 5, deep: 1 }, smart: { miss: 0.0085, look: 7, deep: 2 }, pro: { miss: 0.0022, look: 9, deep: 3 }, master: { miss: 0.0007, look: 9, deep: 6 } };
 const rnd = () => (Math.random() + Math.random() + Math.random()) / 1.5 - 1;
 const pause = () => new Promise((ok) => { setTimeout(ok, 0); });
 function worth(g, r) { // how good the table is for the player who just shot
@@ -173,17 +190,18 @@ function worth(g, r) { // how good the table is for the player who just shot
 export async function think(g0, level = 'smart', stop = () => false) {
   const L = LEVELS[level] || LEVELS.smart; let g = g0; let best = null; const list = targets(g);
   const tryOut = async (shot) => { const r = playShot(g, shot); const v = worth(g, r); if (!best || v > best.v) best = { v, shot: { ...shot, c: g === g0 ? shot.c : [Math.round(g.balls[0][0] * 100), Math.round(g.balls[0][1] * 100)] } }; await pause(); };
+  if (!g.broke && g.rules === 'nine') { const y = 5000 + Math.round(rnd() * 1800); return { a: [Math.round((g.balls[1][0] - 50) * 1000), Math.round((g.balls[1][1] - y / 100) * 1000 + rnd() * (level === 'easy' ? 1800 : 300))], p: level === 'easy' ? 84 : 97, s: [0, 0], c: [5000, y] }; }
   if (!g.broke) return { a: [Math.round(100000), Math.round(rnd() * (level === 'easy' ? 2600 : 900))], p: level === 'easy' ? 82 : 96, s: [0, level === 'easy' ? 0 : -12], c: [Math.round(4700 + rnd() * 250), Math.round(5000 + rnd() * 900)] };
   if (g.hand) { // cue ball in hand: stand it behind the easiest ball
     let spotBest = null; for (const i of list) for (let n = 0; n < 6; n += 1) { const [bx, by] = g.balls[i]; const [mx, my] = MOUTH[n]; const l = Math.sqrt((mx - bx) ** 2 + (my - by) ** 2) || 1; const px = (mx - bx) / l; const py = (my - by) / l; for (const back of [16, 26, 12]) for (const side of [0, 5, -5]) { const x = Math.round((bx - px * (back + 2 * R) - py * side) * 100) / 100; const y = Math.round((by - py * (back + 2 * R) + px * side) * 100) / 100; if (!canPlace(g, x, y)) continue; const t = placed(g, [Math.round(x * 100), Math.round(y * 100)]); const p = pots(t, [i])[0]; if (p && (!spotBest || p.ease > spotBest.e)) spotBest = { e: p.ease, t }; } }
     if (spotBest) g = spotBest.t; await pause();
   }
   const ideas = pots(g).slice(0, L.look); const scale = 100000;
-  for (const q of ideas) { if (stop()) return null; const need = Math.min(92, Math.max(16, 15 + Math.sqrt(q.pl / Math.max(0.3, q.cut) + q.al * 0.55) * 2.6)); const ways = [[need, 0], [Math.min(100, need * 1.35), -45], [need * 1.12, 40]].slice(0, L.deep);
-    for (const [p, top] of ways) { await tryOut({ a: [Math.round(q.ax * scale), Math.round(q.ay * scale)], p: Math.round(p), s: [0, top], c: null }); if (stop()) return null; } }
-  if (!best || best.v < 0) { // nothing plain: look for any honest contact, off a cushion too
+  for (const q of ideas) { if (stop()) return null; const need = Math.min(92, Math.max(16, 15 + Math.sqrt(q.pl / Math.max(0.3, q.cut) + q.al * 0.55) * 2.6)); const ways = [[need, 0], [Math.min(100, need * 1.35), -45], [need * 1.12, 40], [need * 0.86, 0, 0], [need * 1.2, 0, 45], [need * 1.2, 0, -45]].slice(0, L.deep);
+    for (const [p, top, side = 0] of ways) { await tryOut({ a: [Math.round(q.ax * scale), Math.round(q.ay * scale)], p: Math.round(Math.min(100, p)), s: [side, top], c: null }); if (stop()) return null; } }
+  if (!best || best.v < (level === 'master' ? 60 : 0)) { // nothing plain: look for any honest contact, off a cushion too; the master also leaves nothing behind
     const [x, y] = g.balls[0]; const tries = []; for (const i of list) { const [bx, by] = g.balls[i]; for (const o of [0, 0.5, -0.5]) { const dx = bx - x; const dy = by - y; const l = Math.sqrt(dx * dx + dy * dy) || 1; tries.push([dx - (dy / l) * o * 2 * R, dy + (dx / l) * o * 2 * R]); } tries.push([bx - x, -by + 2 * R - y], [bx - x, 2 * H - 2 * R - by - y], [-bx + 2 * R - x, by - y], [2 * W - 2 * R - bx - x, by - y]); }
-    for (const [dx, dy] of tries.slice(0, level === 'easy' ? 10 : 34)) { if (stop()) return null; const l = Math.sqrt(dx * dx + dy * dy) || 1; await tryOut({ a: [Math.round((dx / l) * scale), Math.round((dy / l) * scale)], p: 34 + Math.round(Math.random() * 22), s: [0, 0], c: null }); if (best && best.v > 60) break; }
+    for (const [dx, dy] of tries.slice(0, level === 'easy' ? 10 : 34)) { if (stop()) return null; const l = Math.sqrt(dx * dx + dy * dy) || 1; await tryOut({ a: [Math.round((dx / l) * scale), Math.round((dy / l) * scale)], p: (level === 'master' ? 16 : 34) + Math.round(Math.random() * (level === 'master' ? 40 : 22)), s: [0, 0], c: null }); if (best && best.v > 60) break; }
   }
   const s = best?.shot || { a: [scale, 0], p: 40, s: [0, 0], c: null }; const w = rnd() * L.miss; const [ax, ay] = s.a; // the shake
   return { ...s, a: [Math.round(ax - ay * w), Math.round(ay + ax * w)], p: Math.min(100, Math.max(8, Math.round(s.p * (1 + rnd() * (level === 'easy' ? 0.14 : 0.04))))) };

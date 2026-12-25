@@ -7,12 +7,12 @@ import { tableSound, wakeTable } from './poolSound.js';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export function MiniBall({ i }) { return <i className={`pl-mini${i > 8 ? ' is-stripe' : ''}`} style={{ '--c': colourOf(i) }}><b>{i}</b></i>; }
 
-export function Plate({ g, k, name, face, on, clock, bubble, away, right }) {
+export function Plate({ g, k, name, face, on, clock, bubble, away, right, score }) {
   const left = g ? leftOf(g, k) : []; const gr = g?.group[k];
   return (
     <div className={`pl-plate${on ? ' is-on' : ''}${away ? ' is-away' : ''}${right ? ' is-right' : ''}`}>
       <span className="pl-face">{face ? <img src={face} alt="" width="44" height="44" /> : name.slice(0, 1).toUpperCase()}</span>
-      <span className="pl-plate__t"><b>{name}</b><span className="pl-balls">{g?.solo ? <small>{g.balls.filter((b, i) => i && b[2]).length} left</small> : !gr ? <small>{g?.broke ? 'Any ball' : g?.turn === k ? 'To break' : '\u00a0'}</small> : left.length ? left.map((i) => <MiniBall key={i} i={i} />) : <><MiniBall i={8} /><small>To win</small></>}</span></span>
+      <span className="pl-plate__t"><b>{name}{score != null && <em className="pl-score">{score}</em>}</b><span className="pl-balls">{g?.solo ? <small>{g.balls.filter((b, i) => i && b[2]).length} left</small> : g?.rules === 'nine' ? (g.broke ? <><small>{on ? 'Hit' : 'Next'}</small><MiniBall i={Math.max(1, g.balls.findIndex((b, i) => i && b[2]))} /></> : <small>{g.turn === k ? 'To break' : '\u00a0'}</small>) : !gr ? <small>{g?.broke ? 'Any ball' : g?.turn === k ? 'To break' : '\u00a0'}</small> : left.length ? left.map((i) => <MiniBall key={i} i={i} />) : <><MiniBall i={8} /><small>To win</small></>}</span></span>
       {clock && on && <span className="ld-clock" key={clock.k}><i style={{ '--from': clamp(clock.left / 45, 0, 1), animationDuration: `${clock.left}s` }} /></span>}
       {bubble && <span className="pl-bubble" role="status">{bubble}</span>}
     </div>
@@ -47,7 +47,7 @@ function Spin({ value, set, onClose }) {
 const PoolTable = forwardRef(function PoolTable({ can, hand, onShot, note, children, tools }, ref) {
   const cv = useRef(null); const view = useRef(null); const [spin, setSpin] = useState([0, 0]); const [open, setOpen] = useState(false); const canR = useRef(can); canR.current = can; const wheel = useRef(null); const [roll, setRoll] = useState(0);
   useEffect(() => { const v = new PoolView(cv.current, { onSound: tableSound }); view.current = v; const ro = new ResizeObserver(() => v.size()); ro.observe(cv.current); return () => { ro.disconnect(); v.destroy(); }; }, []);
-  useImperativeHandle(ref, () => ({ show: (g, mode) => view.current?.show(g, mode), play: (s) => view.current.play(s), mime: (s, ms) => view.current.mime(s, ms) }), []);
+  useImperativeHandle(ref, () => ({ show: (g, mode) => view.current?.show(g, mode), play: (s, slow) => view.current.play(s, slow), dress: (l) => view.current?.dress(l), mime: (s, ms) => view.current.mime(s, ms) }), []);
   useEffect(() => { if (!can) { setOpen(false); setSpin([0, 0]); } }, [can]); useEffect(() => { if (view.current) view.current.top = spin; }, [spin]);
   const shoot = useCallback((p) => { if (!canR.current || view.current.bad) return; const s = view.current.shot(p); onShot(s); }, [onShot]);
   // a finger on the table: carry the cue ball when it may be moved, tap to aim there, drag to turn the cue
