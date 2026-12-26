@@ -5,8 +5,8 @@ import { isDemo } from './notifications.js';
 export const SHARE_NEED = 5; export const SHARE_POINTS = 10; export const SHARE_MONTH = 50;
 export const cardUrl = (code) => `https://www.soralifestyle.in/card/${code}`;
 export const cardUrlShown = (code) => `soralifestyle.in/card/${code}`;
-/** Sharing, its film and its points: in the preview builds only until the owner says yes (then: `() => true`). */
-export const shareOn = () => isDemo();
+/** Sharing, its film and its points: on since 2026-12-26 (owner: "share system start"). `false` here turns all of it off. */
+export const shareOn = () => true;
 const MINE = 'sora-card-mine'; // this phone belongs to the member: its own visits are never sent
 export const CODE = /^[a-z2-9]{8}$/;
 
