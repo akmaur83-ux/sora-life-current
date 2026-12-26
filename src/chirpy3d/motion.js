@@ -102,6 +102,7 @@ export class Motion {
     this.b = bird; this.rnd = random; this.t = 0; this.pos = {}; this.vel = {}; const z = zero(); for (const k in JOINTS) { this.pos[k] = z[k]; this.vel[k] = 0; }
     this.move = null; this.queue = []; this.asleep = 0; this.wantSleep = false; this.petting = 0; this.petTo = 0; this.look = { x: 0, y: 0, on: 0 }; this.blinkAt = 1.6; this.blinkT = 9; this.head = { y: 0, p: 0, r: 0, at: 0 };
     this.trail = { y: 0, vx: 0, x: 0 }; this.crest = 0; this.crestV = 0; this.wet = 0; this.flap = 0; this.onMove = null; this.nextIdle = 5; this.still = false; this.mood = null; this.moodT = 0; this.moodV = 0; this.onMood = null;
+    this.voice = { talk: 0, listen: 0 }; this.vNow = { talk: 0, listen: 0 }; // Talking Chirpy: how loud he is saying something back, and whether he is listening
   }
   play(id) { if (!MOVES[id]) return; if (this.wantSleep) this.wantSleep = false; if (this.move && this.move.id === id && this.move.t < 0.4) return; this.move = { id, t: 0 }; this.nextIdle = 6 + this.rnd() * 5; }
   /** Feel something for a while, then get over it. */
@@ -119,7 +120,7 @@ export class Motion {
     this.blinkT += dt; if (t > this.blinkAt) { this.blinkT = 0; this.blinkAt = t + (this.rnd() < 0.18 ? 0.28 : 1.8 + this.rnd() * 3.2); } p.lidU += bump(this.blinkT, 0.07, 0.05) * 1.05;
     // eyes are never perfectly still: tiny quick jumps, and pupils that breathe
     if (t > (this.sacAt || 0)) { this.sacAt = t + 0.25 + this.rnd() * 1.1; this.sac = { x: (this.rnd() - 0.5) * 0.13, y: (this.rnd() - 0.5) * 0.09 }; } p.eyeX += this.sac.x; p.eyeY += this.sac.y; p.pupil += 0.03 * sin(t * 0.9) + 0.02 * sin(t * 2.3);
-    if (!this.move && !this.mood && !this.wantSleep && this.petting < 0.2 && !this.still) { this.nextIdle -= dt; if (this.nextIdle < 0) { const l = ['curious', 'preen', 'stretch', 'hop', 'curious', 'sing', 'yawn', 'giggle', 'wiggle', 'sneeze']; this.play(l[Math.floor(this.rnd() * l.length)]); } }
+    if (!this.move && !this.mood && !this.wantSleep && this.petting < 0.2 && !this.still && this.vNow.listen < 0.2 && this.vNow.talk < 0.05) { this.nextIdle -= dt; if (this.nextIdle < 0) { const l = ['curious', 'preen', 'stretch', 'hop', 'curious', 'sing', 'yawn', 'giggle', 'wiggle', 'sneeze']; this.play(l[Math.floor(this.rnd() * l.length)]); } }
   }
 
   step(dt) {
@@ -130,6 +131,11 @@ export class Motion {
     if (show && this.moodV > 0.01) { this.lastT = this.mood ? this.moodT : this.lastT + dt; const m = zero(); const o = zero(); MOODS[show].f(m, this.lastT); for (const k in JOINTS) p[k] += (m[k] - o[k]) * this.moodV; if (this.mood) this.lastMood = this.mood; } this.film?.(p, this.t);
     if (this.move) { this.move.t += dt; const m = MOVES[this.move.id]; if (this.move.t >= m.d) { const id = this.move.id; this.move = null; this.onMove?.(id); } else m.f(p, this.move.t); }
     this.petting += (this.petTo - this.petting) * min(1, dt * 7); const pt = this.petting; if (pt > 0.01) { p.lidL += pt * 0.9; p.headR += pt * (this.look.x * -16 + 5 * sin(this.t * 4)); p.headP -= pt * 4; p.squash -= pt * 0.035; p.wR += pt * 9; p.wL += pt * 9; p.tailY += pt * 14 * sin(this.t * 7); p.jaw += pt * 3 * abs(sin(this.t * 5)); }
+    // Talking Chirpy: listening, he leans in with his head on one side and wide eyes; talking, his beak follows his voice and his wings flutter.
+    const vn = this.vNow; vn.talk += (this.voice.talk - vn.talk) * min(1, dt * 22); vn.listen += (this.voice.listen - vn.listen) * min(1, dt * 4);
+    if (vn.talk > 0.003 || vn.listen > 0.003) { const tk = vn.talk; const ls = vn.listen * (1 - min(1, tk * 3)); const t = this.t; const fl = sin(t * 23);
+      p.jaw += 34 * tk; p.headP -= 7 * tk; p.squash += 0.04 * tk; p.y += 0.025 * tk; p.wR += tk * (34 + 18 * fl); p.wL += tk * (34 - 18 * fl); p.bR -= 8 * tk; p.bL -= 8 * tk; p.tailY += 12 * tk * sin(t * 13); p.headR += 6 * tk * sin(t * 5.3); p.lidL += 0.25 * tk;
+      p.headR += ls * (14 + 3 * sin(t * 1.3)); p.headP += 5 * ls; p.headY *= 1 - 0.6 * ls; p.eyeX *= 1 - 0.7 * ls; p.eyeY *= 1 - 0.7 * ls; p.pupil += 0.18 * ls; p.brow += ls; p.browY += 1.1 * ls; p.lidU -= 0.08 * ls; p.chestP += 3 * ls; }
     this.asleep += ((this.wantSleep ? 1 : 0) - this.asleep) * min(1, dt * 1.6); const s = this.asleep;
     if (s > 0.01) { const br = sin(this.t * 1.25); for (const k of ['headY', 'headP', 'headR', 'eyeX', 'eyeY', 'chestY']) p[k] *= 1 - s; p.lidU += s * 1.1; p.y -= s * 0.13; p.squash += s * (-0.05 + 0.022 * br); p.headY += s * 30; p.headP += s * (17 + 2 * br); p.headR += s * 13; p.wR += s * (4 + 2 * br); p.wL += s * (4 + 2 * br); p.tail -= s * 12; }
     // springs, in small steps so a slow phone never makes them explode

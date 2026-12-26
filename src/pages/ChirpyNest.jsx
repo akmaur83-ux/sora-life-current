@@ -4,6 +4,7 @@ import { useCustomerAuth } from '../lib/customerAuth.jsx';
 import { usePageMeta } from '../lib/pageMeta.js';
 import ChirpyPicks from '../components/ChirpyPicks.jsx';
 import ChirpyStage from '../components/ChirpyStage.jsx';
+import ChirpyTalk from '../components/ChirpyTalk.jsx';
 import {
   HOME, LOOKS, STAGES, buyLook, doMission, indiaDay, knownHome, loadShop, setHome, thingStill, placeSrc, levelOf, loadNest, lookStill, missionInfo, nestReason, noteProduct, paidLine, riddleOf, stageOf, stageStill, useNest, wearLook,
 } from '../lib/chirpyNest.js';
@@ -70,6 +71,7 @@ export default function ChirpyNest() {
   const id = user?.id || null;
   const [say, setSay] = useState(null);
   const bird = useRef(null);
+  const talk = useRef(null);
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
   const [night, setNight] = useState(hour >= 23 || hour < 6);
   const [riddle, setRiddle] = useState(null); // the option tapped
@@ -100,9 +102,13 @@ export default function ChirpyNest() {
   const nightSet = useCallback((on) => setNight(on), []);
   const inWeek = nest.streak === 0 ? 0 : ((nest.streak - 1) % 7) + 1;
 
-  const do_ = (id, line) => { bird.current?.act(id); if (line) setSay(line); };
+  const do_ = (id, line) => { talk.current?.hush(3000); bird.current?.act(id); if (line) setSay(line); };
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const touched = useCallback((k) => {
+    talk.current?.hush(k === 'tickle' || k === 'tickling' ? 2800 : 1500); // his own giggles and hops shouldn't be copied back
+    if (k === 'tickling') return;
+    if (k === 'hop') { setSay(['Hop! Ab tum bolo.', 'Boing! Kuch bolo na.', 'Main ready hoon, bolo!'][Math.floor(Math.random() * 3)]); return; }
+    if (k === 'tickle') { setSay(['Hahaha! Gudgudi mat karo!', 'Hehehe! Bas bas bas!', 'Haha! Ruko, saans toh lene do!'][Math.floor(Math.random() * 3)]); return; }
     if (k === 'pet') setSay(['Haaye… thoda left… bas wahin.', 'Mmm. Continue, please.', 'Isko kehte hain 5-star service.'][Math.floor(Math.random() * 3)]);
     if (k === 'tap') setSay(['Oye! Gudgudi hoti hai!', 'Haan ji, boliye.', 'Ek aur baar?'][Math.floor(Math.random() * 3)]);
     if (k === 'pout') setSay(['Bas! Gudgudi ki bhi limit hoti hai. Ab manao.', 'Hmph. Ab main baat nahi karunga. (Sehlao toh sochta hoon.)'][Math.floor(Math.random() * 2)]);
@@ -180,6 +186,7 @@ export default function ChirpyNest() {
             {open && !egg && !trial && <div className="nest-more" role="group" aria-label={{ dances: 'Dances', tricks: 'Tricks', moods: 'Moods' }[open]}>{MORE[open].map(([k, name, said]) => <button key={k} type="button" onClick={() => { if (open === 'moods') { bird.current?.feel(k); setSay(said); } else do_(k, said); }}>{name}</button>)}</div>}
             {trial && <div className="nest-trial"><span>Trying: <b>{trial.name}</b></span>{guest ? <Link to="/account" className="btn btn-sm">Sign in</Link> : <button type="button" className="btn btn-sm" onClick={() => setAsk(trial)}>Get it</button>}<button type="button" onClick={() => setTrial(null)} aria-label="Stop trying it">×</button></div>}
           <p className="nest-say" role="status">{say || (guest ? 'Main Chirpy. Sehlao mujhe, sharmao mat.' : waiting ? 'Ek second, tayyar ho raha hoon…' : egg ? '(andar se aawaaz) Bhook lagi hai!' : nest.done.length === 3 ? 'Aaj ka kaam khatam. Ab aaram!' : 'Aa gaye? Main wait kar raha tha!')}</p>
+          {!waiting && <ChirpyTalk ref={talk} bird={bird} onSay={setSay} disabled={egg} />}
           {!waiting && (
             <div className="nest-play" role="group" aria-label="Play with Chirpy">
               {PLAY.map(([k, name, art]) => <button key={k} type="button" disabled={(egg && k !== 'eat' && k !== 'photo') || (k === 'eat' && Boolean(busy))} aria-expanded={MORE[k] ? open === k : undefined} className={open === k ? 'is-open' : ''} onClick={() => play(k)}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">{art}</svg>{k === 'sleep' && night ? 'Wake' : name}</button>)}

@@ -15,6 +15,8 @@ const ChirpyStage = forwardRef(function ChirpyStage({ stage, look, home, night, 
   const place = useRef(null);
   const bird = useRef(null);
   const snd = useRef(null);
+  const box = useRef(null);
+  const talking = useRef(false);
   const now = useRef({}); now.current = { stage, look, home, night, onTouch };
   const [mode, setMode] = useState(() => (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !canDraw() ? 'picture' : 'waking'));
 
@@ -32,7 +34,7 @@ const ChirpyStage = forwardRef(function ChirpyStage({ stage, look, home, night, 
       if (now.current.stage !== begun.stage) h.setStage(now.current.stage);
       if (now.current.look !== begun.look) h.wear(now.current.look).catch(() => {});
       if (homeKey(now.current.home) !== homeKey(begun.home)) { h.setPlace(now.current.home?.place); h.furnish(now.current.home || {}, true).catch(() => {}); }
-      h.setNight(now.current.night, false); setMode('live');
+      h.setNight(now.current.night, false); if (talking.current) h.setTalking(true); setMode('live');
     }).catch(fail);
     return () => { gone = true; bird.current = null; h?.stop(); };
   }, [mode === 'picture']); // eslint-disable-line react-hooks/exhaustive-deps
@@ -50,6 +52,9 @@ const ChirpyStage = forwardRef(function ChirpyStage({ stage, look, home, night, 
     /** A small sound for something on the page: coins, seeds, right, wrong, no, tick. */
     ring(id) { const s = snd.current; if (s?.wake()) s.play(id, { over: true }); },
     wake: () => snd.current?.wake(),
+    /** Talking Chirpy: his beak and pose follow the voice (talk 0-1) or he listens. Without 3D, his picture bobs instead. */
+    voice(talk, listen) { if (live) bird.current?.voice(talk, listen); else box.current?.style.setProperty('--talk', talk.toFixed(3)); },
+    setTalking(on) { talking.current = on; bird.current?.setTalking(on); if (box.current) { if (on) box.current.dataset.talking = '1'; else delete box.current.dataset.talking; } if (!on) box.current?.style.removeProperty('--talk'); },
     setSound: (on) => snd.current?.setSound(on),
     /** Him in his home, as it looks this moment. */
     picture() {
@@ -61,7 +66,7 @@ const ChirpyStage = forwardRef(function ChirpyStage({ stage, look, home, night, 
 
   const still = stage === 'grown' && look ? lookStill(look) : stageStill(stage); const p = home?.place;
   return (
-    <div className={`nest-stage nest-stage--${p || 'garden'}${night ? ' is-night' : ''}`}>
+    <div ref={box} className={`nest-stage nest-stage--${p || 'garden'}${night ? ' is-night' : ''}`}>
       <picture key={p || 'garden'}>
         <source media="(max-width: 859px)" srcSet={placeSrc(p, true)} />
         <img ref={place} className="nest-stage__place" src={placeSrc(p)} alt="" width="1680" height="877" decoding="async" />
