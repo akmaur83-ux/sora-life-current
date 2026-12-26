@@ -4895,10 +4895,10 @@ index 9493d163..d178b17e 100644
            : !session ? (
 diff --git a/src/styles/card-share.css b/src/styles/card-share.css
 new file mode 100644
-index 00000000..fde98fcb
+index 00000000..831c0dd4
 --- /dev/null
 +++ b/src/styles/card-share.css
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,65 @@
 +/* ============================================================
 +   Sharing the member card (2026-12-26): .csw = the wallet's section, .cs = the film studio, .csi = the invitation after a new card
 +   lands, .cp = the page a friend opens (/card/:code). Colours per tier in --cs-*.
@@ -4961,6 +4961,7 @@ index 00000000..fde98fcb
 +.cp__p { margin: 14px auto 0; max-width: 42ch; font: 400 15.5px/1.6 Inter, system-ui, sans-serif; color: color-mix(in srgb, var(--cs-ink) 80%, transparent); } .cp__wait { font: 400 16px/1.5 Inter, system-ui, sans-serif; color: var(--cs-soft); }
 +.cp__acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 26px; } .cp__go, .cp__b { flex: 1 1 200px; display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 22px; border-radius: 999px; font: 600 15px/1 Inter, system-ui, sans-serif; text-decoration: none; }
 +.cp__go { background: linear-gradient(180deg, var(--cs-a), var(--cs-b)); color: var(--cs-on); } .cp__b { border: 1px solid color-mix(in srgb, var(--cs-soft) 60%, transparent); color: var(--cs-ink); }
++.cp.cp .cp__in .cp__h { color: var(--cs-ink); } /* a signed-in member's theme sets page headings dark */
 +@media (max-height: 640px) { .cs__foot { min-height: 0; } .cs { gap: 10px; } }
 +@media (prefers-reduced-motion: reduce) { .cs, .csi, .cp__big, .cp__card, .cp__card i { animation: none; } }
 diff --git a/src/styles/circle.css b/src/styles/circle.css
