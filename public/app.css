@@ -5852,6 +5852,25 @@ body:has(.auth__chirpy) .chb { display: none; }
 .wl-view--royal .wl-ribbon, .wl-view--royal .wl-band { filter: hue-rotate(38deg) saturate(.62) brightness(1.45); }
 .wl-view--royal .wr__chip.is-on { background: #0C3528; border-color: #0C3528; color: #F2D2B4; }
 
+/* ---------- Talking to Chirpy (2026-12-26): the pill over his home, the microphone button beside his sound, and the corner ---------- */
+.nest-talk { position: absolute; z-index: 4; left: 50%; bottom: 14px; translate: -50% 0; display: inline-flex; align-items: center; gap: 9px; min-height: 46px; max-width: calc(100% - 28px); padding: 5px 18px 5px 6px; border: 1px solid rgba(251, 231, 176, .75); border-radius: 999px; background: rgba(20, 40, 31, .88); color: #FFF8E6; font: 600 14.5px/1.25 Inter, sans-serif; text-align: left; cursor: pointer; box-shadow: 0 10px 26px -12px rgba(8, 20, 14, .8); }
+.nest-talk span { white-space: nowrap; }
+.nest-talk i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #F0CB7A; color: #14281F; }
+.nest-talk.is-ready i, .chb__mic.is-ready { animation: talk-ready 1.8s ease-in-out infinite; }
+.nest-talk.is-hearing i, .chb__mic.is-hearing { background: #E4475E; color: #fff; animation: talk-ready .7s ease-in-out infinite; }
+.nest-talk.is-talking i, .chb__mic.is-talking { background: #57B97F; color: #0B2016; }
+.nest-talk.is-asking, .nest-talk.is-thinking { opacity: .85; }
+@keyframes talk-ready { 0%, 100% { box-shadow: 0 0 0 0 rgba(240, 203, 122, .75); } 60% { box-shadow: 0 0 0 9px rgba(240, 203, 122, 0); } }
+.nest-bar .nest-rep { margin-right: auto; }
+.nest-rep.is-on { background: #14281F; border-color: #14281F; color: #F0CB7A; }
+.chb__mic { position: absolute; z-index: 2; right: -34px; bottom: -4px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 2px solid #FFFBF2; border-radius: 50%; background: #F0CB7A; color: #14281F; pointer-events: auto; cursor: pointer; }
+.chb__mic::after { content: ''; position: absolute; inset: -8px; }
+@media (min-width: 900px) { .chb__mic { right: -40px; bottom: 2px; } }
+.chb__do { display: block; min-height: 38px; margin-top: 8px; padding: 0 16px; border: 0; border-radius: 999px; background: #14281F; color: #FBF3DD; font: 600 13px Inter, sans-serif; cursor: pointer; }
+button.chb__nest { padding: 4px 0; border: 0; background: none; cursor: pointer; text-align: left; }
+.chb__bird { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+@media (prefers-reduced-motion: reduce) { .nest-talk i, .chb__mic { animation: none !important; } }
+
 /* ═══ src/styles/v2-shop.css ═══ */
 /* ============================================================================
    SORA LIFE V2 — SHOP / PRODUCT LISTING (Phase 2)
