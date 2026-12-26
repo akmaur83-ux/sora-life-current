@@ -2814,28 +2814,28 @@ index ac009ceb..44802d3c 100644
    const { data, error } = await supabase.auth.verifyOtp({ phone, token: String(token).trim(), type: 'sms' });
 diff --git a/src/lib/cardFilm/draw.js b/src/lib/cardFilm/draw.js
 new file mode 100644
-index 00000000..d5290af0
+index 00000000..cd94a8fc
 --- /dev/null
 +++ b/src/lib/cardFilm/draw.js
-@@ -0,0 +1,167 @@
+@@ -0,0 +1,171 @@
 +// ============================================================
 +// Draws one frame of the shared card film on a 720 x 1280 canvas (films.js has the times and colours; make.js films it).
 +//   0 .. hero       the rendered film, with an opening title: "SORA LIFESTYLE presents" and their name
 +//   write           close on the card: their name is written into the metal by a point of light
-+//   gather          cut wide: light runs in and builds their name, huge, BEHIND the card, and it stands in the reflection too
++//   gather          cut wide: light runs in and writes "Congratulations" and their name high above the card
 +//   words .. end    who they are and their own link
 +// Everything is worked out from the time alone (no state between frames), so a frame can be drawn in any order. No points, dates or
 +// numbers of theirs are drawn: this film goes to other people.
 +// ============================================================
 +export const W = 720; export const H = 1280;
-+const TAU = Math.PI * 2;
++const TAU = Math.PI * 2; const STAND = 356; // the line their name is written on, up in the sky above the card (owner: "screen ke uper ki side")
 +const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 +const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
 +const out3 = (k) => 1 - (1 - clamp(k)) ** 3;
 +const mix = (a, b, k) => a + (b - a) * k;
 +function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 +const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
-+const SERIF = "'Playfair Display', Georgia, serif"; const FINE = "'Cormorant Garamond', 'Playfair Display', Georgia, serif";
++const SCRIPT = "'Alex Brush', 'Playfair Display', Georgia, serif"; const FINE = "'Cormorant Garamond', 'Playfair Display', Georgia, serif";
 +
 +/** Letters as they are read, so a Hindi name is never pulled apart. */
 +const letters = (s) => { try { return [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(s)].map((x) => x.segment); } catch { return [...s]; } };
@@ -2846,12 +2846,12 @@ index 00000000..d5290af0
 +  if (!latin(s)) { g[how](s, x - g.measureText(s).width * align, y); return; }
 +  let at = x - widthOf(g, s, gap) * align; for (const c of letters(s)) { g[how](c, at, y); at += g.measureText(c).width + gap; }
 +}
-+export const FONTS = ["500 40px 'Cormorant Garamond'", "600 40px 'Cormorant Garamond'", "italic 500 40px 'Cormorant Garamond'", "600 40px 'Playfair Display'"];
++export const FONTS = ["500 40px 'Cormorant Garamond'", "600 40px 'Cormorant Garamond'", "italic 500 40px 'Cormorant Garamond'", "400 40px 'Alex Brush'"];
 +export const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || 'Member';
 +
 +/** Get everything ready once. `art`, `plate`: images. Returns draw(g, t, frame). */
 +export function setScene({ film: f, tierName, name, seats, link, art, plate }) {
-+  const full = String(name || '').trim().toUpperCase(); const first = firstName(name).toUpperCase();
++  const full = String(name || '').trim().toUpperCase(); 
 +  const R = rng(11);
 +
 +  // ----- the card with their name -----
@@ -2866,18 +2866,19 @@ index 00000000..d5290af0
 +  const hotInk = canvasOf(CW, CH); const hg = hotInk.getContext('2d'); hg.shadowColor = f.name.hot; hg.shadowBlur = 16; hg.font = ig.font; hg.fillStyle = '#FFFFFF'; type(hg, full, nx, ny, px * f.name.space, 0); type(hg, full, nx, ny, px * f.name.space, 0);
 +  const tipAt = (h) => { const k = clamp((h - f.write[0]) / (f.write[1] - f.write[0])); const n = Math.max(4, full.length); return { k, x: nx + nameW * k + px * 0.07 * Math.cos(k * n * TAU), y: ny - px * 0.32 + px * (0.24 * Math.sin(k * n * TAU) + 0.1 * Math.sin(k * n * 2.3 * TAU + 1)) }; };
 +
-+  // ----- their name, huge -----
++  // ----- their name, over the card -----
 +  const BW = 720; const BH = 460; const big = canvasOf(BW, BH); const bg = big.getContext('2d'); const lit = canvasOf(BW, BH); const lg = lit.getContext('2d'); const fill = canvasOf(BW, BH); const fg = fill.getContext('2d');
-+  const base = 100; bg.font = `600 ${base}px ${SERIF}`; const rel = widthOf(bg, first, base * 0.02) / base; const bp = Math.min(330, 652 / rel); const cap = latin(first) ? 0.71 : 0.9; const tall = clamp(258 / (bp * cap), 1, 2.4);
-+  const lift = Math.max(0, 66 - 0.27 * bp * cap * tall); // a long name is smaller, so less of it goes behind the card
-+  const drawBig = (g, how = 'fillText') => { g.save(); g.translate(BW / 2, BH - 74); g.scale(1, tall); g.font = `600 ${bp}px ${SERIF}`; type(g, first, 0, 0, bp * 0.02, 0.5, how); g.restore(); };
-+  const top = BH - 74 - bp * cap * tall; fg.fillStyle = '#FFF'; drawBig(fg); fg.globalCompositeOperation = 'source-atop';
-+  const bq = fg.createLinearGradient(0, top, 0, BH - 74); f.big.forEach((c, i) => bq.addColorStop([0, 0.3, 0.52, 0.56, 1][i], c)); fg.fillStyle = bq; fg.fillRect(0, 0, BW, BH); const band = fg.createLinearGradient(0, top, BW, BH); band.addColorStop(0.30, 'rgba(255,255,255,0)'); band.addColorStop(0.42, 'rgba(255,255,255,0.42)'); band.addColorStop(0.5, 'rgba(0,0,0,0.10)'); band.addColorStop(0.62, 'rgba(255,255,255,0)'); fg.fillStyle = band; fg.fillRect(0, 0, BW, BH);
-+  for (const [blur, a] of [[64, 0.8], [22, 0.75]]) { bg.save(); bg.shadowColor = `rgba(${f.glow},${a})`; bg.shadowBlur = blur; bg.drawImage(fill, 0, 0); bg.restore(); } bg.drawImage(fill, 0, 0);
++  // In the hand of the wordmark on the cards, and no wider than two thirds of the card (owner: "chota kro ... premium look").
++  const own = firstName(name); const hand = own === own.toUpperCase() || own === own.toLowerCase() ? own.charAt(0).toUpperCase() + own.slice(1).toLowerCase() : own;
++  bg.font = `400 100px ${SCRIPT}`; const bp = Math.min(190, 47000 / Math.max(1, bg.measureText(hand).width)); const LINE = BH - 150; // where it stands
++  const drawBig = (g) => { g.save(); g.translate(BW / 2, LINE); g.font = `400 ${bp}px ${SCRIPT}`; g.textAlign = 'center'; g.fillText(hand, 0, 0); g.lineWidth = bp * 0.008; g.strokeStyle = g.fillStyle; g.strokeText(hand, 0, 0); g.restore(); };
++  fg.fillStyle = '#FFF'; drawBig(fg); fg.globalCompositeOperation = 'source-atop';
++  const bq = fg.createLinearGradient(BW / 2 - 200, LINE - bp * 0.8, BW / 2 + 200, LINE + bp * 0.25); [0, 1, 4, 3, 1, 0].forEach((n, i) => bq.addColorStop(i / 5, f.big[n])); fg.fillStyle = bq; fg.fillRect(0, 0, BW, BH);
++  for (const [blur, a] of [[34, 0.55], [9, 0.35]]) { bg.save(); bg.shadowColor = `rgba(${f.glow},${a})`; bg.shadowBlur = blur; bg.drawImage(fill, 0, 0); bg.restore(); }
 +  // where the light has to go to build it
-+  const S = 6; const tiny = canvasOf(BW / S, BH / S); const tg = tiny.getContext('2d', { willReadFrequently: true }); tg.drawImage(fill, 0, 0, tiny.width, tiny.height); let spots = [];
++  const S = 3; const tiny = canvasOf(BW / S, BH / S); const tg = tiny.getContext('2d', { willReadFrequently: true }); tg.drawImage(fill, 0, 0, tiny.width, tiny.height); let spots = [];
 +  try { const d = tg.getImageData(0, 0, tiny.width, tiny.height).data; for (let y = 0; y < tiny.height; y++) for (let x = 0; x < tiny.width; x++) if (d[(y * tiny.width + x) * 4 + 3] > 110) spots.push([x * S, y * S]); } catch { spots = []; }
-+  const N = Math.min(900, spots.length); const motes = Array.from({ length: N }, () => { const [x, y] = spots[Math.floor(R() * spots.length)]; const a = R() * TAU; const d = 420 + R() * 460; return { x: x + R() * S, y: y + R() * S, sx: W / 2 + Math.cos(a) * d, sy: 700 + Math.sin(a) * d * 1.1, d: R() * 0.45, b: (R() - 0.5) * 320, r: 1 + R() * 1.9, c: R() < 0.62 ? 0 : 1 }; });
++  const N = Math.min(620, spots.length); const motes = Array.from({ length: N }, () => { const [x, y] = spots[Math.floor(R() * spots.length)]; const a = R() * TAU; const d = 420 + R() * 460; return { x: x + R() * S, y: y + R() * S, sx: W / 2 + Math.cos(a) * d, sy: 700 + Math.sin(a) * d * 1.1, d: R() * 0.45, b: (R() - 0.5) * 320, r: 1 + R() * 1.9, c: R() < 0.62 ? 0 : 1 }; });
 +  const bits = Array.from({ length: 420 }, () => ({ at: R(), a: -Math.PI * (0.05 + R() * 0.95), v: 90 + R() * 520, life: 0.3 + R() * 0.85, r: 0.8 + R() * 1.8, c: R() < 0.62 ? 0 : 1 }));
 +  const air = Array.from({ length: 46 }, () => ({ x: R() * W, y: R() * H, v: 8 + R() * 26, r: 0.8 + R() * 2.2, p: R() * TAU, w: 0.6 + R() * 1.6 }));
 +
@@ -2889,6 +2890,7 @@ index 00000000..d5290af0
 +    const wide = smooth(f.cut - 0.02, f.cut + 0.02, h); const z = wide ? 1.05 + (h - f.cut) * 0.011 : 1.0 + smooth(0.2, 1.1, h) * 0.22; const w = W * z; const hh = H * z; const oy = wide ? 0.36 : 0.30;
 +    g.drawImage(plate, (W - w) / 2, (H - hh) * oy, w, hh);
 +    const near = wide ? 0 : smooth(0.2, 0.95, h); if (near > 0) { g.globalAlpha = near; g.drawImage(soft, (W - w) / 2, (H - hh) * oy, w, hh); g.globalAlpha = 1; }
++    if (wide && f.quiet) { g.globalAlpha = f.quiet * smooth(f.cut, f.cut + 0.6, h); g.drawImage(soft, (W - w) / 2, (H - hh) * oy, w, hh); g.globalAlpha = 1; }
 +    const d = wide ? smooth(f.cut, f.cut + 0.9, h) : near * 0.75; if (d > 0) { g.globalCompositeOperation = 'multiply'; g.globalAlpha = d; g.fillStyle = f.dim; g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
 +  };
 +  /** The card's face at this moment, on its own canvas. */
@@ -2938,9 +2940,11 @@ index 00000000..d5290af0
 +  };
 +  const group = (g, h, p) => { // the name behind, the card in front
 +    const b = smooth(f.gather[0] + 0.5, f.gather[1] + 0.1, h);
-+    if (b > 0) { const slide = (h - f.cut) * -2.2; const z = 1 + (h - f.cut) * 0.004; const bw = BW * z; const x = (W - bw) / 2 + slide * 0.4; const y = 600 + 74 - BH * z + 10 - lift; g.globalAlpha = b; g.drawImage(big, x, y, bw, BH * z);
++    if (b > 0) { const slide = (h - f.cut) * -2.2; const z = 1 + (h - f.cut) * 0.004; const bw = BW * z; const x = (W - bw) / 2 + slide * 0.4; const y = STAND - LINE * z; g.globalAlpha = b; g.drawImage(big, x, y, bw, BH * z);
 +      const w = (h - f.gather[1] - 0.1) / 1.5; if (w > 0 && w < 1) { lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, BW, BH); lg.drawImage(fill, 0, 0); lg.globalCompositeOperation = 'source-in'; const c = -120 + w * 960; const k = lg.createLinearGradient(c - 110, 0, c + 110, 60); k.addColorStop(0, 'rgba(255,255,255,0)'); k.addColorStop(0.5, 'rgba(255,255,255,0.95)'); k.addColorStop(1, 'rgba(255,255,255,0)'); lg.fillStyle = k; lg.fillRect(0, 0, BW, BH); g.globalCompositeOperation = 'lighter'; g.drawImage(lit, x, y, bw, BH * z); g.globalCompositeOperation = 'source-over'; }
 +      g.globalAlpha = 1; }
++    const c = smooth(f.gather[0] + 0.1, f.gather[0] + 0.9, h); // the word over it
++    if (c > 0) { g.globalAlpha = c; g.fillStyle = f.soft; g.font = `600 27px ${FINE}`; const y = STAND - 176; type(g, 'CONGRATULATIONS', W / 2, y + (1 - c) * 14, mix(4, 9, c)); const ww = widthOf(g, 'CONGRATULATIONS', 9) / 2 + 22; const l = 64 * c; g.fillRect(W / 2 - ww - l, y - 9, l, 1.2); g.fillRect(W / 2 + ww, y - 9, l, 1.2); g.globalAlpha = 1; }
 +    g.globalAlpha = 0.85; g.drawImage(shade, p.x - p.w * 0.70, p.y - p.w * 0.44, p.w * 1.40, p.w * 0.98); g.globalAlpha = 1;
 +    return place(g, p);
 +  };
@@ -2977,9 +2981,9 @@ index 00000000..d5290af0
 +      for (const b of bits) { const born = w0 + b.at * (w1 - w0); const age = h - born; if (age <= 0 || age >= b.life) continue; const w = tipAt(born); const c = on(w.x, w.y); const e = (1 - Math.exp(-1.6 * age)) / 1.6; const k = 1 - age / b.life; dot(c.x + Math.cos(b.a) * b.v * e, c.y + Math.sin(b.a) * b.v * e + 330 * age * age, b.r * (0.5 + k), b.c, Math.min(1, k * 1.5)); }
 +    }
 +    // the light that builds the name
-+    const [g0, g1] = f.gather; const y0 = 600 + 84 - BH - lift;
++    const [g0, g1] = f.gather; const y0 = STAND - LINE;
 +    if (h > g0 - 0.2 && h < g1 + 0.7) for (const m of motes) { const k = clamp((h - g0 + 0.2 - m.d) / (g1 - g0 - 0.35)); if (k <= 0) continue; const e = 1 - (1 - k) ** 2.4; const s = Math.sin(e * Math.PI) * m.b; const x = mix(m.sx, m.x, e) + s; const y = mix(m.sy, m.y + y0, e) - s * 0.5; if (y > p.y - p.w * f.ratio / 2 - 6 && k > 0.85) continue; dot(x, y, m.r * (1 + (1 - e)), m.c, (0.25 + 0.75 * e) * (1 - smooth(g1 + 0.1, g1 + 0.7, h))); }
-+    const flare = Math.exp(-(((h - g1) / 0.22) ** 2)); if (flare > 0.02) glow(g, W / 2, 450, 620, `rgba(${f.glow},${0.55 * flare})`);
++    const flare = Math.exp(-(((h - g1) / 0.22) ** 2)); if (flare > 0.02) glow(g, W / 2, 310, 460, `rgba(${f.glow},${0.38 * flare})`);
 +    const flash = h < 0.5 ? 1 - h / 0.5 : 0; if (flash > 0) { g.fillStyle = `rgba(255,248,232,${0.5 * flash * flash})`; g.fillRect(0, 0, W, H); }
 +    const snap = 1 - clamp(Math.abs(h - f.cut) / 0.14); if (snap > 0) { g.fillStyle = `rgba(${f.dust[0]},${0.6 * snap})`; g.fillRect(0, 0, W, H); }
 +    g.globalCompositeOperation = 'source-over'; words(g, h);
@@ -2987,7 +2991,7 @@ index 00000000..d5290af0
 +}
 diff --git a/src/lib/cardFilm/films.js b/src/lib/cardFilm/films.js
 new file mode 100644
-index 00000000..f2d0df52
+index 00000000..89530e0a
 --- /dev/null
 +++ b/src/lib/cardFilm/films.js
 @@ -0,0 +1,19 @@
@@ -3001,13 +3005,13 @@ index 00000000..f2d0df52
 +    big: ['#FFFFFF', '#C9D7F3', '#7F97C9', '#E9F0FF', '#A5B8DF'], glow: '160,192,255', dust: ['236,243,255', '150,186,255'], dim: '#5C6C9C', text: '#EAF1FF', soft: '#A9BCE2', line: ['Rise with', 'the moon'] },
 +  gold: { fps: 24, hero: 201 / 24, end: 17.9, ...LUX, plate: '/video/member-welcome-gold-plate.jpg', ratio: 874 / 1417, water: true,
 +    name: { x: 0.11, y: 0.76, size: 0.039, space: 0.14, weight: 500, max: 0.58, ink: ['#6B4A0E', '#6B4A0E'], hot: '#FFB04A' },
-+    big: ['#FFF7DA', '#FFD36E', '#C27A17', '#FFE9A8', '#D9992C'], glow: '255,176,70', dust: ['255,232,170', '255,178,80'], dim: '#B87A48', text: '#FFF1CF', soft: '#EBC27A', line: ['Your golden', 'morning'] },
-+  platinum: { fps: 24, hero: 140 / 24, end: 14.8, write: [0.95, 2.15], cut: 2.55, gather: [2.75, 4.15], words: 4.9, plate: '/video/member-welcome-platinum-v2-plate.jpg', ratio: 789 / 1200, tier: 'Platinum Member',
++    big: ['#FFF7DA', '#FFD36E', '#C27A17', '#FFE9A8', '#D9992C'], glow: '255,176,70', dust: ['255,232,170', '255,178,80'], dim: '#9A6238', text: '#FFF1CF', soft: '#EBC27A', line: ['Your golden', 'morning'] },
++  platinum: { fps: 24, hero: 140 / 24, end: 14.8, write: [0.95, 2.15], cut: 2.55, gather: [2.75, 4.15], words: 4.9, plate: '/video/member-welcome-platinum-v2-plate.jpg', ratio: 789 / 1200, tier: 'Platinum Member', quiet: 0.8,
 +    name: { x: 0.114, y: 0.76, size: 0.039, space: 0.14, weight: 500, max: 0.58, ink: ['#FFFFFF', '#9AA3B0'], hot: '#FF8FA6' },
 +    big: ['#FFFFFF', '#D3D9E3', '#7E899B', '#F1F3F7', '#A3ADBB'], glow: '214,96,124', dust: ['255,240,240', '232,120,146'], dim: '#4C5266', text: '#F2F4F8', soft: '#D88599', line: ['Welcome to', 'the private circle'] },
 +  royal: { fps: 30, hero: 332 / 30, end: 21.9, write: [1.1, 2.9], cut: 3.15, gather: [4.2, 6.0], words: 7.1, plate: '/video/member-welcome-ruby-v4-plate.jpg', ratio: 757 / 1244,
-+    name: { x: 0.112, y: 0.835, size: 0.037, space: 0.06, weight: 600, max: 0.47, ink: ['#FFF3E6', '#C6946C'], hot: '#58E0A4' },
-+    big: ['#FFF3E0', '#EDC49D', '#A66E45', '#FFE6C8', '#C08B62'], glow: '40,214,132', dust: ['255,220,170', '110,255,190'], dim: '#5C6E62', text: '#FFF0E0', soft: '#EBC29C', line: ['The gates open', 'for you'] },
++    name: { x: 0.112, y: 0.835, size: 0.037, space: 0.06, weight: 600, max: 0.47, ink: ['#FFF3E6', '#C6946C'], hot: '#FFC88A' },
++    big: ['#FFF3E0', '#EDC49D', '#A66E45', '#FFE6C8', '#C08B62'], glow: '255,186,112', dust: ['255,226,184', '255,190,124'], dim: '#5C6E62', text: '#FFF0E0', soft: '#EBC29C', line: ['The gates open', 'for you'] },
 +};
 +export const cardFilmFiles = (tier) => ({ art: `/public/img/share/card-${tier}.webp`, film: `/video/share/${tier}.h264`, sound: `/video/share/${tier}.aac` });
 diff --git a/src/lib/cardFilm/make.js b/src/lib/cardFilm/make.js
@@ -4891,14 +4895,15 @@ index 9493d163..d178b17e 100644
            : !session ? (
 diff --git a/src/styles/card-share.css b/src/styles/card-share.css
 new file mode 100644
-index 00000000..b091bead
+index 00000000..fde98fcb
 --- /dev/null
 +++ b/src/styles/card-share.css
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,64 @@
 +/* ============================================================
 +   Sharing the member card (2026-12-26): .csw = the wallet's section, .cs = the film studio, .csi = the invitation after a new card
 +   lands, .cp = the page a friend opens (/card/:code). Colours per tier in --cs-*.
 +   ============================================================ */
++@font-face { font-family: 'Alex Brush'; src: url('/public/fonts/alex-brush.woff2') format('woff2'); font-display: swap; } /* the hand of the wordmark on the cards; OFL */
 +.cs--silver, .cp--silver { --cs-bg: #0C1326; --cs-ink: #EEF3FF; --cs-soft: #AEBEDF; --cs-a: #F4F7FF; --cs-b: #AFC0E4; --cs-on: #141C33; }
 +.cs--gold, .cp--gold { --cs-bg: #1F0E05; --cs-ink: #FFF3D8; --cs-soft: #EBC27A; --cs-a: #FFE9AE; --cs-b: #D49A32; --cs-on: #2B1604; }
 +.cs--platinum, .cp--platinum { --cs-bg: #0A0E1C; --cs-ink: #F2F4F8; --cs-soft: #D9A0AF; --cs-a: #FFFFFF; --cs-b: #B9C2D0; --cs-on: #121A32; }
@@ -4945,7 +4950,7 @@ index 00000000..b091bead
 +.cp--silver { --cs-bg: #0C1326; --cs-ink: #EEF3FF; --cs-soft: #AEBEDF; --cs-a: #F4F7FF; --cs-b: #AFC0E4; --cs-on: #141C33; } .cp--gold { --cs-bg: #1F0E05; } .cp--platinum { --cs-bg: #0A0E1C; --cs-ink: #F2F4F8; --cs-soft: #D9A0AF; --cs-a: #FFFFFF; --cs-b: #B9C2D0; --cs-on: #121A32; } .cp--royal { --cs-bg: #04170E; --cs-soft: #EBC29C; --cs-a: #FFE8CE; --cs-b: #C98F63; --cs-on: #062416; }
 +.cp__room { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; z-index: -2; opacity: .55; } .cp::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, color-mix(in srgb, var(--cs-bg) 20%, transparent), color-mix(in srgb, var(--cs-bg) 55%, transparent) 45%, var(--cs-bg) 92%); }
 +.cp__in { width: min(100%, 560px); padding: 40px 22px 56px; container-type: inline-size; }
-+.cp__big { margin: 0 0 -7cqw; font: 600 min(calc(132cqw / var(--n)), 34cqw)/1 'Playfair Display', Georgia, serif; text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; background: linear-gradient(180deg, var(--cs-a), var(--cs-b) 55%, var(--cs-a) 58%, var(--cs-b)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: cp-up 1.1s cubic-bezier(.2, .8, .2, 1) both; }
++.cp__big { margin: 0 0 3cqw; padding: 0 .3em; font: 400 min(calc(125cqw / var(--n)), 25cqw)/1.25 'Alex Brush', 'Playfair Display', Georgia, serif; white-space: nowrap; background: linear-gradient(110deg, var(--cs-a), var(--cs-b) 40%, var(--cs-a) 70%, var(--cs-b)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: cp-up 1.1s cubic-bezier(.2, .8, .2, 1) both; }
 +.cp__card { position: relative; container-type: inline-size; overflow: hidden; border-radius: 4cqw; filter: drop-shadow(0 24px 34px rgba(0, 0, 0, .55)); animation: cp-up .9s cubic-bezier(.2, .8, .2, 1) .15s both; } .cp__card img { display: block; width: 100%; height: auto; }
 +.cp__card i { position: absolute; inset: 4% 2.3%; border-radius: 4cqw; background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, .42) 50%, transparent 60%) no-repeat -120% 0 / 60% 100%; animation: cp-shine 1.8s ease 1s both; }
 +@keyframes cp-up { from { opacity: 0; transform: translateY(26px); } } @keyframes cp-shine { to { background-position: 240% 0; } }
@@ -5050,7 +5055,7 @@ index 4607b262..89d5bf1b 100644
 +   above must not reach them (2026-12-24, it did: the first words of "Wellness, elevated." could not be read). */
 +html.mt-plat main .sc h1.sc-h1, html.mt-plat .sc h1.sc-h1:not([class*="pt-"]) { color: var(--text); }
 diff --git a/src/styles/member-welcome.css b/src/styles/member-welcome.css
-index 08cfdad1..5abb32ce 100644
+index 08cfdad1..d1bb32a6 100644
 --- a/src/styles/member-welcome.css
 +++ b/src/styles/member-welcome.css
 @@ -8,7 +8,7 @@
@@ -5128,7 +5133,7 @@ index 08cfdad1..5abb32ce 100644
 +.mw--royal.is-hero .mwv__laser { animation: mw-laser-on 1.9s linear 1.05s forwards; }
 +.mw--royal.is-hero .mwv__laser i { animation: mw-laser-run 1.8s linear 1.1s both; }
 +.mw--royal.is-hero .mwv__card .mc-name { animation: mw-engrave 1.8s linear 1.1s forwards, mw-cool-ruby 2.4s ease-out 1.6s both; }
-+@keyframes mw-cool-ruby { 0% { filter: brightness(1.9) drop-shadow(0 0 0.7cqw rgba(150, 255, 210, 0.95)); } 45% { filter: brightness(1.6) drop-shadow(0 0 0.6cqw rgba(255, 210, 150, 0.8)); } 100% { filter: brightness(1) drop-shadow(0 0.15cqw 0.2cqw rgba(0, 0, 0, 0.55)); } }
++@keyframes mw-cool-ruby { 0% { filter: brightness(1.9) drop-shadow(0 0 0.7cqw rgba(255, 226, 184, 0.95)); } 45% { filter: brightness(1.6) drop-shadow(0 0 0.6cqw rgba(255, 210, 150, 0.8)); } 100% { filter: brightness(1) drop-shadow(0 0.15cqw 0.2cqw rgba(0, 0, 0, 0.55)); } }
 +.mw--royal.is-hero .mwv__card .mc-points { animation: mw-fade 0.3s ease 4.16s forwards; }
 +.mw--royal.is-hero .mwv__card .mc-points b { animation: mw-land-ruby 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) 5.98s; }
 +@keyframes mw-land-ruby { 0% { transform: scale(1); filter: none; } 18% { transform: scale(1.32); filter: brightness(1.9) drop-shadow(0 0 1.6cqw rgba(255, 225, 170, 1)); } 100% { transform: scale(1); filter: none; } }
@@ -5259,7 +5264,7 @@ index 08cfdad1..5abb32ce 100644
 +/* ---------- Ruby's finish (2026-12-26): the laser as a pen, the crown, the deco frame, the rays ---------- */
 +.mw--royal.mw--fine .mwv__laser i { opacity: 0; } /* drawn on the canvas now */
 +.mw--royal.mw--fine.is-hero .mwv__laser { animation: none; opacity: 1; }
-+.mw--royal.mw--fine.is-hero .mwv__card .mc-name { background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0) 42%, #58E0A4 45.5%, #FFFFFF 48%, #FFFFFF 100%) 78% 0 / 300% 100% no-repeat, linear-gradient(180deg, #FFF3E6 0%, #EBC29C 50%, #B98560 100%) 0 0 / 100% 100% no-repeat; -webkit-background-clip: text; background-clip: text;
++.mw--royal.mw--fine.is-hero .mwv__card .mc-name { background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0) 42%, #FFC88A 45.5%, #FFFFFF 48%, #FFFFFF 100%) 78% 0 / 300% 100% no-repeat, linear-gradient(180deg, #FFF3E6 0%, #EBC29C 50%, #B98560 100%) 0 0 / 100% 100% no-repeat; -webkit-background-clip: text; background-clip: text;
 +  animation: mw-engrave 1.8s linear 1.1s forwards, mw-ink-ruby 2.4s linear 1.6s both; }
 +@keyframes mw-ink-ruby { from { background-position: 78% 0, 0 0; } to { background-position: 0% 0, 0 0; } }
 +.mwv__crest { inset: 0; pointer-events: none; }

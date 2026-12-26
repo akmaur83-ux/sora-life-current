@@ -2,20 +2,20 @@
 // Draws one frame of the shared card film on a 720 x 1280 canvas (films.js has the times and colours; make.js films it).
 //   0 .. hero       the rendered film, with an opening title: "SORA LIFESTYLE presents" and their name
 //   write           close on the card: their name is written into the metal by a point of light
-//   gather          cut wide: light runs in and builds their name, huge, BEHIND the card, and it stands in the reflection too
+//   gather          cut wide: light runs in and writes "Congratulations" and their name high above the card
 //   words .. end    who they are and their own link
 // Everything is worked out from the time alone (no state between frames), so a frame can be drawn in any order. No points, dates or
 // numbers of theirs are drawn: this film goes to other people.
 // ============================================================
 export const W = 720; export const H = 1280;
-const TAU = Math.PI * 2;
+const TAU = Math.PI * 2; const STAND = 356; // the line their name is written on, up in the sky above the card (owner: "screen ke uper ki side")
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
 const out3 = (k) => 1 - (1 - clamp(k)) ** 3;
 const mix = (a, b, k) => a + (b - a) * k;
 function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
-const SERIF = "'Playfair Display', Georgia, serif"; const FINE = "'Cormorant Garamond', 'Playfair Display', Georgia, serif";
+const SCRIPT = "'Alex Brush', 'Playfair Display', Georgia, serif"; const FINE = "'Cormorant Garamond', 'Playfair Display', Georgia, serif";
 
 /** Letters as they are read, so a Hindi name is never pulled apart. */
 const letters = (s) => { try { return [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(s)].map((x) => x.segment); } catch { return [...s]; } };
@@ -26,12 +26,12 @@ function type(g, s, x, y, gap = 0, align = 0.5, how = 'fillText') {
   if (!latin(s)) { g[how](s, x - g.measureText(s).width * align, y); return; }
   let at = x - widthOf(g, s, gap) * align; for (const c of letters(s)) { g[how](c, at, y); at += g.measureText(c).width + gap; }
 }
-export const FONTS = ["500 40px 'Cormorant Garamond'", "600 40px 'Cormorant Garamond'", "italic 500 40px 'Cormorant Garamond'", "600 40px 'Playfair Display'"];
+export const FONTS = ["500 40px 'Cormorant Garamond'", "600 40px 'Cormorant Garamond'", "italic 500 40px 'Cormorant Garamond'", "400 40px 'Alex Brush'"];
 export const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || 'Member';
 
 /** Get everything ready once. `art`, `plate`: images. Returns draw(g, t, frame). */
 export function setScene({ film: f, tierName, name, seats, link, art, plate }) {
-  const full = String(name || '').trim().toUpperCase(); const first = firstName(name).toUpperCase();
+  const full = String(name || '').trim().toUpperCase(); 
   const R = rng(11);
 
   // ----- the card with their name -----
@@ -46,18 +46,19 @@ export function setScene({ film: f, tierName, name, seats, link, art, plate }) {
   const hotInk = canvasOf(CW, CH); const hg = hotInk.getContext('2d'); hg.shadowColor = f.name.hot; hg.shadowBlur = 16; hg.font = ig.font; hg.fillStyle = '#FFFFFF'; type(hg, full, nx, ny, px * f.name.space, 0); type(hg, full, nx, ny, px * f.name.space, 0);
   const tipAt = (h) => { const k = clamp((h - f.write[0]) / (f.write[1] - f.write[0])); const n = Math.max(4, full.length); return { k, x: nx + nameW * k + px * 0.07 * Math.cos(k * n * TAU), y: ny - px * 0.32 + px * (0.24 * Math.sin(k * n * TAU) + 0.1 * Math.sin(k * n * 2.3 * TAU + 1)) }; };
 
-  // ----- their name, huge -----
+  // ----- their name, over the card -----
   const BW = 720; const BH = 460; const big = canvasOf(BW, BH); const bg = big.getContext('2d'); const lit = canvasOf(BW, BH); const lg = lit.getContext('2d'); const fill = canvasOf(BW, BH); const fg = fill.getContext('2d');
-  const base = 100; bg.font = `600 ${base}px ${SERIF}`; const rel = widthOf(bg, first, base * 0.02) / base; const bp = Math.min(330, 652 / rel); const cap = latin(first) ? 0.71 : 0.9; const tall = clamp(258 / (bp * cap), 1, 2.4);
-  const lift = Math.max(0, 66 - 0.27 * bp * cap * tall); // a long name is smaller, so less of it goes behind the card
-  const drawBig = (g, how = 'fillText') => { g.save(); g.translate(BW / 2, BH - 74); g.scale(1, tall); g.font = `600 ${bp}px ${SERIF}`; type(g, first, 0, 0, bp * 0.02, 0.5, how); g.restore(); };
-  const top = BH - 74 - bp * cap * tall; fg.fillStyle = '#FFF'; drawBig(fg); fg.globalCompositeOperation = 'source-atop';
-  const bq = fg.createLinearGradient(0, top, 0, BH - 74); f.big.forEach((c, i) => bq.addColorStop([0, 0.3, 0.52, 0.56, 1][i], c)); fg.fillStyle = bq; fg.fillRect(0, 0, BW, BH); const band = fg.createLinearGradient(0, top, BW, BH); band.addColorStop(0.30, 'rgba(255,255,255,0)'); band.addColorStop(0.42, 'rgba(255,255,255,0.42)'); band.addColorStop(0.5, 'rgba(0,0,0,0.10)'); band.addColorStop(0.62, 'rgba(255,255,255,0)'); fg.fillStyle = band; fg.fillRect(0, 0, BW, BH);
-  for (const [blur, a] of [[64, 0.8], [22, 0.75]]) { bg.save(); bg.shadowColor = `rgba(${f.glow},${a})`; bg.shadowBlur = blur; bg.drawImage(fill, 0, 0); bg.restore(); } bg.drawImage(fill, 0, 0);
+  // In the hand of the wordmark on the cards, and no wider than two thirds of the card (owner: "chota kro ... premium look").
+  const own = firstName(name); const hand = own === own.toUpperCase() || own === own.toLowerCase() ? own.charAt(0).toUpperCase() + own.slice(1).toLowerCase() : own;
+  bg.font = `400 100px ${SCRIPT}`; const bp = Math.min(190, 47000 / Math.max(1, bg.measureText(hand).width)); const LINE = BH - 150; // where it stands
+  const drawBig = (g) => { g.save(); g.translate(BW / 2, LINE); g.font = `400 ${bp}px ${SCRIPT}`; g.textAlign = 'center'; g.fillText(hand, 0, 0); g.lineWidth = bp * 0.008; g.strokeStyle = g.fillStyle; g.strokeText(hand, 0, 0); g.restore(); };
+  fg.fillStyle = '#FFF'; drawBig(fg); fg.globalCompositeOperation = 'source-atop';
+  const bq = fg.createLinearGradient(BW / 2 - 200, LINE - bp * 0.8, BW / 2 + 200, LINE + bp * 0.25); [0, 1, 4, 3, 1, 0].forEach((n, i) => bq.addColorStop(i / 5, f.big[n])); fg.fillStyle = bq; fg.fillRect(0, 0, BW, BH);
+  for (const [blur, a] of [[34, 0.55], [9, 0.35]]) { bg.save(); bg.shadowColor = `rgba(${f.glow},${a})`; bg.shadowBlur = blur; bg.drawImage(fill, 0, 0); bg.restore(); }
   // where the light has to go to build it
-  const S = 6; const tiny = canvasOf(BW / S, BH / S); const tg = tiny.getContext('2d', { willReadFrequently: true }); tg.drawImage(fill, 0, 0, tiny.width, tiny.height); let spots = [];
+  const S = 3; const tiny = canvasOf(BW / S, BH / S); const tg = tiny.getContext('2d', { willReadFrequently: true }); tg.drawImage(fill, 0, 0, tiny.width, tiny.height); let spots = [];
   try { const d = tg.getImageData(0, 0, tiny.width, tiny.height).data; for (let y = 0; y < tiny.height; y++) for (let x = 0; x < tiny.width; x++) if (d[(y * tiny.width + x) * 4 + 3] > 110) spots.push([x * S, y * S]); } catch { spots = []; }
-  const N = Math.min(900, spots.length); const motes = Array.from({ length: N }, () => { const [x, y] = spots[Math.floor(R() * spots.length)]; const a = R() * TAU; const d = 420 + R() * 460; return { x: x + R() * S, y: y + R() * S, sx: W / 2 + Math.cos(a) * d, sy: 700 + Math.sin(a) * d * 1.1, d: R() * 0.45, b: (R() - 0.5) * 320, r: 1 + R() * 1.9, c: R() < 0.62 ? 0 : 1 }; });
+  const N = Math.min(620, spots.length); const motes = Array.from({ length: N }, () => { const [x, y] = spots[Math.floor(R() * spots.length)]; const a = R() * TAU; const d = 420 + R() * 460; return { x: x + R() * S, y: y + R() * S, sx: W / 2 + Math.cos(a) * d, sy: 700 + Math.sin(a) * d * 1.1, d: R() * 0.45, b: (R() - 0.5) * 320, r: 1 + R() * 1.9, c: R() < 0.62 ? 0 : 1 }; });
   const bits = Array.from({ length: 420 }, () => ({ at: R(), a: -Math.PI * (0.05 + R() * 0.95), v: 90 + R() * 520, life: 0.3 + R() * 0.85, r: 0.8 + R() * 1.8, c: R() < 0.62 ? 0 : 1 }));
   const air = Array.from({ length: 46 }, () => ({ x: R() * W, y: R() * H, v: 8 + R() * 26, r: 0.8 + R() * 2.2, p: R() * TAU, w: 0.6 + R() * 1.6 }));
 
@@ -69,6 +70,7 @@ export function setScene({ film: f, tierName, name, seats, link, art, plate }) {
     const wide = smooth(f.cut - 0.02, f.cut + 0.02, h); const z = wide ? 1.05 + (h - f.cut) * 0.011 : 1.0 + smooth(0.2, 1.1, h) * 0.22; const w = W * z; const hh = H * z; const oy = wide ? 0.36 : 0.30;
     g.drawImage(plate, (W - w) / 2, (H - hh) * oy, w, hh);
     const near = wide ? 0 : smooth(0.2, 0.95, h); if (near > 0) { g.globalAlpha = near; g.drawImage(soft, (W - w) / 2, (H - hh) * oy, w, hh); g.globalAlpha = 1; }
+    if (wide && f.quiet) { g.globalAlpha = f.quiet * smooth(f.cut, f.cut + 0.6, h); g.drawImage(soft, (W - w) / 2, (H - hh) * oy, w, hh); g.globalAlpha = 1; }
     const d = wide ? smooth(f.cut, f.cut + 0.9, h) : near * 0.75; if (d > 0) { g.globalCompositeOperation = 'multiply'; g.globalAlpha = d; g.fillStyle = f.dim; g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
   };
   /** The card's face at this moment, on its own canvas. */
@@ -118,9 +120,11 @@ export function setScene({ film: f, tierName, name, seats, link, art, plate }) {
   };
   const group = (g, h, p) => { // the name behind, the card in front
     const b = smooth(f.gather[0] + 0.5, f.gather[1] + 0.1, h);
-    if (b > 0) { const slide = (h - f.cut) * -2.2; const z = 1 + (h - f.cut) * 0.004; const bw = BW * z; const x = (W - bw) / 2 + slide * 0.4; const y = 600 + 74 - BH * z + 10 - lift; g.globalAlpha = b; g.drawImage(big, x, y, bw, BH * z);
+    if (b > 0) { const slide = (h - f.cut) * -2.2; const z = 1 + (h - f.cut) * 0.004; const bw = BW * z; const x = (W - bw) / 2 + slide * 0.4; const y = STAND - LINE * z; g.globalAlpha = b; g.drawImage(big, x, y, bw, BH * z);
       const w = (h - f.gather[1] - 0.1) / 1.5; if (w > 0 && w < 1) { lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, BW, BH); lg.drawImage(fill, 0, 0); lg.globalCompositeOperation = 'source-in'; const c = -120 + w * 960; const k = lg.createLinearGradient(c - 110, 0, c + 110, 60); k.addColorStop(0, 'rgba(255,255,255,0)'); k.addColorStop(0.5, 'rgba(255,255,255,0.95)'); k.addColorStop(1, 'rgba(255,255,255,0)'); lg.fillStyle = k; lg.fillRect(0, 0, BW, BH); g.globalCompositeOperation = 'lighter'; g.drawImage(lit, x, y, bw, BH * z); g.globalCompositeOperation = 'source-over'; }
       g.globalAlpha = 1; }
+    const c = smooth(f.gather[0] + 0.1, f.gather[0] + 0.9, h); // the word over it
+    if (c > 0) { g.globalAlpha = c; g.fillStyle = f.soft; g.font = `600 27px ${FINE}`; const y = STAND - 176; type(g, 'CONGRATULATIONS', W / 2, y + (1 - c) * 14, mix(4, 9, c)); const ww = widthOf(g, 'CONGRATULATIONS', 9) / 2 + 22; const l = 64 * c; g.fillRect(W / 2 - ww - l, y - 9, l, 1.2); g.fillRect(W / 2 + ww, y - 9, l, 1.2); g.globalAlpha = 1; }
     g.globalAlpha = 0.85; g.drawImage(shade, p.x - p.w * 0.70, p.y - p.w * 0.44, p.w * 1.40, p.w * 0.98); g.globalAlpha = 1;
     return place(g, p);
   };
@@ -157,9 +161,9 @@ export function setScene({ film: f, tierName, name, seats, link, art, plate }) {
       for (const b of bits) { const born = w0 + b.at * (w1 - w0); const age = h - born; if (age <= 0 || age >= b.life) continue; const w = tipAt(born); const c = on(w.x, w.y); const e = (1 - Math.exp(-1.6 * age)) / 1.6; const k = 1 - age / b.life; dot(c.x + Math.cos(b.a) * b.v * e, c.y + Math.sin(b.a) * b.v * e + 330 * age * age, b.r * (0.5 + k), b.c, Math.min(1, k * 1.5)); }
     }
     // the light that builds the name
-    const [g0, g1] = f.gather; const y0 = 600 + 84 - BH - lift;
+    const [g0, g1] = f.gather; const y0 = STAND - LINE;
     if (h > g0 - 0.2 && h < g1 + 0.7) for (const m of motes) { const k = clamp((h - g0 + 0.2 - m.d) / (g1 - g0 - 0.35)); if (k <= 0) continue; const e = 1 - (1 - k) ** 2.4; const s = Math.sin(e * Math.PI) * m.b; const x = mix(m.sx, m.x, e) + s; const y = mix(m.sy, m.y + y0, e) - s * 0.5; if (y > p.y - p.w * f.ratio / 2 - 6 && k > 0.85) continue; dot(x, y, m.r * (1 + (1 - e)), m.c, (0.25 + 0.75 * e) * (1 - smooth(g1 + 0.1, g1 + 0.7, h))); }
-    const flare = Math.exp(-(((h - g1) / 0.22) ** 2)); if (flare > 0.02) glow(g, W / 2, 450, 620, `rgba(${f.glow},${0.55 * flare})`);
+    const flare = Math.exp(-(((h - g1) / 0.22) ** 2)); if (flare > 0.02) glow(g, W / 2, 310, 460, `rgba(${f.glow},${0.38 * flare})`);
     const flash = h < 0.5 ? 1 - h / 0.5 : 0; if (flash > 0) { g.fillStyle = `rgba(255,248,232,${0.5 * flash * flash})`; g.fillRect(0, 0, W, H); }
     const snap = 1 - clamp(Math.abs(h - f.cut) / 0.14); if (snap > 0) { g.fillStyle = `rgba(${f.dust[0]},${0.6 * snap})`; g.fillRect(0, 0, W, H); }
     g.globalCompositeOperation = 'source-over'; words(g, h);

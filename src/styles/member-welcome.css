@@ -261,7 +261,7 @@
 .mw--royal.is-hero .mwv__laser { animation: mw-laser-on 1.9s linear 1.05s forwards; }
 .mw--royal.is-hero .mwv__laser i { animation: mw-laser-run 1.8s linear 1.1s both; }
 .mw--royal.is-hero .mwv__card .mc-name { animation: mw-engrave 1.8s linear 1.1s forwards, mw-cool-ruby 2.4s ease-out 1.6s both; }
-@keyframes mw-cool-ruby { 0% { filter: brightness(1.9) drop-shadow(0 0 0.7cqw rgba(150, 255, 210, 0.95)); } 45% { filter: brightness(1.6) drop-shadow(0 0 0.6cqw rgba(255, 210, 150, 0.8)); } 100% { filter: brightness(1) drop-shadow(0 0.15cqw 0.2cqw rgba(0, 0, 0, 0.55)); } }
+@keyframes mw-cool-ruby { 0% { filter: brightness(1.9) drop-shadow(0 0 0.7cqw rgba(255, 226, 184, 0.95)); } 45% { filter: brightness(1.6) drop-shadow(0 0 0.6cqw rgba(255, 210, 150, 0.8)); } 100% { filter: brightness(1) drop-shadow(0 0.15cqw 0.2cqw rgba(0, 0, 0, 0.55)); } }
 .mw--royal.is-hero .mwv__card .mc-points { animation: mw-fade 0.3s ease 4.16s forwards; }
 .mw--royal.is-hero .mwv__card .mc-points b { animation: mw-land-ruby 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) 5.98s; }
 @keyframes mw-land-ruby { 0% { transform: scale(1); filter: none; } 18% { transform: scale(1.32); filter: brightness(1.9) drop-shadow(0 0 1.6cqw rgba(255, 225, 170, 1)); } 100% { transform: scale(1); filter: none; } }
@@ -391,7 +391,7 @@
 /* ---------- Ruby's finish (2026-12-26): the laser as a pen, the crown, the deco frame, the rays ---------- */
 .mw--royal.mw--fine .mwv__laser i { opacity: 0; } /* drawn on the canvas now */
 .mw--royal.mw--fine.is-hero .mwv__laser { animation: none; opacity: 1; }
-.mw--royal.mw--fine.is-hero .mwv__card .mc-name { background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0) 42%, #58E0A4 45.5%, #FFFFFF 48%, #FFFFFF 100%) 78% 0 / 300% 100% no-repeat, linear-gradient(180deg, #FFF3E6 0%, #EBC29C 50%, #B98560 100%) 0 0 / 100% 100% no-repeat; -webkit-background-clip: text; background-clip: text;
+.mw--royal.mw--fine.is-hero .mwv__card .mc-name { background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0) 42%, #FFC88A 45.5%, #FFFFFF 48%, #FFFFFF 100%) 78% 0 / 300% 100% no-repeat, linear-gradient(180deg, #FFF3E6 0%, #EBC29C 50%, #B98560 100%) 0 0 / 100% 100% no-repeat; -webkit-background-clip: text; background-clip: text;
   animation: mw-engrave 1.8s linear 1.1s forwards, mw-ink-ruby 2.4s linear 1.6s both; }
 @keyframes mw-ink-ruby { from { background-position: 78% 0, 0 0; } to { background-position: 0% 0, 0 0; } }
 .mwv__crest { inset: 0; pointer-events: none; }

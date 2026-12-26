@@ -2,6 +2,7 @@
    Sharing the member card (2026-12-26): .csw = the wallet's section, .cs = the film studio, .csi = the invitation after a new card
    lands, .cp = the page a friend opens (/card/:code). Colours per tier in --cs-*.
    ============================================================ */
+@font-face { font-family: 'Alex Brush'; src: url('/public/fonts/alex-brush.woff2') format('woff2'); font-display: swap; } /* the hand of the wordmark on the cards; OFL */
 .cs--silver, .cp--silver { --cs-bg: #0C1326; --cs-ink: #EEF3FF; --cs-soft: #AEBEDF; --cs-a: #F4F7FF; --cs-b: #AFC0E4; --cs-on: #141C33; }
 .cs--gold, .cp--gold { --cs-bg: #1F0E05; --cs-ink: #FFF3D8; --cs-soft: #EBC27A; --cs-a: #FFE9AE; --cs-b: #D49A32; --cs-on: #2B1604; }
 .cs--platinum, .cp--platinum { --cs-bg: #0A0E1C; --cs-ink: #F2F4F8; --cs-soft: #D9A0AF; --cs-a: #FFFFFF; --cs-b: #B9C2D0; --cs-on: #121A32; }
@@ -48,7 +49,7 @@
 .cp--silver { --cs-bg: #0C1326; --cs-ink: #EEF3FF; --cs-soft: #AEBEDF; --cs-a: #F4F7FF; --cs-b: #AFC0E4; --cs-on: #141C33; } .cp--gold { --cs-bg: #1F0E05; } .cp--platinum { --cs-bg: #0A0E1C; --cs-ink: #F2F4F8; --cs-soft: #D9A0AF; --cs-a: #FFFFFF; --cs-b: #B9C2D0; --cs-on: #121A32; } .cp--royal { --cs-bg: #04170E; --cs-soft: #EBC29C; --cs-a: #FFE8CE; --cs-b: #C98F63; --cs-on: #062416; }
 .cp__room { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; z-index: -2; opacity: .55; } .cp::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, color-mix(in srgb, var(--cs-bg) 20%, transparent), color-mix(in srgb, var(--cs-bg) 55%, transparent) 45%, var(--cs-bg) 92%); }
 .cp__in { width: min(100%, 560px); padding: 40px 22px 56px; container-type: inline-size; }
-.cp__big { margin: 0 0 -7cqw; font: 600 min(calc(132cqw / var(--n)), 34cqw)/1 'Playfair Display', Georgia, serif; text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; background: linear-gradient(180deg, var(--cs-a), var(--cs-b) 55%, var(--cs-a) 58%, var(--cs-b)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: cp-up 1.1s cubic-bezier(.2, .8, .2, 1) both; }
+.cp__big { margin: 0 0 3cqw; padding: 0 .3em; font: 400 min(calc(125cqw / var(--n)), 25cqw)/1.25 'Alex Brush', 'Playfair Display', Georgia, serif; white-space: nowrap; background: linear-gradient(110deg, var(--cs-a), var(--cs-b) 40%, var(--cs-a) 70%, var(--cs-b)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: cp-up 1.1s cubic-bezier(.2, .8, .2, 1) both; }
 .cp__card { position: relative; container-type: inline-size; overflow: hidden; border-radius: 4cqw; filter: drop-shadow(0 24px 34px rgba(0, 0, 0, .55)); animation: cp-up .9s cubic-bezier(.2, .8, .2, 1) .15s both; } .cp__card img { display: block; width: 100%; height: auto; }
 .cp__card i { position: absolute; inset: 4% 2.3%; border-radius: 4cqw; background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, .42) 50%, transparent 60%) no-repeat -120% 0 / 60% 100%; animation: cp-shine 1.8s ease 1s both; }
 @keyframes cp-up { from { opacity: 0; transform: translateY(26px); } } @keyframes cp-shine { to { background-position: 240% 0; } }
