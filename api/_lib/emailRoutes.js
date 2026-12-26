@@ -131,7 +131,7 @@ async function handleWelcome(req, res, cfg) {
   const to = String(u?.email || '').trim().toLowerCase();
   const now = Date.now();
   if (!u?.email_confirmed_at || !EMAIL_RE.test(to) || !recent(u.created_at, now)) return json(res, 200, { ok: true, sent: false });
-  const name = u.user_metadata?.full_name || u.user_metadata?.name || '';
+  const name = u.user_metadata?.sora_name || u.user_metadata?.full_name || u.user_metadata?.name || '';
   const out = await sendOnce({ kind: 'welcome', ref: u.id, to, mail: welcomeEmail({ name }) }, cfg);
   return json(res, 200, { ok: true, sent: out.sent });
 }
@@ -203,8 +203,8 @@ async function handleTest(req, res, cfg) {
     customer: { firstName: 'Test', city: 'Your city' }, items: [{ name: 'Sample product', qty: 1, line_total: 1499 }],
   };
   const mails = [
-    welcomeEmail({ name: u.user_metadata?.full_name || '' }),
-    weeklyEmail({ name: u.user_metadata?.full_name || '', unsubscribeUrl: unsubscribeUrl(to) }),
+    welcomeEmail({ name: u.user_metadata?.sora_name || u.user_metadata?.full_name || '' }),
+    weeklyEmail({ name: u.user_metadata?.sora_name || u.user_metadata?.full_name || '', unsubscribeUrl: unsubscribeUrl(to) }),
     orderEmail('confirmed', sample), orderEmail('shipped', sample), orderEmail('delivered', sample),
   ];
   let sent = 0;

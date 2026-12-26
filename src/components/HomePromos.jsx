@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { TIERS, TIER_ORDER, PERKS, TERM_MONTHS, fmt, fetchSeats } from '../lib/membership.js';
 import ProductPops from './ProductPops.jsx';
 import { DEFAULT_LADDER } from '../lib/creatorTiers.js';
@@ -63,7 +63,10 @@ export function MemberPromo() {
     return () => { live = false; };
   }, [onScreen, seats]);
 
+  const navigate = useNavigate();
   const id = TIER_ORDER[active];
+  // A tap on a card peeking out from behind opens that card's page, not the front one's.
+  const openCard = (e) => { const k = e.target.closest?.('[data-tier]')?.dataset.tier; if (!k || k === id || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navigate(`/membership?tier=${k}`); };
   const t = TIERS[id];
   const left = seats?.[id]?.left;
   return (
@@ -102,17 +105,17 @@ export function MemberPromo() {
               </ul>
             )}
           </div>
-          <Link to="/membership" className="hp__cta">See {t.name} membership <Arrow /></Link>
+          <Link to={`/membership?tier=${id}`} className="hp__cta">See {t.name} membership <Arrow /></Link>
           <p className="hp__fine">Applying is free. SORA Points can’t be withdrawn, transferred or exchanged for cash.</p>
         </div>
-        <Link to="/membership" className="hp__art hp__art--cards" tabIndex={-1} aria-hidden="true">
+        <Link to={`/membership?tier=${id}`} className="hp__art hp__art--cards" tabIndex={-1} aria-hidden="true" onClick={openCard}>
           <span className="hp__aura" />
           {TIER_ORDER.map((k, i) => {
             const role = (i - active + TIER_ORDER.length) % TIER_ORDER.length;
             return (
-              <span key={k} className={`hp__mcard hp__mcard--${k} hp__mcard--r${role}`}>
-                <img src={`${IMG}/lux-${k}-s.webp`} alt="" loading="lazy" decoding="async" />
-                <span className="hp__glint" style={{ WebkitMaskImage: `url(${IMG}/lux-${k}-s.webp)`, maskImage: `url(${IMG}/lux-${k}-s.webp)` }} />
+              <span key={k} data-tier={k} className={`hp__mcard hp__mcard--${k} hp__mcard--r${role}`}>
+                <img src={`${IMG}/metal-${k}.webp`} alt="" loading="lazy" decoding="async" />
+                <span className="hp__glint" style={{ WebkitMaskImage: `url(${IMG}/metal-${k}.webp)`, maskImage: `url(${IMG}/metal-${k}.webp)` }} />
                 <span className="hp__mcard-name">{TIERS[k].name}</span>
                 <span className="hp__mcard-foot"><span>SORA LIFESTYLE · Member</span><span>One of {fmt(TIERS[k].seats)}</span></span>
               </span>

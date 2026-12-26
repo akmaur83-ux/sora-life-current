@@ -1,3 +1,4 @@
+import { accountName } from '../lib/accountName.js';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PointsWallet, WalletView } from '../components/MemberCard.jsx';
@@ -30,7 +31,7 @@ export default function Wallet() {
   useHubChrome(d?.member?.tier || 'gold');
   // The member wallet's own chrome (2026-12-19): header and bar take the wallet's silk colour.
   useEffect(() => { if (!d?.member) return undefined; const r = document.documentElement; r.classList.add('sora-wallet'); return () => r.classList.remove('sora-wallet'); }, [d?.member]);
-  const name = user?.user_metadata?.full_name?.trim() || user?.email?.split('@')[0] || 'SORA Member';
+  const name = accountName(user) || user?.email?.split('@')[0] || 'SORA Member';
   return (
     <div className={`sc sc--${d?.member?.tier || 'gold'} sc--wallet${d?.member ? ` wl-page wl-page--${d.member.tier}` : ''}`}>
       {!d?.member && <Backdrop />}

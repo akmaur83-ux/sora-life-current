@@ -208,7 +208,7 @@ export function WalletView({ data, preview = false }) {
           <h2 className="wl-title">Your SORA Wallet</h2>
           <p className="wl-tag">Live better <i aria-hidden="true">•</i> Earn more</p>
         </div>
-        <Link className="wl-pill" to="/membership"><Crown /><span className="wl-pill__t">{t.name}<br />Member</span><Arrow /></Link>
+        <Link className="wl-pill" to={`/membership?tier=${t.id}`}><Crown /><span className="wl-pill__t">{t.name}<br />Member</span><Arrow /></Link>
       </header>
       <MemberCard tier={m.tier} name={m.card_name} seats={m.seats} points={points} expiresAt={m.expires_at} />
       {!preview && m.active && <CardShare member={{ ...m, points }} />}
@@ -264,7 +264,7 @@ export function WalletView({ data, preview = false }) {
       </section>
 
       <p className="mc-note">1 SORA Point = ₹1 off, for up to {POINTS_CAP}% of an order. Points are for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred. They stay valid while your membership does.</p>
-      <p className="mc-links">{preview ? <Link to="/membership">See membership and apply →</Link> : <Link to="/membership">Your {t.name} benefits →</Link>}</p>
+      <p className="mc-links">{preview ? <Link to="/membership">See membership and apply →</Link> : <Link to={`/membership?tier=${t.id}`}>Your {t.name} benefits →</Link>}</p>
       <div className="wl-wave" aria-hidden="true" />
     </div>
   );
@@ -309,7 +309,7 @@ export function PointsWallet({ data, name, sample = false }) {
         <h3 className="mc-h">Want a metal member card?</h3>
         <div className="mc-upsell__cards">
           {TIER_ORDER.map((id) => (
-            <Link key={id} to="/membership" className={`mc-upsell__card mc-upsell__card--${id}`}>
+            <Link key={id} to={`/membership?tier=${id}`} className={`mc-upsell__card mc-upsell__card--${id}`}>
               <img src={CARD(id)} alt="" width="1200" height="789" loading="lazy" decoding="async" />
               <b>{TIERS[id].short || TIERS[id].name}</b><small>{TIERS[id].price} · {fmt(TIERS[id].points)} points</small>
             </Link>

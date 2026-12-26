@@ -1,3 +1,4 @@
+import { accountName } from '../lib/accountName.js';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
@@ -118,7 +119,7 @@ export default function Passport() {
     // Authenticated: open the user's OWN order directly (ownership via RLS).
     // Never the email gate, never "Guest / Not Verified".
     if (session) {
-      const authedName = session.user?.user_metadata?.full_name?.trim() || session.user?.email?.split('@')[0] || 'Your account';
+      const authedName = accountName(session.user) || session.user?.email?.split('@')[0] || 'Your account';
       return (
         <div className="psp">
           <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} member={{ name: authedName, tier: phase === 'denied' ? 'No access' : 'Verifying…', tierIcon: phase === 'denied' ? 'lock' : 'checkCircle' }} />

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import FunNote from '../components/FunNote.jsx';
 import { Link, NavLink } from 'react-router-dom';
-import { TIERS, TIER_ORDER, PERKS, COMPARE, CREATOR_PERKS, POINTS_CAP, TERM_MONTHS, fmt, perkCount, pointsSplit, cleanContact, joinWaitlist, fetchSeats } from '../lib/membership.js';
+import { TIERS, TIER_ORDER, PERKS, COMPARE, CREATOR_PERKS, POINTS_CAP, TERM_MONTHS, fmt, perkCount, pointsSplit, joinWaitlist, fetchSeats } from '../lib/membership.js';
+import { normaliseIndianMobile } from '../lib/authExtras.js';
+import { accountName, accountPhone } from '../lib/accountName.js';
 import { Coin3D, Render3D } from '../components/Sora3D.jsx';
 import { usePageMeta } from '../lib/pageMeta.js';
 import { useCustomerAuth } from '../lib/customerAuth.jsx';
@@ -100,28 +102,28 @@ const REASONS = {
   rejected: (t) => `Your application for ${TIERS[t]?.name || 'this tier'} wasn’t selected this time. You can apply for another tier.`,
   member: (t) => `You’re already a ${TIERS[t]?.name || ''} member.`,
   signin: () => 'Your sign-in has run out. Please log in again, then apply.',
-  contact: () => 'That number or email doesn’t look right.',
+  phone: () => 'Add your 10-digit mobile number, so we can reach you.',
 };
 
 function Apply({ tier, setTier, seats }) {
   // Signed in first (owner, 2026-12-25): the card then lands on the right account and nobody has to be asked for an email later.
   const { user, loading } = useCustomerAuth();
   const [name, setName] = useState('');
-  const [contact, setContact] = useState('');
+  const [phone, setPhone] = useState('');
   useEffect(() => {
     if (!user) return;
-    setName((v) => v || user.user_metadata?.full_name || user.user_metadata?.name || '');
-    setContact((v) => v || (user.phone ? user.phone.slice(-10) : '') || user.email || '');
+    setName((v) => v || accountName(user));
+    setPhone((v) => v || accountPhone(user));
   }, [user]);
   const [state, setState] = useState('idle'); // idle | busy | done | error
   const [msg, setMsg] = useState('');
   async function submit(e) {
     e.preventDefault();
-    const c = cleanContact(contact);
+    const to = normaliseIndianMobile(phone);
     if (!name.trim()) { setState('error'); setMsg('Please add your name.'); return; }
-    if (!c) { setState('error'); setMsg('Add a 10-digit mobile number or an email address.'); return; }
+    if (!to) { setState('error'); setMsg(REASONS.phone()); return; }
     setState('busy'); setMsg('');
-    const res = await joinWaitlist(tier, name.trim(), c);
+    const res = await joinWaitlist(tier, name.trim(), to.slice(-10));
     if (res?.ok) { setState('done'); return; }
     setState('error');
     setMsg((REASONS[res?.reason] || (() => 'Couldn’t save that just now. Please try again.'))(res?.tier));
@@ -155,10 +157,10 @@ function Apply({ tier, setTier, seats }) {
       ) : (<>
       <p className="sc-join__as">Applying as <b>{user.email || `+${user.phone}`}</b></p>
       <label className="sc-field"><span>Your name</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" required /></label>
-      <label className="sc-field"><span>Mobile number or email, where we can message you</span><input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={120} autoComplete="tel" inputMode="email" required /></label>
+      <label className="sc-field"><span>Mobile number (we’ll call or message you on this)</span><input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={16} autoComplete="tel-national" inputMode="numeric" placeholder="98765 43210" required /></label>
       {state === 'error' && <p className="sc-join__err" role="alert">{msg}</p>}
       <button className="sc-cta" type="submit" disabled={state === 'busy'}><span className="sc-sheen" aria-hidden="true" />{state === 'busy' ? 'Sending…' : `Apply for a ${TIERS[tier].name} seat`}</button>
-      <p className="sc-fine">Free to apply. One application at a time; if it isn’t selected, you can apply for another tier. We use your number or email only for your application and membership.</p>
+      <p className="sc-fine">Free to apply. One application at a time; if it isn’t selected, you can apply for another tier. We use your number only for your application and membership.</p>
       </>)}
     </form>
   );
@@ -175,7 +177,8 @@ export default function Membership() {
   usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum, Ruby', description: 'Silver ₹499, Gold ₹999, Platinum ₹1,999, Ruby ₹4,999: SORA Points to shop with, early access, member deals and more. Limited seats. Apply free.', path: '/membership' });
   // Back from signing in: ?apply=<tier> keeps the tier they chose and takes them to the form.
   const [back] = useState(() => { const v = typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('apply'); return TIERS[v] ? v : ''; });
-  const [tier, setTier] = useState(back || 'gold');
+  // ?tier=<tier>: the card they tapped somewhere else on the site (owner, 2026-12-26: "platinum pe click kre vo platinum wala page hi khule").
+  const [tier, setTier] = useState(() => { const v = back || (typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('tier')); return TIERS[v] ? v : 'gold'; });
   const [seats, setSeats] = useState(null);
   useEffect(() => { let live = true; fetchSeats().then((v) => { if (live) setSeats(v); }); return () => { live = false; }; }, []);
   const t = TIERS[tier];
@@ -209,7 +212,7 @@ export default function Membership() {
           </div>
           <div className="sc-stage" aria-hidden="true">
             <div className="sc-rays"><span /></div>
-            <Render3D name={`card-${tier}`} size={360} className="sc-stage__card" eager key={tier} />
+            <Render3D name={`metal-${tier}`} size={360} className="sc-stage__card" eager key={tier} />
             <Coin3D size={92} className="sc-stage__coin" />
             <Coin3D size={52} delay={1.2} className="sc-stage__coin2" />
             <span className="sc-stage__stamp" key={`st-${tier}`}><SeatStamp seats={t.seats} /></span>

@@ -11,7 +11,8 @@ import { supabase } from '../lib/supabase.js';
 import { listAddresses, createAddress, updateAddress, deleteAddress, setDefaultAddress } from '../lib/customerData.js';
 import { enabledOAuthProviders, signInWithProvider, PROVIDER_LABELS } from '../lib/oauth.js';
 import { takeAfterSignIn } from '../lib/afterSignIn.js';
-import { MIN_PASSWORD_LENGTH, validateNewPassword } from '../lib/authRecovery.js';
+import { MIN_PASSWORD_LENGTH, validateNewPassword, linkExpired } from '../lib/authRecovery.js';
+import { accountName, accountPhone, profileData } from '../lib/accountName.js';
 import { products, productById } from '../data/products.js';
 import { money } from '../lib/format.js';
 import { fulfillmentStatusLabel, safeTrackingUrl } from '../lib/orderFulfillment.js';
@@ -122,7 +123,7 @@ export default function Account() {
   if (!session) return <AuthView />;
 
   const firstName =
-    user?.user_metadata?.full_name?.trim().split(/\s+/)[0] ||
+    accountName(user).split(/\s+/)[0] ||
     user?.email?.split('@')[0] ||
     'there';
 
@@ -183,6 +184,7 @@ function SetNewPasswordView() {
   const { updatePassword, clearRecovery, signOut } = useCustomerAuth();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
@@ -197,7 +199,7 @@ function SetNewPasswordView() {
     try {
       const { error: err } = await updatePassword(password);
       if (err) {
-        setError(err.message || 'We could not update your password. Please request a new reset link.');
+        setError(/different from the old/i.test(err.message || '') ? 'That is already your password. Choose a new one, or go back and log in with it.' : (err.message || 'We could not update your password. Please request a new reset link.'));
         return;
       }
       setDone(true);
@@ -236,11 +238,14 @@ function SetNewPasswordView() {
             </>
           ) : (
             <form onSubmit={submit} noValidate>
-              <div className="field"><label className="label">New password</label>
-                <input className="input" type="password" autoComplete="new-password" placeholder="••••••••"
-                  value={password} onChange={(e) => setPassword(e.target.value)} required minLength={MIN_PASSWORD_LENGTH} /></div>
-              <div className="field"><label className="label">Confirm new password</label>
-                <input className="input" type="password" autoComplete="new-password" placeholder="••••••••"
+              <div className="field"><label className="label" htmlFor="new-password">New password</label>
+                <div className="auth__pw">
+                  <input id="new-password" className="input" type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="••••••••"
+                    value={password} onChange={(e) => setPassword(e.target.value)} required minLength={MIN_PASSWORD_LENGTH} />
+                  <button type="button" className="auth__eye" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'}>{show ? '🙈' : '👀'}</button>
+                </div></div>
+              <div className="field"><label className="label" htmlFor="new-password-again">Confirm new password</label>
+                <input id="new-password-again" className="input" type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="••••••••"
                   value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={MIN_PASSWORD_LENGTH} /></div>
               <p className="hint" style={{ marginBottom: 'var(--sp-3)' }}>At least {MIN_PASSWORD_LENGTH} characters.</p>
               {error && <p className="error-text" role="alert" style={{ marginBottom: 'var(--sp-3)' }}>{error}</p>}
@@ -318,7 +323,8 @@ const AUTH_LINES = {
 function AuthView() {
   const { signIn, signUp, resetPassword, oauthError, clearOauthError } = useCustomerAuth();
   // 'login' | 'signup' | 'forgot' | 'phone'. Tabs cover login/signup; links open forgot and phone.
-  const [mode, setMode] = useState('login');
+  const [lateLink] = useState(() => typeof window !== 'undefined' && linkExpired(window.location.search, window.location.hash));
+  const [mode, setMode] = useState(lateLink ? 'forgot' : 'login');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -327,6 +333,8 @@ function AuthView() {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [existing, setExisting] = useState(false);
+  const [wrong, setWrong] = useState(false);   // the password didn't match: offer the reset link right there
+  const [resetTo, setResetTo] = useState(''); // where the last reset link went
   const [sentTo, setSentTo] = useState('');
   const [cool, setCool] = useState(0);
   const [phone, setPhone] = useState('');
@@ -349,7 +357,7 @@ function AuthView() {
 
   useEffect(() => { if (cool <= 0) return undefined; const t = window.setTimeout(() => setCool((c) => c - 1), 1000); return () => window.clearTimeout(t); }, [cool]);
 
-  const switchMode = (m) => { setTouched(true); setMode(m); setError(''); setInfo(''); setExisting(false); clearOauthError(); };
+  const switchMode = (m) => { setTouched(true); setMode(m); setError(''); setInfo(''); setExisting(false); setWrong(false); setResetTo(''); clearOauthError(); };
   const pickTab = (join) => { setJoining(join); setCodeSentTo(''); setCode(''); switchMode(mode === 'phone' ? 'phone' : join ? 'signup' : 'login'); };
   const pickWay = (way) => switchMode(way === 'phone' ? 'phone' : joining ? 'signup' : 'login');
   // Mobile first, once the project has it switched on, unless they have already started with something else.
@@ -372,16 +380,27 @@ function AuthView() {
     else setInfo(`Sent again to ${sentTo}. Check Inbox, Spam and Promotions.`);
   };
 
+  // The SAME answer either way. Surfacing Supabase's error here would turn this form into an account-enumeration oracle: "user
+  // not found" versus a silent success tells an attacker which addresses are registered. Real faults are logged, never shown.
+  const sendReset = async (to) => {
+    const { error: err } = await resetPassword(to);
+    if (err) console.warn('[auth] reset request failed:', err.message);
+    clearOauthError(); setWrong(false); setExisting(false); setResetTo(to); setCool(60);
+    setInfo(`If ${to} has an account, a reset link is on its way. It can take a minute. Check Spam and Promotions too, and open the newest email: older links stop working.`);
+  };
+  const resetNow = async () => { if (busy || !email) return; setBusy(true); try { setMode('forgot'); await sendReset(email); } finally { setBusy(false); } };
+
   const submit = async (e) => {
     e.preventDefault();
     if (busy) return;
-    setBusy(true); setError(''); setInfo(''); setExisting(false); clearOauthError();
+    setBusy(true); setError(''); setInfo(''); setExisting(false); setWrong(false); clearOauthError();
     try {
       if (mode === 'login') {
         const { error: err } = await signIn({ email, password });
         // On success the provider's session updates and <Account/>
         // re-renders straight to the panel — nothing more to do here.
-        if (err) setError(/not confirmed/i.test(err.message || '') ? 'Your email is not confirmed yet. Tap the link we emailed you, or send it again below.' : (err.message || 'Could not log in. Check your details and try again.'));
+        if (err && (err.code === 'invalid_credentials' || /invalid login/i.test(err.message || ''))) setWrong(true);
+        else if (err) setError(/not confirmed/i.test(err.message || '') ? 'Your email is not confirmed yet. Tap the link we emailed you, or send it again below.' : (err.message || 'Could not log in. Check your details and try again.'));
         if (err && /not confirmed/i.test(err.message || '')) setSentTo(email);
       } else if (mode === 'signup') {
         const r = await signUp({ email, password, fullName, marketing: wantsEmail });
@@ -405,13 +424,7 @@ function AuthView() {
           if (err) setError(phoneProblem(err, true));
         }
       } else {
-        const { error: err } = await resetPassword(email);
-        // The SAME answer either way. Surfacing Supabase's error here would
-        // turn this form into an account-enumeration oracle: "user not
-        // found" versus a silent success tells an attacker which addresses
-        // are registered. Real faults are logged, never shown.
-        if (err) console.warn('[auth] reset request failed:', err.message);
-        setInfo('If an account exists for that email, a password reset link is on its way.');
+        await sendReset(email);
       }
     } catch (ex) {
       setError(ex.message || 'Something went wrong. Please try again.');
@@ -508,6 +521,12 @@ function AuthView() {
                 </span>
               </div>
             )}
+            {wrong && (
+              <div className="auth__note" role="alert">
+                <b>That email and password don’t match.</b> Check for a small typing slip with the 👀 button{socialProviders.includes('google') ? ', or use “Continue with Google” if that’s how you joined' : ''}. Forgotten it? We’ll email you a link.
+                <span className="auth__note-btns"><button type="button" onClick={resetNow} disabled={busy}>Email me a reset link</button></span>
+              </div>
+            )}
             {error && <p className="error-text" role="alert" style={{ marginBottom: 'var(--sp-3)' }}>{error}</p>}
             {info && <p role="status" className="auth__info">{info}</p>}
             {sentTo && (mode === 'signup' || mode === 'login') && (
@@ -515,8 +534,8 @@ function AuthView() {
                 {cool > 0 ? `Send the email again in ${cool}s` : 'Send the confirmation email again'}
               </button>
             )}
-            <button className="btn btn-lg btn-block" type="submit" disabled={busy}>
-              {busy ? 'Please wait…' : (mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create account' : mode === 'phone' ? (codeSentTo ? 'Verify and continue' : 'Send code') : 'Send reset link')}
+            <button className="btn btn-lg btn-block" type="submit" disabled={busy || (mode === 'forgot' && resetTo === email && cool > 0)}>
+              {busy ? 'Please wait…' : mode === 'forgot' && resetTo && resetTo === email ? (cool > 0 ? `Sent. Send again in ${cool}s` : 'Send a new link') : (mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create account' : mode === 'phone' ? (codeSentTo ? 'Verify and continue' : 'Send code') : 'Send reset link')}
             </button>
             {mode === 'phone' && codeSentTo && (
               <button type="button" className="auth__resend" disabled={cool > 0 || busy} onClick={async () => { setCool(60); setError(''); const { error: err } = await sendPhoneCode(codeSentTo, { create: joining }); if (err) setError(phoneProblem(err)); else setInfo('New code sent.'); }}>
@@ -896,19 +915,43 @@ function Addresses() {
   );
 }
 
+// Your own name and number (owner, 2026-12-26: "profile update nhi ho rhi waha aditi wali hi a rhi hai"): this was a drawing of a form.
 function Profile() {
+  const { user } = useCustomerAuth();
+  const [name, setName] = useState(() => accountName(user));
+  const [phone, setPhone] = useState(() => accountPhone(user));
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const edit = (set) => (e) => { set(e.target.value); setMsg(null); };
+  const save = async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    const to = phone.trim() ? normaliseIndianMobile(phone) : '';
+    if (!name.trim()) { setMsg({ bad: true, text: 'Please add your name.' }); return; }
+    if (to === null) { setMsg({ bad: true, text: 'Enter a 10-digit Indian mobile number.' }); return; }
+    setBusy(true); setMsg(null);
+    try {
+      const { error } = await supabase.auth.updateUser({ data: profileData(name, to.slice(-10)) });
+      setMsg(error ? { bad: true, text: 'Couldn’t save that just now. Please try again.' } : { text: 'Saved.' });
+      if (!error) setPhone(to.slice(-10));
+    } catch { setMsg({ bad: true, text: 'Couldn’t save that just now. Please try again.' }); } finally { setBusy(false); }
+  };
   return (
     <div>
       <h2 className="serif acct__h">Profile</h2>
-      <div className="surface pad-lg" style={{ maxWidth: 560 }}>
-        <div className="grid2">
-          <div className="field"><label className="label">First name</label><input className="input" defaultValue="Aditi" /></div>
-          <div className="field"><label className="label">Last name</label><input className="input" defaultValue="Sharma" /></div>
-        </div>
-        <div className="field"><label className="label">Email</label><input className="input" type="email" defaultValue="aditi@email.com" /></div>
-        <div className="field"><label className="label">Phone</label><input className="input" type="tel" defaultValue="+91 98765 43210" /></div>
-        <button className="btn" style={{ marginTop: 8 }}>Save changes</button>
-      </div>
+      <form className="surface pad-lg" style={{ maxWidth: 560, display: 'grid', gap: 16, justifyItems: 'stretch' }} onSubmit={save} noValidate>
+        <div className="field"><label className="label" htmlFor="profile-name">Full name</label>
+          <input id="profile-name" className="input" autoComplete="name" maxLength={80} value={name} onChange={edit(setName)} required /></div>
+        <div className="field"><label className="label" htmlFor="profile-phone">Mobile number</label>
+          <div className="auth__phone"><span>+91</span>
+            <input id="profile-phone" className="input" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="98765 43210" value={phone} onChange={edit(setPhone)} /></div>
+          <span className="hint">So we can reach you about an order or your membership.</span></div>
+        {user?.email && <div className="field"><label className="label" htmlFor="profile-email">Email</label>
+          <input id="profile-email" className="input" type="email" value={user.email} readOnly aria-describedby="profile-email-hint" />
+          <span className="hint" id="profile-email-hint">You log in with this email, so it stays as it is.</span></div>}
+        {msg && <p role={msg.bad ? 'alert' : 'status'} className={msg.bad ? 'error-text' : 'auth__info'} style={{ margin: '4px 0 10px' }}>{msg.text}</p>}
+        <button className="btn" type="submit" disabled={busy} style={{ justifySelf: 'start' }}>{busy ? 'Saving…' : 'Save changes'}</button>
+      </form>
     </div>
   );
 }

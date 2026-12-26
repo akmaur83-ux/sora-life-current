@@ -131,7 +131,7 @@ await test('password recovery still works exactly as before', () => {
 
 await test('the reset form still cannot be used to enumerate accounts', () => {
   const c = js(account);
-  assert.match(c, /If an account exists for that email/);
+  assert.match(c, /If \$\{to\} has an account, a reset link is on its way/);
   const at = c.indexOf('await resetPassword(email)');
   assert.doesNotMatch(c.slice(at, at + 500), /setError\(err\.message/);
 });

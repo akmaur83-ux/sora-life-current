@@ -60,6 +60,15 @@ const OAUTH_ERROR_MESSAGES = {
 };
 
 /**
+ * True when an emailed link (reset, or confirm your email) came back as run out or already used. Supabase sends those with
+ * error=access_denied too, so the page told people their "sign-in was cancelled" (found 2026-12-26 from a customer's call).
+ */
+export function linkExpired(search, hash) {
+  const read = (v, lead) => new URLSearchParams(typeof v === 'string' ? v.replace(lead, '') : '').get('error_code');
+  return (read(search, /^\?/) || read(hash, /^#/)) === 'otp_expired';
+}
+
+/**
  * Extract an OAuth failure from a callback URL.
  *
  * Returns a safe, human message, or '' when the URL carries no error. The
@@ -73,6 +82,7 @@ export function readOAuthError(search, hash) {
   const code = fromQuery.get('error') || fromHash.get('error')
     || fromQuery.get('error_code') || fromHash.get('error_code');
   if (!code) return '';
+  if (linkExpired(search, hash)) return 'That link has run out or was already used. Enter your email and we’ll send a fresh one. If you were confirming a new account, just log in.';
   return OAUTH_ERROR_MESSAGES[code]
     || 'We could not complete that sign-in. Please try again, or use your email and password.';
 }

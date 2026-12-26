@@ -32,7 +32,7 @@ index 00000000..b3f68cbc
 +  return res.status(200).json({ ok: true });
 +}
 diff --git a/api/_lib/emailRoutes.js b/api/_lib/emailRoutes.js
-index 40da3c81..c13eb79a 100644
+index 40da3c81..c97403a4 100644
 --- a/api/_lib/emailRoutes.js
 +++ b/api/_lib/emailRoutes.js
 @@ -10,6 +10,8 @@
@@ -93,6 +93,26 @@ index 40da3c81..c13eb79a 100644
  async function handleWelcome(req, res, cfg) {
    const id = String(bodyOf(req).user_id || '');
    if (!UUID_RE.test(id)) return json(res, 400, { ok: false });
+@@ -96,7 +131,7 @@ async function handleWelcome(req, res, cfg) {
+   const to = String(u?.email || '').trim().toLowerCase();
+   const now = Date.now();
+   if (!u?.email_confirmed_at || !EMAIL_RE.test(to) || !recent(u.created_at, now)) return json(res, 200, { ok: true, sent: false });
+-  const name = u.user_metadata?.full_name || u.user_metadata?.name || '';
++  const name = u.user_metadata?.sora_name || u.user_metadata?.full_name || u.user_metadata?.name || '';
+   const out = await sendOnce({ kind: 'welcome', ref: u.id, to, mail: welcomeEmail({ name }) }, cfg);
+   return json(res, 200, { ok: true, sent: out.sent });
+ }
+@@ -168,8 +203,8 @@ async function handleTest(req, res, cfg) {
+     customer: { firstName: 'Test', city: 'Your city' }, items: [{ name: 'Sample product', qty: 1, line_total: 1499 }],
+   };
+   const mails = [
+-    welcomeEmail({ name: u.user_metadata?.full_name || '' }),
+-    weeklyEmail({ name: u.user_metadata?.full_name || '', unsubscribeUrl: unsubscribeUrl(to) }),
++    welcomeEmail({ name: u.user_metadata?.sora_name || u.user_metadata?.full_name || '' }),
++    weeklyEmail({ name: u.user_metadata?.sora_name || u.user_metadata?.full_name || '', unsubscribeUrl: unsubscribeUrl(to) }),
+     orderEmail('confirmed', sample), orderEmail('shipped', sample), orderEmail('delivered', sample),
+   ];
+   let sent = 0;
 @@ -180,18 +215,19 @@ async function handleTest(req, res, cfg) {
    return json(res, 200, { ok: sent > 0, sent, to });
  }
@@ -365,11 +385,110 @@ index dafe7244..d89f45d9 100644
          <Route path="/stores" element={<Suspense fallback={null}><StoresChunk /></Suspense>} />
          <Route path="/stores/open" element={<Suspense fallback={null}><OpenStoreChunk /></Suspense>} />
          <Route path="/shop" element={<Shop />} />
+diff --git a/src/admin/components/PasswordHelp.jsx b/src/admin/components/PasswordHelp.jsx
+new file mode 100644
+index 00000000..39cce9d1
+--- /dev/null
++++ b/src/admin/components/PasswordHelp.jsx
+@@ -0,0 +1,28 @@
++import { useState } from 'react';
++import { supabase } from '../../lib/supabase.js';
++import { ten } from './Reach.jsx';
++
++// "Customer ka call aya vo password bhool gya tha" (owner, 2026-12-26). The same reset email the customer can ask for on the log-in
++// page, sent from their card while you are on the phone with them. It goes only to their own address; the admin never sees the link
++// or a password. After it goes, a WhatsApp message with the steps is ready to send.
++export default function PasswordHelp({ row }) {
++  const [state, setState] = useState('idle'); // idle | busy | sent | wait | error
++  const send = async () => {
++    setState('busy');
++    try {
++      const { error } = await supabase.auth.resetPasswordForEmail(row.email, { redirectTo: `${window.location.origin}/account` });
++      setState(!error ? 'sent' : error.status === 429 || /rate|seconds|too many/i.test(error.message || '') ? 'wait' : 'error');
++    } catch { setState('error'); }
++  };
++  const n = ten(row.phone);
++  const text = `Hi${row.name ? ` ${String(row.name).trim().split(/\s+/)[0]}` : ''}, this is SORA LIFESTYLE. We’ve emailed a password reset link to ${row.email}. Please check Inbox, Spam and Promotions, open the newest email, tap the link and choose a new password.`;
++  return (
++    <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
++      <button type="button" className="btn btn-sm btn-ghost" disabled={state === 'busy' || state === 'sent'} onClick={send}>{state === 'busy' ? 'Sending…' : state === 'sent' ? 'Reset link sent' : 'Send reset link'}</button>
++      {state === 'sent' && n && <a className="btn btn-sm btn-ghost" href={`https://wa.me/91${n}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">Tell them on WhatsApp</a>}
++      {state === 'sent' && <span className="adm-hint" role="status">Emailed to {row.email}.</span>}
++      {state === 'wait' && <span className="adm-hint" role="alert">One was sent a moment ago. Wait a minute, then try again.</span>}
++      {state === 'error' && <span className="adm-hint" role="alert">Couldn’t send it. Try again.</span>}
++    </span>
++  );
++}
+diff --git a/src/admin/components/Reach.jsx b/src/admin/components/Reach.jsx
+new file mode 100644
+index 00000000..9cdb175e
+--- /dev/null
++++ b/src/admin/components/Reach.jsx
+@@ -0,0 +1,13 @@
++/** A customer's mobile number with one-tap Call and WhatsApp (owner, 2026-12-26: "phone number ... admin mein show hoga hume"). */
++export const ten = (p) => { const d = String(p || '').replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : ''; };
++export default function Reach({ phone }) {
++  const n = ten(phone);
++  if (!n) return <span style={{ color: '#9A6700' }}>No number yet</span>;
++  return (
++    <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '2px 10px', alignItems: 'center' }}>
++      <b style={{ whiteSpace: 'nowrap' }}>{n.slice(0, 5)} {n.slice(5)}</b>
++      <a href={`tel:+91${n}`}>Call</a>
++      <a href={`https://wa.me/91${n}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
++    </span>
++  );
++}
+diff --git a/src/admin/pages/Customers.jsx b/src/admin/pages/Customers.jsx
+index a08e6d90..c5e4998d 100644
+--- a/src/admin/pages/Customers.jsx
++++ b/src/admin/pages/Customers.jsx
+@@ -1,5 +1,6 @@
+ import { useEffect, useMemo, useState } from 'react';
+ import { supabase } from '../../lib/supabase.js';
++import PasswordHelp from '../components/PasswordHelp.jsx';
+ import { toCsv, downloadCsv } from '../lib/csv.js';
+ 
+ // ============================================================
+@@ -7,7 +8,8 @@ import { toCsv, downloadCsv } from '../lib/csv.js';
+ // show ho taki record rhe"). Every account on the site, newest first: who, how to reach them, where, when they
+ // joined and last signed in, orders and money paid, membership, SORA Points, creator code, wishlist, newsletter.
+ // Search, filters, a CSV download, and one customer in full (addresses, orders, points history).
+-// Read-only: 0065's admin_customers / admin_customer_detail, which answer only an admin.
++// Read-only: 0065's admin_customers / admin_customer_detail, which answer only an admin. One button emails the customer their own
++// password reset link (2026-12-26); passwords themselves are stored scrambled one-way, so nobody can show them, here or anywhere.
+ // ============================================================
+ export const FILTERS = [
+   ['all', 'All'], ['orders', 'Ordered'], ['none', 'No orders yet'], ['members', 'Members'],
+@@ -156,7 +158,7 @@ export default function Customers() {
+           <button key={k} type="button" className={`btn btn-sm${filter === k ? '' : ' btn-ghost'}`} aria-pressed={filter === k} onClick={() => setFilter(k)}>{label}</button>
+         ))}
+       </div>
+-      <p className="adm-hint" style={{ margin: '0 0 10px' }}>Private customer data. Phone and city come from the customer’s saved address when the account has none. Message only people who agreed to hear from you.</p>
++      <p className="adm-hint" style={{ margin: '0 0 10px' }}>Forgot a password? Press “Send reset link” on their card: they get an email and choose a new one. Passwords are stored scrambled, so nobody can read them. Private customer data. Phone and city come from the customer’s saved address when the account has none. Message only people who agreed to hear from you.</p>
+       {rows === null ? <p>Loading…</p> : shown.length === 0 ? <div className="adm-empty">No account matches.</div> : (
+         <div style={{ display: 'grid', gap: 10 }}>
+           {shown.map((r) => (
+@@ -185,6 +187,7 @@ export default function Customers() {
+                 {r.phone && <a className="btn btn-sm btn-ghost" href={`tel:${r.phone}`}>Call</a>}
+                 {waHref(r.phone) && <a className="btn btn-sm btn-ghost" href={waHref(r.phone)} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+                 {r.email && <a className="btn btn-sm btn-ghost" href={`mailto:${r.email}`}>Email</a>}
++                {r.email && <PasswordHelp row={r} />}
+                 <span style={{ flex: 1 }} />
+                 <button type="button" className="btn btn-sm" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? 'Hide details' : 'Full details'}</button>
+               </div>
 diff --git a/src/admin/pages/Membership.jsx b/src/admin/pages/Membership.jsx
-index 53e3206f..b59d4969 100644
+index 53e3206f..8d43fc64 100644
 --- a/src/admin/pages/Membership.jsx
 +++ b/src/admin/pages/Membership.jsx
-@@ -9,34 +9,35 @@ import { WELCOME_TIERS } from '../../lib/notifications.js';
+@@ -1,6 +1,7 @@
+ import { useEffect, useState } from 'react';
+ import { supabase } from '../../lib/supabase.js';
+ import { WELCOME_TIERS } from '../../lib/notifications.js';
++import Reach from '../components/Reach.jsx';
+ 
+ // ============================================================
+ // Admin → Membership (owner, 2026-12-18: "admin mein vo system kaha hai jiss se main approve krunga ki kisko member bnana
+@@ -9,34 +10,35 @@ import { WELCOME_TIERS } from '../../lib/notifications.js';
  // Manage panel (0061: suspend, reactivate, cancel, extend, end date, tier, card name, note, points, history). Every change goes through admin-only functions in the database.
  // ============================================================
  const box = { border: '1px solid #E4E8E1', background: '#fff', padding: 14 };
@@ -410,7 +529,7 @@ index 53e3206f..b59d4969 100644
        <input className="input" style={{ width: 150 }} placeholder="Name on the card" maxLength={26} value={cardName} onChange={(e) => setCardName(e.target.value)} aria-label="Name on the card" />
        <button type="button" className="btn btn-sm" disabled={busy} onClick={go}>{busy ? 'Activating…' : 'Fee received: activate'}</button>
        <button type="button" className="btn btn-sm btn-light" onClick={() => setOpen(false)}>Cancel</button>
-@@ -76,8 +77,8 @@ function AddMember({ onDone }) {
+@@ -76,8 +78,8 @@ function AddMember({ onDone }) {
    return (
      <div style={{ ...box, borderRadius: 10, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
        <b style={{ width: '100%' }}>Add a member directly</b>
@@ -421,26 +540,50 @@ index 53e3206f..b59d4969 100644
        <select className="input" style={{ width: 130 }} value={f.tier} onChange={(e) => setF({ ...f, tier: e.target.value })} aria-label="Tier">
          {Object.entries(TIER_NAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
        </select>
-@@ -222,7 +223,7 @@ function Members({ refreshKey, onNote }) {
-         <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>Card</th><th>Name on card</th><th>Account</th><th>Status</th><th>Points</th><th>Valid till</th><th /></tr></thead>
+@@ -205,12 +207,12 @@ function Members({ refreshKey, onNote }) {
+   const load = () => supabase.rpc('membership_members_admin').then(({ data, error: e }) => setList(e ? false : (data || [])), () => setList(false));
+   useEffect(() => { load(); }, [refreshKey]);
+   const shown = (list || []).filter((m) => (show === 'all' || (show === 'live' ? m.status !== 'cancelled' : m.status === show))
+-    && (!q || `${m.card_name} ${m.email} ${m.tier} ${m.serial}`.toLowerCase().includes(q.toLowerCase())));
++    && (!q || `${m.card_name} ${m.email} ${m.phone || ''} ${m.tier} ${m.serial}`.toLowerCase().includes(q.toLowerCase())));
+   return (
+     <>
+       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 10 }}>
+         <AddMember onDone={(t) => { setNote(t); load(); onNote && onNote(); }} />
+-        <input className="input" style={{ width: 220 }} placeholder="Search name, email, card no." value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search members" />
++        <input className="input" style={{ width: 220 }} placeholder="Search name, mobile, email, card no." value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search members" />
+         <select className="input" style={{ width: 150 }} value={show} onChange={(e) => setShow(e.target.value)} aria-label="Show">
+           <option value="live">Active + suspended</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="cancelled">Cancelled</option><option value="all">Everyone</option>
+         </select>
+@@ -219,14 +221,14 @@ function Members({ refreshKey, onNote }) {
+       {list === null ? <p>Loading members…</p> : list === false ? <p className="adm-hint">Couldn’t load members.</p> : shown.length === 0 ? (
+         <p className="adm-hint">{list.length === 0 ? 'No members yet. Select an application, collect the fee, then Activate — or Add a member.' : 'Nobody matches.'}</p>
+       ) : (
+-        <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>Card</th><th>Name on card</th><th>Account</th><th>Status</th><th>Points</th><th>Valid till</th><th /></tr></thead>
++        <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>Card</th><th>Name on card</th><th>Mobile</th><th>Account</th><th>Status</th><th>Points</th><th>Valid till</th><th /></tr></thead>
            <tbody>{shown.map((m) => [
              <tr key={m.user_id}>
 -              <td style={{ textTransform: 'capitalize' }}>{m.tier} No. {m.serial}</td><td>{m.card_name}</td><td>{m.email}</td><td><StatusChip m={m} /></td><td><b>{m.points}</b></td>
-+              <td style={{ textTransform: 'capitalize' }}>{TIER_NAMES[m.tier] || m.tier} No. {m.serial}</td><td>{m.card_name}</td><td>{m.email}</td><td><StatusChip m={m} /></td><td><b>{m.points}</b></td>
++              <td style={{ textTransform: 'capitalize' }}>{TIER_NAMES[m.tier] || m.tier} No. {m.serial}</td><td>{m.card_name}</td><td><Reach phone={m.phone} /></td><td>{m.email}</td><td><StatusChip m={m} /></td><td><b>{m.points}</b></td>
                <td>{fmtDate(m.expires_at)}{m.status === 'active' && daysLeft(m.expires_at) > 0 && daysLeft(m.expires_at) <= 14 && <span style={{ color: '#9A6700' }}> · {daysLeft(m.expires_at)}d left</span>}</td>
                <td><button type="button" className="btn btn-sm" aria-expanded={open === m.user_id} onClick={() => setOpen(open === m.user_id ? null : m.user_id)}>{open === m.user_id ? 'Close' : 'Manage'}</button></td>
              </tr>,
-@@ -269,13 +270,14 @@ function Applications({ filter, onCounts }) {
+-            open === m.user_id && <tr key={`${m.user_id}-p`}><td colSpan={7} style={{ padding: 0 }}><MemberPanel m={m} onChanged={load} /></td></tr>,
++            open === m.user_id && <tr key={`${m.user_id}-p`}><td colSpan={8} style={{ padding: 0 }}><MemberPanel m={m} onChanged={load} /></td></tr>,
+           ])}</tbody></table>
+       )}
+     </>
+@@ -269,13 +271,14 @@ function Applications({ filter, onCounts }) {
            {note && <p className="adm-hint" role="alert" style={{ color: note.startsWith('Activated') ? '#1F7A3A' : '#B42318' }}>{note}</p>}
            {rows.length === 0 && <p className="adm-hint">{EMPTY[filter]}</p>}
            {rows.length > 0 && (
 -            <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>When</th><th>Tier</th><th>Name</th><th>Contact</th><th>Status</th><th /></tr></thead>
-+            <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>When</th><th>Tier</th><th>Name</th><th>Contact</th><th>SORA account</th><th>Status</th><th /></tr></thead>
++            <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>When</th><th>Tier</th><th>Name</th><th>Mobile</th><th>SORA account</th><th>Status</th><th /></tr></thead>
                <tbody>{rows.slice(0, 200).map((r) => (
                  <tr key={r.id}>
                    <td>{new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td>
 -                  <td style={{ textTransform: 'capitalize' }}>{r.tier}</td><td>{r.name}</td><td>{r.contact}</td>
-+                  <td style={{ textTransform: 'capitalize' }}>{TIER_NAMES[r.tier] || r.tier}</td><td>{r.name}</td><td>{r.contact}</td>
++                  <td style={{ textTransform: 'capitalize' }}>{TIER_NAMES[r.tier] || r.tier}</td><td>{r.name}</td><td><Reach phone={r.phone} />{!r.phone && String(r.contact).includes('@') && r.contact !== r.account ? <div>{r.contact}</div> : null}</td>
 +                  <td>{r.has_account ? <span style={{ color: '#1F7A3A' }}>✓ {r.account || 'Linked'}</span> : <span style={{ color: '#9A6700' }}>Not found: ask what they signed up with</span>}</td>
                    <td style={{ textTransform: 'capitalize' }}>{r.status}</td>
 -                  <td style={{ whiteSpace: 'nowrap' }}>
@@ -448,7 +591,7 @@ index 53e3206f..b59d4969 100644
                      {members[r.id] ? (
                        <><b style={{ color: '#1F7A3A' }}>Member · {TIER_NAMES[members[r.id].tier]} No. {members[r.id].serial}</b> <span className="adm-hint">Manage in the Members tab</span></>
                      ) : (
-@@ -315,7 +317,7 @@ export default function AdminMembership() {
+@@ -315,7 +318,7 @@ export default function AdminMembership() {
          A rejected person can apply for another tier, never the same one again. Once someone is a member, everything (suspend, cancel, extend, move tier, rename, points) is in <b>Members → Manage</b>. Use contacts only for their application.
        </p>
        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10, marginBottom: 14 }}>
@@ -1528,10 +1671,28 @@ index a818c330..7b0d5902 100644
                      ? <b className="hx-deals__pct">−{Math.round(p.discountPct)}%</b>
                      : /atomy/i.test(p.brand || '') && <b className="hx-deals__pct hx-deals__pct--brand">Atomy</b>}
 diff --git a/src/components/HomePromos.jsx b/src/components/HomePromos.jsx
-index 49b70b53..0109323f 100644
+index 49b70b53..794f76bf 100644
 --- a/src/components/HomePromos.jsx
 +++ b/src/components/HomePromos.jsx
-@@ -79,7 +79,7 @@ export function MemberPromo() {
+@@ -1,5 +1,5 @@
+ import { useEffect, useRef, useState } from 'react';
+-import { Link } from 'react-router-dom';
++import { Link, useNavigate } from 'react-router-dom';
+ import { TIERS, TIER_ORDER, PERKS, TERM_MONTHS, fmt, fetchSeats } from '../lib/membership.js';
+ import ProductPops from './ProductPops.jsx';
+ import { DEFAULT_LADDER } from '../lib/creatorTiers.js';
+@@ -63,7 +63,10 @@ export function MemberPromo() {
+     return () => { live = false; };
+   }, [onScreen, seats]);
+ 
++  const navigate = useNavigate();
+   const id = TIER_ORDER[active];
++  // A tap on a card peeking out from behind opens that card's page, not the front one's.
++  const openCard = (e) => { const k = e.target.closest?.('[data-tier]')?.dataset.tier; if (!k || k === id || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navigate(`/membership?tier=${k}`); };
+   const t = TIERS[id];
+   const left = seats?.[id]?.left;
+   return (
+@@ -79,7 +82,7 @@ export function MemberPromo() {
              {TIER_ORDER.map((k, i) => (
                <button key={k} type="button" role="tab" aria-selected={k === id} aria-controls="hp-member-panel"
                  className={`hp__tab hp__tab--${k}${k === id ? ' is-on' : ''}`} onClick={() => { setActive(i); setChosen(true); }}>
@@ -1540,18 +1701,30 @@ index 49b70b53..0109323f 100644
                  {k === id && !chosen && !reduced && <i className="hp__timer" style={{ animationDuration: `${ROTATE_MS}ms` }} />}
                </button>
              ))}
-@@ -111,8 +111,8 @@ export function MemberPromo() {
+@@ -102,17 +105,17 @@ export function MemberPromo() {
+               </ul>
+             )}
+           </div>
+-          <Link to="/membership" className="hp__cta">See {t.name} membership <Arrow /></Link>
++          <Link to={`/membership?tier=${id}`} className="hp__cta">See {t.name} membership <Arrow /></Link>
+           <p className="hp__fine">Applying is free. SORA Points can’t be withdrawn, transferred or exchanged for cash.</p>
+         </div>
+-        <Link to="/membership" className="hp__art hp__art--cards" tabIndex={-1} aria-hidden="true">
++        <Link to={`/membership?tier=${id}`} className="hp__art hp__art--cards" tabIndex={-1} aria-hidden="true" onClick={openCard}>
+           <span className="hp__aura" />
+           {TIER_ORDER.map((k, i) => {
              const role = (i - active + TIER_ORDER.length) % TIER_ORDER.length;
              return (
-               <span key={k} className={`hp__mcard hp__mcard--${k} hp__mcard--r${role}`}>
+-              <span key={k} className={`hp__mcard hp__mcard--${k} hp__mcard--r${role}`}>
 -                <img src={`${IMG}/lux-${k}.webp`} alt="" loading="lazy" decoding="async" />
 -                <span className="hp__glint" style={{ WebkitMaskImage: `url(${IMG}/lux-${k}.webp)`, maskImage: `url(${IMG}/lux-${k}.webp)` }} />
-+                <img src={`${IMG}/lux-${k}-s.webp`} alt="" loading="lazy" decoding="async" />
-+                <span className="hp__glint" style={{ WebkitMaskImage: `url(${IMG}/lux-${k}-s.webp)`, maskImage: `url(${IMG}/lux-${k}-s.webp)` }} />
++              <span key={k} data-tier={k} className={`hp__mcard hp__mcard--${k} hp__mcard--r${role}`}>
++                <img src={`${IMG}/metal-${k}.webp`} alt="" loading="lazy" decoding="async" />
++                <span className="hp__glint" style={{ WebkitMaskImage: `url(${IMG}/metal-${k}.webp)`, maskImage: `url(${IMG}/metal-${k}.webp)` }} />
                  <span className="hp__mcard-name">{TIERS[k].name}</span>
                  <span className="hp__mcard-foot"><span>SORA LIFESTYLE · Member</span><span>One of {fmt(TIERS[k].seats)}</span></span>
                </span>
-@@ -144,7 +144,7 @@ export function CreatorPromo() {
+@@ -144,7 +147,7 @@ export function CreatorPromo() {
            <p className="hp__lede">Recommend products you genuinely use, or open your own SORA store. SORA and its partner brands ship every order.</p>
            <ul className="hp__facts">
              <li><b>{LOW}% → {HIGH}%</b><span>commission across {DEFAULT_LADDER.length} levels</span></li>
@@ -1675,7 +1848,7 @@ index 20747d69..907ab0dc 100644
    const all = { wellness: ['/shop', 'Shop all wellness'], fashion: ['/fashion', 'Visit the Fashion store'], homeliving: ['/homeliving', 'Visit Home & Living'] }[store];
    return (
 diff --git a/src/components/MemberCard.jsx b/src/components/MemberCard.jsx
-index abbc3a18..9394a910 100644
+index abbc3a18..e3af7db7 100644
 --- a/src/components/MemberCard.jsx
 +++ b/src/components/MemberCard.jsx
 @@ -1,5 +1,6 @@
@@ -1705,17 +1878,33 @@ index abbc3a18..9394a910 100644
          <span className="mc-card__sheen" aria-hidden="true" />
          <div className="mc-card__face" aria-hidden="true">
            <span className="mc-brand">SORA LIFESTYLE</span>
-@@ -210,6 +211,7 @@ export function WalletView({ data, preview = false }) {
-         <Link className="wl-pill" to="/membership"><Crown /><span className="wl-pill__t">{t.name}<br />Member</span><Arrow /></Link>
+@@ -207,9 +208,10 @@ export function WalletView({ data, preview = false }) {
+           <h2 className="wl-title">Your SORA Wallet</h2>
+           <p className="wl-tag">Live better <i aria-hidden="true">•</i> Earn more</p>
+         </div>
+-        <Link className="wl-pill" to="/membership"><Crown /><span className="wl-pill__t">{t.name}<br />Member</span><Arrow /></Link>
++        <Link className="wl-pill" to={`/membership?tier=${t.id}`}><Crown /><span className="wl-pill__t">{t.name}<br />Member</span><Arrow /></Link>
        </header>
        <MemberCard tier={m.tier} name={m.card_name} seats={m.seats} points={points} expiresAt={m.expires_at} />
 +      {!preview && m.active && <CardShare member={{ ...m, points }} />}
        <img className="wl-band" src="/public/img/wallet/ribbon-band.webp" alt="" aria-hidden="true" width="780" height="240" loading="lazy" />
        {m.suspended && <p className="mc-note mc-note--warn">Your membership is paused for now. Message us on WhatsApp and we’ll sort it out; your points are safe.</p>}
        {!m.active && !m.suspended && <p className="mc-note mc-note--warn">Your membership ended on {dateLong(m.expires_at)}.</p>}
-@@ -309,11 +311,11 @@ export function PointsWallet({ data, name, sample = false }) {
+@@ -262,7 +264,7 @@ export function WalletView({ data, preview = false }) {
+       </section>
+ 
+       <p className="mc-note">1 SORA Point = ₹1 off, for up to {POINTS_CAP}% of an order. Points are for shopping on SORA LIFESTYLE only: never cash, never withdrawn, never transferred. They stay valid while your membership does.</p>
+-      <p className="mc-links">{preview ? <Link to="/membership">See membership and apply →</Link> : <Link to="/membership">Your {t.name} benefits →</Link>}</p>
++      <p className="mc-links">{preview ? <Link to="/membership">See membership and apply →</Link> : <Link to={`/membership?tier=${t.id}`}>Your {t.name} benefits →</Link>}</p>
+       <div className="wl-wave" aria-hidden="true" />
+     </div>
+   );
+@@ -307,13 +309,13 @@ export function PointsWallet({ data, name, sample = false }) {
+         <h3 className="mc-h">Want a metal member card?</h3>
+         <div className="mc-upsell__cards">
            {TIER_ORDER.map((id) => (
-             <Link key={id} to="/membership" className={`mc-upsell__card mc-upsell__card--${id}`}>
+-            <Link key={id} to="/membership" className={`mc-upsell__card mc-upsell__card--${id}`}>
++            <Link key={id} to={`/membership?tier=${id}`} className={`mc-upsell__card mc-upsell__card--${id}`}>
                <img src={CARD(id)} alt="" width="1200" height="789" loading="lazy" decoding="async" />
 -              <b>{TIERS[id].name}</b><small>{TIERS[id].price} · {fmt(TIERS[id].points)} points</small>
 +              <b>{TIERS[id].short || TIERS[id].name}</b><small>{TIERS[id].price} · {fmt(TIERS[id].points)} points</small>
@@ -2315,7 +2504,7 @@ index d562f507..d086ba3f 100644
  
  /** Where a Platinum part goes: <PlatinumSlot part="bar|picks|cart|order" />. Null for everyone else. */
 diff --git a/src/components/PlatinumParts.jsx b/src/components/PlatinumParts.jsx
-index 7674a5c9..2fe2800e 100644
+index 7674a5c9..fb3dfc85 100644
 --- a/src/components/PlatinumParts.jsx
 +++ b/src/components/PlatinumParts.jsx
 @@ -8,7 +8,7 @@ import { POINTS_CAP } from '../lib/membership.js';
@@ -2387,7 +2576,7 @@ index 7674a5c9..2fe2800e 100644
            <Link role="menuitem" to="/#platinum-picks"><Icon name="sparkle" size={17} /> The Private Collection</Link>
            <Link role="menuitem" to="/account/orders"><Icon name="package" size={17} /> My orders</Link>
 -          <Link role="menuitem" to="/membership"><Icon name="crown" size={17} /> My Platinum benefits</Link>
-+          <Link role="menuitem" to="/membership"><Icon name="crown" size={17} /> My {tierName(member)} benefits</Link>
++          <Link role="menuitem" to={`/membership?tier=${member.tier === 'royal' ? 'royal' : 'platinum'}`}><Icon name="crown" size={17} /> My {tierName(member)} benefits</Link>
          </div>
        )}
      </div>
@@ -3367,6 +3556,21 @@ index 570fa600..cdddc015 100644
              : <span className="hl-card__noimg" aria-hidden="true">{product.name.slice(0, 1)}</span>}
          </Link>
          <button type="button" className={`hl-card__heart${saved ? ' is-on' : ''}`} aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`} aria-pressed={saved} onClick={() => wish.toggle(product.id)}><Icon name="heart" size={16} fill={saved ? 'currentColor' : 'none'} /></button>
+diff --git a/src/lib/accountName.js b/src/lib/accountName.js
+new file mode 100644
+index 00000000..f81f3f84
+--- /dev/null
++++ b/src/lib/accountName.js
+@@ -0,0 +1,9 @@
++// The name and mobile number of an account (owner, 2026-12-26: the profile page). A name saved in Account > Profile is kept under its
++// own key as well, because signing in with Google writes Google's name over `full_name` every time.
++const str = (v) => String(v || '').trim();
++/** The name to use for this person: their own choice, then the one they joined with. '' when there is none. Pure. */
++export const accountName = (user) => { const m = user?.user_metadata || {}; return str(m.sora_name) || str(m.full_name) || str(m.name); };
++/** Ten digits to reach them on: the profile's number, then the number they log in with. '' when there is none. Pure. */
++export const accountPhone = (user) => { const d = (str(user?.user_metadata?.contact_phone) || str(user?.phone)).replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : ''; };
++/** What Account > Profile saves. Pure. */
++export const profileData = (name, phone10) => { const n = str(name).replace(/\s+/g, ' ').slice(0, 80); return { full_name: n, sora_name: n, contact_phone: phone10 }; };
 diff --git a/src/lib/adminApi.js b/src/lib/adminApi.js
 index 8cb2e6e0..9fb24a02 100644
 --- a/src/lib/adminApi.js
@@ -3429,6 +3633,34 @@ index ac009ceb..44802d3c 100644
  /** Check the code. On success the session starts and the account page opens. */
  export async function verifyPhoneCode(phone, token) {
    const { data, error } = await supabase.auth.verifyOtp({ phone, token: String(token).trim(), type: 'sms' });
+diff --git a/src/lib/authRecovery.js b/src/lib/authRecovery.js
+index 0e8673c3..4feeb0f8 100644
+--- a/src/lib/authRecovery.js
++++ b/src/lib/authRecovery.js
+@@ -59,6 +59,15 @@ const OAUTH_ERROR_MESSAGES = {
+   invalid_request: 'We could not complete that sign-in. If you already have an account, sign in with your email and password.',
+ };
+ 
++/**
++ * True when an emailed link (reset, or confirm your email) came back as run out or already used. Supabase sends those with
++ * error=access_denied too, so the page told people their "sign-in was cancelled" (found 2026-12-26 from a customer's call).
++ */
++export function linkExpired(search, hash) {
++  const read = (v, lead) => new URLSearchParams(typeof v === 'string' ? v.replace(lead, '') : '').get('error_code');
++  return (read(search, /^\?/) || read(hash, /^#/)) === 'otp_expired';
++}
++
+ /**
+  * Extract an OAuth failure from a callback URL.
+  *
+@@ -73,6 +82,7 @@ export function readOAuthError(search, hash) {
+   const code = fromQuery.get('error') || fromHash.get('error')
+     || fromQuery.get('error_code') || fromHash.get('error_code');
+   if (!code) return '';
++  if (linkExpired(search, hash)) return 'That link has run out or was already used. Enter your email and we’ll send a fresh one. If you were confirming a new account, just log in.';
+   return OAUTH_ERROR_MESSAGES[code]
+     || 'We could not complete that sign-in. Please try again, or use your email and password.';
+ }
 diff --git a/src/lib/cardFilm/draw.js b/src/lib/cardFilm/draw.js
 new file mode 100644
 index 00000000..cd94a8fc
@@ -4842,10 +5074,10 @@ index 2eda6d19..68260e09 100644
        {n > 1 && (
          <div className="ls-hero__ctl">
 diff --git a/src/pages/Account.jsx b/src/pages/Account.jsx
-index eb39f00f..e2bfd8f9 100644
+index eb39f00f..256263d8 100644
 --- a/src/pages/Account.jsx
 +++ b/src/pages/Account.jsx
-@@ -6,7 +6,7 @@ import ProductImage from '../components/ProductImage.jsx';
+@@ -6,12 +6,13 @@ import ProductImage from '../components/ProductImage.jsx';
  import { useStore } from '../lib/store.jsx';
  import { useCustomerAuth } from '../lib/customerAuth.jsx';
  import { readConsent, markEmailPending, fetchMyMarketing, saveMyMarketing, openConsent } from '../lib/consent.js';
@@ -4854,7 +5086,14 @@ index eb39f00f..e2bfd8f9 100644
  import { supabase } from '../lib/supabase.js';
  import { listAddresses, createAddress, updateAddress, deleteAddress, setDefaultAddress } from '../lib/customerData.js';
  import { enabledOAuthProviders, signInWithProvider, PROVIDER_LABELS } from '../lib/oauth.js';
-@@ -89,6 +89,7 @@ const NAV = [
+ import { takeAfterSignIn } from '../lib/afterSignIn.js';
+-import { MIN_PASSWORD_LENGTH, validateNewPassword } from '../lib/authRecovery.js';
++import { MIN_PASSWORD_LENGTH, validateNewPassword, linkExpired } from '../lib/authRecovery.js';
++import { accountName, accountPhone, profileData } from '../lib/accountName.js';
+ import { products, productById } from '../data/products.js';
+ import { money } from '../lib/format.js';
+ import { fulfillmentStatusLabel, safeTrackingUrl } from '../lib/orderFulfillment.js';
+@@ -89,6 +90,7 @@ const NAV = [
    // Opens the full wallet page, not a panel here (owner, 2026-12-19: "waha membership wallet name kro and usko click krte hi pura wallet open hona chahiye").
    { id: 'membership', label: 'Membership & Wallet', icon: 'crown', to: '/wallet' },
    { id: 'chirpy', label: 'Chirpy’s Nest', icon: 'sparkle', to: '/chirpy' },
@@ -4862,7 +5101,70 @@ index eb39f00f..e2bfd8f9 100644
    { id: 'creator', label: 'Creator Program', icon: 'award' },
    { id: 'settings', label: 'Settings', icon: 'settings' },
  ];
-@@ -331,6 +332,10 @@ function AuthView() {
+@@ -121,7 +123,7 @@ export default function Account() {
+   if (!session) return <AuthView />;
+ 
+   const firstName =
+-    user?.user_metadata?.full_name?.trim().split(/\s+/)[0] ||
++    accountName(user).split(/\s+/)[0] ||
+     user?.email?.split('@')[0] ||
+     'there';
+ 
+@@ -182,6 +184,7 @@ function SetNewPasswordView() {
+   const { updatePassword, clearRecovery, signOut } = useCustomerAuth();
+   const [password, setPassword] = useState('');
+   const [confirm, setConfirm] = useState('');
++  const [show, setShow] = useState(false);
+   const [busy, setBusy] = useState(false);
+   const [error, setError] = useState('');
+   const [done, setDone] = useState(false);
+@@ -196,7 +199,7 @@ function SetNewPasswordView() {
+     try {
+       const { error: err } = await updatePassword(password);
+       if (err) {
+-        setError(err.message || 'We could not update your password. Please request a new reset link.');
++        setError(/different from the old/i.test(err.message || '') ? 'That is already your password. Choose a new one, or go back and log in with it.' : (err.message || 'We could not update your password. Please request a new reset link.'));
+         return;
+       }
+       setDone(true);
+@@ -235,11 +238,14 @@ function SetNewPasswordView() {
+             </>
+           ) : (
+             <form onSubmit={submit} noValidate>
+-              <div className="field"><label className="label">New password</label>
+-                <input className="input" type="password" autoComplete="new-password" placeholder="••••••••"
+-                  value={password} onChange={(e) => setPassword(e.target.value)} required minLength={MIN_PASSWORD_LENGTH} /></div>
+-              <div className="field"><label className="label">Confirm new password</label>
+-                <input className="input" type="password" autoComplete="new-password" placeholder="••••••••"
++              <div className="field"><label className="label" htmlFor="new-password">New password</label>
++                <div className="auth__pw">
++                  <input id="new-password" className="input" type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="••••••••"
++                    value={password} onChange={(e) => setPassword(e.target.value)} required minLength={MIN_PASSWORD_LENGTH} />
++                  <button type="button" className="auth__eye" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'}>{show ? '🙈' : '👀'}</button>
++                </div></div>
++              <div className="field"><label className="label" htmlFor="new-password-again">Confirm new password</label>
++                <input id="new-password-again" className="input" type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="••••••••"
+                   value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={MIN_PASSWORD_LENGTH} /></div>
+               <p className="hint" style={{ marginBottom: 'var(--sp-3)' }}>At least {MIN_PASSWORD_LENGTH} characters.</p>
+               {error && <p className="error-text" role="alert" style={{ marginBottom: 'var(--sp-3)' }}>{error}</p>}
+@@ -317,7 +323,8 @@ const AUTH_LINES = {
+ function AuthView() {
+   const { signIn, signUp, resetPassword, oauthError, clearOauthError } = useCustomerAuth();
+   // 'login' | 'signup' | 'forgot' | 'phone'. Tabs cover login/signup; links open forgot and phone.
+-  const [mode, setMode] = useState('login');
++  const [lateLink] = useState(() => typeof window !== 'undefined' && linkExpired(window.location.search, window.location.hash));
++  const [mode, setMode] = useState(lateLink ? 'forgot' : 'login');
+   const [fullName, setFullName] = useState('');
+   const [email, setEmail] = useState('');
+   const [password, setPassword] = useState('');
+@@ -326,11 +333,17 @@ function AuthView() {
+   const [error, setError] = useState('');
+   const [info, setInfo] = useState('');
+   const [existing, setExisting] = useState(false);
++  const [wrong, setWrong] = useState(false);   // the password didn't match: offer the reset link right there
++  const [resetTo, setResetTo] = useState(''); // where the last reset link went
+   const [sentTo, setSentTo] = useState('');
+   const [cool, setCool] = useState(0);
    const [phone, setPhone] = useState('');
    const [code, setCode] = useState('');
    const [codeSentTo, setCodeSentTo] = useState('');
@@ -4873,12 +5175,12 @@ index eb39f00f..e2bfd8f9 100644
  
    // Emails from SORA LIFESTYLE: unticked unless this browser already said yes in the choices pop-up.
    const [wantsEmail, setWantsEmail] = useState(() => readConsent()?.marketing === true);
-@@ -344,7 +349,11 @@ function AuthView() {
+@@ -344,7 +357,11 @@ function AuthView() {
  
    useEffect(() => { if (cool <= 0) return undefined; const t = window.setTimeout(() => setCool((c) => c - 1), 1000); return () => window.clearTimeout(t); }, [cool]);
  
 -  const switchMode = (m) => { setMode(m); setError(''); setInfo(''); setExisting(false); clearOauthError(); };
-+  const switchMode = (m) => { setTouched(true); setMode(m); setError(''); setInfo(''); setExisting(false); clearOauthError(); };
++  const switchMode = (m) => { setTouched(true); setMode(m); setError(''); setInfo(''); setExisting(false); setWrong(false); setResetTo(''); clearOauthError(); };
 +  const pickTab = (join) => { setJoining(join); setCodeSentTo(''); setCode(''); switchMode(mode === 'phone' ? 'phone' : join ? 'signup' : 'login'); };
 +  const pickWay = (way) => switchMode(way === 'phone' ? 'phone' : joining ? 'signup' : 'login');
 +  // Mobile first, once the project has it switched on, unless they have already started with something else.
@@ -4886,7 +5188,37 @@ index eb39f00f..e2bfd8f9 100644
  
    const startOAuth = async (provider) => {
      if (busy) return;
-@@ -386,12 +395,14 @@ function AuthView() {
+@@ -363,16 +380,27 @@ function AuthView() {
+     else setInfo(`Sent again to ${sentTo}. Check Inbox, Spam and Promotions.`);
+   };
+ 
++  // The SAME answer either way. Surfacing Supabase's error here would turn this form into an account-enumeration oracle: "user
++  // not found" versus a silent success tells an attacker which addresses are registered. Real faults are logged, never shown.
++  const sendReset = async (to) => {
++    const { error: err } = await resetPassword(to);
++    if (err) console.warn('[auth] reset request failed:', err.message);
++    clearOauthError(); setWrong(false); setExisting(false); setResetTo(to); setCool(60);
++    setInfo(`If ${to} has an account, a reset link is on its way. It can take a minute. Check Spam and Promotions too, and open the newest email: older links stop working.`);
++  };
++  const resetNow = async () => { if (busy || !email) return; setBusy(true); try { setMode('forgot'); await sendReset(email); } finally { setBusy(false); } };
++
+   const submit = async (e) => {
+     e.preventDefault();
+     if (busy) return;
+-    setBusy(true); setError(''); setInfo(''); setExisting(false); clearOauthError();
++    setBusy(true); setError(''); setInfo(''); setExisting(false); setWrong(false); clearOauthError();
+     try {
+       if (mode === 'login') {
+         const { error: err } = await signIn({ email, password });
+         // On success the provider's session updates and <Account/>
+         // re-renders straight to the panel — nothing more to do here.
+-        if (err) setError(/not confirmed/i.test(err.message || '') ? 'Your email is not confirmed yet. Tap the link we emailed you, or send it again below.' : (err.message || 'Could not log in. Check your details and try again.'));
++        if (err && (err.code === 'invalid_credentials' || /invalid login/i.test(err.message || ''))) setWrong(true);
++        else if (err) setError(/not confirmed/i.test(err.message || '') ? 'Your email is not confirmed yet. Tap the link we emailed you, or send it again below.' : (err.message || 'Could not log in. Check your details and try again.'));
+         if (err && /not confirmed/i.test(err.message || '')) setSentTo(email);
+       } else if (mode === 'signup') {
+         const r = await signUp({ email, password, fullName, marketing: wantsEmail });
+@@ -386,21 +414,17 @@ function AuthView() {
          const to = normaliseIndianMobile(phone);
          if (!to) { setError('Enter a 10-digit Indian mobile number.'); return; }
          if (!codeSentTo) {
@@ -4903,8 +5235,18 @@ index eb39f00f..e2bfd8f9 100644
 +          if (err) setError(phoneProblem(err, true));
          }
        } else {
-         const { error: err } = await resetPassword(email);
-@@ -409,7 +420,7 @@ function AuthView() {
+-        const { error: err } = await resetPassword(email);
+-        // The SAME answer either way. Surfacing Supabase's error here would
+-        // turn this form into an account-enumeration oracle: "user not
+-        // found" versus a silent success tells an attacker which addresses
+-        // are registered. Real faults are logged, never shown.
+-        if (err) console.warn('[auth] reset request failed:', err.message);
+-        setInfo('If an account exists for that email, a password reset link is on its way.');
++        await sendReset(email);
+       }
+     } catch (ex) {
+       setError(ex.message || 'Something went wrong. Please try again.');
+@@ -409,7 +433,7 @@ function AuthView() {
      }
    };
  
@@ -4913,7 +5255,7 @@ index eb39f00f..e2bfd8f9 100644
    const pose = mode === 'signup' ? 'dance' : mode === 'forgot' ? 'lost' : 'wave';
  
    return (
-@@ -432,17 +443,23 @@ function AuthView() {
+@@ -432,17 +456,23 @@ function AuthView() {
        <div className="auth__form">
          <div className="auth__card">
            <h1 className="auth__h1">{heading}</h1>
@@ -4943,7 +5285,7 @@ index eb39f00f..e2bfd8f9 100644
              )}
              {mode === 'phone' ? (
                <>
-@@ -486,7 +503,7 @@ function AuthView() {
+@@ -486,11 +516,17 @@ function AuthView() {
                <div className="auth__note" role="alert">
                  <b>This email already has an account.</b> Log in instead, or reset the password if you’ve forgotten it.
                  <span className="auth__note-btns">
@@ -4952,8 +5294,24 @@ index eb39f00f..e2bfd8f9 100644
                    <button type="button" onClick={() => switchMode('forgot')}>Reset password</button>
                  </span>
                </div>
-@@ -502,20 +519,20 @@ function AuthView() {
-               {busy ? 'Please wait…' : (mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create account' : mode === 'phone' ? (codeSentTo ? 'Verify and continue' : 'Send code') : 'Send reset link')}
+             )}
++            {wrong && (
++              <div className="auth__note" role="alert">
++                <b>That email and password don’t match.</b> Check for a small typing slip with the 👀 button{socialProviders.includes('google') ? ', or use “Continue with Google” if that’s how you joined' : ''}. Forgotten it? We’ll email you a link.
++                <span className="auth__note-btns"><button type="button" onClick={resetNow} disabled={busy}>Email me a reset link</button></span>
++              </div>
++            )}
+             {error && <p className="error-text" role="alert" style={{ marginBottom: 'var(--sp-3)' }}>{error}</p>}
+             {info && <p role="status" className="auth__info">{info}</p>}
+             {sentTo && (mode === 'signup' || mode === 'login') && (
+@@ -498,24 +534,24 @@ function AuthView() {
+                 {cool > 0 ? `Send the email again in ${cool}s` : 'Send the confirmation email again'}
+               </button>
+             )}
+-            <button className="btn btn-lg btn-block" type="submit" disabled={busy}>
+-              {busy ? 'Please wait…' : (mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create account' : mode === 'phone' ? (codeSentTo ? 'Verify and continue' : 'Send code') : 'Send reset link')}
++            <button className="btn btn-lg btn-block" type="submit" disabled={busy || (mode === 'forgot' && resetTo === email && cool > 0)}>
++              {busy ? 'Please wait…' : mode === 'forgot' && resetTo && resetTo === email ? (cool > 0 ? `Sent. Send again in ${cool}s` : 'Send a new link') : (mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create account' : mode === 'phone' ? (codeSentTo ? 'Verify and continue' : 'Send code') : 'Send reset link')}
              </button>
              {mode === 'phone' && codeSentTo && (
 -              <button type="button" className="auth__resend" disabled={cool > 0 || busy} onClick={async () => { setCool(60); const { error: err } = await sendPhoneCode(codeSentTo); if (err) setError(err.message || 'Could not send the code.'); else setInfo('New code sent.'); }}>
@@ -4977,7 +5335,7 @@ index eb39f00f..e2bfd8f9 100644
                  <>
                    <div className="auth__or"><span>or</span></div>
                    <div className="auth__social">
-@@ -526,11 +543,6 @@ function AuthView() {
+@@ -526,11 +562,6 @@ function AuthView() {
                          <span>{PROVIDER_LABELS[provider]}</span>
                        </button>
                      ))}
@@ -4989,10 +5347,60 @@ index eb39f00f..e2bfd8f9 100644
                    </div>
                  </>
                )}
-@@ -901,6 +913,53 @@ function Profile() {
+@@ -884,19 +915,90 @@ function Addresses() {
    );
  }
  
++// Your own name and number (owner, 2026-12-26: "profile update nhi ho rhi waha aditi wali hi a rhi hai"): this was a drawing of a form.
+ function Profile() {
++  const { user } = useCustomerAuth();
++  const [name, setName] = useState(() => accountName(user));
++  const [phone, setPhone] = useState(() => accountPhone(user));
++  const [busy, setBusy] = useState(false);
++  const [msg, setMsg] = useState(null);
++  const edit = (set) => (e) => { set(e.target.value); setMsg(null); };
++  const save = async (e) => {
++    e.preventDefault();
++    if (busy) return;
++    const to = phone.trim() ? normaliseIndianMobile(phone) : '';
++    if (!name.trim()) { setMsg({ bad: true, text: 'Please add your name.' }); return; }
++    if (to === null) { setMsg({ bad: true, text: 'Enter a 10-digit Indian mobile number.' }); return; }
++    setBusy(true); setMsg(null);
++    try {
++      const { error } = await supabase.auth.updateUser({ data: profileData(name, to.slice(-10)) });
++      setMsg(error ? { bad: true, text: 'Couldn’t save that just now. Please try again.' } : { text: 'Saved.' });
++      if (!error) setPhone(to.slice(-10));
++    } catch { setMsg({ bad: true, text: 'Couldn’t save that just now. Please try again.' }); } finally { setBusy(false); }
++  };
+   return (
+     <div>
+       <h2 className="serif acct__h">Profile</h2>
+-      <div className="surface pad-lg" style={{ maxWidth: 560 }}>
+-        <div className="grid2">
+-          <div className="field"><label className="label">First name</label><input className="input" defaultValue="Aditi" /></div>
+-          <div className="field"><label className="label">Last name</label><input className="input" defaultValue="Sharma" /></div>
+-        </div>
+-        <div className="field"><label className="label">Email</label><input className="input" type="email" defaultValue="aditi@email.com" /></div>
+-        <div className="field"><label className="label">Phone</label><input className="input" type="tel" defaultValue="+91 98765 43210" /></div>
+-        <button className="btn" style={{ marginTop: 8 }}>Save changes</button>
+-      </div>
++      <form className="surface pad-lg" style={{ maxWidth: 560, display: 'grid', gap: 16, justifyItems: 'stretch' }} onSubmit={save} noValidate>
++        <div className="field"><label className="label" htmlFor="profile-name">Full name</label>
++          <input id="profile-name" className="input" autoComplete="name" maxLength={80} value={name} onChange={edit(setName)} required /></div>
++        <div className="field"><label className="label" htmlFor="profile-phone">Mobile number</label>
++          <div className="auth__phone"><span>+91</span>
++            <input id="profile-phone" className="input" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="98765 43210" value={phone} onChange={edit(setPhone)} /></div>
++          <span className="hint">So we can reach you about an order or your membership.</span></div>
++        {user?.email && <div className="field"><label className="label" htmlFor="profile-email">Email</label>
++          <input id="profile-email" className="input" type="email" value={user.email} readOnly aria-describedby="profile-email-hint" />
++          <span className="hint" id="profile-email-hint">You log in with this email, so it stays as it is.</span></div>}
++        {msg && <p role={msg.bad ? 'alert' : 'status'} className={msg.bad ? 'error-text' : 'auth__info'} style={{ margin: '4px 0 10px' }}>{msg.text}</p>}
++        <button className="btn" type="submit" disabled={busy} style={{ justifySelf: 'start' }}>{busy ? 'Saving…' : 'Save changes'}</button>
++      </form>
++    </div>
++  );
++}
++
 +// Log in with a mobile number as well as an email (2026-12-25): add it to THIS account, confirmed by a code, so points, orders and
 +// the card stay in one place. Shown only when the project can send codes.
 +function MobileLogin() {
@@ -5036,14 +5444,10 @@ index eb39f00f..e2bfd8f9 100644
 +        </form>
 +      )}
 +      <hr className="hr" style={{ margin: '20px 0' }} />
-+    </div>
-+  );
-+}
-+
- function Settings() {
-   // Real choices now (2026-12-19, 0066): the switches that only looked like settings are gone. Each change is
-   // saved to the account with the time, so there is always a record of what the person agreed to.
-@@ -919,6 +978,7 @@ function Settings() {
+     </div>
+   );
+ }
+@@ -919,6 +1021,7 @@ function Settings() {
      <div>
        <h2 className="serif acct__h">Settings</h2>
        <div className="surface pad-lg" style={{ maxWidth: 620 }}>
@@ -5396,11 +5800,17 @@ index ab91f30f..258d49ae 100644
    );
  }
 diff --git a/src/pages/Membership.jsx b/src/pages/Membership.jsx
-index e79b6f81..534cade7 100644
+index e79b6f81..913b6494 100644
 --- a/src/pages/Membership.jsx
 +++ b/src/pages/Membership.jsx
-@@ -4,6 +4,8 @@ import { Link, NavLink } from 'react-router-dom';
- import { TIERS, TIER_ORDER, PERKS, COMPARE, CREATOR_PERKS, POINTS_CAP, TERM_MONTHS, fmt, perkCount, pointsSplit, cleanContact, joinWaitlist, fetchSeats } from '../lib/membership.js';
+@@ -1,9 +1,13 @@
+ import { useEffect, useState } from 'react';
+ import FunNote from '../components/FunNote.jsx';
+ import { Link, NavLink } from 'react-router-dom';
+-import { TIERS, TIER_ORDER, PERKS, COMPARE, CREATOR_PERKS, POINTS_CAP, TERM_MONTHS, fmt, perkCount, pointsSplit, cleanContact, joinWaitlist, fetchSeats } from '../lib/membership.js';
++import { TIERS, TIER_ORDER, PERKS, COMPARE, CREATOR_PERKS, POINTS_CAP, TERM_MONTHS, fmt, perkCount, pointsSplit, joinWaitlist, fetchSeats } from '../lib/membership.js';
++import { normaliseIndianMobile } from '../lib/authExtras.js';
++import { accountName, accountPhone } from '../lib/accountName.js';
  import { Coin3D, Render3D } from '../components/Sora3D.jsx';
  import { usePageMeta } from '../lib/pageMeta.js';
 +import { useCustomerAuth } from '../lib/customerAuth.jsx';
@@ -5408,7 +5818,7 @@ index e79b6f81..534cade7 100644
  
  // ============================================================
  // /membership — SORA LIFESTYLE membership, opening soon (owner, 2026-12-18: "Creator + 40% rates + membership
-@@ -75,12 +77,12 @@ function Ticket({ tier }) {
+@@ -75,12 +79,12 @@ function Ticket({ tier }) {
        <path className="sc-ticket__body" d="M8 2h134a6 6 0 0 1 6 6v14a10 10 0 0 0 0 20v14a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6V42a10 10 0 0 0 0-20V8a6 6 0 0 1 6-6z" />
        <path className="sc-ticket__cut" d="M44 8v48" />
        <text x="23" y="38" textAnchor="middle" className="sc-ticket__no">★</text>
@@ -5423,28 +5833,42 @@ index e79b6f81..534cade7 100644
  function PointsMeter() {
    const r = 46; const c = 2 * Math.PI * r;
    return (
-@@ -97,12 +99,20 @@ const REASONS = {
+@@ -97,21 +101,29 @@ const REASONS = {
    pending: (t) => `You already have an application for ${TIERS[t]?.name || 'a tier'} waiting. One at a time: you can choose another tier once that one is decided.`,
    rejected: (t) => `Your application for ${TIERS[t]?.name || 'this tier'} wasn’t selected this time. You can apply for another tier.`,
    member: (t) => `You’re already a ${TIERS[t]?.name || ''} member.`,
+-  contact: () => 'That number or email doesn’t look right.',
 +  signin: () => 'Your sign-in has run out. Please log in again, then apply.',
-   contact: () => 'That number or email doesn’t look right.',
++  phone: () => 'Add your 10-digit mobile number, so we can reach you.',
  };
  
  function Apply({ tier, setTier, seats }) {
 +  // Signed in first (owner, 2026-12-25): the card then lands on the right account and nobody has to be asked for an email later.
 +  const { user, loading } = useCustomerAuth();
    const [name, setName] = useState('');
-   const [contact, setContact] = useState('');
+-  const [contact, setContact] = useState('');
++  const [phone, setPhone] = useState('');
 +  useEffect(() => {
 +    if (!user) return;
-+    setName((v) => v || user.user_metadata?.full_name || user.user_metadata?.name || '');
-+    setContact((v) => v || (user.phone ? user.phone.slice(-10) : '') || user.email || '');
++    setName((v) => v || accountName(user));
++    setPhone((v) => v || accountPhone(user));
 +  }, [user]);
    const [state, setState] = useState('idle'); // idle | busy | done | error
    const [msg, setMsg] = useState('');
    async function submit(e) {
-@@ -131,36 +141,48 @@ function Apply({ tier, setTier, seats }) {
+     e.preventDefault();
+-    const c = cleanContact(contact);
++    const to = normaliseIndianMobile(phone);
+     if (!name.trim()) { setState('error'); setMsg('Please add your name.'); return; }
+-    if (!c) { setState('error'); setMsg('Add a 10-digit mobile number or an email address.'); return; }
++    if (!to) { setState('error'); setMsg(REASONS.phone()); return; }
+     setState('busy'); setMsg('');
+-    const res = await joinWaitlist(tier, name.trim(), c);
++    const res = await joinWaitlist(tier, name.trim(), to.slice(-10));
+     if (res?.ok) { setState('done'); return; }
+     setState('error');
+     setMsg((REASONS[res?.reason] || (() => 'Couldn’t save that just now. Please try again.'))(res?.tier));
+@@ -131,36 +143,49 @@ function Apply({ tier, setTier, seats }) {
            const left = seats?.[id]?.left;
            return (
              <button key={id} type="button" role="radio" aria-checked={tier === id} className={`sc-join__tier${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>
@@ -5464,10 +5888,11 @@ index e79b6f81..534cade7 100644
 +      <p className="sc-join__as">Applying as <b>{user.email || `+${user.phone}`}</b></p>
        <label className="sc-field"><span>Your name</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" required /></label>
 -      <label className="sc-field"><span>Mobile number or email</span><input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={120} autoComplete="tel" inputMode="email" required /></label>
-+      <label className="sc-field"><span>Mobile number or email, where we can message you</span><input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={120} autoComplete="tel" inputMode="email" required /></label>
++      <label className="sc-field"><span>Mobile number (we’ll call or message you on this)</span><input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={16} autoComplete="tel-national" inputMode="numeric" placeholder="98765 43210" required /></label>
        {state === 'error' && <p className="sc-join__err" role="alert">{msg}</p>}
        <button className="sc-cta" type="submit" disabled={state === 'busy'}><span className="sc-sheen" aria-hidden="true" />{state === 'busy' ? 'Sending…' : `Apply for a ${TIERS[tier].name} seat`}</button>
-       <p className="sc-fine">Free to apply. One application at a time; if it isn’t selected, you can apply for another tier. We use your number or email only for your application and membership.</p>
+-      <p className="sc-fine">Free to apply. One application at a time; if it isn’t selected, you can apply for another tier. We use your number or email only for your application and membership.</p>
++      <p className="sc-fine">Free to apply. One application at a time; if it isn’t selected, you can apply for another tier. We use your number only for your application and membership.</p>
 +      </>)}
      </form>
    );
@@ -5487,7 +5912,8 @@ index e79b6f81..534cade7 100644
 +  usePageMeta({ title: 'SORA LIFESTYLE Membership · Silver, Gold, Platinum, Ruby', description: 'Silver ₹499, Gold ₹999, Platinum ₹1,999, Ruby ₹4,999: SORA Points to shop with, early access, member deals and more. Limited seats. Apply free.', path: '/membership' });
 +  // Back from signing in: ?apply=<tier> keeps the tier they chose and takes them to the form.
 +  const [back] = useState(() => { const v = typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('apply'); return TIERS[v] ? v : ''; });
-+  const [tier, setTier] = useState(back || 'gold');
++  // ?tier=<tier>: the card they tapped somewhere else on the site (owner, 2026-12-26: "platinum pe click kre vo platinum wala page hi khule").
++  const [tier, setTier] = useState(() => { const v = back || (typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('tier')); return TIERS[v] ? v : 'gold'; });
    const [seats, setSeats] = useState(null);
    useEffect(() => { let live = true; fetchSeats().then((v) => { if (live) setSeats(v); }); return () => { live = false; }; }, []);
    const t = TIERS[tier];
@@ -5498,7 +5924,7 @@ index e79b6f81..534cade7 100644
    const goJoin = () => {
      const el = document.getElementById('join');
      if (!el) return;
-@@ -181,7 +203,7 @@ export default function Membership() {
+@@ -181,13 +206,13 @@ export default function Membership() {
              <p className="sc-lede">{t.intro}</p>
              <div className="sc-tabs" role="tablist" aria-label="Membership tier">
                {TIER_ORDER.map((id) => (
@@ -5507,7 +5933,14 @@ index e79b6f81..534cade7 100644
                ))}
              </div>
            </div>
-@@ -244,12 +266,12 @@ export default function Membership() {
+           <div className="sc-stage" aria-hidden="true">
+             <div className="sc-rays"><span /></div>
+-            <Render3D name={`card-${tier}`} size={360} className="sc-stage__card" eager key={tier} />
++            <Render3D name={`metal-${tier}`} size={360} className="sc-stage__card" eager key={tier} />
+             <Coin3D size={92} className="sc-stage__coin" />
+             <Coin3D size={52} delay={1.2} className="sc-stage__coin2" />
+             <span className="sc-stage__stamp" key={`st-${tier}`}><SeatStamp seats={t.seats} /></span>
+@@ -244,12 +269,12 @@ export default function Membership() {
  
          <section className="sc-compare" aria-label="Compare the tiers">
            <h2 className="sc-h2">Side by <em>side</em></h2>
@@ -5670,10 +6103,24 @@ index 809a32c6..a823241e 100644
                      </span>
                      <span className="hx-deals__name">{d.name}</span>
 diff --git a/src/pages/OpenStore.jsx b/src/pages/OpenStore.jsx
-index 2a62aa86..e96fcfb7 100644
+index 2a62aa86..2fcde026 100644
 --- a/src/pages/OpenStore.jsx
 +++ b/src/pages/OpenStore.jsx
-@@ -30,7 +30,7 @@ export default function OpenStore() {
+@@ -1,3 +1,4 @@
++import { accountName } from '../lib/accountName.js';
+ import { useEffect, useState } from 'react';
+ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+ import ShopFront, { NAMED_FRONTS } from '../components/shop/ShopFront.jsx';
+@@ -16,7 +17,7 @@ export default function OpenStore() {
+   useEffect(() => { loadDeferredStyles(); PRESETS.forEach((p) => loadShopFont(p.set.font)); }, []);
+   usePageMeta({ title: 'Open your SORA store', description: 'Open your own store on SORA LIFESTYLE: your look, your prices, SORA’s delivery.', path: '/stores/open' });
+   useEffect(() => { if (!user) { setPlat(null); return undefined; } let on = true; mayOpen().then((x) => { if (on) setPlat(x); }); return () => { on = false; }; }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+-  useEffect(() => { if (!user) return undefined; let on = true; myShop().then((x) => { if (!on) return; setD(x); const n = x?.owner || user.user_metadata?.full_name || ''; setF((v) => ({ ...v, name: v.name || n })); }); return () => { on = false; }; }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
++  useEffect(() => { if (!user) return undefined; let on = true; myShop().then((x) => { if (!on) return; setD(x); const n = x?.owner || accountName(user) || ''; setF((v) => ({ ...v, name: v.name || n })); }); return () => { on = false; }; }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+   useEffect(() => { let on = true; import('../data/products.js').then(({ products }) => { if (on) setDemo(products.filter((p) => p.image && p.stock > 0).slice(0, 4).map((p) => ({ image: p.image }))); }); return () => { on = false; }; }, []);
+   if (loading || (user && (!d || plat === null))) return <div className="shwait" role="status">One moment…</div>;
+   if (d?.store) return <Navigate to="/stores/my" replace />; const back = `/stores/open${params.get('look') ? `?look=${f.look}` : ''}`;
+@@ -30,11 +31,11 @@ export default function OpenStore() {
    };
    return (
      <div className="ops">
@@ -5682,6 +6129,29 @@ index 2a62aa86..e96fcfb7 100644
        {!user ? (
          <div className="ops__in"><div className="ops__front" style={shopVars(design)}><ShopFront design={design} title={title} goods={demo} /></div><h2>Sign in to begin</h2><p>Opening a store is part of SORA Platinum. Sign in with your member account and you’ll come straight back here.</p><Link to="/account" className="stb" onClick={() => afterSignIn(back)}>Sign in or sign up</Link></div>
        ) : !plat ? (
+-        <div className="ops__in"><div className="ops__front" style={shopVars(design)}><ShopFront design={design} title={title} goods={demo} /></div><div className="ops__plat"><img src="/public/img/3d/card-platinum.webp" alt="" width="150" height="96" /><div><h2>Stores are for Platinum members</h2><p>An active Platinum membership lets you open your own store, design it and earn from what it sells. Your account doesn’t have one right now.</p><div className="dkrow"><Link to="/membership" className="stb stb--gold">See Platinum</Link><Link to="/stores" className="stb stb--glass">Browse stores</Link></div></div></div></div>
++        <div className="ops__in"><div className="ops__front" style={shopVars(design)}><ShopFront design={design} title={title} goods={demo} /></div><div className="ops__plat"><img src="/public/img/3d/metal-platinum.webp" alt="" width="150" height="96" /><div><h2>Stores are for Platinum members</h2><p>An active Platinum membership lets you open your own store, design it and earn from what it sells. Your account doesn’t have one right now.</p><div className="dkrow"><Link to="/membership" className="stb stb--gold">See Platinum</Link><Link to="/stores" className="stb stb--glass">Browse stores</Link></div></div></div></div>
+       ) : (
+         <form className="ops__form" onSubmit={go} noValidate>
+           <div className="ops__front" style={shopVars(design)}><ShopFront design={design} title={title} goods={demo} />{!NAMED_FRONTS.includes(design.front) && <b style={{ fontFamily: 'var(--sh-head)' }}>{title}</b>}</div>
+diff --git a/src/pages/Passport.jsx b/src/pages/Passport.jsx
+index 71495aea..62bec515 100644
+--- a/src/pages/Passport.jsx
++++ b/src/pages/Passport.jsx
+@@ -1,3 +1,4 @@
++import { accountName } from '../lib/accountName.js';
+ import { useEffect, useState } from 'react';
+ import { Link, useNavigate, useParams } from 'react-router-dom';
+ import Icon from '../components/Icon.jsx';
+@@ -118,7 +119,7 @@ export default function Passport() {
+     // Authenticated: open the user's OWN order directly (ownership via RLS).
+     // Never the email gate, never "Guest / Not Verified".
+     if (session) {
+-      const authedName = session.user?.user_metadata?.full_name?.trim() || session.user?.email?.split('@')[0] || 'Your account';
++      const authedName = accountName(session.user) || session.user?.email?.split('@')[0] || 'Your account';
+       return (
+         <div className="psp">
+           <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} member={{ name: authedName, tier: phase === 'denied' ? 'No access' : 'Verifying…', tierIcon: phase === 'denied' ? 'lock' : 'checkCircle' }} />
 diff --git a/src/pages/StorePage.jsx b/src/pages/StorePage.jsx
 index b8d56a03..c90482e5 100644
 --- a/src/pages/StorePage.jsx
@@ -5740,10 +6210,14 @@ index 06197046..163b1736 100644
      </div>
    );
 diff --git a/src/pages/Wallet.jsx b/src/pages/Wallet.jsx
-index 9493d163..d178b17e 100644
+index 9493d163..f48c5339 100644
 --- a/src/pages/Wallet.jsx
 +++ b/src/pages/Wallet.jsx
-@@ -4,6 +4,7 @@ import { PointsWallet, WalletView } from '../components/MemberCard.jsx';
+@@ -1,9 +1,11 @@
++import { accountName } from '../lib/accountName.js';
+ import { useEffect, useState } from 'react';
+ import { Link } from 'react-router-dom';
+ import { PointsWallet, WalletView } from '../components/MemberCard.jsx';
  import { fetchMyMembership } from '../lib/membership.js';
  import { useCustomerAuth } from '../lib/customerAuth.jsx';
  import { Backdrop, HubSwitch, useHubChrome } from './Membership.jsx';
@@ -5751,7 +6225,7 @@ index 9493d163..d178b17e 100644
  import { usePageMeta } from '../lib/pageMeta.js';
  
  // ============================================================
-@@ -13,16 +14,19 @@ import { usePageMeta } from '../lib/pageMeta.js';
+@@ -13,20 +15,23 @@ import { usePageMeta } from '../lib/pageMeta.js';
  // the forest-green SORA Points card for everyone else. The creator dashboard stays at /account/creator.
  // ============================================================
  export default function Wallet() {
@@ -5774,7 +6248,12 @@ index 9493d163..d178b17e 100644
    useHubChrome(d?.member?.tier || 'gold');
    // The member wallet's own chrome (2026-12-19): header and bar take the wallet's silk colour.
    useEffect(() => { if (!d?.member) return undefined; const r = document.documentElement; r.classList.add('sora-wallet'); return () => r.classList.remove('sora-wallet'); }, [d?.member]);
-@@ -35,7 +39,7 @@ export default function Wallet() {
+-  const name = user?.user_metadata?.full_name?.trim() || user?.email?.split('@')[0] || 'SORA Member';
++  const name = accountName(user) || user?.email?.split('@')[0] || 'SORA Member';
+   return (
+     <div className={`sc sc--${d?.member?.tier || 'gold'} sc--wallet${d?.member ? ` wl-page wl-page--${d.member.tier}` : ''}`}>
+       {!d?.member && <Backdrop />}
+@@ -35,7 +40,7 @@ export default function Wallet() {
          {!d?.member && <header className="sw-head">
            <p className="sc-eyebrow"><span />SORA Points</p>
            <h1 className="sc-h1">Your <em className="sc-shimmer">wallet</em></h1>
@@ -5783,6 +6262,24 @@ index 9493d163..d178b17e 100644
          </header>}
          {loading || d === undefined ? <p className="sc-fine">Loading your wallet…</p>
            : !session ? (
+diff --git a/src/pages/account/CreatorOnboarding.jsx b/src/pages/account/CreatorOnboarding.jsx
+index 0b900c86..bea81e60 100644
+--- a/src/pages/account/CreatorOnboarding.jsx
++++ b/src/pages/account/CreatorOnboarding.jsx
+@@ -1,3 +1,4 @@
++import { accountName } from '../../lib/accountName.js';
+ import { useEffect, useState } from 'react';
+ import { Link } from 'react-router-dom';
+ import Icon from '../../components/Icon.jsx';
+@@ -43,7 +44,7 @@ export default function CreatorOnboarding() {
+   }
+   useEffect(() => {
+     // Prefill the display name from the customer profile as a convenience.
+-    const full = user?.user_metadata?.full_name?.trim();
++    const full = accountName(user);
+     if (full) setForm((f) => ({ ...f, displayName: f.displayName || full }));
+     load();
+     // eslint-disable-next-line react-hooks/exhaustive-deps
 diff --git a/src/styles/card-share.css b/src/styles/card-share.css
 new file mode 100644
 index 00000000..831c0dd4

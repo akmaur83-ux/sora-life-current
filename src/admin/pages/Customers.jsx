@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
+import PasswordHelp from '../components/PasswordHelp.jsx';
 import { toCsv, downloadCsv } from '../lib/csv.js';
 
 // ============================================================
@@ -7,7 +8,8 @@ import { toCsv, downloadCsv } from '../lib/csv.js';
 // show ho taki record rhe"). Every account on the site, newest first: who, how to reach them, where, when they
 // joined and last signed in, orders and money paid, membership, SORA Points, creator code, wishlist, newsletter.
 // Search, filters, a CSV download, and one customer in full (addresses, orders, points history).
-// Read-only: 0065's admin_customers / admin_customer_detail, which answer only an admin.
+// Read-only: 0065's admin_customers / admin_customer_detail, which answer only an admin. One button emails the customer their own
+// password reset link (2026-12-26); passwords themselves are stored scrambled one-way, so nobody can show them, here or anywhere.
 // ============================================================
 export const FILTERS = [
   ['all', 'All'], ['orders', 'Ordered'], ['none', 'No orders yet'], ['members', 'Members'],
@@ -156,7 +158,7 @@ export default function Customers() {
           <button key={k} type="button" className={`btn btn-sm${filter === k ? '' : ' btn-ghost'}`} aria-pressed={filter === k} onClick={() => setFilter(k)}>{label}</button>
         ))}
       </div>
-      <p className="adm-hint" style={{ margin: '0 0 10px' }}>Private customer data. Phone and city come from the customer’s saved address when the account has none. Message only people who agreed to hear from you.</p>
+      <p className="adm-hint" style={{ margin: '0 0 10px' }}>Forgot a password? Press “Send reset link” on their card: they get an email and choose a new one. Passwords are stored scrambled, so nobody can read them. Private customer data. Phone and city come from the customer’s saved address when the account has none. Message only people who agreed to hear from you.</p>
       {rows === null ? <p>Loading…</p> : shown.length === 0 ? <div className="adm-empty">No account matches.</div> : (
         <div style={{ display: 'grid', gap: 10 }}>
           {shown.map((r) => (
@@ -185,6 +187,7 @@ export default function Customers() {
                 {r.phone && <a className="btn btn-sm btn-ghost" href={`tel:${r.phone}`}>Call</a>}
                 {waHref(r.phone) && <a className="btn btn-sm btn-ghost" href={waHref(r.phone)} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
                 {r.email && <a className="btn btn-sm btn-ghost" href={`mailto:${r.email}`}>Email</a>}
+                {r.email && <PasswordHelp row={r} />}
                 <span style={{ flex: 1 }} />
                 <button type="button" className="btn btn-sm" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? 'Hide details' : 'Full details'}</button>
               </div>

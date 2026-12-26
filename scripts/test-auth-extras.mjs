@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { transformSync } from '@babel/core';
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 let failed = 0;
-const test = (n, fn) => { try { fn(); console.log(`  PASS  ${n}`); } catch (e) { console.log(`  FAIL  ${n}\n        ${e.message.split('\n')[0]}`); failed++; } };
+const test = async (n, fn) => { try { await fn(); console.log(`  PASS  ${n}`); } catch (e) { console.log(`  FAIL  ${n}\n        ${e.message.split('\n')[0]}`); failed++; } };
 const ex = read('src/lib/authExtras.js');
 const nm = ex.slice(ex.indexOf('export function normaliseIndianMobile'), ex.indexOf('/** Text a one-time code'));
 const normaliseIndianMobile = new Function(`${nm.replace('export ', '')}; return normaliseIndianMobile;`)();
@@ -40,6 +40,18 @@ test('mobile login (2026-12-25): Log in never opens a second account; problems i
   assert.equal(show('919876543210'), '+91 98765 43210'); assert.equal(show(''), '');
   assert.match(ex, /shouldCreateUser: create/); assert.match(acc, /sendPhoneCode\(to, \{ fullName: fullName\.trim\(\), create: joining \}\)/);
   assert.match(ex, /type: 'phone_change'/);
+});
+await test('profile and forgotten passwords (2026-12-26): the real person, saved; a dead link says so; reset offered where the password failed', async () => {
+  const an = await import('../src/lib/accountName.js');
+  assert.equal(an.accountName({ user_metadata: { full_name: 'Google Name', sora_name: 'Asha' } }), 'Asha', 'the chosen name survives Google'); assert.equal(an.accountName({ user_metadata: { name: 'G' } }), 'G'); assert.equal(an.accountName(null), '');
+  assert.equal(an.accountPhone({ phone: '919876543210' }), '9876543210'); assert.equal(an.accountPhone({ phone: '919876543210', user_metadata: { contact_phone: '9811100000' } }), '9811100000'); assert.equal(an.accountPhone({ phone: '' }), '');
+  assert.deepEqual(an.profileData('  Asha   Rao ', '9876543210'), { full_name: 'Asha Rao', sora_name: 'Asha Rao', contact_phone: '9876543210' });
+  assert.doesNotMatch(acc, /Aditi|aditi@|defaultValue=/); assert.match(acc, /updateUser\(\{ data: profileData\(/);
+  const { readOAuthError, linkExpired } = await import('../src/lib/authRecovery.js');
+  const dead = '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid';
+  assert.ok(linkExpired('', dead)); assert.match(readOAuthError('', dead), /run out or was already used/); assert.match(readOAuthError('?error=access_denied', ''), /cancelled/); assert.ok(!linkExpired('?error=access_denied', ''));
+  assert.match(acc, /Email me a reset link/); assert.match(acc, /older links stop working/);
+  const help = read('src/admin/components/PasswordHelp.jsx'); assert.match(help, /resetPasswordForEmail\(row\.email/); assert.doesNotMatch(help, /service_role|generateLink|encrypted_password/);
 });
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exitCode = failed ? 1 : 0;

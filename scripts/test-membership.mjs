@@ -15,7 +15,7 @@ test('seats 1,000 / 300 / 50 / 25, fees ₹499 / ₹999 / ₹1,999 / ₹4,999, S
   assert.equal(m.perkCount('royal'), m.perkCount('platinum'), 'every Platinum benefit, nothing invented');
   assert.ok([...m.COMPARE.flatMap((g) => g.rows), ...m.CREATOR_PERKS].every(([, v]) => v.length === 4), 'a value for each tier');
   const up = read('supabase/migrations/0078_platinum_royal.sql'); assert.match(up, /when 'royal' then 25 else 0/); assert.match(up, /when 'royal' then 10000 else 0/);
-  for (const f of ['3d/lux-royal', '3d/card-royal', '3d/coin-royal', 'wallet/silk-royal', 'wallet/wave-royal']) assert.ok(existsSync(new URL(`../public/img/${f}.webp`, import.meta.url)), f);
+  for (const f of ['3d/lux-royal', '3d/metal-royal', '3d/coin-royal', 'wallet/silk-royal', 'wallet/wave-royal']) assert.ok(existsSync(new URL(`../public/img/${f}.webp`, import.meta.url)), f);
   assert.equal(m.POINTS_CAP, 15);
   const s81 = read('supabase/migrations/0081_points_15_percent.sql');
   assert.match(s81, /when 'silver' then 700 when 'gold' then 1600 when 'platinum' then 3000 when 'royal' then 7000 else 0 end;/); assert.match(s81, /cap := floor\(p_total \* 0\.15\)::int;/);
@@ -56,7 +56,7 @@ test('waitlist storage: one function writes, admins read, the contact is kept on
   assert.match(sql, /grant execute on function public\.join_membership_waitlist\(text, text, text\) to anon, authenticated;/);
   assert.match(sql, /if not public\.is_sora_admin\(\) then raise exception 'admin only'; end if;/);
   assert.match(sql, /constraint membership_waitlist_uk unique \(contact, tier\)/);
-  assert.match(read('src/pages/Membership.jsx'), /We use your number or email only for your application and membership\./);
+  assert.match(read('src/pages/Membership.jsx'), /We use your number only for your application and membership\./);
 });
 
 test('0085: apply only when signed in; the admin sees the account and is asked for an email only when there is none', () => {
@@ -106,11 +106,18 @@ test('wired in: routes, deferred styles, footer, 3D assets exist, motion is tran
   assert.match(read('build/build-css.mjs'), /'src\/styles\/circle\.css',/);
   assert.match(read('src/lib/deferredStyles.js'), /creators\|membership/);
   assert.match(read('src/components/Footer.jsx'), /<Link to="\/membership">SORA Membership<\/Link>/);
-  for (const f of ['coin-spin-60', 'card-gold', 'card-silver', 'card-platinum', 'rank-rise', 'rank-crown', 'medal-kaansa', 'medal-heera', 'coin']) assert.ok(existsSync(new URL(`../public/img/3d/${f}.webp`, import.meta.url)), f);
+  for (const f of ['coin-spin-60', 'metal-silver', 'metal-gold', 'metal-platinum', 'metal-royal', 'rank-rise', 'rank-crown', 'medal-kaansa', 'medal-heera', 'coin']) assert.ok(existsSync(new URL(`../public/img/3d/${f}.webp`, import.meta.url)), f);
   const css = read('src/styles/circle.css');
   for (const f of css.matchAll(/@keyframes [\w-]+ \{([^@]*?)\}\s*\}/g)) for (const p of f[1].matchAll(/([a-z-]+)\s*:/g)) assert.ok(['transform', 'opacity', 'background-position'].includes(p[1]), `animates ${p[1]}`);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n  \.sc \*, \.sc \*::before, \.sc \*::after \{ animation: none !important; \}/);
   assert.doesNotMatch(css, /backdrop-filter|filter:\s*blur/);
+});
+
+test('applying (2026-12-26): a mobile number always, here and in the database; the card you tapped is the page you get', () => {
+  const mem = read('src/pages/Membership.jsx'); assert.match(mem, /normaliseIndianMobile\(phone\)/); assert.match(mem, /get\('tier'\)/); assert.doesNotMatch(mem, /Mobile number or email/);
+  const sql = read('supabase/migrations/0088_profile_and_application_mobile.sql'); assert.match(sql, /'reason', 'phone'/); assert.match(sql, /revoke all on function public\.account_reach_phone\(uuid\) from public, anon, authenticated/);
+  const home = read('src/components/HomePromos.jsx'); assert.equal((home.match(/to=\{`\/membership\?tier=\$\{id\}`\}/g) || []).length, 2); assert.match(home, /metal-\$\{k\}\.webp/);
+  assert.match(read('src/admin/pages/Membership.jsx'), /<th>Mobile<\/th>/);
 });
 
 test('the Creator hub: bar tab, switch, taps reach the tabs, waitlist button scrolls', () => {

@@ -80,7 +80,7 @@ function Bar({ member }) {
           <Link role="menuitem" to="/wallet"><Icon name="card" size={17} /> Wallet and SORA Points <i>{fmt(member.points)}</i></Link>
           <Link role="menuitem" to="/#platinum-picks"><Icon name="sparkle" size={17} /> The Private Collection</Link>
           <Link role="menuitem" to="/account/orders"><Icon name="package" size={17} /> My orders</Link>
-          <Link role="menuitem" to="/membership"><Icon name="crown" size={17} /> My {tierName(member)} benefits</Link>
+          <Link role="menuitem" to={`/membership?tier=${member.tier === 'royal' ? 'royal' : 'platinum'}`}><Icon name="crown" size={17} /> My {tierName(member)} benefits</Link>
         </div>
       )}
     </div>

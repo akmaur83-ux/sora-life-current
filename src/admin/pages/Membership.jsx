@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
 import { WELCOME_TIERS } from '../../lib/notifications.js';
+import Reach from '../components/Reach.jsx';
 
 // ============================================================
 // Admin → Membership (owner, 2026-12-18: "admin mein vo system kaha hai jiss se main approve krunga ki kisko member bnana
@@ -206,12 +207,12 @@ function Members({ refreshKey, onNote }) {
   const load = () => supabase.rpc('membership_members_admin').then(({ data, error: e }) => setList(e ? false : (data || [])), () => setList(false));
   useEffect(() => { load(); }, [refreshKey]);
   const shown = (list || []).filter((m) => (show === 'all' || (show === 'live' ? m.status !== 'cancelled' : m.status === show))
-    && (!q || `${m.card_name} ${m.email} ${m.tier} ${m.serial}`.toLowerCase().includes(q.toLowerCase())));
+    && (!q || `${m.card_name} ${m.email} ${m.phone || ''} ${m.tier} ${m.serial}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 10 }}>
         <AddMember onDone={(t) => { setNote(t); load(); onNote && onNote(); }} />
-        <input className="input" style={{ width: 220 }} placeholder="Search name, email, card no." value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search members" />
+        <input className="input" style={{ width: 220 }} placeholder="Search name, mobile, email, card no." value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search members" />
         <select className="input" style={{ width: 150 }} value={show} onChange={(e) => setShow(e.target.value)} aria-label="Show">
           <option value="live">Active + suspended</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="cancelled">Cancelled</option><option value="all">Everyone</option>
         </select>
@@ -220,14 +221,14 @@ function Members({ refreshKey, onNote }) {
       {list === null ? <p>Loading members…</p> : list === false ? <p className="adm-hint">Couldn’t load members.</p> : shown.length === 0 ? (
         <p className="adm-hint">{list.length === 0 ? 'No members yet. Select an application, collect the fee, then Activate — or Add a member.' : 'Nobody matches.'}</p>
       ) : (
-        <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>Card</th><th>Name on card</th><th>Account</th><th>Status</th><th>Points</th><th>Valid till</th><th /></tr></thead>
+        <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>Card</th><th>Name on card</th><th>Mobile</th><th>Account</th><th>Status</th><th>Points</th><th>Valid till</th><th /></tr></thead>
           <tbody>{shown.map((m) => [
             <tr key={m.user_id}>
-              <td style={{ textTransform: 'capitalize' }}>{TIER_NAMES[m.tier] || m.tier} No. {m.serial}</td><td>{m.card_name}</td><td>{m.email}</td><td><StatusChip m={m} /></td><td><b>{m.points}</b></td>
+              <td style={{ textTransform: 'capitalize' }}>{TIER_NAMES[m.tier] || m.tier} No. {m.serial}</td><td>{m.card_name}</td><td><Reach phone={m.phone} /></td><td>{m.email}</td><td><StatusChip m={m} /></td><td><b>{m.points}</b></td>
               <td>{fmtDate(m.expires_at)}{m.status === 'active' && daysLeft(m.expires_at) > 0 && daysLeft(m.expires_at) <= 14 && <span style={{ color: '#9A6700' }}> · {daysLeft(m.expires_at)}d left</span>}</td>
               <td><button type="button" className="btn btn-sm" aria-expanded={open === m.user_id} onClick={() => setOpen(open === m.user_id ? null : m.user_id)}>{open === m.user_id ? 'Close' : 'Manage'}</button></td>
             </tr>,
-            open === m.user_id && <tr key={`${m.user_id}-p`}><td colSpan={7} style={{ padding: 0 }}><MemberPanel m={m} onChanged={load} /></td></tr>,
+            open === m.user_id && <tr key={`${m.user_id}-p`}><td colSpan={8} style={{ padding: 0 }}><MemberPanel m={m} onChanged={load} /></td></tr>,
           ])}</tbody></table>
       )}
     </>
@@ -270,11 +271,11 @@ function Applications({ filter, onCounts }) {
           {note && <p className="adm-hint" role="alert" style={{ color: note.startsWith('Activated') ? '#1F7A3A' : '#B42318' }}>{note}</p>}
           {rows.length === 0 && <p className="adm-hint">{EMPTY[filter]}</p>}
           {rows.length > 0 && (
-            <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>When</th><th>Tier</th><th>Name</th><th>Contact</th><th>SORA account</th><th>Status</th><th /></tr></thead>
+            <table className="adm-table" style={{ fontSize: 13 }}><thead><tr><th>When</th><th>Tier</th><th>Name</th><th>Mobile</th><th>SORA account</th><th>Status</th><th /></tr></thead>
               <tbody>{rows.slice(0, 200).map((r) => (
                 <tr key={r.id}>
                   <td>{new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td>
-                  <td style={{ textTransform: 'capitalize' }}>{TIER_NAMES[r.tier] || r.tier}</td><td>{r.name}</td><td>{r.contact}</td>
+                  <td style={{ textTransform: 'capitalize' }}>{TIER_NAMES[r.tier] || r.tier}</td><td>{r.name}</td><td><Reach phone={r.phone} />{!r.phone && String(r.contact).includes('@') && r.contact !== r.account ? <div>{r.contact}</div> : null}</td>
                   <td>{r.has_account ? <span style={{ color: '#1F7A3A' }}>✓ {r.account || 'Linked'}</span> : <span style={{ color: '#9A6700' }}>Not found: ask what they signed up with</span>}</td>
                   <td style={{ textTransform: 'capitalize' }}>{r.status}</td>
                   <td style={{ minWidth: 240, lineHeight: 2.6 }}>

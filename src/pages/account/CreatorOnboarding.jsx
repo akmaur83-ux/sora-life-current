@@ -1,3 +1,4 @@
+import { accountName } from '../../lib/accountName.js';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
@@ -43,7 +44,7 @@ export default function CreatorOnboarding() {
   }
   useEffect(() => {
     // Prefill the display name from the customer profile as a convenience.
-    const full = user?.user_metadata?.full_name?.trim();
+    const full = accountName(user);
     if (full) setForm((f) => ({ ...f, displayName: f.displayName || full }));
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
