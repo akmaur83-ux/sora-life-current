@@ -124,13 +124,15 @@ export class Home {
   /** Someone is talking to him; what he says back; told by the page (lib/chirpyTalk.js). */
   listen(on) { if (this.m && this.bird.stage !== 'egg') this.m.listen(on); }
   say(level) { this.m?.say(level); }
+  /** He is telling them off (true) or has finished. */
+  cross(on) { if (!this.m) return; this.m.angry(on); if (on) { this.m.feel(null); window.clearTimeout(this.sobs); } }
   /** A smack on the head, from the side it came from. */
   slap(x) {
-    if (!this.m || this.bird.stage === 'egg') return 0; sound.wake(); const n = this.heart.slap(); const side = x > 0 ? -1 : 1; this.m.move = null; this.m.feel(null); this.m.hit(side); this.m.sad(n > 1 ? 1 : 0); sound.play(['ouch', 'ouch2', 'cry'][n - 1]);
+    if (!this.m || this.bird.stage === 'egg') return 0; sound.wake(); const n = this.heart.slap(); const side = x > 0 ? -1 : 1; this.m.move = null; this.m.feel(null); this.m.hit(side); this.m.sad(n > 1 ? 1 : 0); sound.play(n > 1 ? 'ouch3' : 'ouch');
     const k = this.bird.size; const at = new Vector3(-0.72 * side * k, FLOOR + 2.15 * k, 0.75); for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283; this.#bit('star', at, new Vector3(Math.cos(a) * 0.9, Math.sin(a) * 0.9 + 0.2, 0), 0.65, 0.15 + (i % 3) * 0.05); }
-    window.clearTimeout(this.sobs); if (n === 3) this.sobs = window.setTimeout(() => { if (!this.dead && this.heart.sad) this.m.feel('teary'); }, 900); if (n > 1) { window.clearTimeout(this.heal); this.heal = window.setTimeout(() => { if (!this.dead && this.#mend()) this.cb.onTouch?.('heal'); }, HEALS_MS - 200); } this.cb.onTouch?.(`slap${n}`); return n;
+    window.clearTimeout(this.sobs); if (n > 1) { window.clearTimeout(this.heal); this.heal = window.setTimeout(() => { if (!this.dead && this.#mend()) this.cb.onTouch?.('heal'); }, HEALS_MS - 200); } this.cb.onTouch?.(`slap${n}`); return n;
   }
-  #mend() { window.clearTimeout(this.heal); window.clearTimeout(this.sobs); const was = this.heart.kind(); this.m?.sad(0); if (was && this.m?.mood === 'teary') this.m.feel(null); return was; }
+  #mend() { window.clearTimeout(this.heal); window.clearTimeout(this.sobs); const was = this.heart.kind(); this.m?.sad(0); this.m?.angry(false); if (was && this.m?.mood === 'teary') this.m.feel(null); return was; }
   #ended(id) { if (id === 'eat') this.bowl.visible = false; if (id === 'bath') this.m.wet = 0; const after = { eat: 'happy', bath: 'shy', catch: 'excited', hatch: 'surprised', flip: 'proud', bhangra: 'excited', ballet: 'proud', sneeze: 'shy' }[id]; if (after && !this.nightTo) this.feel(after, { quiet: true }); this.cb.onDone?.(id); }
   #bit(kind, at, v, life, size, air) { if (this.bits.length > 110) return; const s = new Sprite(new SpriteMaterial({ map: this.tex[kind], transparent: true, depthWrite: false })); s.position.copy(at); s.scale.setScalar(size); this.scene.add(s); this.bits.push({ s, v, life, air, t: 0, size, wob: Math.random() * 6 }); }
   #burst(kind, n) { const k = this.bird.size; for (let i = 0; i < n; i++) { const a = (i / n) * 6.283; this.#bit(kind, new Vector3(Math.cos(a) * 0.8 * k, FLOOR + 2.0 * k + Math.sin(a) * 0.5 * k, 0.7), new Vector3(Math.cos(a) * 0.45, 0.5 + Math.random() * 0.5, 0), 1.5 + Math.random() * 0.6, 0.16 + Math.random() * 0.12); } }
@@ -142,7 +144,7 @@ export class Home {
     on('pointermove', (e) => { const p = at(e); this.gaze = { x: p.x, y: p.y + 0.05, until: this.m.t + 2.4 };
       if (down) { const dx = e.clientX - down.x; const dy = e.clientY - down.y; down.way += Math.hypot(e.clientX - down.lx, e.clientY - down.ly); down.lx = e.clientX; down.ly = e.clientY; if (down.bird) { if (down.way > 14) { if (!down.pet) { down.pet = true; this.m.pet(true); this.petAt = this.m.t; if (this.m.mood === 'pouty') this.m.feel(null); sound.wake(); sound.setPurr(true); this.cb.onTouch?.('pet'); } down.h = (down.h || 0) + 1; if (down.h % 9 === 0) { const k = this.bird.size; this.#bit('heart', new Vector3((Math.random() - 0.5) * 1.2 * k, FLOOR + 2.7 * k, 0.6), new Vector3((Math.random() - 0.5) * 0.2, 0.55, 0), 1.4, 0.16 + Math.random() * 0.08); } } } else if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) this.spinTo = down.s + dx * 0.012; } });
     on('pointerdown', (e) => { sound.wake(); const p = at(e); down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, way: 0, p, bird: onBird(p), s: this.spinTo }; this.gaze = { x: p.x, y: p.y, until: this.m.t + 2.4 }; });
-    const up = () => { if (!down) return; if (down.pet) { this.m.pet(false); sound.setPurr(false); if (this.m.t - this.petAt > 0.5 && this.#mend()) { this.feel('love', { quiet: true }); sound.play('better'); this.cb.onTouch?.('sorry'); } else if (this.m.t - this.petAt > 2.2) this.feel(this.m.t - this.petAt > 5 ? 'love' : 'shy'); } else if (down.way < 10 && down.bird) { const part = this.#part(down.p); if (this.bird.stage === 'egg') { this.wobble = 1; sound.play('knock'); this.cb.onTouch?.('egg'); } else if (this.nightTo) this.cb.onTouch?.('shh'); else if (this.cb.onTouch?.('first')) { /* the first tap opened his ear */ } else if (part === 'head') this.slap(down.p.x); else if (this.#poked()) { this.feel('pouty'); this.cb.onTouch?.('pout'); } else { this.act(part === 'feet' ? 'hop' : ['giggle', 'wiggle', 'giggle'][Math.floor(Math.random() * 3)]); this.cb.onTouch?.('tap'); } } if (!down.bird) this.spinTo = 0; down = null; };
+    const up = () => { if (!down) return; if (down.pet) { this.m.pet(false); sound.setPurr(false); if (this.m.t - this.petAt > 0.5 && this.#mend()) { this.feel('love', { quiet: true }); this.cb.onTouch?.('sorry'); } else if (this.m.t - this.petAt > 2.2) this.feel(this.m.t - this.petAt > 5 ? 'love' : 'shy'); } else if (down.way < 10 && down.bird) { const part = this.#part(down.p); if (this.bird.stage === 'egg') { this.wobble = 1; sound.play('knock'); this.cb.onTouch?.('egg'); } else if (this.nightTo) this.cb.onTouch?.('shh'); else if (this.cb.onTouch?.('first')) { /* the first tap opened his ear */ } else if (part === 'head') this.slap(down.p.x); else if (this.#poked()) { this.feel('pouty'); this.cb.onTouch?.('pout'); } else { this.act(part === 'feet' ? 'hop' : ['giggle', 'wiggle', 'giggle'][Math.floor(Math.random() * 3)]); this.cb.onTouch?.('tap'); } } if (!down.bird) this.spinTo = 0; down = null; };
     on('pointerup', up); on('pointercancel', up); on('pointerleave', up);
   }
   /** Six taps in a few seconds is a lot for a small bird. Stroking him makes it up at once. */
@@ -208,6 +210,8 @@ export class Home {
       if (H.hang && this.pieces[H.hang]) this.pieces[H.hang].position.y = ray(0, 1, -1.9).y - (H.hang === 'chandelier' ? 2.02 : 2.06); if (H.rug && this.pieces[H.rug]) this.pieces[H.rug].scale.x = Math.min(1, ray(1, -0.6, 1.3).x / 2.4); }
     const css = (1 / z).toFixed(3); if (css !== this.css) { this.css = css; this.canvas.parentElement?.style.setProperty('--near', css); }
   }
+  /** After the telling off, if he was smacked a lot: tears. */
+  weep() { if (!this.dead && this.m && this.heart.sad) { this.m.feel('teary'); sound.play('sob'); } }
   /** His picture right now, for sharing. */
   picture() { this.r.render(this.scene, this.cam); return this.canvas; }
   stop() {

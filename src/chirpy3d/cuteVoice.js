@@ -42,7 +42,8 @@ export function pitchOf(x, rate) {
 /** How far to move a voice whose middle pitch is `mid` Hz: { up, small, mid }. */
 export function moveFor(mid) { const m = clamp(mid || 185, 75, 420); const goal = 405 + (m - 120) * 0.35; return { mid: m, up: clamp(goal / m, 1.2, 4.0), small: clamp(1.46 - (m - 110) * 0.0014, 1.12, 1.48) }; }
 
-/** Say it like Chirpy. x: samples -1..1. Returns { y, mouth: how open, 100 a second, mid }. Same length as x. `raw`: { up, small } for the test. */
+/** Say it like Chirpy. x: samples -1..1. Returns { y, mouth: how open, 100 a second, mid }. Same length as x. `raw`: { up, small } for the test; { swing } over 1 makes
+ * the tune bigger, cross or excited, for his own recorded lines (scripts/chirpy-voice). */
 export function cute(x, rate, raw = null) {
   const n = x.length; const { hop, f } = pitchOf(x, rate); const hums = [...f].filter(Boolean).sort((a, b) => a - b); const mid = hums.length > 6 ? hums[Math.floor(hums.length / 2)] : 0; const mv = { ...moveFor(mid), ...raw };
   const pitch = (t) => f[clamp(Math.round(t / rate / hop), 0, f.length - 1)] || 0;
@@ -66,7 +67,7 @@ export function cute(x, rate, raw = null) {
     const m = marks[k]; let c = m.at; if (!m.hum) { odd = (odd * 16807) % 2147483647; c += Math.round(((odd / 2147483647) - 0.5) * step * 1.6); } // breath and hiss must not start to hum
     const half = (m.hum ? m.T : step * 1.7) / mv.small; const a = Math.ceil(t - half); const b = Math.floor(t + half);
     for (let j = Math.max(0, a); j <= b && j < n; j++) { const u = (j - t) / half; const g = 0.5 + 0.5 * Math.cos(Math.PI * u); const p = c + (j - t) * mv.small; const q = Math.floor(p); if (q < 1 || q + 2 >= n) continue; const z = p - q; const [p0, p1, p2, p3] = [x[q - 1], x[q], x[q + 1], x[q + 2]]; y[j] += g * (p1 + 0.5 * z * (p2 - p0 + z * (2 * p0 - 5 * p1 + 4 * p2 - p3 + z * (3 * (p1 - p2) + p3 - p0)))); w[j] += g; }
-    t += m.hum ? m.T / mv.up : step / mv.small;
+    t += m.hum ? m.T / (mv.up * (raw?.swing ? clamp((rate / m.T / (mid || 185)) ** (raw.swing - 1), 0.6, 1.7) : 1)) : step / mv.small;
   }
   const out = new Float32Array(n); for (let j = 0; j < n; j++) out[j] = w[j] > 0.05 ? y[j] / Math.max(0.35, w[j]) : 0;
   // ---------- as loud as he always is, soft at both ends, and how far his beak opens ----------

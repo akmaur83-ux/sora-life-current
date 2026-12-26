@@ -53,6 +53,8 @@ const ChirpyStage = forwardRef(function ChirpyStage({ stage, look, home, night, 
     /** He leans in with a wing behind his ear; his beak follows what he is saying. */
     listen: (on) => { if (on && night) onNight(false); bird.current?.listen(on); },
     say: (level) => bird.current?.say(level),
+    cross: (on) => bird.current?.cross(on),
+    weep: () => bird.current?.weep(),
     setSound: (on) => snd.current?.setSound(on),
     /** Him in his home, as it looks this moment. */
     picture() {

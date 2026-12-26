@@ -16,7 +16,7 @@
  * To switch the app off for every device: replace this file with one that calls
  * self.registration.unregister() (see the comment at the end).
  */
-const VERSION = 'sora-app-v1';
+const VERSION = 'sora-app-v2'; // v2 (2026-12-26): pages saved before the microphone was allowed carried the old rule with them
 const SHELL = `${VERSION}-shell`;
 const PAGES = `${VERSION}-pages`;
 const STATIC = `${VERSION}-static`;

@@ -4,8 +4,8 @@ import { useCustomerAuth } from '../lib/customerAuth.jsx';
 import { usePageMeta } from '../lib/pageMeta.js';
 import ChirpyPicks from '../components/ChirpyPicks.jsx';
 import ChirpyStage from '../components/ChirpyStage.jsx';
-import { allowed, canTalk, hangUp, interrupt, listen, onMouth, setTalk, talkState, useTalk, warm } from '../lib/chirpyTalk.js';
-import { HEAL_LINE, HEAR_LINES, SLAP_LINES, SORRY_LINES } from '../lib/chirpyFeelings.js';
+import { interrupt, hangUp } from '../lib/chirpyTalk.js';
+import { RepeatButton, TalkPill, useChirpyTalk } from '../components/ChirpyTalk.jsx';
 import {
   HOME, LOOKS, STAGES, buyLook, doMission, indiaDay, knownHome, loadShop, setHome, thingStill, placeSrc, levelOf, loadNest, lookStill, missionInfo, nestReason, noteProduct, paidLine, riddleOf, stageOf, stageStill, useNest, wearLook,
 } from '../lib/chirpyNest.js';
@@ -83,20 +83,8 @@ export default function ChirpyNest() {
   const [shop, setShop] = useState(null);     // prices for a visitor
   const [loud, setLoud] = useState(() => { try { return localStorage.getItem('sora:chirpy-sound') !== 'off'; } catch { return true; } });
 
-  const talk = useTalk(); const chatting = talk.mode !== 'off'; const stageNow = useRef('grown');
-
-  // Talking to him (2026-12-26): on from the start. His ear opens at the first tap on him; for someone who already said yes to the
-  // microphone, at the first touch of the page. It closes when they leave.
-  useEffect(() => {
-    warm(); const mouth = onMouth((v) => bird.current?.say(v)); let gone = false; let once = null;
-    allowed().then((yes) => { if (gone || !yes || !talkState().on) return; if (navigator.userActivation?.hasBeenActive && stageNow.current !== 'egg') { listen(); return; } once = () => { if (stageNow.current !== 'egg' && talkState().on) listen(); }; window.addEventListener('pointerup', once, { once: true }); });
-    return () => { gone = true; mouth(); if (once) window.removeEventListener('pointerup', once); hangUp(); };
-  }, []);
-  useEffect(() => {
-    bird.current?.listen(talk.mode === 'ready' || talk.mode === 'hearing' || talk.mode === 'thinking');
-  }, [talk.mode]);
-  useEffect(() => { if (chatting && talk.mode !== 'asking') setSay(HEAR_LINES[Math.floor(Math.random() * HEAR_LINES.length)]); }, [chatting && talk.mode !== 'asking']); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (talk.why === 'quiet') setSay('Thodi der chup baithte hain. Baat karni ho toh mujhe tap karna.'); }, [talk.why]);
+  const quiet = useRef(true); // an egg can't talk
+  const { talk, touched: talked, flip } = useChirpyTalk({ bird, setSay, quiet });
 
   useEffect(() => { if (id) loadNest(id); else if (!loading) loadShop().then(setShop, () => {}); }, [id, loading]);
 
@@ -120,18 +108,14 @@ export default function ChirpyNest() {
   const do_ = (id, line) => { bird.current?.act(id); if (line) setSay(line); };
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const touched = useCallback((k) => {
-    if (k === 'first') { const s = talkState(); if (!s.on || s.mode !== 'off' || s.why === 'denied' || !canTalk()) return false; listen(); return true; }
-    if (k.startsWith('slap')) { interrupt(); const l = SLAP_LINES[k.slice(4)]; setSay(l[Math.floor(Math.random() * l.length)]); }
-    if (k === 'sorry') { interrupt(); setSay(SORRY_LINES[Math.floor(Math.random() * SORRY_LINES.length)]); }
-    if (k === 'heal') setSay(HEAL_LINE);
-    if (k === 'pet') setSay(['Haaye… thoda left… bas wahin.', 'Mmm. Continue, please.', 'Isko kehte hain 5-star service.'][Math.floor(Math.random() * 3)]);
+    const r = quiet.current ? undefined : talked(k); if (r !== undefined) return r; if (k === 'first') return false;
     if (k === 'tap') setSay(['Oye! Gudgudi hoti hai!', 'Haan ji, boliye.', 'Ek aur baar?'][Math.floor(Math.random() * 3)]);
     if (k === 'pout') setSay(['Bas! Gudgudi ki bhi limit hoti hai. Ab manao.', 'Hmph. Ab main baat nahi karunga. (Sehlao toh sochta hoon.)'][Math.floor(Math.random() * 2)]);
     if (k === 'egg') setSay('Tok tok! Koi hai andar…');
     if (k === 'shh') setSay('Shh. Zzz… mango… zzz…');
     return undefined;
-  }, []);
-  const egg = stage.id === 'egg'; stageNow.current = waiting ? 'egg' : stage.id;
+  }, [talked]);
+  const egg = stage.id === 'egg'; quiet.current = waiting || egg;
   const play = (id) => {
     interrupt(); if (id === 'sleep' && !night) hangUp();
     if (id === 'sleep') { const on = !night; setNight(on); setSay(on ? 'Good night. Sapne mein mango milega.' : 'Subah ho gayi? Paanch minute aur…'); return; }
@@ -168,7 +152,6 @@ export default function ChirpyNest() {
     if (l.slot === 'look') run(l.id, () => wearLook(wearing === l.id ? null : l.id), (r) => (r.look ? 'Looking sharp, no?' : 'Back to my natural beauty.'), null, null);
     else run(l.id, () => setHome(l.slot, mine[l.slot] === l.id ? null : l.id), () => (mine[l.slot] === l.id ? 'Thoda simple bhi achha hai.' : 'Wah! Interior designer ho aap.'), null, null);
   };
-  const flipTalk = () => { const v = !talk.on; setTalk(v); if (v) { setSay('Haan ji! Ab jo bologe, wahi bolunga.'); if (loud && !egg) listen(); } else setSay('Theek hai, ab main repeat nahi karunga.'); };
   const sound = () => { const v = !loud; if (!v) hangUp(); setLoud(v); bird.current?.setSound(v); if (v) bird.current?.ring('right'); };
   const price = (l) => <span className="nest-price">{l.points ? <b><Coin /> {fmt(l.points)}</b> : null}{l.points && l.seeds ? <i>or</i> : null}{l.seeds ? <b><Seed /> {fmt(l.seeds)}</b> : null}{!l.points && !l.seeds ? <i>Try it on</i> : null}</span>;
   const canPay = (l) => ({ points: Boolean(l.points) && nest.member_active && points >= l.points, seeds: Boolean(l.seeds) && nest.seeds >= l.seeds });
@@ -194,20 +177,13 @@ export default function ChirpyNest() {
       <section className={`nest-top${night ? ' is-night' : ''}`}>
         <div className="nest-top__bird">
           <ChirpyStage ref={bird} stage={waiting ? 'grown' : stage.id} look={shownLook} home={shownHome} night={night} onTouch={touched} onNight={nightSet} key={waiting ? 'w' : 'r'}>
-            {canTalk() && talk.on && !egg && !waiting && (
-              <button type="button" className={`nest-talk is-${talk.mode}`} onClick={() => (chatting ? hangUp() : listen())} aria-label={chatting ? 'Microphone is on. Stop talking to Chirpy' : 'Talk to Chirpy'}>
-                <i aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" /><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21" /></svg></i>
-                <span role="status">{{ off: talk.why === 'denied' ? 'Allow the microphone, then tap' : talk.why === 'nomic' ? 'No microphone found' : talk.why === 'muted' ? 'Turn his sound on first' : 'Tap to talk', asking: 'Say yes to the microphone', ready: 'Say something', hearing: 'He’s listening…', thinking: 'Hmm…', talking: 'Chirpy says…' }[talk.mode]}</span>
-              </button>
-            )}
+            {!egg && !waiting && <TalkPill talk={talk} />}
           </ChirpyStage>
           <div className="nest-bar">
             <button type="button" className="nest-loud" onClick={sound} aria-pressed={loud} aria-label={loud ? 'Turn sound off' : 'Turn sound on'}>
               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" />{loud ? <path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" /> : <path d="M16 9.500l5 5M21 9.500l-5 5" />}</svg>
             </button>
-            {canTalk() && <button type="button" className={`nest-loud nest-rep${talk.on ? ' is-on' : ''}`} onClick={flipTalk} aria-pressed={talk.on} aria-label={talk.on ? 'He repeats what you say. Turn it off' : 'Let him repeat what you say'}>
-              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21M8.500 21h7" />{!talk.on && <path d="M4 4l16 16" />}</svg>
-            </button>}
+            <RepeatButton talk={talk} onClick={() => flip(loud)} />
             {!guest && !waiting && <p className="nest-purse"><span><Coin /> {fmt(points)}<i> SORA Points</i></span><span><Seed /> {fmt(nest.seeds)}<i> Seeds</i></span></p>}
           </div>
             {open && !egg && !trial && <div className="nest-more" role="group" aria-label={{ dances: 'Dances', tricks: 'Tricks', moods: 'Moods' }[open]}>{MORE[open].map(([k, name, said]) => <button key={k} type="button" onClick={() => { if (open === 'moods') { bird.current?.feel(k); setSay(said); } else do_(k, said); }}>{name}</button>)}</div>}
