@@ -193,6 +193,13 @@ html.mt-plat .sn-empty__h { color: #082A1D; }
 @media (max-width: 640px) {
 html.mt-plat .sn-panel__grip { background: rgba(17, 80, 57, 0.18); }
 }
+html.mt-plat .pn__card { color: #082A1D; }
+html.mt-plat .pn .pn__h { color: #082A1D !important; }
+html.mt-plat .pn__label { color: #082A1D; }
+html.mt-plat .pn__phone:focus-within { border-color: #115039; box-shadow: 0 0 0 3px rgba(17, 80, 57, 0.14); }
+html.mt-plat .pn__phone input { color: #082A1D; }
+html.mt-plat .pn__go { background: #115039; }
+html.mt-plat .pn__go:hover { background: #082A1D; }
 html.mt-plat .fs-pdp--mk { --mk-teal: #196A4C; }
 html.mt-plat .fs-buybox__stock { color: #633C28; }
 html.mt-plat .fs-buybox__stock.is-out, html.mt-plat .fs-buybox__stock.is-missing { color: #7B4D36; }

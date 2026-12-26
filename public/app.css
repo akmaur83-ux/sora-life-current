@@ -13636,6 +13636,26 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
   .sn-panel, .sn-scrim, .sn-skel { animation: none !important; }
 }
 
+/* A message to one customer, as a pop-up (PopupCard.jsx, 2026-12-26). */
+.pn { position: fixed; inset: 0; z-index: 1400; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 70px 18px 24px; overflow: auto; overscroll-behavior: contain; background: rgba(12, 22, 17, 0.55); animation: sn-fade 0.2s ease both; }
+.pn__card { position: relative; width: min(400px, 100%); padding: 62px 26px 22px; border-radius: 24px; text-align: center; background: #FFFDF8; color: #14261C; border: 1px solid #E3C890; box-shadow: 0 0 0 5px rgba(255, 253, 248, 0.16), 0 30px 70px rgba(8, 18, 12, 0.42); outline: none; font-family: Inter, system-ui, sans-serif; animation: sn-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+.pn__art { position: absolute; left: 50%; top: -52px; width: 104px; height: 104px; margin-left: -52px; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(8, 18, 12, 0.3)); }
+.pn__x { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: #4A5A51; cursor: pointer; }
+.pn .pn__eyebrow { margin: 0 0 8px; font: 600 11px/1.3 Inter, system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #8F5C12; }
+.pn .pn__h { margin: 0; font: 600 25px/1.22 'Playfair Display', Georgia, serif !important; color: #14261C !important; overflow-wrap: anywhere; text-wrap: balance; }
+.pn .pn__b { margin: 10px 0 0; font: 400 15px/1.55 Inter, system-ui, sans-serif; color: #42524A; overflow-wrap: anywhere; white-space: pre-line; }
+.pn__label { display: block; margin: 18px 0 6px; text-align: left; font: 600 13px/1.3 Inter, system-ui, sans-serif; color: #14261C; }
+.pn__phone { display: flex; border: 1.5px solid #CDBD96; border-radius: 12px; background: #fff; overflow: hidden; }
+.pn__phone:focus-within { border-color: #1E3A2F; box-shadow: 0 0 0 3px rgba(30, 58, 47, 0.14); }
+.pn__phone span { display: grid; place-items: center; padding: 0 13px; background: #F7F1E3; color: #42524A; font-weight: 600; }
+.pn__phone input { flex: 1; min-width: 0; height: 50px; padding: 0 14px; border: 0; background: #fff; color: #14261C; font: 500 17px/1 Inter, system-ui, sans-serif; letter-spacing: 0.03em; outline: none; box-shadow: none; border-radius: 0; }
+.pn .pn__err { margin: 8px 0 0; text-align: left; font: 500 13px/1.4 Inter, system-ui, sans-serif; color: #B42318; }
+.pn__go { display: block; width: 100%; min-height: 50px; margin-top: 18px; border: 0; border-radius: 999px; background: #1E3A2F; color: #FBF3DF; font: 600 15.5px/1.2 Inter, system-ui, sans-serif; cursor: pointer; }
+.pn__go:hover { background: #14261C; } .pn__go:disabled { opacity: 0.6; cursor: default; }
+.pn__later { min-height: 44px; margin-top: 4px; padding: 0 18px; border: 0; background: none; color: #42524A; font: 600 14px/1 Inter, system-ui, sans-serif; cursor: pointer; }
+.pn button:focus-visible { outline: 2px solid #D08E2C; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .pn, .pn__card { animation: none !important; } }
+
 /* ═══ src/styles/storefront-sections.css ═══ */
 /* ============================================================
    Storefront sections an admin edits (Storefronts in the admin; storefrontContent.js).
