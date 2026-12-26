@@ -1316,7 +1316,8 @@ body:has(.buybar.only-mobile) .chb, body:has(.fs-pdp__bar) .chb, body:has(.hl-pd
 .nest-talk.is-asking .nest-talk__mic::before, .nest-talk.is-listening .nest-talk__mic::before { animation: nest-talk-wait 1.6s ease-in-out infinite; }
 .nest-talk.is-speaking .nest-talk__mic { background: #FBF3DD; }
 @keyframes nest-talk-wait { 50% { transform: scale(1.22); opacity: .2; } }
-.nest-talk__stop { flex: none; min-height: 42px; padding: 0 18px; border: 0; border-radius: 999px; background: rgba(251, 243, 221, .14); color: #FBF3DD; font: 600 14px Inter, sans-serif; cursor: pointer; }
+.nest-talk__stop svg { width: 16px; height: 16px; }
+.nest-talk__stop { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 16px 0 13px; border: 0; border-radius: 999px; background: rgba(251, 243, 221, .14); color: #FBF3DD; font: 600 14px Inter, sans-serif; cursor: pointer; }
 .nest-talk__fine { margin: 7px 0 0; color: #5F5236; font: 500 12px/1.4 Inter, sans-serif; text-align: center; }
 .nest-stage[data-talking] .nest-stage__still { transform: translateY(calc(var(--talk, 0) * -10px)) scale(calc(1 + var(--talk, 0) * .05)); transition: transform .06s linear; }
 @media (prefers-reduced-motion: reduce) { .nest-talk.is-asking .nest-talk__mic::before, .nest-talk.is-listening .nest-talk__mic::before { animation: none; } .nest-talk__mic::before, .nest-stage[data-talking] .nest-stage__still { transition: none; } }

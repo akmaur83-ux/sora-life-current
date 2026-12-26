@@ -2,60 +2,63 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import { Parrot, makeContext, voiceSupported } from '../lib/chirpyVoice.js';
 
 // ============================================================
-// Talking Chirpy on /chirpy (owner, 2026-12-26: "Talking Tom jaisa… vo bhi bole jo hum bole"). One tap turns his ears
-// on: he waits, hears when someone speaks, and says it back in his own little voice, beak and wings moving with it.
-// Tap him and he hops, tickle him and he laughs. The microphone is used only while this is on, the sound never leaves
-// the phone, and he goes back to sleep by himself after a quiet minute and a half, or when the tab is left.
+// Talking Chirpy on /chirpy (owner, 2026-12-26: "Talking Tom jaisa… vo bhi bole jo hum bole"; then "by default talk
+// karega, bas talk off ka option hona chahiye"). His ears are on as soon as his page opens: the browser asks for the
+// microphone once, then he waits, hears when someone speaks, and says it back in his own little voice, beak and wings
+// moving with it. Tap him and he hops, tickle him and he laughs. One button turns talking off, and the device
+// remembers that choice. The microphone is used only while his page is open and on screen, and the sound never leaves
+// the device.
 // ============================================================
-const NAP_AFTER = 90; // seconds of nobody talking
+const PREF = 'sora:chirpy-talk';
+const wantsTalk = () => { try { return localStorage.getItem(PREF) !== 'off'; } catch { return true; } };
+const remember = (on) => { try { localStorage.setItem(PREF, on ? 'on' : 'off'); } catch { /* private mode */ } };
 const LINE = {
-  asking: 'Mic ki permission do, phir bolo…',
+  asking: 'Mic allow karo, phir mujhse baat karo…',
+  tap: 'Ek baar mujhe tap karo, phir bolo!',
   listening: 'Bolo, main sun raha hoon…',
   hearing: 'Haan haan, sun raha hoon…',
   speaking: 'Ab meri baari!',
 };
 const TROUBLE = {
-  denied: 'The microphone is blocked for this site. Allow it in your browser’s site settings, then try again.',
+  denied: 'Chirpy can’t hear you: the microphone is blocked. Allow it for this site in your browser’s settings, then try again. If this page opened inside another app, open it in Chrome or Safari.',
   nomic: 'No microphone was found on this device.',
   busy: 'Another app is using the microphone. Close it and try again.',
   insecure: 'Talking needs a secure (https) page.',
   unsupported: 'This browser can’t share its microphone with Chirpy. Try Chrome or Safari.',
   error: 'Chirpy couldn’t hear you just now. Try again.',
 };
-const Mic = () => <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21M8.500 21h7" /></svg>;
+const Mic = ({ off }) => <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21M8.500 21h7" />{off && <path d="M4 4l16 16" />}</svg>;
 
 const ChirpyTalk = forwardRef(function ChirpyTalk({ bird, onSay, disabled }, ref) {
-  const [state, setState] = useState('off'); // off | asking | listening | hearing | speaking | a key of TROUBLE
+  const [want, setWant] = useState(wantsTalk);
+  const [state, setState] = useState('idle'); // idle | asking | listening | hearing | speaking | a key of TROUBLE
+  const [asleep, setAsleep] = useState(false); // the sound is waiting for a first touch on the page
   const parrot = useRef(null);
   const meter = useRef(null);
   const raf = useRef(0);
   const sayRef = useRef(onSay); sayRef.current = onSay;
   const on = ['asking', 'listening', 'hearing', 'speaking'].includes(state);
 
-  const stop = (why) => {
+  const stop = (next = 'idle') => {
     cancelAnimationFrame(raf.current); raf.current = 0;
     const p = parrot.current; parrot.current = null; p?.close();
-    bird.current?.voice(0, 0); bird.current?.setTalking(false);
-    setState(why && TROUBLE[why] ? why : 'off');
-    if (why === 'nap') sayRef.current?.('Zzz… koi baat hi nahi kar raha. Phir bulana!');
-    else if (why === 'done') sayRef.current?.('Mazaa aaya! Phir baat karna.');
+    bird.current?.voice(0, 0); bird.current?.setTalking(false); setAsleep(false);
+    setState(next);
   };
 
   const loop = () => {
     const p = parrot.current; if (!p) return;
+    const sleeping = p.ctx.state !== 'running'; setAsleep((a) => (a === sleeping ? a : sleeping));
     if (p.state === 'speaking') bird.current?.voice(p.outLevel(), 0);
     else bird.current?.voice(0, 1);
     meter.current?.style.setProperty('--lvl', (p.state === 'speaking' ? p.outLevel() : p.inLevel).toFixed(3));
-    if (p.state === 'listening' && p.quietFor() > NAP_AFTER) { stop('nap'); return; }
     raf.current = requestAnimationFrame(loop);
   };
 
   const start = () => {
-    if (on || disabled) return;
+    if (parrot.current || disabled) return;
     if (!voiceSupported()) { setState('unsupported'); return; }
-    const ctx = makeContext(); // inside the tap, before anything waits, or iPhone keeps him silent
-    if (!ctx) { setState('unsupported'); return; }
-    bird.current?.wake();
+    const ctx = makeContext(); if (!ctx) { setState('unsupported'); return; }
     const p = new Parrot(ctx, { onState: (s) => { if (parrot.current === p && s !== 'stopped') setState(s); } });
     parrot.current = p; setState('asking');
     p.open().then((r) => {
@@ -66,31 +69,47 @@ const ChirpyTalk = forwardRef(function ChirpyTalk({ bird, onSay, disabled }, ref
     });
   };
 
-  useImperativeHandle(ref, () => ({ hush: (ms) => parrot.current?.hush(ms), active: () => Boolean(parrot.current) }), []);
-
+  // On by default: his ears open with the page (and again when the page comes back on screen), unless talking was turned off.
   useEffect(() => {
-    const away = () => { if (document.hidden && parrot.current) stop(); };
-    document.addEventListener('visibilitychange', away);
-    return () => { document.removeEventListener('visibilitychange', away); cancelAnimationFrame(raf.current); parrot.current?.close(); parrot.current = null; };
+    if (!want || disabled) return undefined;
+    if (!document.hidden) start();
+    const seen = () => { if (document.hidden) { if (parrot.current) stop(); } else if (!parrot.current) start(); };
+    document.addEventListener('visibilitychange', seen);
+    return () => { document.removeEventListener('visibilitychange', seen); stop(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [want, disabled]);
+
+  // Opened straight from a link, the browser keeps sound shut until the page is touched once: the first touch wakes it.
+  useEffect(() => {
+    const wake = () => { parrot.current?.ctx.resume?.().catch(() => {}); bird.current?.wake(); };
+    const evs = ['pointerdown', 'touchend', 'keydown'];
+    evs.forEach((e) => document.addEventListener(e, wake, { passive: true, capture: true }));
+    return () => evs.forEach((e) => document.removeEventListener(e, wake, { capture: true }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!on) {
+  useImperativeHandle(ref, () => ({ hush: (ms) => parrot.current?.hush(ms), active: () => Boolean(parrot.current) }), []);
+
+  const turnOff = () => { remember(false); setWant(false); sayRef.current?.('Theek hai, chup ho gaya. Jab mann ho, Talk on dabana.'); };
+  const turnOn = () => { remember(true); if (want) start(); else setWant(true); };
+
+  if (!want || (!on && state !== 'idle')) {
     return (
       <div className="nest-talk">
-        <button type="button" className="nest-talk__go" onClick={start} disabled={disabled}>
-          <Mic /><span><b>Talk to Chirpy</b><i>He says it back in his own voice</i></span>
+        <button type="button" className="nest-talk__go" onClick={turnOn} disabled={disabled}>
+          <Mic /><span><b>{want ? 'Try again' : 'Talk on'}</b><i>Chirpy says back whatever you say</i></span>
         </button>
-        {TROUBLE[state] && <p className="nest-talk__err" role="alert">{TROUBLE[state]}</p>}
+        {want && TROUBLE[state] && <p className="nest-talk__err" role="alert">{TROUBLE[state]}</p>}
       </div>
     );
   }
+  if (!on) return null; // starting up, or still an egg
   return (
-    <div className={`nest-talk is-on is-${state}`}>
+    <div className={`nest-talk is-on is-${asleep ? 'asking' : state}`}>
       <div className="nest-talk__live">
         <span className="nest-talk__mic" ref={meter} aria-hidden="true"><Mic /></span>
-        <p role="status">{LINE[state]}</p>
-        <button type="button" className="nest-talk__stop" onClick={() => stop('done')}>Stop</button>
+        <p role="status">{LINE[asleep && state === 'listening' ? 'tap' : state]}</p>
+        <button type="button" className="nest-talk__stop" onClick={turnOff}><Mic off />Talk off</button>
       </div>
       <p className="nest-talk__fine">Your voice stays on this device. Nothing is saved or sent.</p>
     </div>

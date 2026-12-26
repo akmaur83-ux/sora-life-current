@@ -5,9 +5,9 @@
 // understood, translated, kept or sent anywhere. The recording lives in this phone's memory for the few seconds it
 // takes to say it back, and is dropped straight after. Nothing here talks to a server.
 //
-// Browsers only allow sound and the microphone after a tap, so the page makes the AudioContext inside the tap
-// (makeContext) and hands it in. The microphone is asked for once; if it is refused, open() says so and nothing else
-// happens.
+// Browsers only let sound out after a touch on the page. Opened without one, the AudioContext waits (suspended) and
+// the page wakes it on the first touch. The microphone is asked for once; if it is refused, open() says so and nothing
+// else happens.
 // ============================================================
 const RATE = 1.62; // faster and higher together, like a cartoon bird; 1.5 to 1.7 still sounds like the same person
 const CHUNK = 2048;
@@ -17,7 +17,7 @@ const PRE_ROLL = 0.35; // keep the start of the first word
 
 export const voiceSupported = () => typeof window !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia) && Boolean(window.AudioContext || window.webkitAudioContext);
 
-/** Call straight from a tap, before anything is awaited, so iPhone lets the sound out. */
+/** Best called straight from a tap, before anything is awaited, so iPhone lets the sound out at once. */
 export function makeContext() {
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
   let c = null; try { c = new A({ latencyHint: 'interactive' }); } catch { try { c = new A(); } catch { return null; } }
@@ -52,7 +52,7 @@ export class Parrot {
       return 'error';
     }
     if (this.state === 'closed') { this.#release(); return 'error'; }
-    const c = this.ctx; if (c.state === 'suspended') await c.resume().catch(() => {});
+    const c = this.ctx; c.resume?.().catch(() => {}); // without a tap yet this waits; the page wakes it on the first touch
     this.src = c.createMediaStreamSource(this.stream);
     this.proc = c.createScriptProcessor(CHUNK, 1, 1); // works the same on Chrome, Safari and Firefox, and needs no extra file
     this.mute = c.createGain(); this.mute.gain.value = 0; this.src.connect(this.proc); this.proc.connect(this.mute); this.mute.connect(c.destination);
