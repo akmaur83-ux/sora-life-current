@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { cute, moveFor, pitchOf, trim } from '../src/chirpy3d/cuteVoice.js';
-import { Feelings, HEALS_MS, LINES, lineFor, lineSrc } from '../src/lib/chirpyFeelings.js';
+import { Feelings, HEALS_MS, GAP, LINES, lineFor, lineSrc } from '../src/lib/chirpyFeelings.js';
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'); let failed = 0;
 const test = async (n, fn) => { try { await fn(); console.log(`  PASS  ${n}`); } catch (e) { console.log(`  FAIL  ${n}\n        ${e.message.split('\n')[0]}`); failed++; } };
 const RATE = 48000;
@@ -26,9 +26,9 @@ await test('on from the start, and off stays off on this device', () => { assert
 await test('nothing he hears leaves the phone, and the microphone closes with the tab', () => { for (const f of ['src/lib/chirpyTalk.js', 'src/chirpy3d/cuteVoice.js', 'public/mic/chirpy-ear.js']) assert.doesNotMatch(read(f).replace('fetch(lineSrc(id))', '').replace("fetch(window.location.href, { cache: 'reload' })", ''), /fetch\(|XMLHttp|sendBeacon|WebSocket|supabase|MediaRecorder|indexedDB/); const t = read('src/lib/chirpyTalk.js'); assert.match(t, /document\.hidden && state\.mode !== 'off'\) hangUp/); assert.match(t, /\.getTracks\(\)\.forEach\(\(t\) => \{ t\.onended = null; t\.stop\(\)/); });
 await test('the site may ask for its own microphone; nobody embedded can, and the camera stays shut', () => { const v = read('vercel.json'); assert.match(v, /camera=\(\), microphone=\(self\), geolocation=\(\)/); });
 await test('smacks add up to sad; kindness or half a minute makes it well again', () => { let t = 1000; const h = new Feelings(() => t); assert.equal(h.slap(), 1); assert.equal(h.sad, false); t += 500; assert.equal(h.slap(), 2); assert.equal(h.sad, true); t += 500; assert.equal(h.slap(), 3); assert.equal(h.kind(), true); assert.equal(h.sad, false); assert.equal(h.kind(), false); h.slap(); h.slap(); t += HEALS_MS + 1; assert.equal(h.sad, false); });
-await test('he tells people off out loud: every line has its recording, and none comes twice running', () => {
+await test('he tells people off out loud: every line has its recording, and a line comes back only after seven others', () => {
   for (const [id, text] of Object.values(LINES).flat()) { const f = new URL(`..${'/public/voice/chirpy/'}${id}.mp3`, import.meta.url); assert.equal(lineSrc(id), `/public/voice/chirpy/${id}.mp3`); assert.ok(existsSync(f) && readFileSync(f).length > 8000 && readFileSync(f).length < 60000, id); assert.ok(text.length > 8); }
-  assert.ok(LINES[1].length >= 10); for (const k of [1, 2, 3, 'sorry', 'hello']) { let was = null; for (let i = 0; i < 40; i++) { const l = lineFor(k); assert.notEqual(l.id, was); was = l.id; } }
+  for (const mix of [[1], [2], [3], [1, 2, 3, 3, 1], ['sorry']]) { const said = []; for (let i = 0; i < 400; i++) { const l = lineFor(mix[i % mix.length]); assert.ok(!said.slice(mix[0] === 'sorry' ? -5 : -GAP).includes(l.id), `${l.id} came back too soon`); said.push(l.id); } assert.ok(new Set(said).size >= (mix[0] === 'sorry' ? 6 : 8)); }
   assert.doesNotMatch(Object.values(LINES).flat().map((l) => l[1]).join(' '), /saal[ei]\b|kutt|kamin|harami|chutiy|gadh/i);
 });
 await test('a page still carrying the old rule is fetched afresh once, never in a loop, and the app forgets its old copies', () => { const t = read('src/lib/chirpyTalk.js'); assert.match(t, /if \(barred\(\) && await renew\(\)\) return false;/); assert.match(t, /if \(sessionStorage\.getItem\(FRESH\)\) return false; sessionStorage\.setItem\(FRESH, '1'\)/); assert.match(read('sw.js'), /VERSION = 'sora-app-v2'/); });

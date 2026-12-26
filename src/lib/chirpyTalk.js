@@ -101,8 +101,8 @@ function reply(x, rate) {
   }, 30);
 }
 /** Out of his beak, with the beak moving. */
-function utter(y, rate, mouth, done) {
-  const mine = snd.speak(y, rate, () => { if (line !== mine) return; line = null; cancelAnimationFrame(raf); beak(null); done?.(); }); if (!mine) return false; line = mine;
+function utter(y, rate, mouth, done, how) {
+  const mine = snd.speak(y, rate, () => { if (line !== mine) return; line = null; cancelAnimationFrame(raf); beak(null); done?.(); }, how); if (!mine) return false; line = mine;
   const move = () => { if (line !== mine) return; const q = mine.now() * 100; beak(q < 0 ? 0 : mouth[Math.min(mouth.length - 1, Math.floor(q))] || 0); raf = requestAnimationFrame(move); }; move(); return true;
 }
 // ---------- what he says by himself: recorded in the same voice ----------
@@ -116,7 +116,7 @@ export async function sayLine(id, { after = 0, done } = {}) {
   try {
     await warm(); if (!snd.wake()) { done?.(false); return; } const raw = await fetchLine(id); const b = await snd.context().decodeAudioData(raw.slice(0)); if (after) await new Promise((ok) => setTimeout(ok, Math.max(0, after - (performance.now() - t0)))); if (me !== next) { done?.(false); return; }
     const x = b.getChannelData(0); const B = Math.round(b.sampleRate / 100); const mouth = new Float32Array(Math.ceil(x.length / B)); let top = 1e-4; for (let q = 0; q < mouth.length; q++) { let e = 0; const end = Math.min(x.length, (q + 1) * B); for (let j = q * B; j < end; j++) e += x[j] * x[j]; mouth[q] = Math.sqrt(e / B); top = Math.max(top, mouth[q]); } let v = 0; for (let q = 0; q < mouth.length; q++) { const m = Math.min(1, Math.max(0, (mouth[q] / top - 0.08) * 1.7)); v += (m - v) * (m > v ? 0.75 : 0.42); mouth[q] = v; }
-    drop?.(); set({ own: true }); if (!utter(x, b.sampleRate, mouth, () => { set({ own: false }); done?.(true); })) { set({ own: false }); done?.(false); }
+    drop?.(); set({ own: true }); if (!utter(x, b.sampleRate, mouth, () => { set({ own: false }); done?.(true); }, { plain: true })) { set({ own: false }); done?.(false); }
   } catch { done?.(false); }
 }
 if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', () => { if (document.hidden && state.mode !== 'off') hangUp(); }); window.addEventListener('pagehide', () => hangUp()); }

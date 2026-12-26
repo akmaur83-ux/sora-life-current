@@ -716,7 +716,7 @@ index 8557399c..82adfa8b 100644
    }
  }
 diff --git a/src/chirpy3d/sound.js b/src/chirpy3d/sound.js
-index fc352791..f5001b91 100644
+index fc352791..a0355444 100644
 --- a/src/chirpy3d/sound.js
 +++ b/src/chirpy3d/sound.js
 @@ -47,6 +47,18 @@ export const setVoice = (stage) => { size.k = { egg: 1.5, hatchling: 1.42, chick
@@ -762,9 +762,9 @@ index fc352791..f5001b91 100644
 +let meter = null; const peep = new Float32Array(512);
 +export function sounding() { if (!ctx || !out) return false; if (!meter || meter.context !== ctx) { meter = ctx.createAnalyser(); meter.fftSize = 512; out.connect(meter); } meter.getFloatTimeDomainData(peep); let e = 0; for (const v of peep) e += v * v; return e / peep.length > 1e-6; }
 +/** Play samples in his voice's own little room. Returns { stop, at: when it began, s }. */
-+export function speak(samples, rate, done) {
++export function speak(samples, rate, done, { plain = false } = {}) { // plain: his own recordings, which need no help
 +  if (!on || !ctx) return null; hush(); const buf = ctx.createBuffer(1, samples.length, rate); buf.copyToChannel(samples, 0); const s = ctx.createBufferSource(); s.buffer = buf;
-+  const low = ctx.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = 210; const clear = ctx.createBiquadFilter(); clear.type = 'peaking'; clear.frequency.value = 3300; clear.Q.value = 0.8; clear.gain.value = 3.5; const soft = ctx.createBiquadFilter(); soft.type = 'highshelf'; soft.frequency.value = 9000; soft.gain.value = -5; const g = ctx.createGain(); g.gain.value = 1.6; const room = ctx.createGain(); room.gain.value = 0.35;
++  const low = ctx.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = plain ? 120 : 210; const clear = ctx.createBiquadFilter(); clear.type = 'peaking'; clear.frequency.value = 3300; clear.Q.value = 0.8; clear.gain.value = plain ? 0 : 3.5; const soft = ctx.createBiquadFilter(); soft.type = 'highshelf'; soft.frequency.value = 9000; soft.gain.value = plain ? 0 : -5; const g = ctx.createGain(); g.gain.value = 1.6; const room = ctx.createGain(); room.gain.value = plain ? 0.12 : 0.35;
 +  s.connect(low); low.connect(clear); clear.connect(soft); soft.connect(g); g.connect(out); g.connect(room); room.connect(air); const began = ctx.currentTime + 0.03; let over = false; const end = () => { if (over) return; over = true; g.disconnect(); done?.(); }; s.onended = end; s.start(began);
 +  return { at: began, s: buf.duration, now: () => ctx.currentTime - began - (ctx.outputLatency || ctx.baseLatency || 0), stop: () => { try { s.stop(); } catch { /* over */ } end(); } };
 +}
@@ -1212,13 +1212,13 @@ index 7af92570..06edb61a 100644
      </div>
 diff --git a/src/components/ChirpyTalk.jsx b/src/components/ChirpyTalk.jsx
 new file mode 100644
-index 00000000..f0cb988e
+index 00000000..f00167b4
 --- /dev/null
 +++ b/src/components/ChirpyTalk.jsx
 @@ -0,0 +1,65 @@
 +import { useCallback, useEffect, useRef } from 'react';
 +import { allowed, canTalk, hangUp, interrupt, learn, listen, onMouth, renewed, sayLine, setTalk, talkState, useTalk, warm } from '../lib/chirpyTalk.js';
-+import { HEAL_LINE, LINES, lineFor } from '../lib/chirpyFeelings.js';
++import { HEAL_LINE, HELLO, LINES, lineFor } from '../lib/chirpyFeelings.js';
 +
 +// ============================================================
 +// Everything about talking with the big Chirpy that his nest (/chirpy) and the window on every other page (ChirpyPop) share: he repeats
@@ -1236,7 +1236,7 @@ index 00000000..f0cb988e
 +
 +  useEffect(() => {
 +    warm(); const mouth = onMouth((v) => bird.current?.say(v)); let gone = false; let once = null; const back = renewed();
-+    const ids = window.setTimeout(() => learn([...LINES[1], ...LINES[3], ...LINES.sorry, ...LINES.hello].map(([id]) => id)), eager ? 900 : 4000);
++    const ids = window.setTimeout(() => learn(LINES[1].map(([id]) => id)), eager ? 900 : 4000);
 +    if (eager) { if (talkState().on && canTalk() && !quiet?.current) listen(); } else allowed().then((yes) => {
 +      if (gone || !yes || !talkState().on) return; const go = () => { if (!quiet?.current && talkState().on && talkState().mode === 'off') listen(); };
 +      if (navigator.userActivation?.hasBeenActive) go(); else { once = go; window.addEventListener('pointerup', once, { once: true }); }
@@ -1248,7 +1248,7 @@ index 00000000..f0cb988e
 +  // his wing goes to his ear while it is open
 +  useEffect(() => { bird.current?.listen((talk.mode === 'ready' || talk.mode === 'hearing' || talk.mode === 'thinking') && !talk.own); }, [talk.mode, talk.own, bird]);
 +  const ready = chatting && talk.mode !== 'asking';
-+  useEffect(() => { if (ready && !greeted.current) { greeted.current = true; tell('hello'); } }, [ready, tell]);
++  useEffect(() => { if (ready && !greeted.current) { greeted.current = true; setSay(pick(HELLO)); } }, [ready, setSay]);
 +  useEffect(() => {
 +    const line = { quiet: 'Thodi der chup baithte hain. Baat karni ho toh mujhe tap karna.', denied: 'Mic band hai mera. Allow kar do na, phir baatein karenge.', system: 'Phone ne hi mic band kar rakha hai. Settings mein on karo na.', nomic: 'Mic nahi mil raha mujhe. Zara check karoge?', muted: 'Meri awaaz band hai. Pehle sound on karo.', stale: 'Ek second… mic taiyaar kar raha hoon.' }[talk.why]; if (line) setSay(line);
 +  }, [talk.why, setSay]);
@@ -3759,52 +3759,68 @@ index 00000000..d131c1f4
 +}
 diff --git a/src/lib/chirpyFeelings.js b/src/lib/chirpyFeelings.js
 new file mode 100644
-index 00000000..69aaccf4
+index 00000000..8ff9fed6
 --- /dev/null
 +++ b/src/lib/chirpyFeelings.js
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,67 @@
 +// Smacking Chirpy, and making it up to him (owner, 2026-12-26: "usko maar bhi ske jiss se sad ho jaye"). One smack is an "aai!"; keep
 +// going and he is properly sad, until someone strokes him, says sorry, feeds him, or half a minute passes: he never holds a grudge,
 +// and it never touches his Seeds, his streak or anything a person has earned.
 +export const HEALS_MS = 30000;
-+/** What he says out loud, by himself: [the recording in public/voice/chirpy, the words in the bubble]. Made by scripts/chirpy-voice. 1: smacked, cross. 3: smacked again and again. */
++/** What he says out loud, by himself: [the recording in public/voice/chirpy, the words in the bubble]. Made by scripts/chirpy-voice. 1: smacked, cross. 3: smacked again and again, hurt. */
 +export const LINES = {
 +  1: [
 +    ['a1', 'Oye! Haath mat lagana mujhe!'],
-+    ['a2', 'Maarna hai toh machhar ko maaro na!'],
++    ['a2', 'Arre! Maarna hai toh machhar ko maaro na!'],
 +    ['a3', 'Main panchhi hoon, punching bag nahi!'],
 +    ['a4', 'Himmat hai toh phir se maar ke dikhao!'],
-+    ['a5', 'Ruko zara! Main mummy ko bulata hoon!'],
++    ['a5', 'Ruko zara, main mummy ko bulata hoon! Mummy!'],
 +    ['a6', 'Office ka gussa mujh par kyun nikaal rahe ho?'],
-+    ['a7', 'Mere baal kharab kar diye! Abhi set kiye the!'],
++    ['a7', 'Arre yaar! Mere baal kharab kar diye!'],
 +    ['a8', 'Dobara maara na, toh chonch maar dunga!'],
 +    ['a9', 'Yeh kya tareeka hai? Main shareef panchhi hoon!'],
 +    ['a10', 'Itna gussa? Jao, pehle thanda paani piyo!'],
-+    ['a11', 'Hmph! Katti! Ab baat nahi karunga!'],
++    ['a11', 'Katti! Ab baat nahi karunga tumse!'],
 +    ['a12', 'Chhota hoon, par darta nahi hoon main!'],
++    ['a13', 'Ouch! Yeh kya tha?'],
++    ['a16', 'Mango toh diya nahi, upar se maar rahe ho!'],
++    ['a18', 'Maine kya bigaada hai tumhara?'],
 +  ],
 +  3: [
-+    ['b1', 'Aaah! Itni zor se koi maarta hai kya?'],
-+    ['b2', 'Dil toot gaya mera. Aur thoda sa sir bhi.'],
-+    ['b3', 'Main ja raha hoon! Nahi, pehle sorry bolo!'],
-+    ['b4', 'Itna pyaara hoon, phir bhi maarte ho?'],
-+    ['b5', 'Bas karo! Ab main sach mein ro dunga!'],
++    ['b1', 'Aah! Itni zor se koi maarta hai kya?'],
++    ['b2', 'Dil toot gaya mera… aur thoda sa sir bhi.'],
++    ['b3', 'Main ja raha hoon! Nahi… pehle sorry bolo!'],
++    ['b4', 'Itna pyaara hoon… phir bhi maarte ho?'],
++    ['b5', 'Bas karo na… ab main sach mein ro dunga!'],
++    ['b6', 'Mujhe mummy ke paas jaana hai…'],
++    ['b7', 'Dekho, aansu aa gaye mere… ab khush?'],
 +  ],
 +  sorry: [
-+    ['s1', 'Theek hai, maaf kiya. Par ek mango lagega.'],
++    ['s1', 'Theek hai, maaf kiya. Par ek mango lagega!'],
 +    ['s2', 'Chalo, dost phir se! Pinky promise!'],
 +    ['s3', 'Hihi! Ab achha lag raha hai!'],
-+  ],
-+  hello: [
-+    ['h1', 'Bolo bolo, main sun raha hoon!'],
-+    ['h2', 'Haan ji! Kuch bolo, main waisa hi bolunga!'],
-+    ['h3', 'Aa gaye aap? Chalo, baatein karte hain!'],
++    ['s4', 'Hmm… is baar maaf kiya. Bas is baar!'],
++    ['s5', 'Aise hi pyaar se raha karo na!'],
++    ['s6', 'Achha baba, maan gaya! Khush?'],
 +  ],
 +};
-+const lastLine = {};
-+/** One of them at random, never the same twice running. After the second smack he may be cross or hurt. */
-+export function lineFor(what, rnd = Math.random) { const l = what === 2 ? [...LINES[1], ...LINES[3]] : LINES[what]; const left = l.filter(([id]) => id !== lastLine[what]); const pick = left[Math.floor(rnd() * left.length)]; lastLine[what] = pick[0]; return { id: pick[0], text: pick[1] }; }
++/**
++ * One of them at random, and not one he has said lately (owner, 2026-12-26: "ek line dobara repeat na ho ... 6,7 lines ke baad vo line
++ * repeat ho"): a line comes back only after at least seven others (five, when he is making up: there are six of those). He remembers across pages and visits, on this device. Once he is
++ * hurt he may still be cross; a third or later smack is more often a hurt line.
++ */
++export const GAP = 7; const SAID = 'sora:chirpy-said'; let memory = null;
++const remember = () => { if (!memory) { try { memory = JSON.parse(localStorage.getItem(SAID)) || {}; } catch { memory = {}; } if (typeof memory !== 'object' || Array.isArray(memory)) memory = {}; } return memory; };
++export function lineFor(what, rnd = Math.random) {
++  const kind = what === 'sorry' ? what : 'smack'; const m = remember(); const lately = Array.isArray(m[kind]) ? m[kind] : [];
++  const gap = Math.min(GAP, (kind === 'smack' ? LINES[1].length + LINES[3].length : LINES[kind].length) - 1); const near = lately.slice(-gap); const fresh = (l) => l.filter(([id]) => !near.includes(id)); let left = kind !== 'smack' ? fresh(LINES[kind]) : what === 1 ? fresh(LINES[1]) : what === 3 && rnd() < 0.6 ? fresh(LINES[3]) : fresh([...LINES[1], ...LINES[3]]);
++  if (!left.length) left = fresh(kind === 'smack' ? [...LINES[1], ...LINES[3]] : LINES[kind]);
++  const [id, text] = left[Math.floor(rnd() * left.length)]; m[kind] = [...lately, id].slice(-GAP); try { localStorage.setItem(SAID, JSON.stringify(m)); } catch { /* private mode: remembered for this page */ }
++  return { id, text };
++}
 +export const lineSrc = (id) => `/public/voice/chirpy/${id}.mp3`;
++/** Shown when his ear opens; not spoken. */
++export const HELLO = ['Bolo bolo, main sun raha hoon!', 'Haan ji! Kuch bolo, main bhi wahi bolunga!', 'Mera kaan aapki taraf hai. Bolo na!', 'Gaana sunao, main bhi gaunga!'];
 +export const HEAL_LINE = 'Chalo, bhool gaya. Dost?';
 +export class Feelings {
 +  constructor(now = () => Date.now()) { this.now = now; this.hits = []; this.sadAt = 0; }
@@ -3829,7 +3845,7 @@ index 3dc85a84..2d36b5fc 100644
  import { isPurchasable } from '../data/products.js';
 diff --git a/src/lib/chirpyTalk.js b/src/lib/chirpyTalk.js
 new file mode 100644
-index 00000000..26d53d86
+index 00000000..90cbb0e5
 --- /dev/null
 +++ b/src/lib/chirpyTalk.js
 @@ -0,0 +1,122 @@
@@ -3936,8 +3952,8 @@ index 00000000..26d53d86
 +  }, 30);
 +}
 +/** Out of his beak, with the beak moving. */
-+function utter(y, rate, mouth, done) {
-+  const mine = snd.speak(y, rate, () => { if (line !== mine) return; line = null; cancelAnimationFrame(raf); beak(null); done?.(); }); if (!mine) return false; line = mine;
++function utter(y, rate, mouth, done, how) {
++  const mine = snd.speak(y, rate, () => { if (line !== mine) return; line = null; cancelAnimationFrame(raf); beak(null); done?.(); }, how); if (!mine) return false; line = mine;
 +  const move = () => { if (line !== mine) return; const q = mine.now() * 100; beak(q < 0 ? 0 : mouth[Math.min(mouth.length - 1, Math.floor(q))] || 0); raf = requestAnimationFrame(move); }; move(); return true;
 +}
 +// ---------- what he says by himself: recorded in the same voice ----------
@@ -3951,7 +3967,7 @@ index 00000000..26d53d86
 +  try {
 +    await warm(); if (!snd.wake()) { done?.(false); return; } const raw = await fetchLine(id); const b = await snd.context().decodeAudioData(raw.slice(0)); if (after) await new Promise((ok) => setTimeout(ok, Math.max(0, after - (performance.now() - t0)))); if (me !== next) { done?.(false); return; }
 +    const x = b.getChannelData(0); const B = Math.round(b.sampleRate / 100); const mouth = new Float32Array(Math.ceil(x.length / B)); let top = 1e-4; for (let q = 0; q < mouth.length; q++) { let e = 0; const end = Math.min(x.length, (q + 1) * B); for (let j = q * B; j < end; j++) e += x[j] * x[j]; mouth[q] = Math.sqrt(e / B); top = Math.max(top, mouth[q]); } let v = 0; for (let q = 0; q < mouth.length; q++) { const m = Math.min(1, Math.max(0, (mouth[q] / top - 0.08) * 1.7)); v += (m - v) * (m > v ? 0.75 : 0.42); mouth[q] = v; }
-+    drop?.(); set({ own: true }); if (!utter(x, b.sampleRate, mouth, () => { set({ own: false }); done?.(true); })) { set({ own: false }); done?.(false); }
++    drop?.(); set({ own: true }); if (!utter(x, b.sampleRate, mouth, () => { set({ own: false }); done?.(true); }, { plain: true })) { set({ own: false }); done?.(false); }
 +  } catch { done?.(false); }
 +}
 +if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', () => { if (document.hidden && state.mode !== 'off') hangUp(); }); window.addEventListener('pagehide', () => hangUp()); }

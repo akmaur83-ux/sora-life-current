@@ -161,9 +161,9 @@ export const context = () => ctx;
 let meter = null; const peep = new Float32Array(512);
 export function sounding() { if (!ctx || !out) return false; if (!meter || meter.context !== ctx) { meter = ctx.createAnalyser(); meter.fftSize = 512; out.connect(meter); } meter.getFloatTimeDomainData(peep); let e = 0; for (const v of peep) e += v * v; return e / peep.length > 1e-6; }
 /** Play samples in his voice's own little room. Returns { stop, at: when it began, s }. */
-export function speak(samples, rate, done) {
+export function speak(samples, rate, done, { plain = false } = {}) { // plain: his own recordings, which need no help
   if (!on || !ctx) return null; hush(); const buf = ctx.createBuffer(1, samples.length, rate); buf.copyToChannel(samples, 0); const s = ctx.createBufferSource(); s.buffer = buf;
-  const low = ctx.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = 210; const clear = ctx.createBiquadFilter(); clear.type = 'peaking'; clear.frequency.value = 3300; clear.Q.value = 0.8; clear.gain.value = 3.5; const soft = ctx.createBiquadFilter(); soft.type = 'highshelf'; soft.frequency.value = 9000; soft.gain.value = -5; const g = ctx.createGain(); g.gain.value = 1.6; const room = ctx.createGain(); room.gain.value = 0.35;
+  const low = ctx.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = plain ? 120 : 210; const clear = ctx.createBiquadFilter(); clear.type = 'peaking'; clear.frequency.value = 3300; clear.Q.value = 0.8; clear.gain.value = plain ? 0 : 3.5; const soft = ctx.createBiquadFilter(); soft.type = 'highshelf'; soft.frequency.value = 9000; soft.gain.value = plain ? 0 : -5; const g = ctx.createGain(); g.gain.value = 1.6; const room = ctx.createGain(); room.gain.value = plain ? 0.12 : 0.35;
   s.connect(low); low.connect(clear); clear.connect(soft); soft.connect(g); g.connect(out); g.connect(room); room.connect(air); const began = ctx.currentTime + 0.03; let over = false; const end = () => { if (over) return; over = true; g.disconnect(); done?.(); }; s.onended = end; s.start(began);
   return { at: began, s: buf.duration, now: () => ctx.currentTime - began - (ctx.outputLatency || ctx.baseLatency || 0), stop: () => { try { s.stop(); } catch { /* over */ } end(); } };
 }

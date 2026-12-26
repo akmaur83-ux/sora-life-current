@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { allowed, canTalk, hangUp, interrupt, learn, listen, onMouth, renewed, sayLine, setTalk, talkState, useTalk, warm } from '../lib/chirpyTalk.js';
-import { HEAL_LINE, LINES, lineFor } from '../lib/chirpyFeelings.js';
+import { HEAL_LINE, HELLO, LINES, lineFor } from '../lib/chirpyFeelings.js';
 
 // ============================================================
 // Everything about talking with the big Chirpy that his nest (/chirpy) and the window on every other page (ChirpyPop) share: he repeats
@@ -18,7 +18,7 @@ export function useChirpyTalk({ bird, setSay, quiet, eager = false }) {
 
   useEffect(() => {
     warm(); const mouth = onMouth((v) => bird.current?.say(v)); let gone = false; let once = null; const back = renewed();
-    const ids = window.setTimeout(() => learn([...LINES[1], ...LINES[3], ...LINES.sorry, ...LINES.hello].map(([id]) => id)), eager ? 900 : 4000);
+    const ids = window.setTimeout(() => learn(LINES[1].map(([id]) => id)), eager ? 900 : 4000);
     if (eager) { if (talkState().on && canTalk() && !quiet?.current) listen(); } else allowed().then((yes) => {
       if (gone || !yes || !talkState().on) return; const go = () => { if (!quiet?.current && talkState().on && talkState().mode === 'off') listen(); };
       if (navigator.userActivation?.hasBeenActive) go(); else { once = go; window.addEventListener('pointerup', once, { once: true }); }
@@ -30,7 +30,7 @@ export function useChirpyTalk({ bird, setSay, quiet, eager = false }) {
   // his wing goes to his ear while it is open
   useEffect(() => { bird.current?.listen((talk.mode === 'ready' || talk.mode === 'hearing' || talk.mode === 'thinking') && !talk.own); }, [talk.mode, talk.own, bird]);
   const ready = chatting && talk.mode !== 'asking';
-  useEffect(() => { if (ready && !greeted.current) { greeted.current = true; tell('hello'); } }, [ready, tell]);
+  useEffect(() => { if (ready && !greeted.current) { greeted.current = true; setSay(pick(HELLO)); } }, [ready, setSay]);
   useEffect(() => {
     const line = { quiet: 'Thodi der chup baithte hain. Baat karni ho toh mujhe tap karna.', denied: 'Mic band hai mera. Allow kar do na, phir baatein karenge.', system: 'Phone ne hi mic band kar rakha hai. Settings mein on karo na.', nomic: 'Mic nahi mil raha mujhe. Zara check karoge?', muted: 'Meri awaaz band hai. Pehle sound on karo.', stale: 'Ek second… mic taiyaar kar raha hoon.' }[talk.why]; if (line) setSay(line);
   }, [talk.why, setSay]);
