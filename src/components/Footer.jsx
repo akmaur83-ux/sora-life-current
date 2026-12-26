@@ -7,7 +7,7 @@ import { useConsumerCare } from '../lib/consumerCare.js';
 import InstallApp from './InstallApp.jsx';
 import { BRANDS } from '../lib/brands.js';
 import FunNote from './FunNote.jsx';
-import ChirpyDoor from './ChirpyDoor.jsx';
+import ChirpyBuddy from './ChirpyBuddy.jsx';
 import ConsentBanner from './ConsentBanner.jsx';
 import { openConsent } from '../lib/consent.js';
 import { useIsAdmin } from '../lib/adminAuth.jsx';
@@ -37,7 +37,7 @@ export default function Footer() {
     <>
     {/* A sticker and a little joke on every page, and one that peeks in while scrolling (2026-12-19). */}
     <FunNote band />
-    <ChirpyDoor />
+    <ChirpyBuddy />
     <ConsentBanner />
     <footer className="ftr">
       <div className="container">

@@ -8,8 +8,8 @@ import { knownHome, stageOf, useNest } from '../lib/chirpyNest.js';
 import { lockScroll, unlockScroll } from '../lib/scrollLock.js';
 
 // ============================================================
-// The big Chirpy, over any page (owner, 2026-12-26: "chirpy chota wala hta hi do bs direct bada hi ayega"). Opened from the small tab at the
-// edge (ChirpyDoor); he comes as he is in his nest, in his own clothes and place, listening straight away. Loaded only when opened.
+// The big Chirpy, over any page (owner, 2026-12-26: "chirpy chota wala hta hi do bs direct bada hi ayega"). Opened by tapping the little one
+// in the corner (ChirpyBuddy); he comes as he is in his nest, in his own clothes and place, listening straight away. Loaded only when opened.
 // ============================================================
 const PLAY = [['bhangra', 'Dance', 'Balle balle! Kandhe upar!'], ['giggle', 'Tickle', 'Hehehe! Bas, bas!'], ['flip', 'Backflip', 'Ye dekha? Ye dekha?!'], ['kiss', 'Kiss', 'Mwah! Sambhal ke rakhna.']];
 export default function ChirpyPop({ onClose }) {

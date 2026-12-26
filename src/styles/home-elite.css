@@ -1373,6 +1373,7 @@ body:has(.auth__chirpy) .chb { display: none; }
 @media (min-width: 900px) { .chb { left: 34px; width: 84px; } .chb__bird { width: 84px; height: 112px; } .chf { width: 160px; margin-left: -80px; } }
 @media (prefers-reduced-motion: no-preference) { .chb .chb__bird, .chb.is-dancing .chb__bird { animation: none; } }
 .chb__say { left: 58px; bottom: 80px; width: max-content; max-width: min(66vw, 250px); }
+@media (min-width: 900px) { .chb__say { left: 108px; bottom: 74px; } }
 .chb__pick { display: flex; align-items: center; gap: 8px; margin-top: 7px; padding: 6px; border-radius: 12px; background: #FBF3DF; color: #14281F; text-decoration: none; }
 .chb__pick img { flex: none; width: 44px; height: 44px; border-radius: 8px; object-fit: contain; background: #fff; }
 .chb__pick span { min-width: 0; display: grid; gap: 1px; }
