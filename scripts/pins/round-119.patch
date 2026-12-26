@@ -469,6 +469,283 @@ index a30c5c5b..424ac26a 100644
    ['gold', 'Gold members'],
    ['silver', 'Silver members'],
  ];
+diff --git a/src/chirpy3d/cuteVoice.js b/src/chirpy3d/cuteVoice.js
+new file mode 100644
+index 00000000..c6f3c3a4
+--- /dev/null
++++ b/src/chirpy3d/cuteVoice.js
+@@ -0,0 +1,80 @@
++// ============================================================
++// What someone says, in Chirpy's voice (owner, 2026-12-26: "talking tom jaisa ... jo bhi hum bole usi tone or speed mein ... CUTE VOICE
++// MUST"). A sound goes in, the same words come out at exactly the same speed and with the same ups and downs, but from a very small
++// throat. Two things make a voice small, and they are moved separately (speeding a recording up moves both and hurries the words):
++//   * how fast the voice hums (pitch), moved to a small child's wherever the speaker's own voice sits;
++//   * how long the throat is (formants), a third shorter for a man, less for a woman, hardly at all for a child.
++// The method is pitch-synchronous overlap-add: the voice is cut into its own little pulses, each is squeezed, and they are laid out
++// closer together. Plain arithmetic on this device; nothing is sent anywhere or kept.
++// ============================================================
++const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
++
++/** Lower the rate by averaging, after a gentle low-pass: enough for finding pitch. */
++function slower(x, by) {
++  const n = Math.floor(x.length / by); const y = new Float32Array(n);
++  for (let i = 0; i < n; i++) { let s = 0; let w = 0; for (let k = -by; k < by * 2; k++) { const j = i * by + k; if (j < 0 || j >= x.length) continue; const g = 1 - Math.abs(k - (by - 1) / 2) / (by * 1.6); if (g > 0) { s += x[j] * g; w += g; } } y[i] = s / (w || 1); }
++  return y;
++}
++
++/** The voice's pitch every 8 ms: { hop, f: Hz or 0 where nothing hums }. The path that changes least wins, so it doesn't jump an octave. */
++export function pitchOf(x, rate) {
++  const by = Math.max(1, Math.round(rate / 8000)); const s = slower(x, by); const r = rate / by; const hop = 0.008; const H = r * hop; const lo = Math.floor(r / 520); const hi = Math.ceil(r / 68); const win = Math.round(r * 0.026);
++  const frames = Math.max(1, Math.floor((s.length - win - hi) / H)); let peak = 1e-9; const en = new Float32Array(frames);
++  for (let i = 0; i < frames; i++) { const a = Math.floor(i * H); let e = 0; for (let k = 0; k < win; k++) e += s[a + k] * s[a + k]; en[i] = e; if (e > peak) peak = e; }
++  const K = 5; const path = []; let prev = null;
++  for (let i = 0; i < frames; i++) {
++    const a = Math.floor(i * H); const c = [{ p: 0, cost: 0.42, bad: 0 }];
++    if (en[i] > peak * 0.0012) {
++      const v = new Float32Array(hi + 2);
++      for (let l = lo - 1; l <= hi + 1; l++) { let d = 0; let e = 0; for (let k = 0; k < win; k++) { const y = s[a + k + l] || 0; d += s[a + k] * y; e += y * y; } v[l] = d / Math.sqrt(en[i] * e + 1e-12); }
++      const top = []; for (let l = lo; l <= hi; l++) if (v[l] > 0.35 && v[l] >= v[l - 1] && v[l] > v[l + 1]) { const q = v[l - 1] - 2 * v[l] + v[l + 1]; const d = q ? (0.5 * (v[l - 1] - v[l + 1])) / q : 0; top.push({ p: l + d, v: Math.min(1, v[l] - 0.25 * (v[l - 1] - v[l + 1]) * d) - 0.055 * Math.log2(l / lo) }); } // the true top lies between samples; a shorter beat is likelier than its double
++      top.sort((m, n) => n.v - m.v); for (const t of top.slice(0, K)) c.push({ p: t.p, bad: 1 - t.v });
++    }
++    for (const n of c) { const own = n.p ? n.bad : 0.42; if (!prev) { n.sum = own; n.from = null; continue; } let best = Infinity; for (const m of prev) { const t = m.p && n.p ? Math.min(1.2, Math.abs(Math.log2(n.p / m.p)) * 1.5) : m.p || n.p ? 0.16 : 0; if (m.sum + t < best) { best = m.sum + t; n.from = m; } } n.sum = best + own; }
++    path.push(c); prev = c;
++  }
++  const f = new Float32Array(frames); let at = prev ? prev.reduce((m, n) => (n.sum < m.sum ? n : m)) : null;
++  for (let i = frames - 1; i >= 0 && at; i--) { f[i] = at.p ? r / at.p : 0; at = at.from; }
++  for (let i = 0; i < frames;) { if (!f[i]) { i += 1; continue; } let j = i; while (j < frames && f[j]) j += 1; if (j - i < 4) f.fill(0, i, j); i = j; } // a hum shorter than 30 ms is a click
++  return { hop, f };
++}
++
++/** How far to move a voice whose middle pitch is `mid` Hz: { up, small, mid }. */
++export function moveFor(mid) { const m = clamp(mid || 185, 75, 420); const goal = 405 + (m - 120) * 0.35; return { mid: m, up: clamp(goal / m, 1.2, 4.0), small: clamp(1.46 - (m - 110) * 0.0014, 1.12, 1.48) }; }
++
++/** Say it like Chirpy. x: samples -1..1. Returns { y, mouth: how open, 100 a second, mid }. Same length as x. `raw`: { up, small } for the test. */
++export function cute(x, rate, raw = null) {
++  const n = x.length; const { hop, f } = pitchOf(x, rate); const hums = [...f].filter(Boolean).sort((a, b) => a - b); const mid = hums.length > 6 ? hums[Math.floor(hums.length / 2)] : 0; const mv = { ...moveFor(mid), ...raw };
++  const pitch = (t) => f[clamp(Math.round(t / rate / hop), 0, f.length - 1)] || 0;
++  // ---------- where the voice's own pulses are ----------
++  const marks = []; const step = Math.round(rate * 0.0055); let i = 0; let last = -1; // last: the pulse before, while the voice hums on
++  while (i < n) {
++    const hz = pitch(i); if (!hz) { marks.push({ at: i, T: step, hum: false }); i += step; last = -1; continue; }
++    const T = rate / hz; let best = i;
++    if (last < 0) { let top = -1; for (let k = 0; k < T; k++) { const v = Math.abs(x[i + k] || 0); if (v > top) { top = v; best = i + k; } } } else {
++      const from = Math.round(last + T * 0.82); const to = Math.round(last + T * 1.18); const L = Math.round(T * 0.5); const skip = Math.max(1, Math.round(L / 60)); let top = -Infinity; best = Math.round(last + T);
++      for (let k = from; k <= to; k++) { let d = 0; let e = 1e-9; for (let q = -L; q < L; q += skip) { const a = x[last + q] || 0; const b = x[k + q] || 0; d += a * b; e += b * b; } const v = d / Math.sqrt(e); if (v > top) { top = v; best = k; } }
++    }
++    if (best >= n) break; marks.push({ at: best, T, hum: true }); last = best; i = Math.round(best + T * 0.6); if (!pitch(Math.round(best + T))) { i = Math.round(best + T); last = -1; } else i = Math.max(i, best + 1);
++    if (last >= 0) i = best + Math.round(T); // the next is looked for around last + T
++  }
++  if (!marks.length) return { y: new Float32Array(n), mouth: new Float32Array(1), mid };
++  // ---------- squeeze each pulse and lay them out again ----------
++  const y = new Float32Array(n + 16); const w = new Float32Array(n + 16); let k = 0; let t = marks[0].at; let odd = 7;
++  while (t < n) {
++    while (k + 1 < marks.length && Math.abs(marks[k + 1].at - t) <= Math.abs(marks[k].at - t)) k += 1;
++    const m = marks[k]; let c = m.at; if (!m.hum) { odd = (odd * 16807) % 2147483647; c += Math.round(((odd / 2147483647) - 0.5) * step * 1.6); } // breath and hiss must not start to hum
++    const half = (m.hum ? m.T : step * 1.7) / mv.small; const a = Math.ceil(t - half); const b = Math.floor(t + half);
++    for (let j = Math.max(0, a); j <= b && j < n; j++) { const u = (j - t) / half; const g = 0.5 + 0.5 * Math.cos(Math.PI * u); const p = c + (j - t) * mv.small; const q = Math.floor(p); if (q < 1 || q + 2 >= n) continue; const z = p - q; const [p0, p1, p2, p3] = [x[q - 1], x[q], x[q + 1], x[q + 2]]; y[j] += g * (p1 + 0.5 * z * (p2 - p0 + z * (2 * p0 - 5 * p1 + 4 * p2 - p3 + z * (3 * (p1 - p2) + p3 - p0)))); w[j] += g; }
++    t += m.hum ? m.T / mv.up : step / mv.small;
++  }
++  const out = new Float32Array(n); for (let j = 0; j < n; j++) out[j] = w[j] > 0.05 ? y[j] / Math.max(0.35, w[j]) : 0;
++  // ---------- as loud as he always is, soft at both ends, and how far his beak opens ----------
++  const B = Math.round(rate / 100); const mouth = new Float32Array(Math.ceil(n / B)); let loud = 1e-6; for (let q = 0; q < mouth.length; q++) { let e = 0; for (let j = q * B; j < Math.min(n, (q + 1) * B); j++) e += out[j] * out[j]; mouth[q] = Math.sqrt(e / B); } const order = [...mouth].sort((a, b) => a - b); loud = Math.max(1e-5, order[Math.floor(order.length * 0.9)]);
++  const gain = Math.min(30, 0.24 / loud); const edge = Math.round(rate * 0.012); for (let j = 0; j < n; j++) out[j] = Math.tanh(out[j] * gain * 1.1) / 1.1 * Math.min(1, j / edge, (n - 1 - j) / edge);
++  let v = 0; for (let q = 0; q < mouth.length; q++) { const m = clamp((mouth[q] / loud - 0.10) * 1.25, 0, 1); v += (m - v) * (m > v ? 0.75 : 0.42); mouth[q] = v; }
++  return { y: out, mouth, mid };
++}
++
++/** Only the talking: quiet cut from the end, a little breath kept at the start. */
++export function trim(x, rate, floor) { const B = Math.round(rate / 100); let a = -1; let b = 0; for (let q = 0; q * B < x.length; q++) { let e = 0; const end = Math.min(x.length, (q + 1) * B); for (let j = q * B; j < end; j++) e += x[j] * x[j]; if (Math.sqrt(e / B) > floor) { if (a < 0) a = q; b = q; } } if (a < 0) return x.subarray(0, 0); return x.subarray(Math.max(0, (a - 6) * B), Math.min(x.length, (b + 9) * B)); }
+diff --git a/src/chirpy3d/motion.js b/src/chirpy3d/motion.js
+index 3dcaa98a..ab31e64a 100644
+--- a/src/chirpy3d/motion.js
++++ b/src/chirpy3d/motion.js
+@@ -24,6 +24,9 @@ const zero = () => { const o = {}; for (const k in JOINTS) o[k] = 0; o.squash =
+ 
+ /** What he can do: seconds long, and what it adds to the pose. t runs 0..d. */
+ export const MOVES = {
++  // somebody smacked him (2026-12-26): p.side is where it came from. The head goes first, then he shakes the stars out.
++  ouch: { d: 1.25, f(p, t) { const s = p.side; const hit = bump(t, 0.10, 0.085); const e = env(t, 1.25, 0.05, 0.35); const dizzy = env(t - 0.42, 0.8, 0.12, 0.3); p.headY += s * 50 * hit + 15 * sin(t * 25) * dizzy; p.headR += s * 24 * hit + 5 * sin(t * 12.5) * dizzy; p.roll += s * 13 * bump(t, 0.16, 0.12); p.x += s * 0.13 * bump(t, 0.2, 0.15); p.squash += -0.17 * bump(t, 0.07, 0.05) + 0.06 * bump(t, 0.24, 0.07); p.y += 0.10 * bump(t, 0.24, 0.08);
++    p.lidU += 0.95 * env(t, 0.62, 0.05, 0.16); p.lidL += 0.45 * env(t, 0.62, 0.05, 0.16); p.jaw += 30 * env(t - 0.05, 0.55, 0.06, 0.2); p.brow += e; p.browA += 26 * e; p.browY += 0.8 * e; p.lidT += 10 * e; p.puff += 0.8 * hit + 0.2 * e; p.pupil -= 0.22 * dizzy; p.wR += 74 * bump(t, 0.16, 0.12) + 20 * e; p.wL += 74 * bump(t, 0.16, 0.12) + 20 * e; p.tail += 26 * hit; } },
+   hop: { d: 1.0, f(p, t) { const h = max(0, sin(PI * ease((t - 0.2) / 0.5))); p.y += h * 0.42; p.squash += -0.16 * bump(t, 0.13, 0.08) + 0.10 * bump(t, 0.33, 0.08) - 0.14 * bump(t, 0.76, 0.07); p.wR += 60 * h; p.wL += 60 * h; p.lidL += 0.12 * env(t, 1); p.tail += 22 * h; } },
+   greet: { d: 2.6, f(p, t) { const e = env(t, 2.6); p.wL += e * (112 + 24 * sin(t * 13)); p.bL -= e * 20; p.roll += e * 5; p.headR += e * -10; p.lidL += e * 0.1; p.jaw += 9 * max(0, sin(t * 11)) * env(t, 1.5); p.y += 0.05 * e * abs(sin(t * 6.5)); } },
+   eat: { d: 3.9, f(p, t) { const e = env(t, 3.4, 0.45, 0.4); const peck = max(0, sin((t - 0.45) * 8.2)) ** 2 * (t > 0.45 && t < 3 ? 1 : 0); p.pitch += e * 20; p.chestP += e * 10; p.headP += e * (2 + 20 * peck); p.jaw += 20 * peck; p.tail += e * 30; p.eyeY -= e * 0.75; p.headY *= 1 - e; p.eyeX *= 1 - e; p.wR += 7 * e * peck; p.wL += 7 * e * peck;
+@@ -102,10 +105,19 @@ export class Motion {
+     this.b = bird; this.rnd = random; this.t = 0; this.pos = {}; this.vel = {}; const z = zero(); for (const k in JOINTS) { this.pos[k] = z[k]; this.vel[k] = 0; }
+     this.move = null; this.queue = []; this.asleep = 0; this.wantSleep = false; this.petting = 0; this.petTo = 0; this.look = { x: 0, y: 0, on: 0 }; this.blinkAt = 1.6; this.blinkT = 9; this.head = { y: 0, p: 0, r: 0, at: 0 };
+     this.trail = { y: 0, vx: 0, x: 0 }; this.crest = 0; this.crestV = 0; this.wet = 0; this.flap = 0; this.onMove = null; this.nextIdle = 5; this.still = false; this.mood = null; this.moodT = 0; this.moodV = 0; this.onMood = null;
++    this.side = 1; this.hear = 0; this.hearV = 0; this.saying = 0; this.sayTo = 0; this.sayV = 0; this.blue = 0; this.blueV = 0; // listening, talking, hurt feelings
+   }
+   play(id) { if (!MOVES[id]) return; if (this.wantSleep) this.wantSleep = false; if (this.move && this.move.id === id && this.move.t < 0.4) return; this.move = { id, t: 0 }; this.nextIdle = 6 + this.rnd() * 5; }
+   /** Feel something for a while, then get over it. */
+   feel(id) { if (id && !MOODS[id]) return; this.mood = id || null; this.moodT = 0; this.onMood?.(this.mood); }
++  /** Somebody is talking to him: he leans in with a wing behind his ear. */
++  listen(on) { this.hear = on ? 1 : 0; }
++  /** He is talking: `level` 0..1 is how far the beak is open this moment, null when he has finished. */
++  say(level) { this.sayTo = level === null ? 0 : 1; this.saying = level || 0; }
++  /** Smacked from the left (-1) or the right (1). */
++  hit(side) { this.side = side; if (this.move?.id === 'ouch') this.move = null; this.play('ouch'); }
++  /** How hurt his feelings are, 0..1. It stays until someone is kind. */
++  sad(v) { this.blue = v; }
+   sleep(on) { this.wantSleep = on; if (on) this.move = null; }
+   pet(on) { this.petTo = on ? 1 : 0; }
+   lookAt(x, y, on = 1) { this.look.x = x; this.look.y = y; this.look.on = on; }
+@@ -119,17 +131,24 @@ export class Motion {
+     this.blinkT += dt; if (t > this.blinkAt) { this.blinkT = 0; this.blinkAt = t + (this.rnd() < 0.18 ? 0.28 : 1.8 + this.rnd() * 3.2); } p.lidU += bump(this.blinkT, 0.07, 0.05) * 1.05;
+     // eyes are never perfectly still: tiny quick jumps, and pupils that breathe
+     if (t > (this.sacAt || 0)) { this.sacAt = t + 0.25 + this.rnd() * 1.1; this.sac = { x: (this.rnd() - 0.5) * 0.13, y: (this.rnd() - 0.5) * 0.09 }; } p.eyeX += this.sac.x; p.eyeY += this.sac.y; p.pupil += 0.03 * sin(t * 0.9) + 0.02 * sin(t * 2.3);
+-    if (!this.move && !this.mood && !this.wantSleep && this.petting < 0.2 && !this.still) { this.nextIdle -= dt; if (this.nextIdle < 0) { const l = ['curious', 'preen', 'stretch', 'hop', 'curious', 'sing', 'yawn', 'giggle', 'wiggle', 'sneeze']; this.play(l[Math.floor(this.rnd() * l.length)]); } }
++    if (!this.move && !this.mood && !this.wantSleep && this.petting < 0.2 && !this.still && !this.hear && !this.sayTo && !this.blue) { this.nextIdle -= dt; if (this.nextIdle < 0) { const l = ['curious', 'preen', 'stretch', 'hop', 'curious', 'sing', 'yawn', 'giggle', 'wiggle', 'sneeze']; this.play(l[Math.floor(this.rnd() * l.length)]); } }
+   }
+ 
+   step(dt) {
+-    dt = min(dt, 0.05); this.t += dt; const p = zero(); p.spin = 0; p.flip = 0; this.#idle(p, dt);
++    dt = min(dt, 0.05); this.t += dt; const p = zero(); p.spin = 0; p.flip = 0; p.side = this.side; this.#idle(p, dt);
+     // the feeling fades in and out by itself; a dance or a nap is stronger than it
+     if (this.mood) { this.moodT += dt; if (this.moodT > MOODS[this.mood].d) { this.lastMood = this.mood; this.lastT = this.moodT; this.mood = null; this.onMood?.(null); } }
+     const want = (this.mood ? 1 : 0) * (this.move ? 0.35 : 1) * (1 - this.asleep); this.moodV += (want - this.moodV) * min(1, dt * 7); const show = this.mood || this.lastMood;
+     if (show && this.moodV > 0.01) { this.lastT = this.mood ? this.moodT : this.lastT + dt; const m = zero(); const o = zero(); MOODS[show].f(m, this.lastT); for (const k in JOINTS) p[k] += (m[k] - o[k]) * this.moodV; if (this.mood) this.lastMood = this.mood; } this.film?.(p, this.t);
+     if (this.move) { this.move.t += dt; const m = MOVES[this.move.id]; if (this.move.t >= m.d) { const id = this.move.id; this.move = null; this.onMove?.(id); } else m.f(p, this.move.t); }
+     this.petting += (this.petTo - this.petting) * min(1, dt * 7); const pt = this.petting; if (pt > 0.01) { p.lidL += pt * 0.9; p.headR += pt * (this.look.x * -16 + 5 * sin(this.t * 4)); p.headP -= pt * 4; p.squash -= pt * 0.035; p.wR += pt * 9; p.wL += pt * 9; p.tailY += pt * 14 * sin(this.t * 7); p.jaw += pt * 3 * abs(sin(this.t * 5)); }
++    // hurt: everything hangs a little, the eyes shine. Listening and talking go on top.
++    const near = (k, to, r) => { this[k] += (to - this[k]) * min(1, dt * r); return this[k]; }; const bl = near('blueV', this.blue * (this.mood ? 0.4 : 1) * (1 - pt), 3); const T = this.t;
++    if (bl > 0.01) { p.headP += bl * 15; p.headR += bl * 6 * sin(T * 0.7); p.lidU += bl * 0.20; p.lidT += bl * 13; p.brow += bl; p.browA += bl * 27; p.browY += bl * 0.5; p.tear += bl * 0.62; p.pupil += bl * 0.16; p.squash -= bl * 0.045; p.wR -= bl * 4; p.wL -= bl * 4; p.tail -= bl * 13; p.puff -= bl * 0.25; p.jaw += bl * 3 * max(0, sin(T * 9)) * (sin(T * 1.1) > 0.6 ? 1 : 0); p.eyeY -= bl * 0.25; }
++    const hv = near('hearV', this.hear * (this.move ? 0.2 : 1) * (1 - this.sayV) * (1 - 0.85 * this.blue), 9);
++    if (hv > 0.01) { const k = 1 - hv * 0.75; p.headY = p.headY * k - hv * 6; p.headR = p.headR * k + hv * (15 + 2.5 * sin(T * 2.1)); p.headP = p.headP * k + hv * 2; p.chestP += hv * 4; p.wR += hv * (138 + 5 * sin(T * 4.2)); p.bR -= hv * 32; p.lidU -= hv * 0.07; p.pupil += hv * 0.17; p.brow += hv; p.browY += hv * (1.2 + 0.4 * sin(T * 2.6)); p.cheek += hv * 0.45; p.tailY += hv * 7 * sin(T * 4); }
++    const sv = near('sayV', this.sayTo, 12);
++    if (sv > 0.01) { const l = this.saying; const k = 1 - sv * 0.8; p.headY = p.headY * k + sv * 9 * sin(T * 1.9); p.headR = p.headR * k + sv * 7 * sin(T * 2.7 + 1); p.headP = p.headP * k + sv * (3 - 11 * l); p.jaw += sv * 48 * l; p.squash += sv * 0.05 * l; p.y += sv * 0.035 * l; p.lidL += sv * 0.16 * l; p.cheek += sv * 0.6; p.brow += sv; p.browY += sv * (0.5 + 1.3 * l); p.wR += sv * (16 + 34 * l); p.wL += sv * (16 + 34 * l); p.pupil += sv * 0.12; p.tailY += sv * 10 * sin(T * 6); p.flush += sv * 0.25; }
+     this.asleep += ((this.wantSleep ? 1 : 0) - this.asleep) * min(1, dt * 1.6); const s = this.asleep;
+     if (s > 0.01) { const br = sin(this.t * 1.25); for (const k of ['headY', 'headP', 'headR', 'eyeX', 'eyeY', 'chestY']) p[k] *= 1 - s; p.lidU += s * 1.1; p.y -= s * 0.13; p.squash += s * (-0.05 + 0.022 * br); p.headY += s * 30; p.headP += s * (17 + 2 * br); p.headR += s * 13; p.wR += s * (4 + 2 * br); p.wL += s * (4 + 2 * br); p.tail -= s * 12; }
+     // springs, in small steps so a slow phone never makes them explode
+diff --git a/src/chirpy3d/scene.js b/src/chirpy3d/scene.js
+index 8557399c..70f48331 100644
+--- a/src/chirpy3d/scene.js
++++ b/src/chirpy3d/scene.js
+@@ -12,6 +12,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+ import { Chirpy, loadModel, softShadow } from './rig.js';
+ import { Motion, MOVES, seeded } from './motion.js';
+ import * as sound from './sound.js';
++import { Feelings, HEALS_MS } from '../lib/chirpyFeelings.js';
+ 
+ const FLOOR = -1.87;
+ export function lights(renderer, scene) {
+@@ -66,7 +67,7 @@ const LIFT = { cushion: 0.17 };
+ export { sound };
+ export class Home {
+   constructor(canvas, { onFail, onTouch, onDone, onMood, calm = false } = {}) {
+-    this.canvas = canvas; this.cb = { onFail, onTouch, onDone, onMood }; this.calm = calm; this.dead = false; this.bits = []; this.night = 0; this.nightTo = 0; this.visible = true; this.last = 0; this.slow = 0; this.spinTo = 0; this.spinNow = 0; this.zoom = 0; this.hatching = 0; this.home = {}; this.pieces = null; this.place = 'garden'; this.lift = 0; this.lamp = 0;
++    this.canvas = canvas; this.cb = { onFail, onTouch, onDone, onMood }; this.calm = calm; this.dead = false; this.bits = []; this.night = 0; this.nightTo = 0; this.visible = true; this.last = 0; this.slow = 0; this.spinTo = 0; this.spinNow = 0; this.zoom = 0; this.hatching = 0; this.home = {}; this.pieces = null; this.place = 'garden'; this.lift = 0; this.lamp = 0; this.heart = new Feelings();
+   }
+   async start({ stage, look, home = {} }) {
+     try {
+@@ -108,7 +109,7 @@ export class Home {
+ 
+   setNight(on, say = true) { if (Boolean(this.nightTo) === on) return; this.nightTo = on ? 1 : 0; this.m?.sleep(on); if (say) sound.play(on ? 'sleep' : 'wake'); }
+   act(id) {
+-    sound.wake();
++    sound.wake(); if (id !== 'sleep') this.#mend();
+     if (!this.m || this.bird.stage === 'egg') { if (this.m) { this.wobble = 1; sound.play('knock'); } return; }
+     if (id !== 'sleep' && this.nightTo) this.setNight(false, false);
+     this.bowl.visible = id === 'eat'; if (id === 'eat') { this.bowl.userData.seeds.count = 46; this.food = 0.001; } this.ball.visible = false;
+@@ -120,6 +121,16 @@ export class Home {
+     if (!this.m || this.bird.stage === 'egg') return; if (this.nightTo) this.setNight(false, false); if (!quiet) this.m.move = null; this.m.feel(id); if (!id) return; if (!quiet) sound.play(id);
+     if (id === 'love' || id === 'happy') this.#burst('heart', id === 'love' ? 9 : 3); if (id === 'surprised' || id === 'excited' || id === 'proud') this.#burst('star', 8);
+   }
++  /** Someone is talking to him; what he says back; told by the page (lib/chirpyTalk.js). */
++  listen(on) { if (this.m && this.bird.stage !== 'egg') this.m.listen(on); }
++  say(level) { this.m?.say(level); }
++  /** A smack on the head, from the side it came from. */
++  slap(x) {
++    if (!this.m || this.bird.stage === 'egg') return 0; sound.wake(); const n = this.heart.slap(); const side = x > 0 ? -1 : 1; this.m.move = null; this.m.feel(null); this.m.hit(side); this.m.sad(n > 1 ? 1 : 0); sound.play(['ouch', 'ouch2', 'cry'][n - 1]);
++    const k = this.bird.size; const at = new Vector3(-0.72 * side * k, FLOOR + 2.15 * k, 0.75); for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283; this.#bit('star', at, new Vector3(Math.cos(a) * 0.9, Math.sin(a) * 0.9 + 0.2, 0), 0.65, 0.15 + (i % 3) * 0.05); }
++    window.clearTimeout(this.sobs); if (n === 3) this.sobs = window.setTimeout(() => { if (!this.dead && this.heart.sad) this.m.feel('teary'); }, 900); if (n > 1) { window.clearTimeout(this.heal); this.heal = window.setTimeout(() => { if (!this.dead && this.#mend()) this.cb.onTouch?.('heal'); }, HEALS_MS - 200); } this.cb.onTouch?.(`slap${n}`); return n;
++  }
++  #mend() { window.clearTimeout(this.heal); window.clearTimeout(this.sobs); const was = this.heart.kind(); this.m?.sad(0); if (was && this.m?.mood === 'teary') this.m.feel(null); return was; }
+   #ended(id) { if (id === 'eat') this.bowl.visible = false; if (id === 'bath') this.m.wet = 0; const after = { eat: 'happy', bath: 'shy', catch: 'excited', hatch: 'surprised', flip: 'proud', bhangra: 'excited', ballet: 'proud', sneeze: 'shy' }[id]; if (after && !this.nightTo) this.feel(after, { quiet: true }); this.cb.onDone?.(id); }
+   #bit(kind, at, v, life, size, air) { if (this.bits.length > 110) return; const s = new Sprite(new SpriteMaterial({ map: this.tex[kind], transparent: true, depthWrite: false })); s.position.copy(at); s.scale.setScalar(size); this.scene.add(s); this.bits.push({ s, v, life, air, t: 0, size, wob: Math.random() * 6 }); }
+   #burst(kind, n) { const k = this.bird.size; for (let i = 0; i < n; i++) { const a = (i / n) * 6.283; this.#bit(kind, new Vector3(Math.cos(a) * 0.8 * k, FLOOR + 2.0 * k + Math.sin(a) * 0.5 * k, 0.7), new Vector3(Math.cos(a) * 0.45, 0.5 + Math.random() * 0.5, 0), 1.5 + Math.random() * 0.6, 0.16 + Math.random() * 0.12); } }
+@@ -130,12 +141,14 @@ export class Home {
+     const onBird = (p) => { const k = this.bird.size; const top = this.#screenY(FLOOR + 2.85 * k); const bot = this.#screenY(FLOOR); return p.y < top && p.y > bot && Math.abs(p.x) < 0.62 * k * this.#screenX(1) * 1.7; };
+     on('pointermove', (e) => { const p = at(e); this.gaze = { x: p.x, y: p.y + 0.05, until: this.m.t + 2.4 };
+       if (down) { const dx = e.clientX - down.x; const dy = e.clientY - down.y; down.way += Math.hypot(e.clientX - down.lx, e.clientY - down.ly); down.lx = e.clientX; down.ly = e.clientY; if (down.bird) { if (down.way > 14) { if (!down.pet) { down.pet = true; this.m.pet(true); this.petAt = this.m.t; if (this.m.mood === 'pouty') this.m.feel(null); sound.wake(); sound.setPurr(true); this.cb.onTouch?.('pet'); } down.h = (down.h || 0) + 1; if (down.h % 9 === 0) { const k = this.bird.size; this.#bit('heart', new Vector3((Math.random() - 0.5) * 1.2 * k, FLOOR + 2.7 * k, 0.6), new Vector3((Math.random() - 0.5) * 0.2, 0.55, 0), 1.4, 0.16 + Math.random() * 0.08); } } } else if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) this.spinTo = down.s + dx * 0.012; } });
+-    on('pointerdown', (e) => { sound.wake(); const p = at(e); down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, way: 0, bird: onBird(p), s: this.spinTo }; this.gaze = { x: p.x, y: p.y, until: this.m.t + 2.4 }; });
+-    const up = () => { if (!down) return; if (down.pet) { this.m.pet(false); sound.setPurr(false); if (this.m.t - this.petAt > 2.2) this.feel(this.m.t - this.petAt > 5 ? 'love' : 'shy'); } else if (down.way < 10 && down.bird) { if (this.bird.stage === 'egg') { this.wobble = 1; sound.play('knock'); this.cb.onTouch?.('egg'); } else if (this.nightTo) this.cb.onTouch?.('shh'); else if (this.#poked()) { this.feel('pouty'); this.cb.onTouch?.('pout'); } else { this.act(['hop', 'love', 'greet', 'curious', 'giggle', 'wiggle'][Math.floor(Math.random() * 6)]); if (this.m.move?.id === 'curious') sound.play('tap', { over: true }); this.cb.onTouch?.('tap'); } } if (!down.bird) this.spinTo = 0; down = null; };
++    on('pointerdown', (e) => { sound.wake(); const p = at(e); down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, way: 0, p, bird: onBird(p), s: this.spinTo }; this.gaze = { x: p.x, y: p.y, until: this.m.t + 2.4 }; });
++    const up = () => { if (!down) return; if (down.pet) { this.m.pet(false); sound.setPurr(false); if (this.m.t - this.petAt > 0.5 && this.#mend()) { this.feel('love', { quiet: true }); sound.play('better'); this.cb.onTouch?.('sorry'); } else if (this.m.t - this.petAt > 2.2) this.feel(this.m.t - this.petAt > 5 ? 'love' : 'shy'); } else if (down.way < 10 && down.bird) { const part = this.#part(down.p); if (this.bird.stage === 'egg') { this.wobble = 1; sound.play('knock'); this.cb.onTouch?.('egg'); } else if (this.nightTo) this.cb.onTouch?.('shh'); else if (this.cb.onTouch?.('first')) { /* the first tap opened his ear */ } else if (part === 'head') this.slap(down.p.x); else if (this.#poked()) { this.feel('pouty'); this.cb.onTouch?.('pout'); } else { this.act(part === 'feet' ? 'hop' : ['giggle', 'wiggle', 'giggle'][Math.floor(Math.random() * 3)]); this.cb.onTouch?.('tap'); } } if (!down.bird) this.spinTo = 0; down = null; };
+     on('pointerup', up); on('pointercancel', up); on('pointerleave', up);
+   }
+   /** Six taps in a few seconds is a lot for a small bird. Stroking him makes it up at once. */
+   #poked() { const t = this.m.t; this.pokes = (this.pokes || []).filter((x) => t - x < 5); this.pokes.push(t); if (this.pokes.length < 6) return false; this.pokes = []; return true; }
++  /** Head, tummy or feet: where a tap landed on him. */
++  #part(p) { const k = this.bird.size; const y = (n) => this.#screenY(FLOOR + n * k); return p.y > y(1.18) ? 'head' : p.y < y(0.28) ? 'feet' : 'tummy'; }
+   #screenY(y) { return new Vector3(0, y, 0).project(this.cam).y; }
+   #screenX(x) { return new Vector3(x, FLOOR + 1.2, 0).project(this.cam).x; }
+ 
+@@ -198,7 +211,7 @@ export class Home {
+   /** His picture right now, for sharing. */
+   picture() { this.r.render(this.scene, this.cam); return this.canvas; }
+   stop() {
+-    this.dead = true; sound.quiet(); cancelAnimationFrame(this.raf); this.off?.forEach((f) => f()); this.ro?.disconnect(); this.io?.disconnect(); if (this.vis) document.removeEventListener('visibilitychange', this.vis); if (this.lost) this.canvas.removeEventListener('webglcontextlost', this.lost);
++    this.dead = true; window.clearTimeout(this.heal); window.clearTimeout(this.sobs); sound.quiet(); cancelAnimationFrame(this.raf); this.off?.forEach((f) => f()); this.ro?.disconnect(); this.io?.disconnect(); if (this.vis) document.removeEventListener('visibilitychange', this.vis); if (this.lost) this.canvas.removeEventListener('webglcontextlost', this.lost);
+     this.bird?.dispose(); this.scene?.traverse((o) => { o.geometry?.dispose?.(); if (o.material && !Array.isArray(o.material)) o.material.dispose(); }); this.light?.env.dispose(); if (this.tex) Object.values(this.tex).forEach((x) => x.dispose()); this.r?.dispose();
+   }
+ }
+diff --git a/src/chirpy3d/sound.js b/src/chirpy3d/sound.js
+index fc352791..fff035c7 100644
+--- a/src/chirpy3d/sound.js
++++ b/src/chirpy3d/sound.js
+@@ -47,6 +47,18 @@ export const setVoice = (stage) => { size.k = { egg: 1.5, hatchling: 1.42, chick
+ const cheep = (b, t, f = 2500, v = 0.2, d = 0.10) => { const k = size.k; tone(b, t, f * k * 0.82, 0, d, v, 'sine', { curve: [[0.35, f * k * 1.28], [1, f * k * 0.86]] }); tone(b, t, f * k * 1.64, 0, d * 0.8, v * 0.16, 'sine', { curve: [[0.35, f * k * 2.5], [1, f * k * 1.7]] }); };
+ const trill = (b, t, n = 6, f = 2700, v = 0.16, gap = 0.062) => { for (let i = 0; i < n; i++) cheep(b, t + i * gap, f * (1 + 0.05 * Math.sin(i * 1.7)), v * (0.7 + 0.3 * Math.sin((Math.PI * (i + 0.5)) / n)), 0.045); };
+ const coo = (b, t, f = 900, v = 0.13, d = 0.32) => tone(b, t, f * size.k, 0, d, v, 'triangle', { a: 0.05, vib: 16, vibHz: 22, curve: [[0.4, f * size.k * 1.24], [1, f * size.k * 0.92]] });
++/**
++ * A tiny voice with a mouth (2026-12-26): a hum pushed through three resonances that slide from one vowel to the next, the way a
++ * throat does it. f: [[share of the length, Hz]…], from/to: a vowel below.
++ */
++const VOWEL = { a: [1180, 1950, 4000], i: [470, 3900, 4900], u: [500, 1250, 3700], e: [760, 3200, 4500], o: [700, 1350, 3800] };
++function vowel(b, t, d, f, from, to, v = 0.5, { vib = 14, vibHz = 7, a = 0.02, air: breath = 0.05 } = {}) {
++  const k = size.k ** 0.5; const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f[0][1] * k, at(t)); f.slice(1).forEach(([u, hz1]) => o.frequency.linearRampToValueAtTime(hz1 * k, at(t + d * u)));
++  const l = ctx.createOscillator(); const lg = ctx.createGain(); l.frequency.value = vibHz; lg.gain.value = vib; l.connect(lg); lg.connect(o.frequency); const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, at(t)); g.gain.linearRampToValueAtTime(v, at(t + a)); g.gain.setValueAtTime(v, at(t + d * 0.6)); g.gain.exponentialRampToValueAtTime(0.0001, at(t + d));
++  [0, 1, 2].forEach((i) => { const q = ctx.createBiquadFilter(); q.type = 'bandpass'; q.Q.value = [5, 8, 9][i]; q.frequency.setValueAtTime(VOWEL[from][i], at(t)); q.frequency.linearRampToValueAtTime(VOWEL[to][i], at(t + d * 0.7)); const w = ctx.createGain(); w.gain.value = [1, 0.75, 0.3][i]; o.connect(q); q.connect(w); w.connect(g); });
++  send(g, b); o.start(at(t)); l.start(at(t)); o.stop(at(t + d + 0.05)); l.stop(at(t + d + 0.05)); if (breath) noise(b, t, d * 0.8, v * breath, { f0: 4200, f1: 3000, q: 0.7, a: 0.03 });
++}
++const smack = (b, t, v = 0.3) => { noise(b, t, 0.035, v, { f0: 1900, f1: 900, q: 0.8, a: 0.001 }); thud(b, t, v * 0.8, 210); };
+ // ---------- things ----------
+ const bell = (b, t, n, v = 0.12, d = 0.7) => { tone(b, t, hz(n), hz(n), d, v); tone(b, t, hz(n) * 2.01, hz(n) * 2.01, d * 0.5, v * 0.35); tone(b, t, hz(n) * 5.4, hz(n) * 5.4, d * 0.12, v * 0.18); };
+ const sparkle = (b, t, n = 7, v = 0.07) => { const s = [84, 88, 91, 93, 96, 100, 103, 105]; for (let i = 0; i < n; i++) bell(b, t + i * 0.055, s[i % 8], v * (1 - i / (n * 1.6)), 0.5); };
+@@ -120,6 +132,13 @@ const FX = {
+   laughing: (b) => { for (let i = 0; i < 16; i++) cheep(b, 0.05 + i * 0.145 + Math.floor(i / 5) * 0.16, 2500 + 500 * (1 - (i % 5) / 5), 0.17, 0.06); },
+   sleepy: (b) => tone(b, 0.2, 760 * size.k, 0, 1.5, 0.11, 'triangle', { a: 0.3, vib: 9, vibHz: 5, curve: [[0.4, 1150 * size.k], [1, 520 * size.k]] }),
+   scared: (b) => { for (let i = 0; i < 12; i++) tone(b, 0.05 + i * 0.075, (1700 + (i % 2) * 260) * size.k, (1600 + (i % 2) * 260) * size.k, 0.05, 0.085, 'triangle'); cheep(b, 1.1, 3000, 0.16, 0.2); },
++  // smacked: 'aai!', then 'aaaii!', then he cries properly
++  ouch: (b) => { smack(b, 0); vowel(b, 0.07, 0.34, [[0, 620], [0.25, 930], [1, 560]], 'a', 'i', 0.5); },
++  ouch2: (b) => { smack(b, 0, 0.34); vowel(b, 0.06, 0.52, [[0, 700], [0.2, 1060], [0.6, 900], [1, 520]], 'a', 'i', 0.55, { vib: 26, vibHz: 9 }); noise(b, 0.72, 0.12, 0.05, { f0: 1800, f1: 3400, q: 1.1, a: 0.05 }); vowel(b, 0.9, 0.3, [[0, 560], [0.4, 640], [1, 430]], 'u', 'o', 0.26, { vib: 20, vibHz: 10 }); },
++  cry: (b) => { smack(b, 0, 0.34); vowel(b, 0.06, 0.5, [[0, 720], [0.2, 1120], [1, 560]], 'a', 'i', 0.55, { vib: 30, vibHz: 9 });
++    let t = 0.85; [[0.62, 900], [0.34, 760], [0.30, 720], [0.72, 860], [0.32, 700], [0.28, 640]].forEach(([d, f], i) => { noise(b, t - 0.10, 0.07, 0.045, { f0: 1500, f1: 3300, q: 1, a: 0.03 }); vowel(b, t, d, [[0, f * 0.8], [0.25, f], [1, f * 0.62]], i % 3 ? 'u' : 'a', 'a', 0.42 - i * 0.035, { vib: 34, vibHz: 8.5 }); t += d + 0.13; }); noise(b, t + 0.1, 0.10, 0.06, { f0: 1700, f1: 3200, q: 1.2, a: 0.03 }); vowel(b, t + 0.35, 0.36, [[0, 520], [0.4, 560], [1, 400]], 'u', 'u', 0.2, { vib: 18 }); },
++  hmm: (b) => vowel(b, 0, 0.26, [[0, 520], [1, 760]], 'u', 'i', 0.2, { vib: 6, air: 0 }),
++  better: (b) => { noise(b, 0, 0.09, 0.05, { f0: 1700, f1: 3200, q: 1.2, a: 0.03 }); vowel(b, 0.25, 0.42, [[0, 520], [0.5, 760], [1, 640]], 'o', 'e', 0.34); trill(b, 0.8, 4, 2800, 0.09); sparkle(b, 0.75, 6, 0.045); },
+   right: (b) => [79, 84, 88].forEach((n, i) => bell(b, i * 0.08, n, 0.11)), wrong: (b) => { boing(b, 0, 0.10); cheep(b, 0.35, 2000, 0.10, 0.16); },
+   no: (b) => { tone(b, 0, 420, 330, 0.10, 0.08, 'triangle'); tone(b, 0.12, 330, 260, 0.14, 0.08, 'triangle'); }, tick: (b) => tone(b, 0, 1200, 900, 0.03, 0.06),
+ };
+@@ -136,6 +155,19 @@ export function setPurr(v) {
+   if (v && on && ctx && !purr) { const o = ctx.createOscillator(); const g = ctx.createGain(); const l = ctx.createOscillator(); const lg = ctx.createGain(); const f = ctx.createBiquadFilter(); o.type = 'triangle'; o.frequency.value = 330 * size.k; l.frequency.value = 23; lg.gain.value = 0.05; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0.0001; g.gain.setTargetAtTime(0.06, ctx.currentTime, 0.12); l.connect(lg); lg.connect(g.gain); o.connect(f); f.connect(g); g.connect(out); o.start(); l.start(); purr = { o, l, g }; } else if (!v && purr) { const p = purr; purr = null; p.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08); p.o.stop(ctx.currentTime + 0.5); p.l.stop(ctx.currentTime + 0.5); }
+ }
+ 
++// ---------- saying something back (chirpyTalk.js) ----------
++export const context = () => ctx;
++/** Is anything coming out of him right now? His own ear must not take it for someone else. */
++let meter = null; const peep = new Float32Array(512);
++export function sounding() { if (!ctx || !out) return false; if (!meter || meter.context !== ctx) { meter = ctx.createAnalyser(); meter.fftSize = 512; out.connect(meter); } meter.getFloatTimeDomainData(peep); let e = 0; for (const v of peep) e += v * v; return e / peep.length > 1e-6; }
++/** Play samples in his voice's own little room. Returns { stop, at: when it began, s }. */
++export function speak(samples, rate, done) {
++  if (!on || !ctx) return null; hush(); const buf = ctx.createBuffer(1, samples.length, rate); buf.copyToChannel(samples, 0); const s = ctx.createBufferSource(); s.buffer = buf;
++  const low = ctx.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = 210; const clear = ctx.createBiquadFilter(); clear.type = 'peaking'; clear.frequency.value = 3300; clear.Q.value = 0.8; clear.gain.value = 3.5; const soft = ctx.createBiquadFilter(); soft.type = 'highshelf'; soft.frequency.value = 9000; soft.gain.value = -5; const g = ctx.createGain(); g.gain.value = 1.6; const room = ctx.createGain(); room.gain.value = 0.35;
++  s.connect(low); low.connect(clear); clear.connect(soft); soft.connect(g); g.connect(out); g.connect(room); room.connect(air); const began = ctx.currentTime + 0.03; let over = false; const end = () => { if (over) return; over = true; g.disconnect(); done?.(); }; s.onended = end; s.start(began);
++  return { at: began, s: buf.duration, now: () => ctx.currentTime - began - (ctx.outputLatency || ctx.baseLatency || 0), stop: () => { try { s.stop(); } catch { /* over */ } end(); } };
++}
++
+ /** Leaving the page: everything quiet. */
+ export function quiet() { hush(); setPurr(false); }
+ 
 diff --git a/src/components/AnsariFashion.jsx b/src/components/AnsariFashion.jsx
 index 89a183fd..c48c461b 100644
 --- a/src/components/AnsariFashion.jsx
@@ -636,11 +913,27 @@ index 00000000..35596215
 +  );
 +}
 diff --git a/src/components/ChirpyBuddy.jsx b/src/components/ChirpyBuddy.jsx
-index c0ab0099..23876b7a 100644
+index c0ab0099..295132c1 100644
 --- a/src/components/ChirpyBuddy.jsx
 +++ b/src/components/ChirpyBuddy.jsx
-@@ -21,7 +21,7 @@ import ChirpyFilm from './ChirpyFilm.jsx';
- // sound outside his own page. Under reduced motion he stands still and only speaks when tapped.
+@@ -11,6 +11,9 @@ import { chirpyPicks, PICK_LINES, withPoints } from '../lib/chirpyPicks.js';
+ import { smallPhoto } from '../lib/productImageVariants.js';
+ import { money } from '../lib/format.js';
+ import ChirpyFilm from './ChirpyFilm.jsx';
++import ChirpyTalkFilm from './ChirpyTalkFilm.jsx';
++import { allowed, canTalk, hangUp, interrupt, listen, setTalk, talkState, useTalk, warm } from '../lib/chirpyTalk.js';
++import { Feelings, HEALS_MS, HEAL_LINE, HEAR_LINES, SLAP_LINES, SORRY_LINES } from '../lib/chirpyFeelings.js';
+ 
+ // ============================================================
+ // Chirpy on every page (owner, 2026-12-19; feelings everywhere 2026-12-22: "product pe click kiya to emotion, add to
+@@ -18,10 +21,12 @@ import ChirpyFilm from './ChirpyFilm.jsx';
+ // something about what is being done (lib/chirpyFilm.js), dances or fools about every so often, and now and then
+ // points at a product he likes, at its real price. Out of the way: above the bottom bar and any buy bar, waits while
+ // the cookie choices are open, can be sent away for the visit, quiet on the checkout, never on the admin. He makes no
+-// sound outside his own page. Under reduced motion he stands still and only speaks when tapped.
++// sound outside his own page unless he is touched. Under reduced motion he stands still and only speaks when tapped.
++// Talking (2026-12-26, lib/chirpyTalk.js): tap him and he listens and says it back in his own small voice, until it goes quiet. While he
++// is listening a tap is a smack: "aai!", and more of them make him sad until someone says sorry or strokes him.
  // ============================================================
  const HIDE_KEY = 'sora:chirpy-away';
 -const SKIP = /^\/(?:admin|invoice|login|signin|chirpy)/;
@@ -648,15 +941,108 @@ index c0ab0099..23876b7a 100644
  const QUIET = /^\/(?:checkout|account|passport|creator)/; // someone is filling something in: feelings only, no chatter or picks
  const pick = (list) => list[Math.floor(Math.random() * list.length)];
  
-@@ -124,7 +124,7 @@ export default function ChirpyBuddy() {
+@@ -39,8 +44,9 @@ export default function ChirpyBuddy() {
+   const back = useRef(0); const quiet = useRef(0); const busyTill = useRef(0);
+   const added = useRef(0);
+   const lookNow = useRef(look); lookNow.current = look;
++  const talk = useTalk(); const chatting = talk.mode !== 'off'; const heart = useRef(null); heart.current ||= new Feelings(); const [sad, setSad] = useState(false); const heal = useRef(0); const lastTap = useRef(0); const rub = useRef(null);
+ 
+-  useEffect(() => { reduced.current = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false; return () => { window.clearTimeout(back.current); window.clearTimeout(quiet.current); }; }, []);
++  useEffect(() => { reduced.current = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false; return () => { window.clearTimeout(back.current); window.clearTimeout(quiet.current); window.clearTimeout(heal.current); }; }, []);
+   // Wait until the cookie choices are made, then come in.
+   useEffect(() => {
+     if (!waiting) return undefined;
+@@ -50,7 +56,7 @@ export default function ChirpyBuddy() {
+     return () => { window.clearInterval(t); window.removeEventListener(CONSENT_EVENT, check); };
+   }, [waiting]);
+ 
+-  const speak = (text, ms = 5000, product = null) => { if (!text) return; setSay({ text, product }); window.clearTimeout(quiet.current); quiet.current = window.setTimeout(() => setSay(null), ms); };
++  const speak = (text, ms = 5000, product = null, more = null) => { if (!text) return; setSay({ text, product, more }); window.clearTimeout(quiet.current); quiet.current = window.setTimeout(() => setSay(null), ms); };
+   /** Show a feeling for a moment, then go back to hovering. */
+   const feel = (id) => {
+     last.current = id; if (reduced.current) return; const f = film(id, lookNow.current); const ms = 700 + (f.loop ? Math.max(2, Math.round(3.4 / f.secs)) * f.secs : f.secs + 0.5) * 1000;
+@@ -62,6 +68,23 @@ export default function ChirpyBuddy() {
+     feel(pick(['love', 'excited', 'proud', 'surprised'])); speak(pick(PICK_LINES), 8000, { name: p.name, href: `/product/${p.slug}`, image: p.image, price: p.price, off: withPoints(p.price).off }); return true;
+   };
+   const off = away || waiting || SKIP.test(pathname);
++  // ---------- talking to him ----------
++  useEffect(() => { if (off && talkState().mode !== 'off') hangUp(); }, [off]);
++  useEffect(() => () => { if (talkState().mode !== 'off') hangUp(); }, []);
++  const wasOn = useRef(false);
++  useEffect(() => {
++    if (chatting && !wasOn.current && talk.mode !== 'asking') { wasOn.current = true; for (const k of ['talk', 'listen', 'ouch', 'sad']) { const i = new Image(); i.src = film(k, lookNow.current).src; } speak(pick(HEAR_LINES), 7000, null, 'chat'); }
++    if (!chatting && (wasOn.current || talk.why)) { wasOn.current = false; const why = { denied: 'Mic band hai. Browser mein is site ka microphone allow kar do, phir baat karte hain.', nomic: 'Mic nahi mil raha mujhe. Zara check karoge?', muted: 'Meri awaaz band hai. Mere nest mein sound on kar do.', quiet: 'Main thodi der aaram kar leta hoon. Baat karni ho toh tap karna.' }[talk.why]; if (why) speak(why, 6500); else setSay(null); }
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [talk.mode, talk.why]);
++  const chirp = (id) => import('../chirpy3d/sound.js').then((s) => { if (s.wake()) s.play(id, { over: false }); }, () => {});
++  const start = () => { setSay(null); listen(); };
++  const forgive = (line) => { window.clearTimeout(heal.current); setSad(false); feel('love'); chirp('better'); speak(line, 4200); };
++  const kind = () => { if (heart.current.kind()) { interrupt(); forgive(pick(SORRY_LINES)); return true; } return false; };
++  const slap = () => {
++    interrupt(); const n = heart.current.slap(); feel('ouch'); chirp(['ouch', 'ouch2', 'cry'][n - 1]); speak(pick(SLAP_LINES[n]), n > 1 ? 9000 : 3600, null, n > 1 ? 'sorry' : null);
++    if (n > 1) { setSad(true); window.clearTimeout(heal.current); heal.current = window.setTimeout(() => { heart.current.kind(); setSad(false); speak(HEAL_LINE, 3600); }, HEALS_MS); }
++  };
+ 
+   // A page opened: how he feels about it, or a line for it. Then, while it stays open, something every so often.
+   useEffect(() => {
+@@ -70,7 +93,7 @@ export default function ChirpyBuddy() {
+     const first = window.setTimeout(() => { if (kind) on(kind, { talk: kind === 'product' ? 0.75 : 1 }); else feel('happy'); if (!calm && (!kind || kind === 'home')) { const page = QUOTES[quoteSetFor(pathname)] || []; speak(Math.random() < 0.5 && page.length ? pick(page)[0] : pick(CHIRPY_LINES)); } }, kind === 'product' ? 900 : 2200);
+     let n = 0; let next = 0;
+     const later = () => { next = window.setTimeout(() => {
+-      if (!document.hidden && Date.now() > busyTill.current) { n += 1; if (calm) feel(react('random', last.current).feel); else if (n % 4 === 2 && suggest()) { /* he pointed at something */ } else if (n % 4 === 0) { feel(react('random', last.current).feel); speak(pick(CHIRPY_LINES)); } else feel(react('random', last.current).feel); }
++      if (!document.hidden && Date.now() > busyTill.current && talkState().mode === 'off' && !heart.current.sad) { n += 1; if (calm) feel(react('random', last.current).feel); else if (n % 4 === 2 && suggest()) { /* he pointed at something */ } else if (n % 4 === 0) { feel(react('random', last.current).feel); speak(pick(CHIRPY_LINES)); } else feel(react('random', last.current).feel); }
+       later(); }, 11000 + Math.random() * 9000); };
+     later();
+     return () => { window.clearTimeout(first); window.clearTimeout(next); };
+@@ -94,7 +117,7 @@ export default function ChirpyBuddy() {
+   useEffect(() => {
+     if (off || reduced.current) return undefined; let left = 0; let idle = 0;
+     const seenAgain = () => { if (document.hidden) { left = Date.now(); return; } if (left && Date.now() - left > 20000) on('back'); left = 0; };
+-    const awake = () => { window.clearTimeout(idle); idle = window.setTimeout(() => { if (!document.hidden) on('idle'); }, 75000); }; awake();
++    const awake = () => { window.clearTimeout(idle); idle = window.setTimeout(() => { if (!document.hidden && talkState().mode === 'off') on('idle'); }, 75000); }; awake();
+     document.addEventListener('visibilitychange', seenAgain); for (const e of ['pointerdown', 'scroll', 'keydown']) window.addEventListener(e, awake, { passive: true });
+     return () => { window.clearTimeout(idle); document.removeEventListener('visibilitychange', seenAgain); for (const e of ['pointerdown', 'scroll', 'keydown']) window.removeEventListener(e, awake); };
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+@@ -115,8 +138,16 @@ export default function ChirpyBuddy() {
+       </button>
+     );
+   }
+-  const onTap = () => { on('tap'); speak(pick(CHIRPY_LINES), 4600); };
+-  const sendAway = () => { setAway(true); try { sessionStorage.setItem(HIDE_KEY, '1'); } catch { /* ignore */ } };
++  const onTap = async () => {
++    if (rub.current?.done) { rub.current = null; return; } // that was a stroke
++    const again = Date.now() - lastTap.current < 2600; lastTap.current = Date.now(); const ready = talk.on && canTalk() && talk.why !== 'denied';
++    if (chatting) { if (talk.mode !== 'asking') slap(); return; } if (sad || (again && !ready)) { slap(); return; }
++    if (!ready) { on('tap'); speak(pick(CHIRPY_LINES), 4600); return; }
++    warm(); if (say?.more === 'ask' || await allowed()) { start(); return; } // someone new is told what he does before the browser asks for the microphone
++    feel('listen'); speak('Jo aap bologe, main wahi bolunga, meri wali awaaz mein. Try karein?', 9000, null, 'ask');
++  };
++  const stroke = { onPointerDown: (e) => { if (talk.on) warm(); rub.current = { x: e.clientX, y: e.clientY, way: 0 }; }, onPointerMove: (e) => { const r = rub.current; if (!r || r.done || (e.pointerType === 'mouse' && !e.buttons)) return; r.way += Math.hypot(e.clientX - r.x, e.clientY - r.y); r.x = e.clientX; r.y = e.clientY; if (r.way > 46) { r.done = true; if (!kind()) feel('shy'); } } };
++  const sendAway = () => { if (chatting) hangUp(); setAway(true); try { sessionStorage.setItem(HIDE_KEY, '1'); } catch { /* ignore */ } };
+   const todo = nest ? nest.missions.length - nest.done.length : 0; const it = say?.product;
+   return (
+     <div className={`chb${say ? ' has-say' : ''}`} data-feel={act.feel}>
+@@ -124,13 +155,16 @@ export default function ChirpyBuddy() {
          <div className="chb__say" role="status">
            <b>{MASCOT_NAME}</b> {say.text}
            {it ? (
 -            <Link to={it.href} className="chb__pick" onClick={() => setSay(null)}><img src={smallPhoto(it.image)} alt="" width="44" height="44" /><span><i>{it.name}</i><strong>{money(it.price)}</strong>{it.off > 0 && <em>Members: up to {money(it.off)} off with SORA Points</em>}</span></Link>
+-          ) : <Link to="/chirpy" className="chb__nest">{todo > 0 ? `${todo} mission${todo === 1 ? '' : 's'} today` : 'Visit my nest'}</Link>}
 +            <Link to={it.href} className="chb__pick" onClick={() => setSay(null)}><img src={smallPhoto(it.image, 44)} alt="" width="44" height="44" /><span><i>{it.name}</i><strong>{money(it.price)}</strong>{it.off > 0 && <em>Members: up to {money(it.off)} off with SORA Points</em>}</span></Link>
-           ) : <Link to="/chirpy" className="chb__nest">{todo > 0 ? `${todo} mission${todo === 1 ? '' : 's'} today` : 'Visit my nest'}</Link>}
++          ) : say.more === 'ask' ? <button type="button" className="chb__do" onClick={start}>Talk to {MASCOT_NAME}</button>
++            : say.more === 'sorry' && sad ? <button type="button" className="chb__do" onClick={kind}>Say sorry</button>
++              : say.more === 'chat' ? <button type="button" className="chb__nest" onClick={() => { setTalk(false); speak('Theek hai, ab main repeat nahi karunga. Mere nest mein wapas on kar sakte ho.', 5200); }}>Turn this off</button> : <Link to="/chirpy" className="chb__nest">{todo > 0 ? `${todo} mission${todo === 1 ? '' : 's'} today` : 'Visit my nest'}</Link>}
            <button type="button" className="chb__x" onClick={sendAway} aria-label={`Hide ${MASCOT_NAME} for this visit`}>×</button>
          </div>
+       )}
+-      <button type="button" className="chb__bird" onClick={onTap} aria-label={`${MASCOT_NAME}, the SORA mascot. Tap him and see.`}>
+-        {reduced.current ? <img src={look ? lookStill(look) : mascotSrc('wave')} alt="" width="96" height="96" /> : <ChirpyFilm feel={act.feel} look={look} turn={act.turn} />}
++      {chatting && talk.mode !== 'asking' && <button type="button" className={`chb__mic is-${talk.mode}`} onClick={() => hangUp()} aria-label="Microphone is on. Stop talking to him"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></svg></button>}
++      <button type="button" className="chb__bird" onClick={onTap} {...stroke} aria-label={chatting ? `${MASCOT_NAME} is listening. Say something and he says it back. Tap to smack him, stroke him to say sorry.` : `${MASCOT_NAME}, the SORA mascot. Tap him and talk.`}>
++        {reduced.current ? <img src={look ? lookStill(look) : mascotSrc('wave')} alt="" width="96" height="96" /> : talk.mode === 'talking' && act.feel === 'hover' ? <ChirpyTalkFilm look={look} /> : <ChirpyFilm feel={act.feel !== 'hover' ? act.feel : sad ? 'sad' : chatting && talk.mode !== 'asking' ? 'listen' : 'hover'} look={look} turn={act.turn} />}
+       </button>
+     </div>
+   );
 diff --git a/src/components/ChirpyPicks.jsx b/src/components/ChirpyPicks.jsx
 index ddd45a53..684318d0 100644
 --- a/src/components/ChirpyPicks.jsx
@@ -679,6 +1065,45 @@ index ddd45a53..684318d0 100644
                  <i>“{PICK_LINES[(i + round) % PICK_LINES.length]}”</i>
                  <b>{p.name}</b>
                  <span className="nest-picks__price"><strong>{money(p.price)}</strong>{was > 0 && <s aria-label={`MRP ${money(was)}`}>{money(was)}</s>}</span>
+diff --git a/src/components/ChirpyStage.jsx b/src/components/ChirpyStage.jsx
+index 7af92570..ed09f3ab 100644
+--- a/src/components/ChirpyStage.jsx
++++ b/src/components/ChirpyStage.jsx
+@@ -50,6 +50,9 @@ const ChirpyStage = forwardRef(function ChirpyStage({ stage, look, home, night,
+     /** A small sound for something on the page: coins, seeds, right, wrong, no, tick. */
+     ring(id) { const s = snd.current; if (s?.wake()) s.play(id, { over: true }); },
+     wake: () => snd.current?.wake(),
++    /** He leans in with a wing behind his ear; his beak follows what he is saying. */
++    listen: (on) => { if (on && night) onNight(false); bird.current?.listen(on); },
++    say: (level) => bird.current?.say(level),
+     setSound: (on) => snd.current?.setSound(on),
+     /** Him in his home, as it looks this moment. */
+     picture() {
+@@ -66,7 +69,7 @@ const ChirpyStage = forwardRef(function ChirpyStage({ stage, look, home, night,
+         <source media="(max-width: 859px)" srcSet={placeSrc(p, true)} />
+         <img ref={place} className="nest-stage__place" src={placeSrc(p)} alt="" width="1680" height="877" decoding="async" />
+       </picture>
+-      {mode !== 'picture' && <canvas ref={canvas} role="img" aria-label="Chirpy at home. Stroke him, tap him, or drag beside him to turn him around." />}
++      {mode !== 'picture' && <canvas ref={canvas} role="img" aria-label="Chirpy at home. Talk to him, stroke him, tickle his tummy, or drag beside him to turn him around." />}
+       {!live && <img className={`nest-stage__still${mode === 'waking' ? ' is-waking' : ''}`} src={still} alt="Chirpy" width="480" height="480" />}
+       {children}
+     </div>
+diff --git a/src/components/ChirpyTalkFilm.jsx b/src/components/ChirpyTalkFilm.jsx
+new file mode 100644
+index 00000000..bd7b0481
+--- /dev/null
++++ b/src/components/ChirpyTalkFilm.jsx
+@@ -0,0 +1,10 @@
++import { useEffect, useRef } from 'react';
++import { film } from '../lib/chirpyFilm.js';
++import { onMouth } from '../lib/chirpyTalk.js';
++
++/** Chirpy in the corner, talking: not a film that plays but twelve pictures of his beak, and his own voice picks which. */
++export default function ChirpyTalkFilm({ look, className = '' }) {
++  const img = useRef(null); const f = film('talk', look);
++  useEffect(() => onMouth((v) => { if (img.current) img.current.style.transform = `translateY(${-((Math.round((v || 0) * (f.frames - 1)) * 100) / f.frames).toFixed(4)}%)`; }), [f.frames, f.src]);
++  return <span className={`chf ${look === 'peacock' ? 'chf--wide ' : ''}${className}`}><img ref={img} src={f.src} alt="" width="320" height={320 * f.frames} /></span>;
++}
 diff --git a/src/components/ChristmasShop.jsx b/src/components/ChristmasShop.jsx
 index a1804cab..d13a653e 100644
 --- a/src/components/ChristmasShop.jsx
@@ -3137,6 +3562,48 @@ index 00000000..d131c1f4
 +  let token = null; try { token = (await supabase?.auth.getSession())?.data?.session?.access_token || null; } catch { /* signed out */ }
 +  try { await fetch('/api/creator/track', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ card: code, visitorId: id }), keepalive: true }); } catch { /* never the visitor's problem */ }
 +}
+diff --git a/src/lib/chirpyFeelings.js b/src/lib/chirpyFeelings.js
+new file mode 100644
+index 00000000..b58731d7
+--- /dev/null
++++ b/src/lib/chirpyFeelings.js
+@@ -0,0 +1,20 @@
++// Smacking Chirpy, and making it up to him (owner, 2026-12-26: "usko maar bhi ske jiss se sad ho jaye"). One smack is an "aai!"; keep
++// going and he is properly sad, until someone strokes him, says sorry, feeds him, or half a minute passes: he never holds a grudge,
++// and it never touches his Seeds, his streak or anything a person has earned.
++export const HEALS_MS = 30000;
++export const SLAP_LINES = {
++  1: ['Aai! Kyun maara?', 'Oye! Lagti hai na!', 'Arre! Main chhota sa toh hoon.', 'Haww! Aapne mujhe maara?'],
++  2: ['Aaaii! Main mummy ko bataunga!', 'Bas karo na… dard ho raha hai.', 'Ab main sach mein sad hoon.'],
++  3: ['Uhu… uhu… ab sehlao mujhe.', 'Waaah! Koi sorry bolega ya nahi?', 'Itna pyaara hoon, phir bhi maarte ho…'],
++};
++export const SORRY_LINES = ['Theek hai, maaf kiya. Par ek mango lagega.', 'Hihi… ab achha lag raha hai.', 'Chalo dost phir se. Pinky promise.'];
++export const HEAL_LINE = 'Chalo, bhool gaya. Dost?';
++export const HEAR_LINES = ['Bolo bolo, main sun raha hoon!', 'Kuch bolo, main waisa hi bolunga.', 'Mera kaan aapki taraf hai.'];
++export class Feelings {
++  constructor(now = () => Date.now()) { this.now = now; this.hits = []; this.sadAt = 0; }
++  get sad() { return this.sadAt > 0 && this.now() - this.sadAt < HEALS_MS; }
++  /** Smacked. How badly he takes it: 1, 2 or 3. */
++  slap() { const t = this.now(); this.hits = this.hits.filter((x) => t - x < 9000); this.hits.push(t); const n = Math.min(3, this.hits.length + (this.sad ? 1 : 0)); if (n > 1) this.sadAt = t; return n; }
++  /** Somebody was kind. True if there was something to forgive. */
++  kind() { const was = this.sad; this.sadAt = 0; this.hits = []; return was; }
++}
+diff --git a/src/lib/chirpyFilm.js b/src/lib/chirpyFilm.js
+index d23c324b..6aaf76fe 100644
+--- a/src/lib/chirpyFilm.js
++++ b/src/lib/chirpyFilm.js
+@@ -11,9 +11,10 @@ export const FILMS = {
+   hover: [12, 0.72, true], dance: [18, 1.2, true], bhangra: [48, 3.84, true], disco: [29, 1.92, true], twist: [24, 1.6, true], robot: [48, 3.6, true], clap: [15, 1.02, true],
+   ballet: [48, 4.6, false], moonwalk: [40, 2.7, false], flip: [24, 1.6, false], kiss: [34, 2.3, false], wiggle: [34, 2.3, false], bow: [34, 2.3, false], sneeze: [33, 2.2, false], peek: [48, 3.6, false],
+   happy: [42, 2.8, false], excited: [36, 2.4, false], love: [48, 3.2, false], shy: [48, 3.3, false], surprised: [39, 2.6, false], pouty: [45, 3.0, false], teary: [45, 3.0, false],
++  talk: [12, 1, true], listen: [20, 1.6, true], ouch: [22, 1.3, false], sad: [22, 2.4, true], // 2026-12-26; talk is not played but followed, frame by frame, with his voice
+   proud: [44, 2.9, false], laughing: [39, 2.6, false], sleepy: [45, 3.0, false], scared: [40, 2.7, false],
+ };
+-export const DRESSED = ['hover', 'happy', 'love', 'surprised', 'pouty', 'teary', 'excited', 'laughing', 'dance', 'bhangra', 'disco'];
++export const DRESSED = ['hover', 'happy', 'love', 'surprised', 'pouty', 'teary', 'excited', 'laughing', 'dance', 'bhangra', 'disco', 'talk', 'listen', 'ouch', 'sad'];
+ const NEAREST = { twist: 'disco', robot: 'disco', clap: 'happy', ballet: 'dance', moonwalk: 'dance', flip: 'excited', kiss: 'love', wiggle: 'laughing', bow: 'happy', sneeze: 'surprised', peek: 'surprised', shy: 'love', proud: 'happy', sleepy: 'hover', scared: 'surprised' };
+ export const DANCES = ['dance', 'bhangra', 'disco', 'twist', 'robot', 'ballet', 'moonwalk'];
+ 
 diff --git a/src/lib/chirpyPicks.js b/src/lib/chirpyPicks.js
 index 3dc85a84..2d36b5fc 100644
 --- a/src/lib/chirpyPicks.js
@@ -3150,6 +3617,99 @@ index 3dc85a84..2d36b5fc 100644
  // He only says he likes a thing. He makes no claim about what it does, and invents no discount.
  // ============================================================
  import { isPurchasable } from '../data/products.js';
+diff --git a/src/lib/chirpyTalk.js b/src/lib/chirpyTalk.js
+new file mode 100644
+index 00000000..7b303c66
+--- /dev/null
++++ b/src/lib/chirpyTalk.js
+@@ -0,0 +1,87 @@
++// ============================================================
++// Talk to Chirpy and he says it back (owner, 2026-12-26: "talking tom jaisa bna do jo battein repeat kr ... by default hi on ho yeh
++// system bs off krne ka option ho"). On from the start; one button turns it off and the device remembers.
++//   * On means ready, not listening: the microphone opens only after someone taps him (the browser then asks, once), and it closes by
++//     itself after a quiet spell, when the tab is hidden, or when he is sent away. While it is open the page always shows it.
++//   * What he hears stays in this phone's memory for as long as it takes to say it back. It is never saved and never sent.
++//   * He never listens to himself: while any sound of his is playing his ear is shut.
++// The voice is made in chirpy3d/cuteVoice.js; both are fetched only when he is first talked to.
++// ============================================================
++import { useSyncExternalStore } from 'react';
++
++const KEY = 'sora:chirpy-talk'; const QUIET_MS = 40000; const LONGEST = 14;
++const read = () => { try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; } };
++export const canTalk = () => typeof window !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && !!(window.AudioContext || window.webkitAudioContext);
++
++// mode: off | asking | ready | hearing | thinking | talking. why: 'denied' | 'nomic' | 'muted' | 'quiet' when it could not start or stopped by itself.
++let state = { on: read(), mode: 'off', why: null };
++const subs = new Set(); const set = (p) => { state = { ...state, ...p }; subs.forEach((f) => f()); };
++export const talkState = () => state;
++export const useTalk = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, talkState, talkState);
++/** Called up to 60 times a second while he talks: how open his beak is, 0..1; null when he has finished. */
++const mouths = new Set(); export const onMouth = (f) => { mouths.add(f); return () => mouths.delete(f); }; const beak = (v) => mouths.forEach((f) => f(v));
++
++let snd = null; let voice = null; let ear = null; let line = null; let raf = 0; let turn = 0;
++const load = () => Promise.all([import('../chirpy3d/sound.js'), import('../chirpy3d/cuteVoice.js')]).then(([s, v]) => { snd = s; voice = v; });
++/** Fetch the parts early, so the tap that starts it can also start the sound. */
++export const warm = () => (snd ? Promise.resolve() : load().catch(() => {}));
++
++export function setTalk(on) { try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { /* private mode */ } set({ on, why: null }); if (!on) hangUp(); }
++/** Has the person already said yes to the microphone on this device? */
++export async function allowed() { try { return (await navigator.permissions.query({ name: 'microphone' })).state === 'granted'; } catch { return false; } }
++
++export async function listen() {
++  if (!state.on || !canTalk() || state.mode !== 'off') return state.mode !== 'off';
++  const me = ++turn; set({ mode: 'asking', why: null }); snd?.wake();
++  try {
++    await warm(); if (me !== turn) return false;
++    if (!snd.wake()) { set({ mode: 'off', why: 'muted' }); return false; }
++    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch { /* only on iPhone */ }
++    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
++    if (me !== turn) { stream.getTracks().forEach((t) => t.stop()); return false; }
++    const ctx = snd.context(); if (ctx.state === 'suspended') await ctx.resume().catch(() => {}); const src = ctx.createMediaStreamSource(stream); const mute = ctx.createGain(); mute.gain.value = 0; mute.connect(ctx.destination); let node; const heard = hearing(ctx.sampleRate);
++    try { await ctx.audioWorklet.addModule('/public/mic/chirpy-ear.js'); node = new window.AudioWorkletNode(ctx, 'chirpy-ear'); node.port.onmessage = (e) => heard(e.data); } catch { node = ctx.createScriptProcessor(1024, 1, 1); node.onaudioprocess = (e) => heard(new Float32Array(e.inputBuffer.getChannelData(0))); }
++    if (me !== turn) { stream.getTracks().forEach((t) => t.stop()); return false; }
++    src.connect(node); node.connect(mute); stream.getTracks()[0].onended = () => { if (me === turn) hangUp('nomic'); }; ear = { stream, src, node, mute }; set({ mode: 'ready' }); return true;
++  } catch (e) { if (me === turn) { turn += 1; set({ mode: 'off', why: e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? 'denied' : 'nomic' }); } session('auto'); return false; }
++}
++const session = (t) => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch { /* only on iPhone */ } };
++export function hangUp(why = null) {
++  turn += 1; cancelAnimationFrame(raf); line?.stop(); line = null; beak(null);
++  if (ear) { ear.stream.getTracks().forEach((t) => { t.onended = null; t.stop(); }); ear.src.disconnect(); ear.node.disconnect(); ear.mute.disconnect(); if (ear.node.port) ear.node.port.onmessage = null; else ear.node.onaudioprocess = null; ear = null; session('auto'); }
++  if (state.mode !== 'off' || why) set({ mode: 'off', why });
++}
++/** He was smacked, or told to do something else: whatever he was hearing or saying is dropped. */
++export function interrupt() { if (line) { line.stop(); line = null; } drop?.(); }
++
++/** Finds where somebody starts and stops talking. Takes 1024 samples at a time; the rest is a rolling half second and one sentence. */
++export function ears({ rate, onStart, onDone, onNothing, now = () => performance.now(), shut = () => false }) {
++  let floor = 0.004; let loud = 0; let soft = 0; let before = []; let words = null; let deaf = 0; let last = now(); let px = 0; let py = 0; let peak = 0;
++  const BIT = 1024 / rate; const reset = () => { words = null; before = []; loud = 0; soft = 0; peak = 0; };
++  const take = (x) => {
++    if (shut()) { if (words) onNothing?.(); reset(); deaf = now() + 260; last = now(); return; } if (now() < deaf) return;
++    let e = 0; const a = Math.exp((-2 * Math.PI * 130) / rate); for (let i = 0; i < x.length; i += 2) { const y = a * (py + x[i] - px); px = x[i]; py = y; e += y * y; } const v = Math.sqrt((e * 2) / x.length); // rumble and hum don't count
++    if (!words) {
++      floor += (v - floor) * (v < floor ? 0.25 : 0.012); floor = Math.min(0.03, Math.max(0.0008, floor)); before.push(x); if (before.length * BIT > 0.34) before.shift();
++      loud = v > Math.max(0.0065, floor * 3) ? loud + 1 : 0; if (loud * BIT >= 0.055) { words = before; before = []; soft = 0; peak = v; onStart?.(); } else if (now() - last > QUIET_MS) { last = now(); onNothing?.(true); } return;
++    }
++    words.push(x); peak = Math.max(peak * 0.995, v); soft = v < Math.max(0.0045, floor * 1.9, peak * 0.07) ? soft + 1 : 0; const s = words.length * BIT;
++    if (soft * BIT > 0.62 || s > LONGEST) { const all = new Float32Array(words.length * 1024); words.forEach((w, i) => all.set(w, i * 1024)); const line_ = Math.max(0.004, floor * 1.7, peak * 0.05); reset(); last = now(); onDone(all, line_); }
++  };
++  return { take, reset };
++}
++let drop = null;
++function hearing(rate) {
++  const e = ears({ rate, shut: () => !!line || state.mode === 'thinking' || snd.sounding(), onStart: () => set({ mode: 'hearing' }), onNothing: (enough) => { if (enough) hangUp('quiet'); else if (state.mode === 'hearing') set({ mode: 'ready' }); }, onDone: (x, floor) => { const cut = voice.trim(x, rate, floor); reply(cut, rate); } });
++  drop = () => { e.reset(); if (state.mode !== 'off') set({ mode: 'ready' }); }; return e.take;
++}
++/** He answers with the same words. Bangs, coughs and hums from the fridge are left alone: there has to be a voice in it. */
++function reply(x, rate) {
++  if (x.length < rate * 0.12) { set({ mode: 'ready' }); return; } set({ mode: 'thinking' }); const me = turn;
++  setTimeout(() => {
++    if (me !== turn || state.mode !== 'thinking') return; const { y, mouth, mid } = voice.cute(x, rate); if (!mid) { set({ mode: 'ready' }); return; }
++    const mine = snd.speak(y, rate, () => { if (line !== mine) return; line = null; cancelAnimationFrame(raf); beak(null); if (me === turn) set({ mode: 'ready' }); }); if (!mine) { set({ mode: 'ready' }); return; } line = mine; set({ mode: 'talking' });
++    const move = () => { if (line !== mine) return; const q = mine.now() * 100; beak(q < 0 ? 0 : mouth[Math.min(mouth.length - 1, Math.floor(q))] || 0); raf = requestAnimationFrame(move); }; move();
++  }, 30);
++}
++if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', () => { if (document.hidden && state.mode !== 'off') hangUp(); }); window.addEventListener('pagehide', () => hangUp()); }
 diff --git a/src/lib/deferredStyles.js b/src/lib/deferredStyles.js
 index 6e2e106c..d7fda4b2 100644
 --- a/src/lib/deferredStyles.js
@@ -4361,6 +4921,100 @@ index d2728eaf..0298265b 100644
    // points. This only reads the wallet to offer the switch and show an estimate; the server decides the figure.
    const [wallet, setWallet] = useState(null);
    const [usePoints, setUsePoints] = useState(false);
+diff --git a/src/pages/ChirpyNest.jsx b/src/pages/ChirpyNest.jsx
+index c0f90a0c..3ca0ef77 100644
+--- a/src/pages/ChirpyNest.jsx
++++ b/src/pages/ChirpyNest.jsx
+@@ -4,6 +4,8 @@ import { useCustomerAuth } from '../lib/customerAuth.jsx';
+ import { usePageMeta } from '../lib/pageMeta.js';
+ import ChirpyPicks from '../components/ChirpyPicks.jsx';
+ import ChirpyStage from '../components/ChirpyStage.jsx';
++import { allowed, canTalk, hangUp, interrupt, listen, onMouth, setTalk, talkState, useTalk, warm } from '../lib/chirpyTalk.js';
++import { HEAL_LINE, HEAR_LINES, SLAP_LINES, SORRY_LINES } from '../lib/chirpyFeelings.js';
+ import {
+   HOME, LOOKS, STAGES, buyLook, doMission, indiaDay, knownHome, loadShop, setHome, thingStill, placeSrc, levelOf, loadNest, lookStill, missionInfo, nestReason, noteProduct, paidLine, riddleOf, stageOf, stageStill, useNest, wearLook,
+ } from '../lib/chirpyNest.js';
+@@ -81,6 +83,21 @@ export default function ChirpyNest() {
+   const [shop, setShop] = useState(null);     // prices for a visitor
+   const [loud, setLoud] = useState(() => { try { return localStorage.getItem('sora:chirpy-sound') !== 'off'; } catch { return true; } });
+ 
++  const talk = useTalk(); const chatting = talk.mode !== 'off'; const stageNow = useRef('grown');
++
++  // Talking to him (2026-12-26): on from the start. His ear opens at the first tap on him; for someone who already said yes to the
++  // microphone, at the first touch of the page. It closes when they leave.
++  useEffect(() => {
++    warm(); const mouth = onMouth((v) => bird.current?.say(v)); let gone = false; let once = null;
++    allowed().then((yes) => { if (gone || !yes || !talkState().on) return; if (navigator.userActivation?.hasBeenActive && stageNow.current !== 'egg') { listen(); return; } once = () => { if (stageNow.current !== 'egg' && talkState().on) listen(); }; window.addEventListener('pointerup', once, { once: true }); });
++    return () => { gone = true; mouth(); if (once) window.removeEventListener('pointerup', once); hangUp(); };
++  }, []);
++  useEffect(() => {
++    bird.current?.listen(talk.mode === 'ready' || talk.mode === 'hearing' || talk.mode === 'thinking');
++  }, [talk.mode]);
++  useEffect(() => { if (chatting && talk.mode !== 'asking') setSay(HEAR_LINES[Math.floor(Math.random() * HEAR_LINES.length)]); }, [chatting && talk.mode !== 'asking']); // eslint-disable-line react-hooks/exhaustive-deps
++  useEffect(() => { if (talk.why === 'quiet') setSay('Thodi der chup baithte hain. Baat karni ho toh mujhe tap karna.'); }, [talk.why]);
++
+   useEffect(() => { if (id) loadNest(id); else if (!loading) loadShop().then(setShop, () => {}); }, [id, loading]);
+ 
+   const guest = !id;
+@@ -103,14 +120,20 @@ export default function ChirpyNest() {
+   const do_ = (id, line) => { bird.current?.act(id); if (line) setSay(line); };
+   const pick = (list) => list[Math.floor(Math.random() * list.length)];
+   const touched = useCallback((k) => {
++    if (k === 'first') { const s = talkState(); if (!s.on || s.mode !== 'off' || s.why === 'denied' || !canTalk()) return false; listen(); return true; }
++    if (k.startsWith('slap')) { interrupt(); const l = SLAP_LINES[k.slice(4)]; setSay(l[Math.floor(Math.random() * l.length)]); }
++    if (k === 'sorry') { interrupt(); setSay(SORRY_LINES[Math.floor(Math.random() * SORRY_LINES.length)]); }
++    if (k === 'heal') setSay(HEAL_LINE);
+     if (k === 'pet') setSay(['Haaye… thoda left… bas wahin.', 'Mmm. Continue, please.', 'Isko kehte hain 5-star service.'][Math.floor(Math.random() * 3)]);
+     if (k === 'tap') setSay(['Oye! Gudgudi hoti hai!', 'Haan ji, boliye.', 'Ek aur baar?'][Math.floor(Math.random() * 3)]);
+     if (k === 'pout') setSay(['Bas! Gudgudi ki bhi limit hoti hai. Ab manao.', 'Hmph. Ab main baat nahi karunga. (Sehlao toh sochta hoon.)'][Math.floor(Math.random() * 2)]);
+     if (k === 'egg') setSay('Tok tok! Koi hai andar…');
+     if (k === 'shh') setSay('Shh. Zzz… mango… zzz…');
++    return undefined;
+   }, []);
+-  const egg = stage.id === 'egg';
++  const egg = stage.id === 'egg'; stageNow.current = waiting ? 'egg' : stage.id;
+   const play = (id) => {
++    interrupt(); if (id === 'sleep' && !night) hangUp();
+     if (id === 'sleep') { const on = !night; setNight(on); setSay(on ? 'Good night. Sapne mein mango milega.' : 'Subah ho gayi? Paanch minute aur…'); return; }
+     if (id === 'eat') { if (!guest && !waiting && nest.missions.includes('feed') && !nest.done.includes('feed')) feed(); else do_('eat', pick(['Second breakfast! Main diet kal se karunga.', 'Nom nom nom.', 'Bas ek aur daana…'])); return; }
+     if (id === 'photo') { shareChirpy({ ...nest, look: shownLook, stage: stage.id }, bird.current?.picture()); return; }
+@@ -145,7 +168,8 @@ export default function ChirpyNest() {
+     if (l.slot === 'look') run(l.id, () => wearLook(wearing === l.id ? null : l.id), (r) => (r.look ? 'Looking sharp, no?' : 'Back to my natural beauty.'), null, null);
+     else run(l.id, () => setHome(l.slot, mine[l.slot] === l.id ? null : l.id), () => (mine[l.slot] === l.id ? 'Thoda simple bhi achha hai.' : 'Wah! Interior designer ho aap.'), null, null);
+   };
+-  const sound = () => { const v = !loud; setLoud(v); bird.current?.setSound(v); if (v) bird.current?.ring('right'); };
++  const flipTalk = () => { const v = !talk.on; setTalk(v); if (v) { setSay('Haan ji! Ab jo bologe, wahi bolunga.'); if (loud && !egg) listen(); } else setSay('Theek hai, ab main repeat nahi karunga.'); };
++  const sound = () => { const v = !loud; if (!v) hangUp(); setLoud(v); bird.current?.setSound(v); if (v) bird.current?.ring('right'); };
+   const price = (l) => <span className="nest-price">{l.points ? <b><Coin /> {fmt(l.points)}</b> : null}{l.points && l.seeds ? <i>or</i> : null}{l.seeds ? <b><Seed /> {fmt(l.seeds)}</b> : null}{!l.points && !l.seeds ? <i>Try it on</i> : null}</span>;
+   const canPay = (l) => ({ points: Boolean(l.points) && nest.member_active && points >= l.points, seeds: Boolean(l.seeds) && nest.seeds >= l.seeds });
+   const card = (l) => {
+@@ -170,16 +194,25 @@ export default function ChirpyNest() {
+       <section className={`nest-top${night ? ' is-night' : ''}`}>
+         <div className="nest-top__bird">
+           <ChirpyStage ref={bird} stage={waiting ? 'grown' : stage.id} look={shownLook} home={shownHome} night={night} onTouch={touched} onNight={nightSet} key={waiting ? 'w' : 'r'}>
++            {canTalk() && talk.on && !egg && !waiting && (
++              <button type="button" className={`nest-talk is-${talk.mode}`} onClick={() => (chatting ? hangUp() : listen())} aria-label={chatting ? 'Microphone is on. Stop talking to Chirpy' : 'Talk to Chirpy'}>
++                <i aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" /><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21" /></svg></i>
++                <span role="status">{{ off: talk.why === 'denied' ? 'Allow the microphone, then tap' : talk.why === 'nomic' ? 'No microphone found' : talk.why === 'muted' ? 'Turn his sound on first' : 'Tap to talk', asking: 'Say yes to the microphone', ready: 'Say something', hearing: 'He’s listening…', thinking: 'Hmm…', talking: 'Chirpy says…' }[talk.mode]}</span>
++              </button>
++            )}
+           </ChirpyStage>
+           <div className="nest-bar">
+             <button type="button" className="nest-loud" onClick={sound} aria-pressed={loud} aria-label={loud ? 'Turn sound off' : 'Turn sound on'}>
+               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" />{loud ? <path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" /> : <path d="M16 9.500l5 5M21 9.500l-5 5" />}</svg>
+             </button>
++            {canTalk() && <button type="button" className={`nest-loud nest-rep${talk.on ? ' is-on' : ''}`} onClick={flipTalk} aria-pressed={talk.on} aria-label={talk.on ? 'He repeats what you say. Turn it off' : 'Let him repeat what you say'}>
++              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21M8.500 21h7" />{!talk.on && <path d="M4 4l16 16" />}</svg>
++            </button>}
+             {!guest && !waiting && <p className="nest-purse"><span><Coin /> {fmt(points)}<i> SORA Points</i></span><span><Seed /> {fmt(nest.seeds)}<i> Seeds</i></span></p>}
+           </div>
+             {open && !egg && !trial && <div className="nest-more" role="group" aria-label={{ dances: 'Dances', tricks: 'Tricks', moods: 'Moods' }[open]}>{MORE[open].map(([k, name, said]) => <button key={k} type="button" onClick={() => { if (open === 'moods') { bird.current?.feel(k); setSay(said); } else do_(k, said); }}>{name}</button>)}</div>}
+             {trial && <div className="nest-trial"><span>Trying: <b>{trial.name}</b></span>{guest ? <Link to="/account" className="btn btn-sm">Sign in</Link> : <button type="button" className="btn btn-sm" onClick={() => setAsk(trial)}>Get it</button>}<button type="button" onClick={() => setTrial(null)} aria-label="Stop trying it">×</button></div>}
+-          <p className="nest-say" role="status">{say || (guest ? 'Main Chirpy. Sehlao mujhe, sharmao mat.' : waiting ? 'Ek second, tayyar ho raha hoon…' : egg ? '(andar se aawaaz) Bhook lagi hai!' : nest.done.length === 3 ? 'Aaj ka kaam khatam. Ab aaram!' : 'Aa gaye? Main wait kar raha tha!')}</p>
++          <p className="nest-say" role="status">{say || (guest ? 'Main Chirpy. Mujhse baat karo, main wahi bolunga!' : waiting ? 'Ek second, tayyar ho raha hoon…' : egg ? '(andar se aawaaz) Bhook lagi hai!' : nest.done.length === 3 ? 'Aaj ka kaam khatam. Ab aaram!' : 'Aa gaye? Main wait kar raha tha!')}</p>
+           {!waiting && (
+             <div className="nest-play" role="group" aria-label="Play with Chirpy">
+               {PLAY.map(([k, name, art]) => <button key={k} type="button" disabled={(egg && k !== 'eat' && k !== 'photo') || (k === 'eat' && Boolean(busy))} aria-expanded={MORE[k] ? open === k : undefined} className={open === k ? 'is-open' : ''} onClick={() => play(k)}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">{art}</svg>{k === 'sleep' && night ? 'Wake' : name}</button>)}
 diff --git a/src/pages/CreatorProgram.jsx b/src/pages/CreatorProgram.jsx
 index 8acba989..763a04cb 100644
 --- a/src/pages/CreatorProgram.jsx
@@ -4994,7 +5648,7 @@ index 502199d1..ed9b4462 100644
 +.sc-compare__t { min-width: 640px; }
 +@media (max-width: 480px) { .sc-tab { letter-spacing: 0; padding: 0 2px; } .sc-join__tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sc-compare__t { min-width: 580px; } }
 diff --git a/src/styles/home-elite.css b/src/styles/home-elite.css
-index 3cf815b7..5f1639fb 100644
+index 3cf815b7..55206c4d 100644
 --- a/src/styles/home-elite.css
 +++ b/src/styles/home-elite.css
 @@ -1407,7 +1407,7 @@ body:has(.auth__chirpy) .chb { display: none; }
@@ -5006,7 +5660,7 @@ index 3cf815b7..5f1639fb 100644
  }
  @media (max-width: 859px) {
    .nest-stage { height: min(100vw, 430px); }
-@@ -1454,3 +1454,33 @@ body:has(.auth__chirpy) .chb { display: none; }
+@@ -1454,3 +1454,52 @@ body:has(.auth__chirpy) .chb { display: none; }
  /* Checkout: sharing phone and email with the SORA store it was bought in (2026-12-22). */
  .co-share { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0; padding: 14px 16px; border: 1px solid #DCD3BF; border-radius: 12px; font-size: 14.5px; line-height: 1.5; cursor: pointer; }
  .co-share input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: #14281F; }
@@ -5040,6 +5694,25 @@ index 3cf815b7..5f1639fb 100644
 +}
 +.wl-view--royal .wl-ribbon, .wl-view--royal .wl-band { filter: hue-rotate(38deg) saturate(.62) brightness(1.45); }
 +.wl-view--royal .wr__chip.is-on { background: #0C3528; border-color: #0C3528; color: #F2D2B4; }
++
++/* ---------- Talking to Chirpy (2026-12-26): the pill over his home, the microphone button beside his sound, and the corner ---------- */
++.nest-talk { position: absolute; z-index: 4; left: 50%; bottom: 14px; translate: -50% 0; display: inline-flex; align-items: center; gap: 9px; min-height: 46px; max-width: calc(100% - 28px); padding: 5px 18px 5px 6px; border: 1px solid rgba(251, 231, 176, .75); border-radius: 999px; background: rgba(20, 40, 31, .88); color: #FFF8E6; font: 600 14.5px/1.25 Inter, sans-serif; text-align: left; cursor: pointer; box-shadow: 0 10px 26px -12px rgba(8, 20, 14, .8); }
++.nest-talk span { white-space: nowrap; }
++.nest-talk i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #F0CB7A; color: #14281F; }
++.nest-talk.is-ready i, .chb__mic.is-ready { animation: talk-ready 1.8s ease-in-out infinite; }
++.nest-talk.is-hearing i, .chb__mic.is-hearing { background: #E4475E; color: #fff; animation: talk-ready .7s ease-in-out infinite; }
++.nest-talk.is-talking i, .chb__mic.is-talking { background: #57B97F; color: #0B2016; }
++.nest-talk.is-asking, .nest-talk.is-thinking { opacity: .85; }
++@keyframes talk-ready { 0%, 100% { box-shadow: 0 0 0 0 rgba(240, 203, 122, .75); } 60% { box-shadow: 0 0 0 9px rgba(240, 203, 122, 0); } }
++.nest-bar .nest-rep { margin-right: auto; }
++.nest-rep.is-on { background: #14281F; border-color: #14281F; color: #F0CB7A; }
++.chb__mic { position: absolute; z-index: 2; right: -34px; bottom: -4px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 2px solid #FFFBF2; border-radius: 50%; background: #F0CB7A; color: #14281F; pointer-events: auto; cursor: pointer; }
++.chb__mic::after { content: ''; position: absolute; inset: -8px; }
++@media (min-width: 900px) { .chb__mic { right: -40px; bottom: 2px; } }
++.chb__do { display: block; min-height: 38px; margin-top: 8px; padding: 0 16px; border: 0; border-radius: 999px; background: #14281F; color: #FBF3DD; font: 600 13px Inter, sans-serif; cursor: pointer; }
++button.chb__nest { padding: 4px 0; border: 0; background: none; cursor: pointer; text-align: left; }
++.chb__bird { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
++@media (prefers-reduced-motion: reduce) { .nest-talk i, .chb__mic { animation: none !important; } }
 diff --git a/src/styles/member-theme.css b/src/styles/member-theme.css
 index 4607b262..89d5bf1b 100644
 --- a/src/styles/member-theme.css

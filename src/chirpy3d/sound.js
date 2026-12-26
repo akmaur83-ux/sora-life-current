@@ -47,6 +47,18 @@ export const setVoice = (stage) => { size.k = { egg: 1.5, hatchling: 1.42, chick
 const cheep = (b, t, f = 2500, v = 0.2, d = 0.10) => { const k = size.k; tone(b, t, f * k * 0.82, 0, d, v, 'sine', { curve: [[0.35, f * k * 1.28], [1, f * k * 0.86]] }); tone(b, t, f * k * 1.64, 0, d * 0.8, v * 0.16, 'sine', { curve: [[0.35, f * k * 2.5], [1, f * k * 1.7]] }); };
 const trill = (b, t, n = 6, f = 2700, v = 0.16, gap = 0.062) => { for (let i = 0; i < n; i++) cheep(b, t + i * gap, f * (1 + 0.05 * Math.sin(i * 1.7)), v * (0.7 + 0.3 * Math.sin((Math.PI * (i + 0.5)) / n)), 0.045); };
 const coo = (b, t, f = 900, v = 0.13, d = 0.32) => tone(b, t, f * size.k, 0, d, v, 'triangle', { a: 0.05, vib: 16, vibHz: 22, curve: [[0.4, f * size.k * 1.24], [1, f * size.k * 0.92]] });
+/**
+ * A tiny voice with a mouth (2026-12-26): a hum pushed through three resonances that slide from one vowel to the next, the way a
+ * throat does it. f: [[share of the length, Hz]…], from/to: a vowel below.
+ */
+const VOWEL = { a: [1180, 1950, 4000], i: [470, 3900, 4900], u: [500, 1250, 3700], e: [760, 3200, 4500], o: [700, 1350, 3800] };
+function vowel(b, t, d, f, from, to, v = 0.5, { vib = 14, vibHz = 7, a = 0.02, air: breath = 0.05 } = {}) {
+  const k = size.k ** 0.5; const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f[0][1] * k, at(t)); f.slice(1).forEach(([u, hz1]) => o.frequency.linearRampToValueAtTime(hz1 * k, at(t + d * u)));
+  const l = ctx.createOscillator(); const lg = ctx.createGain(); l.frequency.value = vibHz; lg.gain.value = vib; l.connect(lg); lg.connect(o.frequency); const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, at(t)); g.gain.linearRampToValueAtTime(v, at(t + a)); g.gain.setValueAtTime(v, at(t + d * 0.6)); g.gain.exponentialRampToValueAtTime(0.0001, at(t + d));
+  [0, 1, 2].forEach((i) => { const q = ctx.createBiquadFilter(); q.type = 'bandpass'; q.Q.value = [5, 8, 9][i]; q.frequency.setValueAtTime(VOWEL[from][i], at(t)); q.frequency.linearRampToValueAtTime(VOWEL[to][i], at(t + d * 0.7)); const w = ctx.createGain(); w.gain.value = [1, 0.75, 0.3][i]; o.connect(q); q.connect(w); w.connect(g); });
+  send(g, b); o.start(at(t)); l.start(at(t)); o.stop(at(t + d + 0.05)); l.stop(at(t + d + 0.05)); if (breath) noise(b, t, d * 0.8, v * breath, { f0: 4200, f1: 3000, q: 0.7, a: 0.03 });
+}
+const smack = (b, t, v = 0.3) => { noise(b, t, 0.035, v, { f0: 1900, f1: 900, q: 0.8, a: 0.001 }); thud(b, t, v * 0.8, 210); };
 // ---------- things ----------
 const bell = (b, t, n, v = 0.12, d = 0.7) => { tone(b, t, hz(n), hz(n), d, v); tone(b, t, hz(n) * 2.01, hz(n) * 2.01, d * 0.5, v * 0.35); tone(b, t, hz(n) * 5.4, hz(n) * 5.4, d * 0.12, v * 0.18); };
 const sparkle = (b, t, n = 7, v = 0.07) => { const s = [84, 88, 91, 93, 96, 100, 103, 105]; for (let i = 0; i < n; i++) bell(b, t + i * 0.055, s[i % 8], v * (1 - i / (n * 1.6)), 0.5); };
@@ -120,6 +132,13 @@ const FX = {
   laughing: (b) => { for (let i = 0; i < 16; i++) cheep(b, 0.05 + i * 0.145 + Math.floor(i / 5) * 0.16, 2500 + 500 * (1 - (i % 5) / 5), 0.17, 0.06); },
   sleepy: (b) => tone(b, 0.2, 760 * size.k, 0, 1.5, 0.11, 'triangle', { a: 0.3, vib: 9, vibHz: 5, curve: [[0.4, 1150 * size.k], [1, 520 * size.k]] }),
   scared: (b) => { for (let i = 0; i < 12; i++) tone(b, 0.05 + i * 0.075, (1700 + (i % 2) * 260) * size.k, (1600 + (i % 2) * 260) * size.k, 0.05, 0.085, 'triangle'); cheep(b, 1.1, 3000, 0.16, 0.2); },
+  // smacked: 'aai!', then 'aaaii!', then he cries properly
+  ouch: (b) => { smack(b, 0); vowel(b, 0.07, 0.34, [[0, 620], [0.25, 930], [1, 560]], 'a', 'i', 0.5); },
+  ouch2: (b) => { smack(b, 0, 0.34); vowel(b, 0.06, 0.52, [[0, 700], [0.2, 1060], [0.6, 900], [1, 520]], 'a', 'i', 0.55, { vib: 26, vibHz: 9 }); noise(b, 0.72, 0.12, 0.05, { f0: 1800, f1: 3400, q: 1.1, a: 0.05 }); vowel(b, 0.9, 0.3, [[0, 560], [0.4, 640], [1, 430]], 'u', 'o', 0.26, { vib: 20, vibHz: 10 }); },
+  cry: (b) => { smack(b, 0, 0.34); vowel(b, 0.06, 0.5, [[0, 720], [0.2, 1120], [1, 560]], 'a', 'i', 0.55, { vib: 30, vibHz: 9 });
+    let t = 0.85; [[0.62, 900], [0.34, 760], [0.30, 720], [0.72, 860], [0.32, 700], [0.28, 640]].forEach(([d, f], i) => { noise(b, t - 0.10, 0.07, 0.045, { f0: 1500, f1: 3300, q: 1, a: 0.03 }); vowel(b, t, d, [[0, f * 0.8], [0.25, f], [1, f * 0.62]], i % 3 ? 'u' : 'a', 'a', 0.42 - i * 0.035, { vib: 34, vibHz: 8.5 }); t += d + 0.13; }); noise(b, t + 0.1, 0.10, 0.06, { f0: 1700, f1: 3200, q: 1.2, a: 0.03 }); vowel(b, t + 0.35, 0.36, [[0, 520], [0.4, 560], [1, 400]], 'u', 'u', 0.2, { vib: 18 }); },
+  hmm: (b) => vowel(b, 0, 0.26, [[0, 520], [1, 760]], 'u', 'i', 0.2, { vib: 6, air: 0 }),
+  better: (b) => { noise(b, 0, 0.09, 0.05, { f0: 1700, f1: 3200, q: 1.2, a: 0.03 }); vowel(b, 0.25, 0.42, [[0, 520], [0.5, 760], [1, 640]], 'o', 'e', 0.34); trill(b, 0.8, 4, 2800, 0.09); sparkle(b, 0.75, 6, 0.045); },
   right: (b) => [79, 84, 88].forEach((n, i) => bell(b, i * 0.08, n, 0.11)), wrong: (b) => { boing(b, 0, 0.10); cheep(b, 0.35, 2000, 0.10, 0.16); },
   no: (b) => { tone(b, 0, 420, 330, 0.10, 0.08, 'triangle'); tone(b, 0.12, 330, 260, 0.14, 0.08, 'triangle'); }, tick: (b) => tone(b, 0, 1200, 900, 0.03, 0.06),
 };
@@ -134,6 +153,19 @@ export function play(id, { over = false } = {}) { if (!on || !ctx || !FX[id] || 
 let purr = null;
 export function setPurr(v) {
   if (v && on && ctx && !purr) { const o = ctx.createOscillator(); const g = ctx.createGain(); const l = ctx.createOscillator(); const lg = ctx.createGain(); const f = ctx.createBiquadFilter(); o.type = 'triangle'; o.frequency.value = 330 * size.k; l.frequency.value = 23; lg.gain.value = 0.05; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0.0001; g.gain.setTargetAtTime(0.06, ctx.currentTime, 0.12); l.connect(lg); lg.connect(g.gain); o.connect(f); f.connect(g); g.connect(out); o.start(); l.start(); purr = { o, l, g }; } else if (!v && purr) { const p = purr; purr = null; p.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08); p.o.stop(ctx.currentTime + 0.5); p.l.stop(ctx.currentTime + 0.5); }
+}
+
+// ---------- saying something back (chirpyTalk.js) ----------
+export const context = () => ctx;
+/** Is anything coming out of him right now? His own ear must not take it for someone else. */
+let meter = null; const peep = new Float32Array(512);
+export function sounding() { if (!ctx || !out) return false; if (!meter || meter.context !== ctx) { meter = ctx.createAnalyser(); meter.fftSize = 512; out.connect(meter); } meter.getFloatTimeDomainData(peep); let e = 0; for (const v of peep) e += v * v; return e / peep.length > 1e-6; }
+/** Play samples in his voice's own little room. Returns { stop, at: when it began, s }. */
+export function speak(samples, rate, done) {
+  if (!on || !ctx) return null; hush(); const buf = ctx.createBuffer(1, samples.length, rate); buf.copyToChannel(samples, 0); const s = ctx.createBufferSource(); s.buffer = buf;
+  const low = ctx.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = 210; const clear = ctx.createBiquadFilter(); clear.type = 'peaking'; clear.frequency.value = 3300; clear.Q.value = 0.8; clear.gain.value = 3.5; const soft = ctx.createBiquadFilter(); soft.type = 'highshelf'; soft.frequency.value = 9000; soft.gain.value = -5; const g = ctx.createGain(); g.gain.value = 1.6; const room = ctx.createGain(); room.gain.value = 0.35;
+  s.connect(low); low.connect(clear); clear.connect(soft); soft.connect(g); g.connect(out); g.connect(room); room.connect(air); const began = ctx.currentTime + 0.03; let over = false; const end = () => { if (over) return; over = true; g.disconnect(); done?.(); }; s.onended = end; s.start(began);
+  return { at: began, s: buf.duration, now: () => ctx.currentTime - began - (ctx.outputLatency || ctx.baseLatency || 0), stop: () => { try { s.stop(); } catch { /* over */ } end(); } };
 }
 
 /** Leaving the page: everything quiet. */

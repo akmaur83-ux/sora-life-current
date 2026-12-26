@@ -24,6 +24,9 @@ const zero = () => { const o = {}; for (const k in JOINTS) o[k] = 0; o.squash = 
 
 /** What he can do: seconds long, and what it adds to the pose. t runs 0..d. */
 export const MOVES = {
+  // somebody smacked him (2026-12-26): p.side is where it came from. The head goes first, then he shakes the stars out.
+  ouch: { d: 1.25, f(p, t) { const s = p.side; const hit = bump(t, 0.10, 0.085); const e = env(t, 1.25, 0.05, 0.35); const dizzy = env(t - 0.42, 0.8, 0.12, 0.3); p.headY += s * 50 * hit + 15 * sin(t * 25) * dizzy; p.headR += s * 24 * hit + 5 * sin(t * 12.5) * dizzy; p.roll += s * 13 * bump(t, 0.16, 0.12); p.x += s * 0.13 * bump(t, 0.2, 0.15); p.squash += -0.17 * bump(t, 0.07, 0.05) + 0.06 * bump(t, 0.24, 0.07); p.y += 0.10 * bump(t, 0.24, 0.08);
+    p.lidU += 0.95 * env(t, 0.62, 0.05, 0.16); p.lidL += 0.45 * env(t, 0.62, 0.05, 0.16); p.jaw += 30 * env(t - 0.05, 0.55, 0.06, 0.2); p.brow += e; p.browA += 26 * e; p.browY += 0.8 * e; p.lidT += 10 * e; p.puff += 0.8 * hit + 0.2 * e; p.pupil -= 0.22 * dizzy; p.wR += 74 * bump(t, 0.16, 0.12) + 20 * e; p.wL += 74 * bump(t, 0.16, 0.12) + 20 * e; p.tail += 26 * hit; } },
   hop: { d: 1.0, f(p, t) { const h = max(0, sin(PI * ease((t - 0.2) / 0.5))); p.y += h * 0.42; p.squash += -0.16 * bump(t, 0.13, 0.08) + 0.10 * bump(t, 0.33, 0.08) - 0.14 * bump(t, 0.76, 0.07); p.wR += 60 * h; p.wL += 60 * h; p.lidL += 0.12 * env(t, 1); p.tail += 22 * h; } },
   greet: { d: 2.6, f(p, t) { const e = env(t, 2.6); p.wL += e * (112 + 24 * sin(t * 13)); p.bL -= e * 20; p.roll += e * 5; p.headR += e * -10; p.lidL += e * 0.1; p.jaw += 9 * max(0, sin(t * 11)) * env(t, 1.5); p.y += 0.05 * e * abs(sin(t * 6.5)); } },
   eat: { d: 3.9, f(p, t) { const e = env(t, 3.4, 0.45, 0.4); const peck = max(0, sin((t - 0.45) * 8.2)) ** 2 * (t > 0.45 && t < 3 ? 1 : 0); p.pitch += e * 20; p.chestP += e * 10; p.headP += e * (2 + 20 * peck); p.jaw += 20 * peck; p.tail += e * 30; p.eyeY -= e * 0.75; p.headY *= 1 - e; p.eyeX *= 1 - e; p.wR += 7 * e * peck; p.wL += 7 * e * peck;
@@ -102,10 +105,19 @@ export class Motion {
     this.b = bird; this.rnd = random; this.t = 0; this.pos = {}; this.vel = {}; const z = zero(); for (const k in JOINTS) { this.pos[k] = z[k]; this.vel[k] = 0; }
     this.move = null; this.queue = []; this.asleep = 0; this.wantSleep = false; this.petting = 0; this.petTo = 0; this.look = { x: 0, y: 0, on: 0 }; this.blinkAt = 1.6; this.blinkT = 9; this.head = { y: 0, p: 0, r: 0, at: 0 };
     this.trail = { y: 0, vx: 0, x: 0 }; this.crest = 0; this.crestV = 0; this.wet = 0; this.flap = 0; this.onMove = null; this.nextIdle = 5; this.still = false; this.mood = null; this.moodT = 0; this.moodV = 0; this.onMood = null;
+    this.side = 1; this.hear = 0; this.hearV = 0; this.saying = 0; this.sayTo = 0; this.sayV = 0; this.blue = 0; this.blueV = 0; // listening, talking, hurt feelings
   }
   play(id) { if (!MOVES[id]) return; if (this.wantSleep) this.wantSleep = false; if (this.move && this.move.id === id && this.move.t < 0.4) return; this.move = { id, t: 0 }; this.nextIdle = 6 + this.rnd() * 5; }
   /** Feel something for a while, then get over it. */
   feel(id) { if (id && !MOODS[id]) return; this.mood = id || null; this.moodT = 0; this.onMood?.(this.mood); }
+  /** Somebody is talking to him: he leans in with a wing behind his ear. */
+  listen(on) { this.hear = on ? 1 : 0; }
+  /** He is talking: `level` 0..1 is how far the beak is open this moment, null when he has finished. */
+  say(level) { this.sayTo = level === null ? 0 : 1; this.saying = level || 0; }
+  /** Smacked from the left (-1) or the right (1). */
+  hit(side) { this.side = side; if (this.move?.id === 'ouch') this.move = null; this.play('ouch'); }
+  /** How hurt his feelings are, 0..1. It stays until someone is kind. */
+  sad(v) { this.blue = v; }
   sleep(on) { this.wantSleep = on; if (on) this.move = null; }
   pet(on) { this.petTo = on ? 1 : 0; }
   lookAt(x, y, on = 1) { this.look.x = x; this.look.y = y; this.look.on = on; }
@@ -119,17 +131,24 @@ export class Motion {
     this.blinkT += dt; if (t > this.blinkAt) { this.blinkT = 0; this.blinkAt = t + (this.rnd() < 0.18 ? 0.28 : 1.8 + this.rnd() * 3.2); } p.lidU += bump(this.blinkT, 0.07, 0.05) * 1.05;
     // eyes are never perfectly still: tiny quick jumps, and pupils that breathe
     if (t > (this.sacAt || 0)) { this.sacAt = t + 0.25 + this.rnd() * 1.1; this.sac = { x: (this.rnd() - 0.5) * 0.13, y: (this.rnd() - 0.5) * 0.09 }; } p.eyeX += this.sac.x; p.eyeY += this.sac.y; p.pupil += 0.03 * sin(t * 0.9) + 0.02 * sin(t * 2.3);
-    if (!this.move && !this.mood && !this.wantSleep && this.petting < 0.2 && !this.still) { this.nextIdle -= dt; if (this.nextIdle < 0) { const l = ['curious', 'preen', 'stretch', 'hop', 'curious', 'sing', 'yawn', 'giggle', 'wiggle', 'sneeze']; this.play(l[Math.floor(this.rnd() * l.length)]); } }
+    if (!this.move && !this.mood && !this.wantSleep && this.petting < 0.2 && !this.still && !this.hear && !this.sayTo && !this.blue) { this.nextIdle -= dt; if (this.nextIdle < 0) { const l = ['curious', 'preen', 'stretch', 'hop', 'curious', 'sing', 'yawn', 'giggle', 'wiggle', 'sneeze']; this.play(l[Math.floor(this.rnd() * l.length)]); } }
   }
 
   step(dt) {
-    dt = min(dt, 0.05); this.t += dt; const p = zero(); p.spin = 0; p.flip = 0; this.#idle(p, dt);
+    dt = min(dt, 0.05); this.t += dt; const p = zero(); p.spin = 0; p.flip = 0; p.side = this.side; this.#idle(p, dt);
     // the feeling fades in and out by itself; a dance or a nap is stronger than it
     if (this.mood) { this.moodT += dt; if (this.moodT > MOODS[this.mood].d) { this.lastMood = this.mood; this.lastT = this.moodT; this.mood = null; this.onMood?.(null); } }
     const want = (this.mood ? 1 : 0) * (this.move ? 0.35 : 1) * (1 - this.asleep); this.moodV += (want - this.moodV) * min(1, dt * 7); const show = this.mood || this.lastMood;
     if (show && this.moodV > 0.01) { this.lastT = this.mood ? this.moodT : this.lastT + dt; const m = zero(); const o = zero(); MOODS[show].f(m, this.lastT); for (const k in JOINTS) p[k] += (m[k] - o[k]) * this.moodV; if (this.mood) this.lastMood = this.mood; } this.film?.(p, this.t);
     if (this.move) { this.move.t += dt; const m = MOVES[this.move.id]; if (this.move.t >= m.d) { const id = this.move.id; this.move = null; this.onMove?.(id); } else m.f(p, this.move.t); }
     this.petting += (this.petTo - this.petting) * min(1, dt * 7); const pt = this.petting; if (pt > 0.01) { p.lidL += pt * 0.9; p.headR += pt * (this.look.x * -16 + 5 * sin(this.t * 4)); p.headP -= pt * 4; p.squash -= pt * 0.035; p.wR += pt * 9; p.wL += pt * 9; p.tailY += pt * 14 * sin(this.t * 7); p.jaw += pt * 3 * abs(sin(this.t * 5)); }
+    // hurt: everything hangs a little, the eyes shine. Listening and talking go on top.
+    const near = (k, to, r) => { this[k] += (to - this[k]) * min(1, dt * r); return this[k]; }; const bl = near('blueV', this.blue * (this.mood ? 0.4 : 1) * (1 - pt), 3); const T = this.t;
+    if (bl > 0.01) { p.headP += bl * 15; p.headR += bl * 6 * sin(T * 0.7); p.lidU += bl * 0.20; p.lidT += bl * 13; p.brow += bl; p.browA += bl * 27; p.browY += bl * 0.5; p.tear += bl * 0.62; p.pupil += bl * 0.16; p.squash -= bl * 0.045; p.wR -= bl * 4; p.wL -= bl * 4; p.tail -= bl * 13; p.puff -= bl * 0.25; p.jaw += bl * 3 * max(0, sin(T * 9)) * (sin(T * 1.1) > 0.6 ? 1 : 0); p.eyeY -= bl * 0.25; }
+    const hv = near('hearV', this.hear * (this.move ? 0.2 : 1) * (1 - this.sayV) * (1 - 0.85 * this.blue), 9);
+    if (hv > 0.01) { const k = 1 - hv * 0.75; p.headY = p.headY * k - hv * 6; p.headR = p.headR * k + hv * (15 + 2.5 * sin(T * 2.1)); p.headP = p.headP * k + hv * 2; p.chestP += hv * 4; p.wR += hv * (138 + 5 * sin(T * 4.2)); p.bR -= hv * 32; p.lidU -= hv * 0.07; p.pupil += hv * 0.17; p.brow += hv; p.browY += hv * (1.2 + 0.4 * sin(T * 2.6)); p.cheek += hv * 0.45; p.tailY += hv * 7 * sin(T * 4); }
+    const sv = near('sayV', this.sayTo, 12);
+    if (sv > 0.01) { const l = this.saying; const k = 1 - sv * 0.8; p.headY = p.headY * k + sv * 9 * sin(T * 1.9); p.headR = p.headR * k + sv * 7 * sin(T * 2.7 + 1); p.headP = p.headP * k + sv * (3 - 11 * l); p.jaw += sv * 48 * l; p.squash += sv * 0.05 * l; p.y += sv * 0.035 * l; p.lidL += sv * 0.16 * l; p.cheek += sv * 0.6; p.brow += sv; p.browY += sv * (0.5 + 1.3 * l); p.wR += sv * (16 + 34 * l); p.wL += sv * (16 + 34 * l); p.pupil += sv * 0.12; p.tailY += sv * 10 * sin(T * 6); p.flush += sv * 0.25; }
     this.asleep += ((this.wantSleep ? 1 : 0) - this.asleep) * min(1, dt * 1.6); const s = this.asleep;
     if (s > 0.01) { const br = sin(this.t * 1.25); for (const k of ['headY', 'headP', 'headR', 'eyeX', 'eyeY', 'chestY']) p[k] *= 1 - s; p.lidU += s * 1.1; p.y -= s * 0.13; p.squash += s * (-0.05 + 0.022 * br); p.headY += s * 30; p.headP += s * (17 + 2 * br); p.headR += s * 13; p.wR += s * (4 + 2 * br); p.wL += s * (4 + 2 * br); p.tail -= s * 12; }
     // springs, in small steps so a slow phone never makes them explode

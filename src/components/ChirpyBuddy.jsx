@@ -11,6 +11,9 @@ import { chirpyPicks, PICK_LINES, withPoints } from '../lib/chirpyPicks.js';
 import { smallPhoto } from '../lib/productImageVariants.js';
 import { money } from '../lib/format.js';
 import ChirpyFilm from './ChirpyFilm.jsx';
+import ChirpyTalkFilm from './ChirpyTalkFilm.jsx';
+import { allowed, canTalk, hangUp, interrupt, listen, setTalk, talkState, useTalk, warm } from '../lib/chirpyTalk.js';
+import { Feelings, HEALS_MS, HEAL_LINE, HEAR_LINES, SLAP_LINES, SORRY_LINES } from '../lib/chirpyFeelings.js';
 
 // ============================================================
 // Chirpy on every page (owner, 2026-12-19; feelings everywhere 2026-12-22: "product pe click kiya to emotion, add to
@@ -18,7 +21,9 @@ import ChirpyFilm from './ChirpyFilm.jsx';
 // something about what is being done (lib/chirpyFilm.js), dances or fools about every so often, and now and then
 // points at a product he likes, at its real price. Out of the way: above the bottom bar and any buy bar, waits while
 // the cookie choices are open, can be sent away for the visit, quiet on the checkout, never on the admin. He makes no
-// sound outside his own page. Under reduced motion he stands still and only speaks when tapped.
+// sound outside his own page unless he is touched. Under reduced motion he stands still and only speaks when tapped.
+// Talking (2026-12-26, lib/chirpyTalk.js): tap him and he listens and says it back in his own small voice, until it goes quiet. While he
+// is listening a tap is a smack: "aai!", and more of them make him sad until someone says sorry or strokes him.
 // ============================================================
 const HIDE_KEY = 'sora:chirpy-away';
 const SKIP = /^\/(?:admin|invoice|login|signin|chirpy|games)/;
@@ -39,8 +44,9 @@ export default function ChirpyBuddy() {
   const back = useRef(0); const quiet = useRef(0); const busyTill = useRef(0);
   const added = useRef(0);
   const lookNow = useRef(look); lookNow.current = look;
+  const talk = useTalk(); const chatting = talk.mode !== 'off'; const heart = useRef(null); heart.current ||= new Feelings(); const [sad, setSad] = useState(false); const heal = useRef(0); const lastTap = useRef(0); const rub = useRef(null);
 
-  useEffect(() => { reduced.current = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false; return () => { window.clearTimeout(back.current); window.clearTimeout(quiet.current); }; }, []);
+  useEffect(() => { reduced.current = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false; return () => { window.clearTimeout(back.current); window.clearTimeout(quiet.current); window.clearTimeout(heal.current); }; }, []);
   // Wait until the cookie choices are made, then come in.
   useEffect(() => {
     if (!waiting) return undefined;
@@ -50,7 +56,7 @@ export default function ChirpyBuddy() {
     return () => { window.clearInterval(t); window.removeEventListener(CONSENT_EVENT, check); };
   }, [waiting]);
 
-  const speak = (text, ms = 5000, product = null) => { if (!text) return; setSay({ text, product }); window.clearTimeout(quiet.current); quiet.current = window.setTimeout(() => setSay(null), ms); };
+  const speak = (text, ms = 5000, product = null, more = null) => { if (!text) return; setSay({ text, product, more }); window.clearTimeout(quiet.current); quiet.current = window.setTimeout(() => setSay(null), ms); };
   /** Show a feeling for a moment, then go back to hovering. */
   const feel = (id) => {
     last.current = id; if (reduced.current) return; const f = film(id, lookNow.current); const ms = 700 + (f.loop ? Math.max(2, Math.round(3.4 / f.secs)) * f.secs : f.secs + 0.5) * 1000;
@@ -62,6 +68,23 @@ export default function ChirpyBuddy() {
     feel(pick(['love', 'excited', 'proud', 'surprised'])); speak(pick(PICK_LINES), 8000, { name: p.name, href: `/product/${p.slug}`, image: p.image, price: p.price, off: withPoints(p.price).off }); return true;
   };
   const off = away || waiting || SKIP.test(pathname);
+  // ---------- talking to him ----------
+  useEffect(() => { if (off && talkState().mode !== 'off') hangUp(); }, [off]);
+  useEffect(() => () => { if (talkState().mode !== 'off') hangUp(); }, []);
+  const wasOn = useRef(false);
+  useEffect(() => {
+    if (chatting && !wasOn.current && talk.mode !== 'asking') { wasOn.current = true; for (const k of ['talk', 'listen', 'ouch', 'sad']) { const i = new Image(); i.src = film(k, lookNow.current).src; } speak(pick(HEAR_LINES), 7000, null, 'chat'); }
+    if (!chatting && (wasOn.current || talk.why)) { wasOn.current = false; const why = { denied: 'Mic band hai. Browser mein is site ka microphone allow kar do, phir baat karte hain.', nomic: 'Mic nahi mil raha mujhe. Zara check karoge?', muted: 'Meri awaaz band hai. Mere nest mein sound on kar do.', quiet: 'Main thodi der aaram kar leta hoon. Baat karni ho toh tap karna.' }[talk.why]; if (why) speak(why, 6500); else setSay(null); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [talk.mode, talk.why]);
+  const chirp = (id) => import('../chirpy3d/sound.js').then((s) => { if (s.wake()) s.play(id, { over: false }); }, () => {});
+  const start = () => { setSay(null); listen(); };
+  const forgive = (line) => { window.clearTimeout(heal.current); setSad(false); feel('love'); chirp('better'); speak(line, 4200); };
+  const kind = () => { if (heart.current.kind()) { interrupt(); forgive(pick(SORRY_LINES)); return true; } return false; };
+  const slap = () => {
+    interrupt(); const n = heart.current.slap(); feel('ouch'); chirp(['ouch', 'ouch2', 'cry'][n - 1]); speak(pick(SLAP_LINES[n]), n > 1 ? 9000 : 3600, null, n > 1 ? 'sorry' : null);
+    if (n > 1) { setSad(true); window.clearTimeout(heal.current); heal.current = window.setTimeout(() => { heart.current.kind(); setSad(false); speak(HEAL_LINE, 3600); }, HEALS_MS); }
+  };
 
   // A page opened: how he feels about it, or a line for it. Then, while it stays open, something every so often.
   useEffect(() => {
@@ -70,7 +93,7 @@ export default function ChirpyBuddy() {
     const first = window.setTimeout(() => { if (kind) on(kind, { talk: kind === 'product' ? 0.75 : 1 }); else feel('happy'); if (!calm && (!kind || kind === 'home')) { const page = QUOTES[quoteSetFor(pathname)] || []; speak(Math.random() < 0.5 && page.length ? pick(page)[0] : pick(CHIRPY_LINES)); } }, kind === 'product' ? 900 : 2200);
     let n = 0; let next = 0;
     const later = () => { next = window.setTimeout(() => {
-      if (!document.hidden && Date.now() > busyTill.current) { n += 1; if (calm) feel(react('random', last.current).feel); else if (n % 4 === 2 && suggest()) { /* he pointed at something */ } else if (n % 4 === 0) { feel(react('random', last.current).feel); speak(pick(CHIRPY_LINES)); } else feel(react('random', last.current).feel); }
+      if (!document.hidden && Date.now() > busyTill.current && talkState().mode === 'off' && !heart.current.sad) { n += 1; if (calm) feel(react('random', last.current).feel); else if (n % 4 === 2 && suggest()) { /* he pointed at something */ } else if (n % 4 === 0) { feel(react('random', last.current).feel); speak(pick(CHIRPY_LINES)); } else feel(react('random', last.current).feel); }
       later(); }, 11000 + Math.random() * 9000); };
     later();
     return () => { window.clearTimeout(first); window.clearTimeout(next); };
@@ -94,7 +117,7 @@ export default function ChirpyBuddy() {
   useEffect(() => {
     if (off || reduced.current) return undefined; let left = 0; let idle = 0;
     const seenAgain = () => { if (document.hidden) { left = Date.now(); return; } if (left && Date.now() - left > 20000) on('back'); left = 0; };
-    const awake = () => { window.clearTimeout(idle); idle = window.setTimeout(() => { if (!document.hidden) on('idle'); }, 75000); }; awake();
+    const awake = () => { window.clearTimeout(idle); idle = window.setTimeout(() => { if (!document.hidden && talkState().mode === 'off') on('idle'); }, 75000); }; awake();
     document.addEventListener('visibilitychange', seenAgain); for (const e of ['pointerdown', 'scroll', 'keydown']) window.addEventListener(e, awake, { passive: true });
     return () => { window.clearTimeout(idle); document.removeEventListener('visibilitychange', seenAgain); for (const e of ['pointerdown', 'scroll', 'keydown']) window.removeEventListener(e, awake); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -115,8 +138,16 @@ export default function ChirpyBuddy() {
       </button>
     );
   }
-  const onTap = () => { on('tap'); speak(pick(CHIRPY_LINES), 4600); };
-  const sendAway = () => { setAway(true); try { sessionStorage.setItem(HIDE_KEY, '1'); } catch { /* ignore */ } };
+  const onTap = async () => {
+    if (rub.current?.done) { rub.current = null; return; } // that was a stroke
+    const again = Date.now() - lastTap.current < 2600; lastTap.current = Date.now(); const ready = talk.on && canTalk() && talk.why !== 'denied';
+    if (chatting) { if (talk.mode !== 'asking') slap(); return; } if (sad || (again && !ready)) { slap(); return; }
+    if (!ready) { on('tap'); speak(pick(CHIRPY_LINES), 4600); return; }
+    warm(); if (say?.more === 'ask' || await allowed()) { start(); return; } // someone new is told what he does before the browser asks for the microphone
+    feel('listen'); speak('Jo aap bologe, main wahi bolunga, meri wali awaaz mein. Try karein?', 9000, null, 'ask');
+  };
+  const stroke = { onPointerDown: (e) => { if (talk.on) warm(); rub.current = { x: e.clientX, y: e.clientY, way: 0 }; }, onPointerMove: (e) => { const r = rub.current; if (!r || r.done || (e.pointerType === 'mouse' && !e.buttons)) return; r.way += Math.hypot(e.clientX - r.x, e.clientY - r.y); r.x = e.clientX; r.y = e.clientY; if (r.way > 46) { r.done = true; if (!kind()) feel('shy'); } } };
+  const sendAway = () => { if (chatting) hangUp(); setAway(true); try { sessionStorage.setItem(HIDE_KEY, '1'); } catch { /* ignore */ } };
   const todo = nest ? nest.missions.length - nest.done.length : 0; const it = say?.product;
   return (
     <div className={`chb${say ? ' has-say' : ''}`} data-feel={act.feel}>
@@ -125,12 +156,15 @@ export default function ChirpyBuddy() {
           <b>{MASCOT_NAME}</b> {say.text}
           {it ? (
             <Link to={it.href} className="chb__pick" onClick={() => setSay(null)}><img src={smallPhoto(it.image, 44)} alt="" width="44" height="44" /><span><i>{it.name}</i><strong>{money(it.price)}</strong>{it.off > 0 && <em>Members: up to {money(it.off)} off with SORA Points</em>}</span></Link>
-          ) : <Link to="/chirpy" className="chb__nest">{todo > 0 ? `${todo} mission${todo === 1 ? '' : 's'} today` : 'Visit my nest'}</Link>}
+          ) : say.more === 'ask' ? <button type="button" className="chb__do" onClick={start}>Talk to {MASCOT_NAME}</button>
+            : say.more === 'sorry' && sad ? <button type="button" className="chb__do" onClick={kind}>Say sorry</button>
+              : say.more === 'chat' ? <button type="button" className="chb__nest" onClick={() => { setTalk(false); speak('Theek hai, ab main repeat nahi karunga. Mere nest mein wapas on kar sakte ho.', 5200); }}>Turn this off</button> : <Link to="/chirpy" className="chb__nest">{todo > 0 ? `${todo} mission${todo === 1 ? '' : 's'} today` : 'Visit my nest'}</Link>}
           <button type="button" className="chb__x" onClick={sendAway} aria-label={`Hide ${MASCOT_NAME} for this visit`}>×</button>
         </div>
       )}
-      <button type="button" className="chb__bird" onClick={onTap} aria-label={`${MASCOT_NAME}, the SORA mascot. Tap him and see.`}>
-        {reduced.current ? <img src={look ? lookStill(look) : mascotSrc('wave')} alt="" width="96" height="96" /> : <ChirpyFilm feel={act.feel} look={look} turn={act.turn} />}
+      {chatting && talk.mode !== 'asking' && <button type="button" className={`chb__mic is-${talk.mode}`} onClick={() => hangUp()} aria-label="Microphone is on. Stop talking to him"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></svg></button>}
+      <button type="button" className="chb__bird" onClick={onTap} {...stroke} aria-label={chatting ? `${MASCOT_NAME} is listening. Say something and he says it back. Tap to smack him, stroke him to say sorry.` : `${MASCOT_NAME}, the SORA mascot. Tap him and talk.`}>
+        {reduced.current ? <img src={look ? lookStill(look) : mascotSrc('wave')} alt="" width="96" height="96" /> : talk.mode === 'talking' && act.feel === 'hover' ? <ChirpyTalkFilm look={look} /> : <ChirpyFilm feel={act.feel !== 'hover' ? act.feel : sad ? 'sad' : chatting && talk.mode !== 'asking' ? 'listen' : 'hover'} look={look} turn={act.turn} />}
       </button>
     </div>
   );

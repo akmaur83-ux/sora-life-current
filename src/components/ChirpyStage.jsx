@@ -50,6 +50,9 @@ const ChirpyStage = forwardRef(function ChirpyStage({ stage, look, home, night, 
     /** A small sound for something on the page: coins, seeds, right, wrong, no, tick. */
     ring(id) { const s = snd.current; if (s?.wake()) s.play(id, { over: true }); },
     wake: () => snd.current?.wake(),
+    /** He leans in with a wing behind his ear; his beak follows what he is saying. */
+    listen: (on) => { if (on && night) onNight(false); bird.current?.listen(on); },
+    say: (level) => bird.current?.say(level),
     setSound: (on) => snd.current?.setSound(on),
     /** Him in his home, as it looks this moment. */
     picture() {
@@ -66,7 +69,7 @@ const ChirpyStage = forwardRef(function ChirpyStage({ stage, look, home, night, 
         <source media="(max-width: 859px)" srcSet={placeSrc(p, true)} />
         <img ref={place} className="nest-stage__place" src={placeSrc(p)} alt="" width="1680" height="877" decoding="async" />
       </picture>
-      {mode !== 'picture' && <canvas ref={canvas} role="img" aria-label="Chirpy at home. Stroke him, tap him, or drag beside him to turn him around." />}
+      {mode !== 'picture' && <canvas ref={canvas} role="img" aria-label="Chirpy at home. Talk to him, stroke him, tickle his tummy, or drag beside him to turn him around." />}
       {!live && <img className={`nest-stage__still${mode === 'waking' ? ' is-waking' : ''}`} src={still} alt="Chirpy" width="480" height="480" />}
       {children}
     </div>

@@ -97,8 +97,9 @@ await test('his picks: things that can be bought, at their price, with the check
   const by = {}; for (const p of a) by[p.category] = (by[p.category] || 0) + 1; assert.ok(Math.max(...Object.values(by)) <= 2); assert.deepEqual(P.withPoints(1000, 120), { off: 120, pay: 880 }); assert.deepEqual(P.withPoints(1000), { off: 300, pay: 700 });
   assert.doesNotMatch(P.PICK_LINES.join(' '), /cure|heal|weight|skin problem|doctor|guarantee/i);
 });
-await test('he makes no sound unless someone does something with him, and none outside his page', () => {
-  const sound = read('src/chirpy3d/sound.js'); assert.doesNotMatch(sound, /setInterval|ambien|startAir/i); assert.doesNotMatch(read('src/components/ChirpyBuddy.jsx'), /sound\.js|chirpy3d/);
+await test('he makes no sound unless someone does something with him, and in the corner only when he is touched', () => {
+  const sound = read('src/chirpy3d/sound.js'); assert.doesNotMatch(sound, /setInterval|ambien|startAir/i); const b = read('src/components/ChirpyBuddy.jsx'); assert.doesNotMatch(b, /^import .*(sound\.js|chirpy3d)/m);
+  assert.equal([...b.matchAll(/chirp\(/g)].length, 2, 'in the corner: only when he is smacked or made up to'); assert.match(b, /const forgive = [^\n]*chirp\('better'\)/); assert.match(b, /const slap = \(\) => \{\n[^\n]*chirp\(/);
 });
 await test('points are spent only at the price shown, and only the owner sets prices', () => {
   const sql2 = read('supabase/migrations/0073_chirpy_home.sql'); assert.match(sql2, /p_expect <> price then return/); assert.equal([...sql2.matchAll(/if not public\.is_sora_admin\(\) then raise exception/g)].length, 2);
