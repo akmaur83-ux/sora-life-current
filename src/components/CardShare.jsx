@@ -70,22 +70,20 @@ export default function CardShare({ member }) {
   const begin = async () => { if (busy) return; setBusy(true); setErr(''); setInvite(false); const c = await code(); setBusy(false); if (c) setOpen(true); else setErr('We couldn’t get your link just now. Please try again.'); };
   const copy = async () => { const c = await code(); if (!c) { setErr('We couldn’t get your link just now. Please try again.'); return; } try { await navigator.clipboard.writeText(cardUrl(c)); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { setErr(`Your link: ${cardUrl(c)}`); } };
   const again = () => window.dispatchEvent(new CustomEvent('sora:watch-card', { detail: { id: 0, replay: true, reason: 'approved', tier: member.tier, seats: member.seats, card_name: member.card_name, expires_at: member.expires_at, points: member.points } }));
-  if (!shareOn()) return <section className="csw csw--film" aria-label="Your card’s film"><h3 className="csw__h">Your card’s film</h3><p className="csw__p">The moment your card came to you.</p><div className="csw__acts"><button type="button" className="csw__b" onClick={again}><Icon d={PLAY} />Watch it again</button></div></section>;
+  if (!shareOn()) return <section className="csw csw--film" aria-label="Your card’s film"><div className="csw__top"><h3 className="csw__h">Your card’s film</h3><button type="button" className="csw__t" onClick={again}><Icon d={PLAY} />Watch</button></div></section>;
   const need = st?.need || 5; const give = st?.points || 10; const cap = st?.month_cap || 50; const toward = Math.min(need, st?.toward || 0); const full = (st?.month || 0) >= cap;
   return (
     <section className="csw" aria-label="Show off your card">
-      <h3 className="csw__h">Show off your card</h3>
-      <p className="csw__p">Your own film, with your name in lights behind the card.</p>
+      <div className="csw__top"><h3 className="csw__h">Show off your card</h3><button type="button" className="csw__t" onClick={again}><Icon d={PLAY} />Watch</button></div>
       <div className="csw__acts">
-        <button type="button" className="csw__go" onClick={begin} disabled={busy}><Icon d={SHARE} />{busy ? 'One moment…' : 'Share your card film'}</button>
-        <button type="button" className="csw__b" onClick={begin} disabled={busy}><Icon d={DOWN} />Download it</button>
-        <button type="button" className="csw__b" onClick={again}><Icon d={PLAY} />Watch it again</button>
+        <button type="button" className="csw__go" onClick={begin} disabled={busy}><Icon d={SHARE} />{busy ? 'One moment…' : 'Share your card'}</button>
+        <button type="button" className="csw__b" onClick={begin} disabled={busy} aria-label="Download your card film"><Icon d={DOWN} /></button>
       </div>
       <div className="csw__pts">
         <span className="csw__dots" role="img" aria-label={`${toward} of ${need} people`}>{Array.from({ length: need }, (_, i) => <i key={i} className={i < toward ? 'is-on' : ''} />)}</span>
-        <p><b>{full ? `You have this month’s ${cap} points.` : `${need} people open your link, you get ${give} SORA Points.`}</b> {full ? 'New visits count again next month.' : `${toward} of ${need} so far. Each person counts once, up to ${cap} points a month.`}</p>
-        <button type="button" className="csw__link" onClick={copy}>{copied ? 'Link copied' : 'Copy just the link'}</button>
+        <button type="button" className="csw__t" onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
       </div>
+      <p className="csw__p">{full ? <><b>You have this month’s {cap} points.</b> New visits count again next month.</> : <><b>{need} people open your link, you get {give} SORA Points.</b> Each person counts once, up to {cap} a month.</>}</p>
       {err && <p className="csw__err" role="alert">{err}</p>}
       {invite && createPortal(
         <div className={`csi cs--${t.id}`} role="dialog" aria-label="Share your new card">
