@@ -300,3 +300,89 @@
   .mwv__laser, .mw__sound, .mwv__twinkle, .mwv__gems, .mwv__metal { display: none !important; }
   .mwv__card .mc-card__art { filter: none !important; }
 }
+
+/* ============================================================
+   Silver (Moonrise) and Gold (Golden Lotus), 2026-12-26. One clock for both, from the hero frame (seconds):
+     0.25 dive to the name | 1.0-2.95 it is written | 3.2 cut, the points (count 3.55-4.75) | 5.0-6.25 the whole card |
+     5.9 the words | 10.2 into the wallet (FILMS in MemberWelcomeFilm.jsx). Laid out 2.5 times and scaled down, as Ruby.
+   ============================================================ */
+:is(.mw--silver, .mw--gold) .mwv__card { perspective-origin: 50% 83cqw; }
+:is(.mw--silver, .mw--gold) .mwv__rig { width: 250%; container-type: inline-size; transform-origin: 0 0; transform: scale(0.4); }
+:is(.mw--silver, .mw--gold) .mwv__card .mc-card { filter: none; }
+:is(.mw--silver, .mw--gold) .mwv__card .mc-card__sheen { display: none; }
+:is(.mw--silver, .mw--gold) .mwv__card .mc-points b { font-variant-numeric: lining-nums tabular-nums; }
+:is(.mw--silver, .mw--gold) .mwv__card .mc-card__art { filter: none; }
+:is(.mw--silver, .mw--gold).is-hero .mwv__rig { animation-duration: 6s; animation-delay: 0.25s; animation-fill-mode: both; }
+:is(.mw--silver, .mw--gold).is-hero .mwv__bg { animation: mw-dof-ruby 6s 0.25s both; }
+:is(.mw--silver, .mw--gold)::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+:is(.mw--silver, .mw--gold).is-hero::before { animation: mw-glow-ruby 6s 0.25s both; }
+:is(.mw--silver, .mw--gold).is-flying::before { display: none; }
+:is(.mw--silver, .mw--gold).is-hero .mwv__card .mc-card__art { animation: mw-light-lux 6s 0.25s both; }
+@keyframes mw-light-lux { 0% { filter: none; } 11%, 46% { filter: brightness(0.72) contrast(1.14); } 49.2%, 74% { filter: brightness(0.78) contrast(1.14); } 79% { filter: brightness(1.14) contrast(1.02); } 100% { filter: none; } }
+:is(.mw--silver, .mw--gold).is-flying .mwv__card .mc-card__art { animation: none; }
+:is(.mw--silver, .mw--gold) .mwv__sheen { display: none; }
+:is(.mw--silver, .mw--gold) :is(.mwv__glare, .mwv__flash) { inset: 4.1% 1.9% 4.6% 1.8%; border-radius: 4.3cqw; } /* the metal only, not the picture's empty edge */
+:is(.mw--silver, .mw--gold).is-hero .mwv__glare { opacity: 1; animation: mw-glare-lux 6s 0.25s both; }
+@keyframes mw-glare-lux { 0% { opacity: 0; background-position: -60% 0; } 12% { opacity: 0.55; } 46% { opacity: 0.55; background-position: 120% 60%; animation-timing-function: step-end; } 49.2% { opacity: 0.6; background-position: 140% 100%; } 80% { opacity: 0.7; background-position: 40% 40%; } 100% { opacity: 0; background-position: 0 0; } }
+:is(.mw--silver, .mw--gold) .mwv__laser i { opacity: 0; } /* the pen is drawn on the canvas; this only tells it where to be */
+:is(.mw--silver, .mw--gold).is-hero .mwv__laser { animation: none; opacity: 1; }
+:is(.mw--silver, .mw--gold).is-hero .mwv__laser i { animation: mw-laser-run 1.95s linear 1s both; }
+@keyframes mw-ink { from { background-position: 78% 0; } to { background-position: 0% 0; } }
+:is(.mw--silver, .mw--gold).is-hero .mwv__card .mc-points { animation: mw-fade 0.2s ease 3.2s forwards; }
+:is(.mw--silver, .mw--gold).is-hero .mwv__card .mc-points b { animation: mw-land-ruby 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) 4.72s; }
+:is(.mw--silver, .mw--gold).is-hero .mwv__card .mc-valid { animation-delay: 5.9s; }
+:is(.mw--silver, .mw--gold).is-hero .mwv__scrim { animation-delay: 5.6s; }
+:is(.mw--silver, .mw--gold).is-hero .mw__kicker { animation-delay: 5.9s; }
+:is(.mw--silver, .mw--gold).is-hero .mw__title { animation-delay: 6.05s; }
+:is(.mw--silver, .mw--gold).is-hero .mw__line { animation-delay: 6.4s; }
+:is(.mw--silver, .mw--gold).is-hero .mw__points { animation-delay: 6.6s; }
+:is(.mw--silver, .mw--gold).is-hero .mw__next { animation-delay: 9.3s; }
+/* loose gold petals falling behind the words (img/wallet/lotus-petals.webp: three turns of the film's own petal) */
+.mwv__petals { inset: 0; overflow: hidden; pointer-events: none; }
+.mwv__petals i { position: absolute; left: var(--x); top: -14%; width: var(--s); aspect-ratio: 1; opacity: 0; background: url('/public/img/wallet/lotus-petals.webp') calc(var(--g) * 50%) 50% / 300% 100% no-repeat; }
+.mw.is-hero .mwv__petals i { animation: mw-petal 5s linear calc(5.4s + var(--d)) infinite; }
+@keyframes mw-petal { 0% { transform: none; opacity: 0; } 8% { opacity: 1; } 50% { transform: translate(var(--w), 100cqw) rotate(calc(var(--r) * 0.5)); } 86% { opacity: 1; } 100% { transform: translate(0, 200cqw) rotate(var(--r)); opacity: 0; } }
+.mw.is-flying .mwv__petals { opacity: 0; transition: opacity 0.4s ease; }
+
+.mw--silver { --mw-bg: #04060E; --mw-ink: #F3F6FC; --mw-muted: #BAC5DA; --mw-shim: linear-gradient(90deg, #8FA2C6 0%, #FFFFFF 22%, #C3D1EC 42%, #F6F9FF 60%, #9DB0D3 80%, #8FA2C6 100%); --mw-gold: linear-gradient(135deg, #FFFFFF 0%, #CBD7EE 45%, #8C9DBE 75%, #F1F5FD 100%); }
+.mw--silver .mwv__scrim { background: linear-gradient(180deg, rgba(5, 8, 18, 0) 0%, rgba(5, 8, 18, 0.78) 34%, rgba(5, 8, 18, 0.95) 100%); }
+.mw--silver::before { background: radial-gradient(90vmax 70vmax at 50% 42%, #22304F 0%, #0C1326 40%, #03050B 100%); }
+.mw--silver .mwv__laser { left: 11.4%; top: 75.5%; }
+.mw--silver.is-hero .mwv__rig { animation-name: mw-shots-silver; }
+@keyframes mw-shots-silver {
+  0% { transform: translate3d(50cqw, 30.6cqw, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(0.4) translate(-50%, -50%); animation-timing-function: cubic-bezier(0.6, 0, 0.2, 1); }
+  12% { transform: translate3d(44cqw, 86cqw, 0) rotateX(32deg) rotateY(18deg) rotateZ(-8deg) scale(1.06) translate(calc(-11.4% - var(--mw-name-w, 100cqw) * 0.20), -78.5%); animation-timing-function: cubic-bezier(0.35, 0.1, 0.65, 0.9); }
+  46% { transform: translate3d(54cqw, 82cqw, 0) rotateX(16deg) rotateY(6deg) rotateZ(-2deg) scale(1.22) translate(calc(-11.4% - var(--mw-name-w, 100cqw) * 0.78), -78.5%); animation-timing-function: step-end; }
+  49.2% { transform: translate3d(50cqw, 90cqw, 0) rotateX(34deg) rotateY(-22deg) rotateZ(7deg) scale(1.06) translate(-80%, -60%); animation-timing-function: cubic-bezier(0.3, 0.1, 0.6, 1); }
+  75% { transform: translate3d(50cqw, 81cqw, 0) rotateX(13deg) rotateY(-9deg) rotateZ(1deg) scale(1.36) translate(-81%, -60.5%); animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1); }
+  80% { transform: translate3d(50cqw, 81cqw, 0) rotateX(11deg) rotateY(-7deg) rotateZ(0deg) scale(1.45) translate(-81%, -60.5%); animation-timing-function: cubic-bezier(0.6, 0, 0.15, 1); }
+  100% { transform: translate3d(50cqw, 30.6cqw, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(0.4) translate(-50%, -50%); }
+}
+/* written hot, cooling to ink behind the pen: the hot part of the letters travels with it */
+.mw--silver.is-hero .mwv__card .mc-name { background: linear-gradient(90deg, #24272C 0%, #24272C 42%, #6F86B4 45.5%, #FFFFFF 48%, #FFFFFF 100%) 78% 0 / 300% 100% no-repeat; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none;
+  filter: drop-shadow(0 0.12cqw 0 rgba(255, 255, 255, 0.55)); animation: mw-engrave 1.95s linear 1s forwards, mw-ink 2.5s linear 1.55s both; }
+.mw--silver .mw__kicker, .mw--silver .mw__next { color: #C6D3EC; }
+.mw--silver .mw__points { background: rgba(5, 8, 18, 0.74); border-color: rgba(198, 211, 236, 0.4); }
+
+.mw--gold { --mw-bg: #0B0503; --mw-ink: #FFF5E2; --mw-muted: #E2C9A2; --mw-shim: linear-gradient(90deg, #C9852B 0%, #FFE9B4 22%, #F0B858 42%, #FFF6DC 60%, #D99A3C 80%, #C9852B 100%); --mw-gold: linear-gradient(135deg, #FFF3D2 0%, #F0C368 45%, #B9812B 75%, #FBE2A8 100%); }
+.mw--gold .mwv__scrim { background: linear-gradient(180deg, rgba(20, 9, 4, 0) 0%, rgba(20, 9, 4, 0.78) 34%, rgba(20, 9, 4, 0.95) 100%); }
+.mw--gold::before { background: radial-gradient(90vmax 70vmax at 50% 42%, #5A2C10 0%, #28110A 42%, #0A0402 100%); }
+.mw--gold .mwv__laser { left: 11%; top: 76%; }
+.mw--gold.is-hero .mwv__rig { animation-name: mw-shots-gold; }
+@keyframes mw-shots-gold {
+  0% { transform: translate3d(50cqw, 30.8cqw, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(0.4) translate(-50%, -50%); animation-timing-function: cubic-bezier(0.6, 0, 0.2, 1); }
+  12% { transform: translate3d(44cqw, 86cqw, 0) rotateX(32deg) rotateY(-16deg) rotateZ(6deg) scale(1.06) translate(calc(-11% - var(--mw-name-w, 100cqw) * 0.20), -79%); animation-timing-function: cubic-bezier(0.35, 0.1, 0.65, 0.9); }
+  46% { transform: translate3d(54cqw, 82cqw, 0) rotateX(16deg) rotateY(-5deg) rotateZ(2deg) scale(1.22) translate(calc(-11% - var(--mw-name-w, 100cqw) * 0.78), -79%); animation-timing-function: step-end; }
+  49.2% { transform: translate3d(50cqw, 90cqw, 0) rotateX(34deg) rotateY(-22deg) rotateZ(7deg) scale(1.06) translate(-80%, -60%); animation-timing-function: cubic-bezier(0.3, 0.1, 0.6, 1); }
+  75% { transform: translate3d(50cqw, 81cqw, 0) rotateX(13deg) rotateY(-9deg) rotateZ(1deg) scale(1.36) translate(-81%, -60.5%); animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1); }
+  80% { transform: translate3d(50cqw, 81cqw, 0) rotateX(11deg) rotateY(-7deg) rotateZ(0deg) scale(1.45) translate(-81%, -60.5%); animation-timing-function: cubic-bezier(0.6, 0, 0.15, 1); }
+  100% { transform: translate3d(50cqw, 30.8cqw, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(0.4) translate(-50%, -50%); }
+}
+/* written hot, cooling to ink behind the pen: the hot part of the letters travels with it */
+.mw--gold.is-hero .mwv__card .mc-name { background: linear-gradient(90deg, #6B4A0E 0%, #6B4A0E 42%, #E08A1E 45.5%, #FFF6DA 48%, #FFF6DA 100%) 78% 0 / 300% 100% no-repeat; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none;
+  filter: drop-shadow(0 0.12cqw 0 rgba(255, 240, 200, 0.55)); animation: mw-engrave 1.95s linear 1s forwards, mw-ink 2.5s linear 1.55s both; }
+.mw--gold .mw__kicker, .mw--gold .mw__next { color: #F0C368; }
+.mw--gold .mw__points { background: rgba(20, 9, 4, 0.74); border-color: rgba(240, 195, 104, 0.42); }
+/* Silver's own light is cool: the hand-off flash and the glare on the metal */
+.mw--silver .mwv__flash { background-image: linear-gradient(110deg, rgba(226, 236, 255, 0) 25%, rgba(236, 243, 255, 0.95) 50%, rgba(226, 236, 255, 0) 75%); }
+.mw--silver .mwv__glare { background-image: radial-gradient(42% 70% at 50% 50%, rgba(226, 236, 255, 0.55) 0%, rgba(226, 236, 255, 0) 70%); }

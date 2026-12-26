@@ -40,7 +40,12 @@ import { lockScroll, unlockScroll } from '../lib/scrollLock.js';
 //   6.3-7.5 s back to the whole card; 7.1 s the words; 11.6 s into the wallet.
 // The card is laid out 2.5 times larger there and scaled down, so the close-ups stay sharp (lux-royal-xl.webp).
 // Everything that differs between the two is in FILMS below and under .mw--royal in member-welcome.css.
-// Silver and Gold have no film yet: MemberWelcome only plays the tiers in WELCOME_TIERS (lib/notifications.js).
+// Silver and Gold (owner, 2026-12-26: "silver or gold ke liye welcome animation", then "name bhi likhne ka animation chahiye and
+// thoda more details"): one three.js scene, two stories (scripts/member-welcome/silver-gold). Silver, "Moonrise": a drop of liquid
+// silver falls into a moonlit pool and the card rises out of it. Gold, "Golden Lotus": a gold lotus opens at sunrise among diyas and
+// the card rises from its heart. From the hero they share a clock (.mw--silver, .mw--gold in member-welcome.css):
+//   0.25 s dive to the name; 1.0-2.95 s it is written (a bead of silver under a moonbeam; a point of molten gold)
+//   3.2 s cut: the points, counting 3.55-4.75 s; 5-6.2 s back to the whole card; 5.9 s the words; 10.2 s into the wallet.
 // ============================================================
 const SRC = '/video/member-welcome-platinum-v2'; // v2: new file names, so a week-old cached copy of the first film is never paired with these timings
 // The sound has its own name: its timing changed after the first v2 went out (the 3 s hold), and a cached copy must not play.
@@ -53,10 +58,13 @@ const TIMES = { hero: { count: 3050, fly: 9250 }, still: { count: 1500, fly: 470
 const COUNT_MS = 1100;
 // Per film: its files, the second of the video at which the hero frame is on screen (the video holds it to its end),
 // where the hero sits in the sound track, and the words.
+const LUX_TIMES = { hero: { count: 3550, fly: 10200 }, still: TIMES.still };
 const FILMS = {
   platinum: { src: SRC, sound: SOUND, hero: 5.84, heroSound: 5.85, title: ['Welcome to', 'the private circle'], times: TIMES, countMs: COUNT_MS },
   royal: { src: '/video/member-welcome-ruby-v4', sound: '/video/member-welcome-ruby-v4-sound.mp3', hero: 11.08, heroSound: 11.1, title: ['The gates open', 'for you'],
-    times: { hero: { count: 4500, fly: 11600 }, still: TIMES.still }, countMs: 1500, cut: [1.1, 2.9], art: '/public/img/3d/lux-royal-xl.webp', gems: 14 },
+    times: { hero: { count: 4500, fly: 11600 }, still: TIMES.still }, countMs: 1500, cut: [1.1, 2.9], art: '/public/img/3d/lux-royal-xl.webp', metal: true, gems: 14 },
+  silver: { src: '/video/member-welcome-silver', sound: '/video/member-welcome-silver-sound.mp3', hero: 7.18, heroSound: 7.2, title: ['Rise with', 'the moon'], times: LUX_TIMES, countMs: 1200, cut: [1, 2.95], art: '/public/img/3d/lux-silver-xl.webp', pen: 'moon' },
+  gold: { src: '/video/member-welcome-gold', sound: '/video/member-welcome-gold-sound.mp3', hero: 8.38, heroSound: 8.4, title: ['Your golden', 'morning'], times: LUX_TIMES, countMs: 1200, cut: [1, 2.95], art: '/public/img/3d/lux-gold-xl.webp', pen: 'gold', petals: 12 },
 };
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -258,7 +266,7 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
   useEffect(() => {
     if (phase !== 'hero' || !film.cut || still || !sparksRef.current) return undefined;
     const c = film.times.hero.count / 1000;
-    return runSparks(sparksRef.current, rootRef.current, () => (performance.now() - clock.current.hero) / 1000, { cut: film.cut, count: [c, c + film.countMs / 1000] });
+    return runSparks(sparksRef.current, rootRef.current, () => (performance.now() - clock.current.hero) / 1000, { cut: film.cut, pen: film.pen, count: [c, c + film.countMs / 1000] });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
@@ -285,7 +293,7 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
         <div ref={cardRef} className="mwv__card">
           <div className="mwv__rig">
             <MemberCard tier={t.id} name={data.card_name} seats={data.seats} points={points} expiresAt={data.expires_at} art={film.art} />
-            {film.art && <span className="mwv__metal" aria-hidden="true" />}
+            {film.metal && <span className="mwv__metal" aria-hidden="true" />}
             <span className="mwv__glare" aria-hidden="true" />
             <span className="mwv__sheen" aria-hidden="true" />
             <span className="mwv__laser" aria-hidden="true"><i /></span>
@@ -299,6 +307,12 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
         {film.gems && !still && (
           <div className="mwv__gems" aria-hidden="true">
             {Array.from({ length: film.gems }, (_, i) => <i key={i} style={{ '--g': i % 3, '--x': `${i % 2 ? 80 + ((i * 7) % 15) : (i * 5) % 15}%`, '--s': `${5 + ((i * 5) % 7)}cqw`, '--d': `${(((i * 5) % 14) * 0.3).toFixed(2)}s`, '--r': `${(i % 2 ? 1 : -1) * (200 + i * 23)}deg`, '--b': `${i % 4 === 0 ? 1.6 : 0}px` }} />)}
+          </div>
+        )}
+
+        {film.petals && !still && (
+          <div className="mwv__petals" aria-hidden="true">
+            {Array.from({ length: film.petals }, (_, i) => <i key={i} style={{ '--g': i % 3, '--x': `${(i * 37) % 96}%`, '--s': `${7 + ((i * 5) % 6)}cqw`, '--d': `${(((i * 5) % 12) * 0.32).toFixed(2)}s`, '--r': `${(i % 2 ? 1 : -1) * (160 + i * 19)}deg`, '--w': `${(i % 2 ? 1 : -1) * (6 + (i % 4) * 3)}cqw` }} />)}
           </div>
         )}
 

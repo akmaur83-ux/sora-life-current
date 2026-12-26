@@ -89,7 +89,7 @@ function hasStoredSession() {
 /** Local test hook: on localhost only, `sora-member-theme-test` in localStorage shows the theme without signing in. */
 export function testTheme() {
   if (typeof window === 'undefined') return null;
-  const demo = demoTier(); if (demo) return demo; // the preview builds' demo mode; never the live domain
+  const demo = demoTier(); if (demo) return THEME_TIERS.includes(demo) ? demo : null; // the preview builds' demo mode; never the live domain
   if (!/^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)) return null;
   try { const t = localStorage.getItem('sora-member-theme-test'); return THEME_TIERS.includes(t) ? t : null; } catch { return null; }
 }

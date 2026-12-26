@@ -20,7 +20,7 @@ export function usePlatinum() {
   const { user, loading } = useCustomerAuth() || {};
   const w = useSoraWallet();
   const test = testTheme();
-  if (demoTier()) { const d = demoWelcome(); return { on: true, name: d.card_name, points: d.points, expires: d.expires_at, tier: d.tier }; }
+  if (THEME_TIERS.includes(demoTier())) { const d = demoWelcome(); return { on: true, name: d.card_name, points: d.points, expires: d.expires_at, tier: d.tier }; }
   if (test) return { on: true, name: 'Akshay Kumar', points: 3200, expires: '2027-03-21T00:00:00Z', tier: test };
   const on = !loading && w.ready && !w.failed && w.key === (user?.id || null) && w.active && THEME_TIERS.includes(w.tier);
   return on ? { on: true, name: w.name || '', points: w.points, expires: w.expires, tier: w.tier } : { on: false };

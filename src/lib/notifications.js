@@ -137,22 +137,23 @@ export function noticeTime(iso, now = Date.now()) {
 export const safeNoticeLink = (link) => (typeof link === 'string' && /^\/(?![/\\])/.test(link) ? link : null);
 
 // ------------------------------------------------------------
-// The welcome film (owner, 2026-12-21: Platinum first; Silver and Gold later).
+// The welcome film (owner, 2026-12-21: Platinum first; Ruby 2026-12-24; Silver and Gold 2026-12-26).
 // ------------------------------------------------------------
 
-/** Tiers that have a film in this build. The server queues films only for these tiers too (0068, 0080). */
-export const WELCOME_TIERS = Object.freeze(['platinum', 'royal']);
+/** Tiers that have a film in this build. The server queues films only for these tiers too (0068, 0080, 0086). */
+export const WELCOME_TIERS = Object.freeze(['silver', 'gold', 'platinum', 'royal']);
 
-/** Demo mode's tier ('platinum' or 'royal'), kept for the visit; null outside demo mode. Never on the live domain. */
+/** Demo mode's tier (?film=silver|gold|platinum|royal), kept for the visit; null outside demo mode. Never on the live domain. */
 export function demoTier() {
   if (!isDemo()) return null;
   try {
-    const m = window.location.search.match(/[?&]film=(royal|platinum)(&|$)/);
+    const m = window.location.search.match(/[?&]film=(royal|platinum|gold|silver)(&|$)/);
     if (m) sessionStorage.setItem('sora-demo-tier', m[1]);
-    return sessionStorage.getItem('sora-demo-tier') === 'royal' ? 'royal' : 'platinum';
+    const t = sessionStorage.getItem('sora-demo-tier'); return WELCOME_TIERS.includes(t) ? t : 'platinum';
   } catch { return 'platinum'; }
 }
-export const demoWelcome = () => (demoTier() === 'royal' ? DEMO_WELCOME_ROYAL : DEMO_WELCOME);
+const DEMO_WELCOMES = { royal: DEMO_WELCOME_ROYAL, gold: { ...DEMO_WELCOME, tier: 'gold', seats: 300, tier_points: 1600, points: 1600 }, silver: { ...DEMO_WELCOME, tier: 'silver', seats: 1000, tier_points: 700, points: 700 } };
+export const demoWelcome = () => DEMO_WELCOMES[demoTier()] || DEMO_WELCOME;
 
 /** The film waiting for the signed-in member, or null. */
 export async function fetchMyWelcome() {
