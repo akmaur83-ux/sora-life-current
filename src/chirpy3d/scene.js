@@ -67,7 +67,7 @@ const LIFT = { cushion: 0.17 };
 export { sound };
 export class Home {
   constructor(canvas, { onFail, onTouch, onDone, onMood, calm = false } = {}) {
-    this.canvas = canvas; this.cb = { onFail, onTouch, onDone, onMood }; this.calm = calm; this.dead = false; this.bits = []; this.night = 0; this.nightTo = 0; this.visible = true; this.last = 0; this.slow = 0; this.spinTo = 0; this.spinNow = 0; this.zoom = 0; this.hatching = 0; this.home = {}; this.pieces = null; this.place = 'garden'; this.lift = 0; this.lamp = 0; this.heart = new Feelings();
+    this.canvas = canvas; this.cb = { onFail, onTouch, onDone, onMood }; this.calm = calm; this.dead = false; this.bits = []; this.night = 0; this.nightTo = 0; this.visible = true; this.last = 0; this.slow = 0; this.spinTo = 0; this.spinNow = 0; this.zoom = 0; this.hatching = 0; this.home = {}; this.pieces = null; this.place = 'garden'; this.lift = 0; this.lamp = 0; this.heart = new Feelings(); this.born = performance.now();
   }
   async start({ stage, look, home = {} }) {
     try {
@@ -87,10 +87,11 @@ export class Home {
     this.ball = new Mesh(new SphereGeometry(0.2, 28, 20), new MeshPhysicalMaterial({ color: 0xc92a45, roughness: 0.35, clearcoat: 0.7 })); const band = new Mesh(new SphereGeometry(0.203, 28, 4, 0, 6.2832, 1.35, 0.44), new MeshPhysicalMaterial({ color: 0xffe9b0, roughness: 0.4 })); this.ball.add(band); this.ball.visible = false; this.scene.add(this.ball);
     this.tex = { heart: glyph(HEART), bubble: glyph(BUBBLE), zed: glyph(ZED), note: glyph(NOTE), star: glyph(STAR), petal: glyph(PETAL), flake: glyph(FLAKE), glow: glyph(GLOW), tear: glyph(TEAR), puff: glyph(PUFF) };
     sound.setVoice(stage); this.setPlace(home.place); await this.furnish(home, true); if (this.dead) return false;
-    if (small) this.light.key.shadow.mapSize.set(512, 512); bird.setQuality(this.quality); this.#touch(); this.#watch(); this.#fit(); this.#update(0.016, 0); if (this.r.extensions.has('KHR_parallel_shader_compile')) await this.r.compileAsync(this.scene, this.cam).catch(() => {}); if (this.dead) return false; this.#loop(performance.now()); return true;
+    if (small) this.light.key.shadow.mapSize.set(512, 512); bird.setQuality(this.quality); this.#touch(); this.#watch(); this.#fit(); this.#update(0.016, 0); if (this.r.extensions.has('KHR_parallel_shader_compile')) await this.r.compileAsync(this.scene, this.cam).catch(() => {}); if (this.dead) return false; this.born = performance.now(); this.#loop(performance.now()); return true;
   }
   setStage(id) { if (!this.bird || this.bird.stage === id) return; sound.setVoice(id); if (this.bird.stage === 'egg' && id !== 'egg') { this.hatchTo = id; this.hatching = 0.001; sound.play('crack'); return; } const grew = this.bird.stage !== 'egg'; this.bird.setStage(id); if (grew) { this.act('spin'); sound.play('grow'); this.#burst('star', 16); } }
-  async wear(id) { if (!this.bird) return; await this.bird.wear(id); if (!this.dead && id) { this.act('spin'); sound.play('dress'); this.#burst('star', 10); this.m.feel('proud'); } }
+  async wear(id) { if (!this.bird) return; await this.bird.wear(id); if (!this.dead && id && performance.now() - this.born > 6000) { // his own clothes arriving just after him are no occasion to twirl
+      this.act('spin'); sound.play('dress'); this.#burst('star', 10); this.m.feel('proud'); } }
 
   setPlace(id) { this.place = PLACES[id] ? id : 'garden'; this.bits.forEach((b) => { if (b.air) b.t = Math.max(b.t, b.life - 0.4); }); }
   /** Put the pieces of his home where they go. Only the pieces chosen are ever shown; the file loads the first time one is. */

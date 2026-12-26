@@ -622,7 +622,7 @@ index 3dcaa98a..2f9b4d10 100644
      if (s > 0.01) { const br = sin(this.t * 1.25); for (const k of ['headY', 'headP', 'headR', 'eyeX', 'eyeY', 'chestY']) p[k] *= 1 - s; p.lidU += s * 1.1; p.y -= s * 0.13; p.squash += s * (-0.05 + 0.022 * br); p.headY += s * 30; p.headP += s * (17 + 2 * br); p.headR += s * 13; p.wR += s * (4 + 2 * br); p.wL += s * (4 + 2 * br); p.tail -= s * 12; }
      // springs, in small steps so a slow phone never makes them explode
 diff --git a/src/chirpy3d/scene.js b/src/chirpy3d/scene.js
-index 8557399c..41b3ce2b 100644
+index 8557399c..82adfa8b 100644
 --- a/src/chirpy3d/scene.js
 +++ b/src/chirpy3d/scene.js
 @@ -12,6 +12,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -638,11 +638,25 @@ index 8557399c..41b3ce2b 100644
  export class Home {
    constructor(canvas, { onFail, onTouch, onDone, onMood, calm = false } = {}) {
 -    this.canvas = canvas; this.cb = { onFail, onTouch, onDone, onMood }; this.calm = calm; this.dead = false; this.bits = []; this.night = 0; this.nightTo = 0; this.visible = true; this.last = 0; this.slow = 0; this.spinTo = 0; this.spinNow = 0; this.zoom = 0; this.hatching = 0; this.home = {}; this.pieces = null; this.place = 'garden'; this.lift = 0; this.lamp = 0;
-+    this.canvas = canvas; this.cb = { onFail, onTouch, onDone, onMood }; this.calm = calm; this.dead = false; this.bits = []; this.night = 0; this.nightTo = 0; this.visible = true; this.last = 0; this.slow = 0; this.spinTo = 0; this.spinNow = 0; this.zoom = 0; this.hatching = 0; this.home = {}; this.pieces = null; this.place = 'garden'; this.lift = 0; this.lamp = 0; this.heart = new Feelings();
++    this.canvas = canvas; this.cb = { onFail, onTouch, onDone, onMood }; this.calm = calm; this.dead = false; this.bits = []; this.night = 0; this.nightTo = 0; this.visible = true; this.last = 0; this.slow = 0; this.spinTo = 0; this.spinNow = 0; this.zoom = 0; this.hatching = 0; this.home = {}; this.pieces = null; this.place = 'garden'; this.lift = 0; this.lamp = 0; this.heart = new Feelings(); this.born = performance.now();
    }
    async start({ stage, look, home = {} }) {
      try {
-@@ -108,7 +109,7 @@ export class Home {
+@@ -86,10 +87,11 @@ export class Home {
+     this.ball = new Mesh(new SphereGeometry(0.2, 28, 20), new MeshPhysicalMaterial({ color: 0xc92a45, roughness: 0.35, clearcoat: 0.7 })); const band = new Mesh(new SphereGeometry(0.203, 28, 4, 0, 6.2832, 1.35, 0.44), new MeshPhysicalMaterial({ color: 0xffe9b0, roughness: 0.4 })); this.ball.add(band); this.ball.visible = false; this.scene.add(this.ball);
+     this.tex = { heart: glyph(HEART), bubble: glyph(BUBBLE), zed: glyph(ZED), note: glyph(NOTE), star: glyph(STAR), petal: glyph(PETAL), flake: glyph(FLAKE), glow: glyph(GLOW), tear: glyph(TEAR), puff: glyph(PUFF) };
+     sound.setVoice(stage); this.setPlace(home.place); await this.furnish(home, true); if (this.dead) return false;
+-    if (small) this.light.key.shadow.mapSize.set(512, 512); bird.setQuality(this.quality); this.#touch(); this.#watch(); this.#fit(); this.#update(0.016, 0); if (this.r.extensions.has('KHR_parallel_shader_compile')) await this.r.compileAsync(this.scene, this.cam).catch(() => {}); if (this.dead) return false; this.#loop(performance.now()); return true;
++    if (small) this.light.key.shadow.mapSize.set(512, 512); bird.setQuality(this.quality); this.#touch(); this.#watch(); this.#fit(); this.#update(0.016, 0); if (this.r.extensions.has('KHR_parallel_shader_compile')) await this.r.compileAsync(this.scene, this.cam).catch(() => {}); if (this.dead) return false; this.born = performance.now(); this.#loop(performance.now()); return true;
+   }
+   setStage(id) { if (!this.bird || this.bird.stage === id) return; sound.setVoice(id); if (this.bird.stage === 'egg' && id !== 'egg') { this.hatchTo = id; this.hatching = 0.001; sound.play('crack'); return; } const grew = this.bird.stage !== 'egg'; this.bird.setStage(id); if (grew) { this.act('spin'); sound.play('grow'); this.#burst('star', 16); } }
+-  async wear(id) { if (!this.bird) return; await this.bird.wear(id); if (!this.dead && id) { this.act('spin'); sound.play('dress'); this.#burst('star', 10); this.m.feel('proud'); } }
++  async wear(id) { if (!this.bird) return; await this.bird.wear(id); if (!this.dead && id && performance.now() - this.born > 6000) { // his own clothes arriving just after him are no occasion to twirl
++      this.act('spin'); sound.play('dress'); this.#burst('star', 10); this.m.feel('proud'); } }
+ 
+   setPlace(id) { this.place = PLACES[id] ? id : 'garden'; this.bits.forEach((b) => { if (b.air) b.t = Math.max(b.t, b.life - 0.4); }); }
+   /** Put the pieces of his home where they go. Only the pieces chosen are ever shown; the file loads the first time one is. */
+@@ -108,7 +110,7 @@ export class Home {
  
    setNight(on, say = true) { if (Boolean(this.nightTo) === on) return; this.nightTo = on ? 1 : 0; this.m?.sleep(on); if (say) sound.play(on ? 'sleep' : 'wake'); }
    act(id) {
@@ -651,7 +665,7 @@ index 8557399c..41b3ce2b 100644
      if (!this.m || this.bird.stage === 'egg') { if (this.m) { this.wobble = 1; sound.play('knock'); } return; }
      if (id !== 'sleep' && this.nightTo) this.setNight(false, false);
      this.bowl.visible = id === 'eat'; if (id === 'eat') { this.bowl.userData.seeds.count = 46; this.food = 0.001; } this.ball.visible = false;
-@@ -120,6 +121,18 @@ export class Home {
+@@ -120,6 +122,18 @@ export class Home {
      if (!this.m || this.bird.stage === 'egg') return; if (this.nightTo) this.setNight(false, false); if (!quiet) this.m.move = null; this.m.feel(id); if (!id) return; if (!quiet) sound.play(id);
      if (id === 'love' || id === 'happy') this.#burst('heart', id === 'love' ? 9 : 3); if (id === 'surprised' || id === 'excited' || id === 'proud') this.#burst('star', 8);
    }
@@ -670,7 +684,7 @@ index 8557399c..41b3ce2b 100644
    #ended(id) { if (id === 'eat') this.bowl.visible = false; if (id === 'bath') this.m.wet = 0; const after = { eat: 'happy', bath: 'shy', catch: 'excited', hatch: 'surprised', flip: 'proud', bhangra: 'excited', ballet: 'proud', sneeze: 'shy' }[id]; if (after && !this.nightTo) this.feel(after, { quiet: true }); this.cb.onDone?.(id); }
    #bit(kind, at, v, life, size, air) { if (this.bits.length > 110) return; const s = new Sprite(new SpriteMaterial({ map: this.tex[kind], transparent: true, depthWrite: false })); s.position.copy(at); s.scale.setScalar(size); this.scene.add(s); this.bits.push({ s, v, life, air, t: 0, size, wob: Math.random() * 6 }); }
    #burst(kind, n) { const k = this.bird.size; for (let i = 0; i < n; i++) { const a = (i / n) * 6.283; this.#bit(kind, new Vector3(Math.cos(a) * 0.8 * k, FLOOR + 2.0 * k + Math.sin(a) * 0.5 * k, 0.7), new Vector3(Math.cos(a) * 0.45, 0.5 + Math.random() * 0.5, 0), 1.5 + Math.random() * 0.6, 0.16 + Math.random() * 0.12); } }
-@@ -130,12 +143,14 @@ export class Home {
+@@ -130,12 +144,14 @@ export class Home {
      const onBird = (p) => { const k = this.bird.size; const top = this.#screenY(FLOOR + 2.85 * k); const bot = this.#screenY(FLOOR); return p.y < top && p.y > bot && Math.abs(p.x) < 0.62 * k * this.#screenX(1) * 1.7; };
      on('pointermove', (e) => { const p = at(e); this.gaze = { x: p.x, y: p.y + 0.05, until: this.m.t + 2.4 };
        if (down) { const dx = e.clientX - down.x; const dy = e.clientY - down.y; down.way += Math.hypot(e.clientX - down.lx, e.clientY - down.ly); down.lx = e.clientX; down.ly = e.clientY; if (down.bird) { if (down.way > 14) { if (!down.pet) { down.pet = true; this.m.pet(true); this.petAt = this.m.t; if (this.m.mood === 'pouty') this.m.feel(null); sound.wake(); sound.setPurr(true); this.cb.onTouch?.('pet'); } down.h = (down.h || 0) + 1; if (down.h % 9 === 0) { const k = this.bird.size; this.#bit('heart', new Vector3((Math.random() - 0.5) * 1.2 * k, FLOOR + 2.7 * k, 0.6), new Vector3((Math.random() - 0.5) * 0.2, 0.55, 0), 1.4, 0.16 + Math.random() * 0.08); } } } else if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) this.spinTo = down.s + dx * 0.012; } });
@@ -687,7 +701,7 @@ index 8557399c..41b3ce2b 100644
    #screenY(y) { return new Vector3(0, y, 0).project(this.cam).y; }
    #screenX(x) { return new Vector3(x, FLOOR + 1.2, 0).project(this.cam).x; }
  
-@@ -195,10 +210,12 @@ export class Home {
+@@ -195,10 +211,12 @@ export class Home {
        if (H.hang && this.pieces[H.hang]) this.pieces[H.hang].position.y = ray(0, 1, -1.9).y - (H.hang === 'chandelier' ? 2.02 : 2.06); if (H.rug && this.pieces[H.rug]) this.pieces[H.rug].scale.x = Math.min(1, ray(1, -0.6, 1.3).x / 2.4); }
      const css = (1 / z).toFixed(3); if (css !== this.css) { this.css = css; this.canvas.parentElement?.style.setProperty('--near', css); }
    }
