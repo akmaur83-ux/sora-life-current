@@ -1131,19 +1131,18 @@ index 356c7935..68e788c2 100644
    );
  }
 diff --git a/src/components/MemberWelcomeFilm.jsx b/src/components/MemberWelcomeFilm.jsx
-index 418c25b6..fd039eb2 100644
+index 418c25b6..4793982f 100644
 --- a/src/components/MemberWelcomeFilm.jsx
 +++ b/src/components/MemberWelcomeFilm.jsx
-@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
+@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
  import { useNavigate } from 'react-router-dom';
  import { MemberCard } from './MemberCard.jsx';
  import { TIERS, fmt } from '../lib/membership.js';
 +import { runSparks } from './MemberWelcomeSparks.js';
-+import { isDemo } from '../lib/notifications.js';
  import { lockScroll, unlockScroll } from '../lib/scrollLock.js';
  
  // ============================================================
-@@ -28,19 +30,50 @@ import { lockScroll, unlockScroll } from '../lib/scrollLock.js';
+@@ -28,19 +29,48 @@ import { lockScroll, unlockScroll } from '../lib/scrollLock.js';
  // at the bottom, and a tap anywhere starts the sound where the film is. A sound that fails to load never stops the
  // film. If the film can't play, the room is shown as a still with the card, and the steps follow at once. Under reduced
  // motion nothing moves and there is no sound.
@@ -1190,14 +1189,12 @@ index 418c25b6..fd039eb2 100644
 +  silver: { src: '/video/member-welcome-silver', sound: '/video/member-welcome-silver-sound.mp3', hero: 7.18, heroSound: 7.2, title: ['Rise with', 'the moon'], times: LUX_TIMES, countMs: 1200, cut: [1, 2.95], art: '/public/img/3d/lux-silver-xl.webp', pen: 'moon' },
 +  gold: { src: '/video/member-welcome-gold', sound: '/video/member-welcome-gold-sound.mp3', hero: 8.38, heroSound: 8.4, title: ['Your golden', 'morning'], times: LUX_TIMES, countMs: 1200, cut: [1, 2.95], art: '/public/img/3d/lux-gold-xl.webp', pen: 'gold', petals: 12 },
 +};
-+// Ruby's new finish (the pen, the crown, the deco frame, the new music): in the preview builds only until the owner says yes, then this
-+// line alone turns it on.
++// Ruby's finish: the pen, the crown, the deco frame, the new music. On since 2026-12-26 (owner: "sab live kro"); `fine: false` puts the first film back.
 +const RUBY_FINE = { sound: '/video/member-welcome-ruby-v5-sound.mp3', times: { hero: { count: 4500, fly: 12900 }, still: TIMES.still }, pen: 'royal', crest: true, fine: true };
-+const rubyFine = () => isDemo();
  const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  
  /** Wait for the wallet page's own card to be on screen, or give up. */
-@@ -58,6 +91,28 @@ function waitForWalletCard(ms) {
+@@ -58,6 +88,28 @@ function waitForWalletCard(ms) {
    });
  }
  
@@ -1226,7 +1223,7 @@ index 418c25b6..fd039eb2 100644
  export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
    const navigate = useNavigate();
    const still = reducedMotion();
-@@ -70,9 +125,11 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
+@@ -70,9 +122,11 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
    const videoRef = useRef(null);
    const audioRef = useRef(null);
    const cardRef = useRef(null);
@@ -1234,11 +1231,11 @@ index 418c25b6..fd039eb2 100644
    const done = useRef(false);
    const clock = useRef({ t0: 0, hero: 0, started: false });
    const t = TIERS[data.tier] || TIERS.platinum;
-+  const film = t.id === 'royal' && rubyFine() ? { ...FILMS.royal, ...RUBY_FINE } : FILMS[t.id] || FILMS.platinum;
++  const film = t.id === 'royal' && RUBY_FINE.fine ? { ...FILMS.royal, ...RUBY_FINE } : FILMS[t.id] || FILMS.platinum;
    const total = Math.max(0, Number(data.points) || 0);
    const first = String(data.card_name || '').trim().split(/\s+/)[0] || 'Member';
  
-@@ -102,7 +159,7 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
+@@ -102,7 +156,7 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
    /** Where the sound should be now, in seconds of the track. */
    function soundNow() {
      const c = clock.current;
@@ -1247,7 +1244,7 @@ index 418c25b6..fd039eb2 100644
      const v = videoRef.current;
      return v ? v.currentTime : (performance.now() - c.t0) / 1000;
    }
-@@ -127,7 +184,10 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
+@@ -127,7 +181,10 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
      const target = await waitForWalletCard(4500);
      if (!card || !from || !target || still || !card.animate) { setLeaving(true); stopSound(400); setTimeout(() => onClose?.(), 500); return; }
      const to = target.getBoundingClientRect();
@@ -1259,7 +1256,7 @@ index 418c25b6..fd039eb2 100644
      // A transform moves it in screen pixels whatever it sits in, so the deltas are simply target minus start.
      card.style.transformOrigin = '0 0';
      const s = to.width / from.width;
-@@ -135,12 +195,19 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
+@@ -135,12 +192,19 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
        { transform: 'none' },
        { transform: `translate(${(to.left - from.left) * 0.5}px, ${(to.top - from.top) * 0.5 - 30}px) scale(${(1 + s) / 2}) rotate(-2deg)`, offset: 0.5 },
        { transform: `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${s})` },
@@ -1281,7 +1278,7 @@ index 418c25b6..fd039eb2 100644
      onClose?.();
    }
  
-@@ -188,12 +255,12 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
+@@ -188,12 +252,12 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
        if (clock.current.hero) return;
        clock.current.hero = performance.now();
        const a = audioRef.current;
@@ -1297,7 +1294,7 @@ index 418c25b6..fd039eb2 100644
      return () => { cancelAnimationFrame(raf); clearTimeout(guard); };
    }, [phase]);
  
-@@ -208,13 +275,13 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
+@@ -208,13 +272,13 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
    useEffect(() => {
      if (phase !== 'hero' && phase !== 'still') return undefined;
      measure();
@@ -1313,7 +1310,7 @@ index 418c25b6..fd039eb2 100644
          setPoints(Math.round(total * (1 - (1 - k) ** 3)));
          if (k < 1) raf = requestAnimationFrame(step);
        };
-@@ -225,47 +292,73 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
+@@ -225,47 +289,73 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
      // eslint-disable-next-line react-hooks/exhaustive-deps
    }, [phase]);
  

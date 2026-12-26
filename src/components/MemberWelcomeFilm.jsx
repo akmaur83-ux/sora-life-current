@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { MemberCard } from './MemberCard.jsx';
 import { TIERS, fmt } from '../lib/membership.js';
 import { runSparks } from './MemberWelcomeSparks.js';
-import { isDemo } from '../lib/notifications.js';
 import { lockScroll, unlockScroll } from '../lib/scrollLock.js';
 
 // ============================================================
@@ -70,10 +69,8 @@ const FILMS = {
   silver: { src: '/video/member-welcome-silver', sound: '/video/member-welcome-silver-sound.mp3', hero: 7.18, heroSound: 7.2, title: ['Rise with', 'the moon'], times: LUX_TIMES, countMs: 1200, cut: [1, 2.95], art: '/public/img/3d/lux-silver-xl.webp', pen: 'moon' },
   gold: { src: '/video/member-welcome-gold', sound: '/video/member-welcome-gold-sound.mp3', hero: 8.38, heroSound: 8.4, title: ['Your golden', 'morning'], times: LUX_TIMES, countMs: 1200, cut: [1, 2.95], art: '/public/img/3d/lux-gold-xl.webp', pen: 'gold', petals: 12 },
 };
-// Ruby's new finish (the pen, the crown, the deco frame, the new music): in the preview builds only until the owner says yes, then this
-// line alone turns it on.
+// Ruby's finish: the pen, the crown, the deco frame, the new music. On since 2026-12-26 (owner: "sab live kro"); `fine: false` puts the first film back.
 const RUBY_FINE = { sound: '/video/member-welcome-ruby-v5-sound.mp3', times: { hero: { count: 4500, fly: 12900 }, still: TIMES.still }, pen: 'royal', crest: true, fine: true };
-const rubyFine = () => isDemo();
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Wait for the wallet page's own card to be on screen, or give up. */
@@ -129,7 +126,7 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
   const done = useRef(false);
   const clock = useRef({ t0: 0, hero: 0, started: false });
   const t = TIERS[data.tier] || TIERS.platinum;
-  const film = t.id === 'royal' && rubyFine() ? { ...FILMS.royal, ...RUBY_FINE } : FILMS[t.id] || FILMS.platinum;
+  const film = t.id === 'royal' && RUBY_FINE.fine ? { ...FILMS.royal, ...RUBY_FINE } : FILMS[t.id] || FILMS.platinum;
   const total = Math.max(0, Number(data.points) || 0);
   const first = String(data.card_name || '').trim().split(/\s+/)[0] || 'Member';
 
