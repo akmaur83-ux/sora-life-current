@@ -36,6 +36,7 @@ import { ShawlCare, GuidesHub } from './pages/CareGuides.jsx';
 const CreatorPortalChunk = lazy(() => import('./pages/CreatorPortal.jsx'));
 // SORA LIFE membership (waitlist) and SORA Creator, owner 2026-12-18. Own chunks, styles in app-deferred.css.
 const MembershipChunk = lazy(() => import('./pages/Membership.jsx'));
+const CardPageChunk = lazy(() => import('./pages/CardPage.jsx'));
 const MembershipPreviewChunk = lazy(() => import('./pages/MembershipPreview.jsx'));
 const CreatorProgramChunk = lazy(() => import('./pages/CreatorProgram.jsx'));
 const WalletChunk = lazy(() => import('./pages/Wallet.jsx'));
@@ -320,6 +321,7 @@ export default function App() {
         <Route path="/membership/preview" element={<Suspense fallback={null}><MembershipPreviewChunk /></Suspense>} />
         <Route path="/membership" element={<Suspense fallback={null}><MembershipChunk /></Suspense>} />
         <Route path="/creators" element={<Suspense fallback={null}><CreatorProgramChunk /></Suspense>} />
+        <Route path="/card/:code" element={<Suspense fallback={null}><CardPageChunk /></Suspense>} />
         <Route path="/wallet" element={<Suspense fallback={null}><WalletChunk /></Suspense>} />
         <Route path="/app" element={<Suspense fallback={null}><GetAppChunk /></Suspense>} />
         <Route path="/chirpy" element={<Suspense fallback={null}><ChirpyNestChunk /></Suspense>} />

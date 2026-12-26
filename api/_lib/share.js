@@ -131,6 +131,16 @@ export function withStoreHead(html, d, base = '') {
   return html.replace(/\n?[ \t]*<meta (?:property="og:[^"]*"|name="twitter:[^"]*")[^>]*>/g, '').replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(title)}</title>`)
     .replace(/<meta name="description" content="[^"]*"\s*\/?>/, () => `<meta name="description" content="${esc(desc)}" />`).replace('</head>', () => `    ${head}\n  </head>`);
 }
+// ---------- a member's shared card (0087): their name and tier, nothing else; kept out of search ----------
+export const CARD_TIERS = { silver: 'Silver', gold: 'Gold', platinum: 'Platinum', royal: 'Ruby' };
+export function withCardHead(html, d, code) {
+  const tier = d?.ok && Object.prototype.hasOwnProperty.call(CARD_TIERS, d.tier) ? CARD_TIERS[d.tier] : null; if (!html || !tier) return html;
+  const first = clip(String(d.card_name || '').trim().split(/\s+/)[0] || 'A friend', 30); const title = `${first} is a SORA ${tier} member`; const desc = `See ${first}’s ${tier} card, and what ${SITE} members get.`; const url = `${ORIGIN}/card/${code}`;
+  const head = [`<meta name="robots" content="noindex" />`, `<meta property="og:type" content="website" />`, `<meta property="og:site_name" content="${SITE}" />`, `<meta property="og:title" content="${esc(title)}" />`, `<meta property="og:description" content="${esc(desc)}" />`, `<meta property="og:url" content="${esc(url)}" />`,
+    `<meta property="og:image" content="${ORIGIN}/public/img/share/og-${d.tier}.jpg" />`, `<meta property="og:image:width" content="1200" />`, `<meta property="og:image:height" content="630" />`, `<meta name="twitter:card" content="summary_large_image" />`].join('\n    ');
+  return html.replace(/\n?[ \t]*<meta (?:property="og:[^"]*"|name="twitter:[^"]*")[^>]*>/g, '').replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(title)}</title>`)
+    .replace(/<meta name="description" content="[^"]*"\s*\/?>/, () => `<meta name="description" content="${esc(desc)}" />`).replace('</head>', () => `    ${head}\n  </head>`);
+}
 const SORA_PATH = { w: '/product/', f: '/fashion/p/', h: '/homeliving/p/' };
 export function storeItemFacts(store, item) {
   if (!store || !item) return null;
@@ -153,6 +163,11 @@ export async function shareHandler(req, res) {
   let facts = null;
   const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
   const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
+  if (kind === 'card') {
+    const code = slug.toLowerCase(); const d = url && key && /^[a-z2-9]{8}$/.test(code) ? await rpc(url, key, 'card_share_page', { p_code: code }) : null;
+    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+    return res.status(200).send(withCardHead(html, d, code));
+  }
   if (kind === 'store' || kind === 'storeitem') {
     const store = String(req.query?.store || ''); const type = String(req.query?.type || ''); const card = url && key && SLUG.test(store) ? await rpc(url, key, 'shop_home', { p_slug: store }) : null;
     const item = card?.ok && kind === 'storeitem' && /^[wfh]$/.test(type) && SLUG.test(slug) ? await rpc(url, key, 'shop_item', { p_slug: store, p_kind: type, p_product: slug }) : null;

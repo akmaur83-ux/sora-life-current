@@ -53,10 +53,17 @@ export default function MemberWelcome() {
     return () => { live = false; clearTimeout(t); };
   }, [uid, blocked, film]);
 
+  // The wallet's "Watch it again" (CardShare.jsx): the same film, theirs, as often as they like.
+  useEffect(() => {
+    const on = async (e) => { if (!e.detail?.tier) return; await deferredStylesReady(); setFilm(e.detail); };
+    window.addEventListener('sora:watch-card', on); return () => window.removeEventListener('sora:watch-card', on);
+  }, []);
+
   if (!film) return null;
   return (
     <Suspense fallback={null}>
-      <Film data={film} onSeen={() => markWelcomeSeen(film.id)} onClose={() => setFilm(false)} />
+      <Film data={film} key={film.replay ? 'again' : 'first'} onSeen={() => { if (!film.replay) markWelcomeSeen(film.id); }}
+        onClose={() => { if (!film.replay && window.location.pathname === '/wallet') window.dispatchEvent(new Event('sora:card-landed')); setFilm(false); }} />
     </Suspense>
   );
 }

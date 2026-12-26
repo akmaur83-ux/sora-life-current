@@ -36,7 +36,7 @@ const card = new T.Group(); world.add(card);
   card.add(new T.Mesh(g, m)); }
 
 // ---- liquid silver / still lake: one surface, reflections from a mirrored pass, waves worked out from the story
-const RK = window.LITE ? 0.5 : 1; const refl = new T.WebGLRenderTarget(Math.round(W * RK), Math.round(H * RK), { type: T.HalfFloatType, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true }); const drop0 = { value: -1 }, rise = { value: new T.Vector4(0, 0, 0, 0) }, amp = { value: 1 }, cen = { value: new T.Vector2() }, rp = { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 0)) };
+const RK = window.LITE ? 0.6 : 1; const refl = new T.WebGLRenderTarget(Math.round(W * RK), Math.round(H * RK), { type: T.HalfFloatType, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true }); const drop0 = { value: -1 }, rise = { value: new T.Vector4(0, 0, 0, 0) }, amp = { value: 1 }, cen = { value: new T.Vector2() }, rp = { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 0)) };
 const HF = NOISE + `uniform float uDrop,uT,uAmp,uGold; uniform vec4 uRise; uniform vec2 uCen; uniform vec4 uRp[8];
  float hgt(vec2 p){ float h=0.; h+=uAmp*.0035*(fbm(p*1.6+uT*.22)-.5)+uAmp*.0016*(fbm(p*5.+vec2(uT*.5,-uT*.3))-.5);
   if(uDrop>0.){ vec2 q=p-uCen; float r=length(q),t=uDrop,a=atan(q.y,q.x); float dec=exp(-t*.85);
@@ -135,7 +135,7 @@ window.shot = (t, n = 16, o = {}) => { R.setRenderTarget(B[0]); R.setClearColor(
     water.visible = false; world.scale.y = -1; U.uMir.value = -1; for (const m of clipMats) m.clippingPlanes = [clipP]; R.setRenderTarget(refl); R.clear(); R.render(sc, cam); water.visible = true; world.scale.y = 1; U.uMir.value = 1; for (const m of clipMats) m.clippingPlanes = null; wM.uniforms.tR.value = refl.texture;
     R.setRenderTarget(A); R.clear(); R.render(sc, cam); run(acc, { a: B[cur].texture, b: A.texture, k: 1 / n }, B[1 - cur]); cur = 1 - cur; }
   let src = B[cur].texture; bl.forEach((p, i) => { run(blur, { a: src, d: new T.Vector2(1 / p[0].width, 0), th: i === 0 ? 0.85 : 0 }, p[1]); run(blur, { a: p[1].texture, d: new T.Vector2(0, 1 / p[0].height), th: 0 }, p[0]); src = p[0].texture; });
-  run(out, { a: B[cur].texture, b0: bl[0][0].texture, b1: bl[1][0].texture, b2: bl[2][0].texture, b3: bl[3][0].texture, b4: bl[4][0].texture, ex: GOLD ? 0.92 : 1.18, fade: sm(0, 0.35, t) }, null); };
+  run(out, { a: B[cur].texture, b0: bl[0][0].texture, b1: bl[1][0].texture, b2: bl[2][0].texture, b3: bl[3][0].texture, b4: bl[4][0].texture, ex: GOLD ? 0.92 : 1.18, fade: 1 }, null); };
 const clipMats = []; world.traverse((o) => { if (o.material && !clipMats.includes(o.material)) clipMats.push(o.material); });
 window.info = { W, H, DUR, HERO };
 // three turns of a loose petal on nothing, for the site (public/img/wallet/lotus-petals.webp)

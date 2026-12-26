@@ -202,7 +202,7 @@
 /* ============================================================
    Ruby (tier id royal): emerald night and rose gold, with its own, longer clock from the hero frame (seconds):
      0.25 dive to the name | 1.1-2.9 the laser writes it | 3.15 cut, the diamond | 4.15 cut, the points (count 4.5-6.0)
-     6.3-7.5 back to the whole card | 7.1 the words | 11.6 into the wallet (FILMS.royal in MemberWelcomeFilm.jsx)
+     6.3-7.5 back to the whole card | 7.1 the words | 11.6 (12.9 with the new finish) into the wallet (FILMS.royal in MemberWelcomeFilm.jsx)
    Its name, points and dates are placed in home-elite.css.
    ============================================================ */
 .mw--royal {
@@ -272,6 +272,7 @@
 .mw--royal.is-hero .mw__line { animation-delay: 7.6s; }
 .mw--royal.is-hero .mw__points { animation-delay: 7.8s; }
 .mw--royal.is-hero .mw__next { animation-delay: 10.7s; }
+.mw--royal.mw--fine.is-hero .mw__next { animation-delay: 12s; }
 .mw--royal .mw__kicker, .mw--royal .mw__next { color: #EBC29C; }
 .mw--royal .mw__points { background: rgba(6, 34, 25, 0.78); border-color: rgba(235, 194, 156, 0.45); }
 .mwv__sparks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
@@ -342,7 +343,7 @@
 .mwv__petals i { position: absolute; left: var(--x); top: -14%; width: var(--s); aspect-ratio: 1; opacity: 0; background: url('/public/img/wallet/lotus-petals.webp') calc(var(--g) * 50%) 50% / 300% 100% no-repeat; }
 .mw.is-hero .mwv__petals i { animation: mw-petal 5s linear calc(5.4s + var(--d)) infinite; }
 @keyframes mw-petal { 0% { transform: none; opacity: 0; } 8% { opacity: 1; } 50% { transform: translate(var(--w), 100cqw) rotate(calc(var(--r) * 0.5)); } 86% { opacity: 1; } 100% { transform: translate(0, 200cqw) rotate(var(--r)); opacity: 0; } }
-.mw.is-flying .mwv__petals { opacity: 0; transition: opacity 0.4s ease; }
+.mw.is-flying .mwv__petals { opacity: 0 !important; transition: opacity 0.4s ease; }
 
 .mw--silver { --mw-bg: #04060E; --mw-ink: #F3F6FC; --mw-muted: #BAC5DA; --mw-shim: linear-gradient(90deg, #8FA2C6 0%, #FFFFFF 22%, #C3D1EC 42%, #F6F9FF 60%, #9DB0D3 80%, #8FA2C6 100%); --mw-gold: linear-gradient(135deg, #FFFFFF 0%, #CBD7EE 45%, #8C9DBE 75%, #F1F5FD 100%); }
 .mw--silver .mwv__scrim { background: linear-gradient(180deg, rgba(5, 8, 18, 0) 0%, rgba(5, 8, 18, 0.78) 34%, rgba(5, 8, 18, 0.95) 100%); }
@@ -386,3 +387,42 @@
 /* Silver's own light is cool: the hand-off flash and the glare on the metal */
 .mw--silver .mwv__flash { background-image: linear-gradient(110deg, rgba(226, 236, 255, 0) 25%, rgba(236, 243, 255, 0.95) 50%, rgba(226, 236, 255, 0) 75%); }
 .mw--silver .mwv__glare { background-image: radial-gradient(42% 70% at 50% 50%, rgba(226, 236, 255, 0.55) 0%, rgba(226, 236, 255, 0) 70%); }
+
+/* ---------- Ruby's finish (2026-12-26): the laser as a pen, the crown, the deco frame, the rays ---------- */
+.mw--royal.mw--fine .mwv__laser i { opacity: 0; } /* drawn on the canvas now */
+.mw--royal.mw--fine.is-hero .mwv__laser { animation: none; opacity: 1; }
+.mw--royal.mw--fine.is-hero .mwv__card .mc-name { background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0) 42%, #58E0A4 45.5%, #FFFFFF 48%, #FFFFFF 100%) 78% 0 / 300% 100% no-repeat, linear-gradient(180deg, #FFF3E6 0%, #EBC29C 50%, #B98560 100%) 0 0 / 100% 100% no-repeat; -webkit-background-clip: text; background-clip: text;
+  animation: mw-engrave 1.8s linear 1.1s forwards, mw-ink-ruby 2.4s linear 1.6s both; }
+@keyframes mw-ink-ruby { from { background-position: 78% 0, 0 0; } to { background-position: 0% 0, 0 0; } }
+.mwv__crest { inset: 0; pointer-events: none; }
+.mwv__crest > * { position: absolute; }
+.mwv__rays { pointer-events: none; left: 50%; top: 27%; width: 230%; aspect-ratio: 1; margin: -115% 0 0 -115%; opacity: 0; mix-blend-mode: screen;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 214, 160, 0) 0deg, rgba(255, 214, 160, 0.30) 4deg, rgba(255, 214, 160, 0) 9deg, rgba(255, 214, 160, 0) 15deg);
+  -webkit-mask-image: radial-gradient(circle, #000 12%, transparent 46%); mask-image: radial-gradient(circle, #000 12%, transparent 46%); }
+.mw.is-hero .mwv__rays { animation: mw-fade 1.6s ease 6.6s forwards, mw-raysturn 60s linear 6.6s infinite; }
+@keyframes mw-raysturn { to { transform: rotate(1turn); } }
+.mwv__corner { width: 17%; aspect-ratio: 1; overflow: visible; }
+.mwv__corner--0 { left: 3.4%; top: 2%; } .mwv__corner--1 { right: 3.4%; top: 2%; transform: scaleX(-1); }
+.mwv__corner--2 { left: 3.4%; bottom: 2%; transform: scaleY(-1); } .mwv__corner--3 { right: 3.4%; bottom: 2%; transform: scale(-1); }
+.mwv__corner path { fill: none; stroke: #EBC29C; stroke-width: 1.5; stroke-dasharray: 1; stroke-dashoffset: 1; filter: drop-shadow(0 0 2px rgba(255, 214, 160, 0.6)); }
+.mwv__corner .is-gem { fill: #18A868; stroke: #FFE6C8; stroke-width: 1.2; stroke-dasharray: none; opacity: 0; }
+.mw.is-hero .mwv__corner path { animation: mw-draw 1.5s cubic-bezier(0.5, 0, 0.2, 1) 6.9s forwards; }
+.mw.is-hero .mwv__corner .is-gem { animation: mw-fade 0.5s ease 8.1s forwards; }
+@keyframes mw-draw { to { stroke-dashoffset: 0; } }
+.mwv__rule { background: linear-gradient(90deg, #EBC29C, #FFF3E0 50%, #EBC29C); }
+.mwv__rule--t, .mwv__rule--b { left: 19.6%; right: 19.6%; height: 1px; transform: scaleX(0); } .mwv__rule--t { top: 2.4%; } .mwv__rule--b { bottom: 2.4%; }
+.mwv__rule--l, .mwv__rule--r { top: 11.1%; bottom: 11.1%; width: 1px; transform: scaleY(0); background: linear-gradient(180deg, #EBC29C, #FFF3E0 50%, #EBC29C); } .mwv__rule--l { left: 4.1%; } .mwv__rule--r { right: 4.1%; }
+.mw.is-hero .mwv__rule { animation: mw-rule 1.3s cubic-bezier(0.5, 0, 0.2, 1) 7.5s forwards; }
+@keyframes mw-rule { to { transform: none; } }
+.mwv__crown { left: 27%; width: 46%; top: 43.5%; overflow: visible; }
+.mwv__line path { fill: none; stroke: url(#mw-cg); stroke-width: 2.1; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.mw.is-hero .mwv__line path { animation: mw-draw 1.5s cubic-bezier(0.45, 0, 0.2, 1) 6.8s forwards; }
+.mw.is-hero .mwv__line path:nth-child(n + 4) { animation-delay: 7.5s; }
+.mw.is-hero .mwv__crown { animation: mw-crownlit 2.2s ease 8.3s both; }
+@keyframes mw-crownlit { 0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 206, 140, 0.45)); } 35% { filter: brightness(1.7) drop-shadow(0 0 14px rgba(255, 220, 170, 0.95)); } }
+.mwv__stone { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+.mw.is-hero .mwv__stone { animation: mw-stone 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) calc(7.9s + var(--k) * 0.09s) forwards; }
+@keyframes mw-stone { from { opacity: 0; transform: scale(2.4); filter: brightness(3); } to { opacity: 1; transform: none; filter: none; } }
+.mw.is-flying .mwv__rays { animation: none; }
+.mw.is-flying :is(.mwv__crest, .mwv__rays) { opacity: 0 !important; transition: opacity 0.4s ease; }
+.mw--royal.mw--fine .mwv__gems { z-index: 1; }

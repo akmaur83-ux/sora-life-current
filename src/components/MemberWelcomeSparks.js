@@ -1,5 +1,6 @@
 // Silver and Gold (2026-12-26) write the name their own way: `at.pen` 'moon' = a bead of liquid silver under a moonbeam,
-// leaving ripples; 'gold' = a molten point with a comet's tail, throwing gold dust. Both move like a hand writing.
+// leaving ripples; 'gold' = a molten point with a comet's tail, throwing gold dust. 'royal' (Ruby) = the
+// emerald laser from above with a gold point. All of them move like a hand writing.
 // The Ruby film's laser beam, its sparks, and the light that pours into the points (MemberWelcomeFilm.jsx, 2026-12-24).
 // One canvas over the film, on the film's own clock (seconds from the hero frame). It reads where the laser's tip and
 // the number are on screen each frame, so it follows the camera moves made in CSS. Decoration only: aria-hidden.
@@ -25,11 +26,11 @@ export function runSparks(canvas, root, now, at) {
     g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
     if (at.pen && t >= at.cut[0] - 0.12 && t <= at.cut[1] + 0.9) {
       const p = centre(tip); const h = (nameEl?.getBoundingClientRect().height || 30 * u); const k = Math.min(1, Math.max(0, (t - at.cut[0]) / (at.cut[1] - at.cut[0]))); const on = t <= at.cut[1] + 0.06;
-      const moon = at.pen === 'moon'; const ph = k * letters * Math.PI * 2;
+      const moon = at.pen === 'moon'; const royal = at.pen === 'royal'; const ph = k * letters * Math.PI * 2;
       if (p) {
         const y = p.y + h * (0.24 * Math.sin(ph) + 0.10 * Math.sin(ph * 2.3 + 1)); const x = p.x + h * 0.07 * Math.cos(ph);
         if (on) trail.push({ x, y, t }); while (trail.length && t - trail[0].t > (moon ? 0.20 : 0.34)) trail.shift();
-        for (let i = 1; i < trail.length; i++) { const a = i / trail.length; g.strokeStyle = `rgba(${moon ? '205,222,255' : '255,196,104'},${0.75 * a * a})`; g.lineWidth = (moon ? 5 : 6.5) * a * u; g.beginPath(); g.moveTo(trail[i - 1].x, trail[i - 1].y); g.lineTo(trail[i].x, trail[i].y); g.stroke(); }
+        for (let i = 1; i < trail.length; i++) { const a = i / trail.length; g.strokeStyle = `rgba(${moon ? '205,222,255' : royal ? '255,214,150' : '255,196,104'},${0.75 * a * a})`; g.lineWidth = (moon ? 5 : 6.5) * a * u; g.beginPath(); g.moveTo(trail[i - 1].x, trail[i - 1].y); g.lineTo(trail[i].x, trail[i].y); g.stroke(); }
         if (on) {
           const f = 0.86 + 0.14 * Math.sin(t * 31);
           if (moon) {
@@ -39,9 +40,12 @@ export function runSparks(canvas, root, now, at) {
             ringAcc += dt; if (ringAcc > 0.13) { ringAcc = 0; rings.push({ x: p.x, y: p.y, t }); }
             g.globalCompositeOperation = 'source-over'; const r = 7.2 * u * (1 + 0.06 * Math.sin(ph)); // the bead itself
             const b = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.05, x, y, r); b.addColorStop(0, '#FFFFFF'); b.addColorStop(0.22, '#F2F6FF'); b.addColorStop(0.5, '#8FA3C8'); b.addColorStop(0.78, '#26324E'); b.addColorStop(0.93, '#A9BEE6'); b.addColorStop(1, 'rgba(210,224,255,0)'); g.fillStyle = b; g.beginPath(); g.ellipse(x, y, r, r * 1.08, 0, 0, Math.PI * 2); g.fill(); g.globalCompositeOperation = 'lighter';
+          } else if (royal) {
+            const sx = W / 2 + 190 * u; for (const [w, c] of [[18, `rgba(20,220,130,${0.10 * f})`], [6, `rgba(70,255,170,${0.26 * f})`], [1.7, `rgba(235,255,245,${0.92 * f})`]]) { g.strokeStyle = c; g.lineWidth = w * u; g.beginPath(); g.moveTo(sx, -20); g.lineTo(x, y); g.stroke(); }
+            glow(x, y, 125 * u * f, 'rgba(30,225,140,0.50)'); glow(x, y, 44 * u * f, 'rgba(255,214,150,0.85)'); glow(x, y, 15 * u, 'rgba(255,255,255,1)');
           } else { glow(x, y, 105 * u * f, 'rgba(255,150,50,0.50)'); glow(x, y, 34 * u * f, 'rgba(255,214,130,0.9)'); glow(x, y, 13 * u, 'rgba(255,255,255,1)'); }
           const n = Math.round(dt * (moon ? 150 : 460));
-          for (let i = 0; i < n; i++) spark(x, y, moon ? rnd(0, Math.PI * 2) : rnd(-Math.PI, 0.3), rnd(moon ? 15 : 40, moon ? 170 : 400) * u, rnd(0.3, moon ? 0.8 : 1.15), pal[Math.random() < 0.65 ? 0 : 1], rnd(0.7, moon ? 1.7 : 2.2) * u, (moon ? 220 : 520) * u);
+          for (let i = 0; i < n; i++) spark(x, y, moon ? rnd(0, Math.PI * 2) : rnd(-Math.PI, 0.3), rnd(moon ? 15 : 40, moon ? 170 : 400) * u, rnd(0.3, moon ? 0.8 : 1.15), (pal || ['255,214,150', '120,255,195'])[Math.random() < 0.65 ? 0 : 1], rnd(0.7, moon ? 1.7 : 2.2) * u, (moon ? 220 : 520) * u);
         }
       }
       for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; const a = (t - r.t) / 0.85; if (a >= 1) { rings.splice(i, 1); continue; } g.strokeStyle = `rgba(214,228,255,${0.5 * (1 - a) ** 1.5})`; g.lineWidth = 1.3 * u; g.beginPath(); g.ellipse(r.x, r.y, (6 + 58 * a) * u, (3 + 27 * a) * u, -0.1, 0, Math.PI * 2); g.stroke(); }

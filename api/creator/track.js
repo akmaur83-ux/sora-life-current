@@ -21,6 +21,7 @@
 // ============================================================
 import { getSupabaseConfig, callRpc, getUserIdFromToken } from '../_lib/supabaseAdmin.js';
 import { enforceRateLimit } from '../_lib/rateLimit.js';
+import { cardOpen } from '../_lib/cardOpen.js';
 
 const EVENTS = new Set(['click', 'landing', 'signup', 'campaign_attribution']);
 
@@ -46,6 +47,8 @@ export default async function handler(req, res) {
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+
+    if (body.card) return await cardOpen(req, res, body, sb); // a member's shared card, not a creator's link (0087)
 
     const ref = str(body.ref, 64);
     const campaign = str(body.campaign, 64);

@@ -118,6 +118,8 @@ const DEFERRED = [
   'src/styles/games.css',
   // The member's welcome film (2026-12-21), namespaced .mw*: loaded before it plays (MemberWelcome.jsx).
   'src/styles/member-welcome.css',
+  // Sharing the member card (2026-12-26): the wallet's section, the film studio and /card/:code; .csw, .cs, .csi, .cp.
+  'src/styles/card-share.css',
 ];
 
 // A signed-in Platinum member's site (2026-12-21): navy, wine and gold over every store. Loaded only for

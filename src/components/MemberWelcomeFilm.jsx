@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { MemberCard } from './MemberCard.jsx';
 import { TIERS, fmt } from '../lib/membership.js';
 import { runSparks } from './MemberWelcomeSparks.js';
+import { isDemo } from '../lib/notifications.js';
 import { lockScroll, unlockScroll } from '../lib/scrollLock.js';
 
 // ============================================================
@@ -37,7 +38,10 @@ import { lockScroll, unlockScroll } from '../lib/scrollLock.js';
 // cinematic shots bro name laser wala and points count up bhi"), in member-welcome.css under .mw--royal:
 //   0.25 s dive to the name; 1.1-2.9 s a laser beam writes it, throwing sparks (MemberWelcomeSparks.js)
 //   3.15 s cut: the diamond; 4.15 s cut: the points, 4.5-6 s counting while light pours in, then a flare
-//   6.3-7.5 s back to the whole card; 7.1 s the words; 11.6 s into the wallet.
+//   6.3-7.5 s back to the whole card; 7.1 s the words; 11.6 s (12.9 s with the new finish) into the wallet.
+// 2026-12-26 (owner: "ruby ka thoda or luxury enhancemt kro and yeh gold ke jo end mein luxury sa music hai kuch aisa hi ruby mein"):
+// the laser writes like a hand, the letters cool behind it; with the words a gold crown draws itself set with emeralds, a deco frame
+// runs round the hall and slow rays turn behind the card (Crest below); the track has a tanpura, santoor, strings and a reed.
 // The card is laid out 2.5 times larger there and scaled down, so the close-ups stay sharp (lux-royal-xl.webp).
 // Everything that differs between the two is in FILMS below and under .mw--royal in member-welcome.css.
 // Silver and Gold (owner, 2026-12-26: "silver or gold ke liye welcome animation", then "name bhi likhne ka animation chahiye and
@@ -66,6 +70,10 @@ const FILMS = {
   silver: { src: '/video/member-welcome-silver', sound: '/video/member-welcome-silver-sound.mp3', hero: 7.18, heroSound: 7.2, title: ['Rise with', 'the moon'], times: LUX_TIMES, countMs: 1200, cut: [1, 2.95], art: '/public/img/3d/lux-silver-xl.webp', pen: 'moon' },
   gold: { src: '/video/member-welcome-gold', sound: '/video/member-welcome-gold-sound.mp3', hero: 8.38, heroSound: 8.4, title: ['Your golden', 'morning'], times: LUX_TIMES, countMs: 1200, cut: [1, 2.95], art: '/public/img/3d/lux-gold-xl.webp', pen: 'gold', petals: 12 },
 };
+// Ruby's new finish (the pen, the crown, the deco frame, the new music): in the preview builds only until the owner says yes, then this
+// line alone turns it on.
+const RUBY_FINE = { sound: '/video/member-welcome-ruby-v5-sound.mp3', times: { hero: { count: 4500, fly: 12900 }, still: TIMES.still }, pen: 'royal', crest: true, fine: true };
+const rubyFine = () => isDemo();
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Wait for the wallet page's own card to be on screen, or give up. */
@@ -81,6 +89,28 @@ function waitForWalletCard(ms) {
     };
     look();
   });
+}
+
+/** Ruby's finish: rays behind the card, a deco frame that draws itself, and a crown set with emeralds. Decoration only. */
+function Crest() {
+  const corner = 'M4 96V22q0-18 18-18H96M12 78V28q0-16 16-16H78M20 60V34q0-14 14-14H60M4 4l24 24M34 20l-14 14';
+  return (
+    <div className="mwv__crest" aria-hidden="true">
+      {[0, 1, 2, 3].map((i) => <svg key={i} className={`mwv__corner mwv__corner--${i}`} viewBox="0 0 100 100"><path d={corner} pathLength="1" /><path className="is-gem" d="M20 13.5l6.5 6.5-6.5 6.5-6.5-6.5z" /></svg>)}
+      <i className="mwv__rule mwv__rule--t" /><i className="mwv__rule mwv__rule--b" /><i className="mwv__rule mwv__rule--l" /><i className="mwv__rule mwv__rule--r" />
+      <svg className="mwv__crown" viewBox="0 0 240 100">
+        <defs>
+          <linearGradient id="mw-cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFF3E0" /><stop offset=".45" stopColor="#EBC29C" /><stop offset=".75" stopColor="#B9835A" /><stop offset="1" stopColor="#FFE6C8" /></linearGradient>
+          <radialGradient id="mw-ce" cx=".36" cy=".3" r=".8"><stop offset="0" stopColor="#D8FFEC" /><stop offset=".3" stopColor="#35D08A" /><stop offset=".75" stopColor="#0A7A4A" /><stop offset="1" stopColor="#043A24" /></radialGradient>
+        </defs>
+        <g className="mwv__line">
+          <path pathLength="1" d="M84 70L76 34l20 18L120 20l24 32 20-18-8 36z" /><path pathLength="1" d="M84 76h72M86 82h68" /><path pathLength="1" d="M96 52q12 12 24 12t24-12" />
+          <path pathLength="1" d="M72 78C50 80 34 72 22 78S6 92 14 94s14-8 4-12M66 72C50 68 40 60 30 62s-10 12-3 12" /><path pathLength="1" d="M168 78c22 2 38-6 50 0s16 14 8 16-14-8-4-12M174 72c16-4 26-12 36-10s10 12 3 12" />
+        </g>
+        {[[120, 14, 6], [76, 29, 4.2], [164, 29, 4.2], [120, 48, 7.5], [101, 68, 3.6], [139, 68, 3.6], [120, 71, 3.6]].map(([x, y, r], k) => <g key={k} className="mwv__stone" style={{ '--k': k }}><circle cx={x} cy={y} r={r} fill="url(#mw-ce)" stroke="url(#mw-cg)" strokeWidth="1.3" /></g>)}
+      </svg>
+    </div>
+  );
 }
 
 export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
@@ -99,7 +129,7 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
   const done = useRef(false);
   const clock = useRef({ t0: 0, hero: 0, started: false });
   const t = TIERS[data.tier] || TIERS.platinum;
-  const film = FILMS[t.id] || FILMS.platinum;
+  const film = t.id === 'royal' && rubyFine() ? { ...FILMS.royal, ...RUBY_FINE } : FILMS[t.id] || FILMS.platinum;
   const total = Math.max(0, Number(data.points) || 0);
   const first = String(data.card_name || '').trim().split(/\s+/)[0] || 'Member';
 
@@ -272,7 +302,7 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
 
   return (
     <div ref={rootRef} tabIndex={-1} onClick={tapForSound}
-      className={`mw mw--${t.id} is-${phase}${flying ? ' is-flying' : ''}${leaving ? ' is-leaving' : ''}`}
+      className={`mw mw--${t.id}${film.fine ? ' mw--fine' : ''} is-${phase}${flying ? ' is-flying' : ''}${leaving ? ' is-leaving' : ''}`}
       role="dialog" aria-modal="true" aria-labelledby="mw-title" aria-describedby="mw-line">
       {!still && <audio ref={audioRef} src={film.sound} preload="auto" aria-hidden="true" />}
 
@@ -289,6 +319,7 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
           <img className="mwv__plate" src={`${film.src}-plate.jpg`} alt="" aria-hidden="true" decoding="async" />
         </div>
 
+        {film.crest && !still && <span className="mwv__rays" aria-hidden="true" />}
         {/* Exactly over the film's card at the hero frame (scripts/member-welcome/card_rect.json). */}
         <div ref={cardRef} className="mwv__card">
           <div className="mwv__rig">
@@ -303,6 +334,7 @@ export default function MemberWelcomeFilm({ data, onSeen, onClose }) {
         </div>
         {!film.cut && <span className="mwv__whip" aria-hidden="true" />}
         <span className="mwv__scrim" aria-hidden="true" />
+        {film.crest && !still && <Crest />}
 
         {film.gems && !still && (
           <div className="mwv__gems" aria-hidden="true">

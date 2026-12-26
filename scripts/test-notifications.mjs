@@ -31,8 +31,12 @@ test('a notice can only open a page on our own site', () => {
   const sql = read('supabase/migrations/0068_notifications.sql');
   assert.equal((sql.match(/link ~ '\^\/\(\[\^\/\\\\\]\.\*\)\?\$'/g) || []).length, 2, 'both tables check links on the server too');
 });
-test('the welcome film is for Platinum and Ruby, in the app and on the server', () => {
-  assert.deepEqual([...n.WELCOME_TIERS], ['platinum', 'royal']);
+test('every card has its welcome film, in the app and on the server', () => {
+  assert.deepEqual([...n.WELCOME_TIERS], ['silver', 'gold', 'platinum', 'royal']);
+  assert.match(read('supabase/migrations/0086_silver_gold_welcome_films.sql'), /select array\['silver','gold','platinum','royal'\]::text\[\]/);
+  const film = read('src/components/MemberWelcomeFilm.jsx');
+  for (const [, src] of film.matchAll(/src: '(\/video\/[^']+)'/g)) for (const e of ['.mp4', '.webm', '-start.jpg', '-plate.jpg']) assert.ok(existsSync(new URL(`..${src}${e}`, import.meta.url)), src + e);
+  for (const [, f] of film.matchAll(/(?:sound|art): '(?:\/public)?(\/[^']+)'/g)) assert.ok(existsSync(new URL(`..${f.startsWith('/img') ? `/public${f}` : f}`, import.meta.url)), f);
   assert.match(read('supabase/migrations/0080_ruby_welcome_film.sql'), /select array\['platinum','royal'\]::text\[\]/);
   assert.match(read('supabase/migrations/0068_notifications.sql'), /returns text\[\] language sql immutable as \$\$ select array\['platinum'\]::text\[\] \$\$;/);
 });

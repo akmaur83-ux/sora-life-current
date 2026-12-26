@@ -1,0 +1,8 @@
+<!doctype html><title>Card film stills</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Playfair+Display:wght@600&display=swap"><canvas id="c" width="720" height="1280"></canvas>
+<script type="module">
+import { setScene, FONTS } from '/src/lib/cardFilm/draw.js'; import { CARD_FILMS } from '/src/lib/cardFilm/films.js';
+const img = (s) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = s; });
+window.setup = async (tier, name, seats) => { await Promise.all(FONTS.map((f) => document.fonts.load(f, name).catch(() => {}))); const f = CARD_FILMS[tier]; window.F = f;
+  window.D = setScene({ film: f, tierName: { silver: 'Silver', gold: 'Gold', platinum: 'Platinum', royal: 'Ruby' }[tier], name, seats, link: 'soralifestyle.in/card/k7m2x9pa', art: await img(`/public/img/share/card-${tier}.webp`), plate: await img(f.plate) }); window.S = await img(f.plate.replace('-plate', '-start')); return [...document.fonts].filter((x) => x.status === 'loaded').length; };
+window.shot = (h) => { const g = document.getElementById('c').getContext('2d'); window.D(g, window.F.hero + h, window.S); return document.getElementById('c').toDataURL('image/jpeg', 0.9); };
+</script>

@@ -19,7 +19,7 @@
 // media="print" onload swap because the Content-Security-Policy has no
 // 'unsafe-inline' in script-src, so inline event handlers do not run.
 // ============================================================
-export const DEFERRED_ROUTES = /^\/(admin|passport|creator|fashion|grocery|homeliving|lifestyle|creators|membership|wallet|s|stores|games)(\/|$)/;
+export const DEFERRED_ROUTES = /^\/(admin|passport|creator|fashion|grocery|homeliving|lifestyle|creators|membership|wallet|card|s|stores|games)(\/|$)/;
 
 export function loadDeferredStyles() {
   if (typeof document === 'undefined') return;

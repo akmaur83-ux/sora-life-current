@@ -11,7 +11,7 @@ for(const a of document.getAnimations()){if(!seen.has(a)){seen.set(a,vt);try{a.p
 const P=HTMLMediaElement.prototype;P.play=function(){return new Promise(()=>{})};window.__go=()=>{const v=document.querySelector('.mwv__video');Object.defineProperty(v,'currentTime',{get:()=>99});v.dispatchEvent(new Event('playing'))};
 try{localStorage.setItem('sora_cookie_consent','x')}catch{}})()"""
 with sync_playwright() as p:
-    b=p.chromium.launch(); c=b.new_context(viewport={'width':432,'height':768},device_scale_factor=5/3,is_mobile=True,has_touch=True); c.add_init_script(INIT); c.route('**/*-start.jpg',lambda r:r.fulfill(path=f'/tmp/sh/{film}_hero_full.jpg')); g=c.new_page(); g.on('pageerror',lambda e:print('ERR',str(e)[:300]))
+    b=p.chromium.launch(); c=b.new_context(viewport={'width':432,'height':768},device_scale_factor=5/3,is_mobile=True,has_touch=True); c.add_init_script(INIT); c.route('**/video/*.webm',lambda r:r.abort()); c.route('**/video/*.mp4',lambda r:r.abort()); c.route('**/*-start.jpg',lambda r:r.fulfill(path=f'/tmp/sh/{film}_hero_full.jpg')); g=c.new_page(); g.on('pageerror',lambda e:print('ERR',str(e)[:300]))
     g.goto(f'http://127.0.0.1:4173/wallet?sora-demo=1&film={film}'); g.wait_for_selector('.mwv__video',timeout=60000,state='attached'); g.wait_for_timeout(1800); g.add_style_tag(content='[class^=cnst],[class*=consent],.site-assist,[class*=assist]{display:none!important}')
     g.evaluate('__on();__go()'); g.evaluate('__step(1)'); g.evaluate('__step(16)'); print(g.evaluate("document.querySelector('.mw').className"))
     t=0; i=0; T=TT; marks=ONLY or None

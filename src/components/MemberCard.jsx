@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import FunNote from './FunNote.jsx';
+import CardShare from './CardShare.jsx';
 import WalletPointsShop from './WalletPointsShop.jsx';
 import { Link } from 'react-router-dom';
 import { TIERS, TIER_ORDER, PERKS, POINTS_CAP, TERM_MONTHS, fmt, pointsSplit, fetchMyMembership, fetchPointsLedger } from '../lib/membership.js';
@@ -210,6 +211,7 @@ export function WalletView({ data, preview = false }) {
         <Link className="wl-pill" to="/membership"><Crown /><span className="wl-pill__t">{t.name}<br />Member</span><Arrow /></Link>
       </header>
       <MemberCard tier={m.tier} name={m.card_name} seats={m.seats} points={points} expiresAt={m.expires_at} />
+      {!preview && m.active && <CardShare member={{ ...m, points }} />}
       <img className="wl-band" src="/public/img/wallet/ribbon-band.webp" alt="" aria-hidden="true" width="780" height="240" loading="lazy" />
       {m.suspended && <p className="mc-note mc-note--warn">Your membership is paused for now. Message us on WhatsApp and we’ll sort it out; your points are safe.</p>}
       {!m.active && !m.suspended && <p className="mc-note mc-note--warn">Your membership ended on {dateLong(m.expires_at)}.</p>}

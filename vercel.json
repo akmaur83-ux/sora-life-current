@@ -88,6 +88,10 @@
       "destination": "/api/sitemap?kind=page&slug=guides"
     },
     {
+      "source": "/card/:code",
+      "destination": "/api/sitemap?kind=card&slug=:code"
+    },
+    {
       "source": "/s/:store",
       "destination": "/api/sitemap?kind=store&store=:store"
     },
