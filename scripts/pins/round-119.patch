@@ -385,6 +385,101 @@ index dafe7244..d89f45d9 100644
          <Route path="/stores" element={<Suspense fallback={null}><StoresChunk /></Suspense>} />
          <Route path="/stores/open" element={<Suspense fallback={null}><OpenStoreChunk /></Suspense>} />
          <Route path="/shop" element={<Shop />} />
+diff --git a/src/admin/components/MessageComposer.jsx b/src/admin/components/MessageComposer.jsx
+new file mode 100644
+index 00000000..623d4298
+--- /dev/null
++++ b/src/admin/components/MessageComposer.jsx
+@@ -0,0 +1,89 @@
++import { useState } from 'react';
++import { supabase } from '../../lib/supabase.js';
++import { NOTICE_PAGES, noticeButton } from '../../lib/notifications.js';
++
++// ============================================================
++// Write to one customer, or to the ones picked, from Admin → Customers (owner, 2026-12-26). It lands in their bell and, if ticked,
++// pops up once on their next visit. "Ask for their mobile number" puts the box for it inside the pop-up.
++// ============================================================
++export const TEMPLATES = [
++  { id: 'own', label: 'My own message', title: '', body: '', link: '', ask: null },
++  { id: 'phone', label: 'Ask for their mobile number', title: 'Hi {name}, please add your mobile number', body: 'We’ll use it only to reach you about your orders and your membership.', link: '/account/profile', ask: 'phone' },
++  { id: 'address', label: 'Ask for their delivery address', title: 'Hi {name}, add your delivery address', body: 'Save it once and checkout is quicker next time.', link: '/account/addresses', ask: null },
++  { id: 'points', label: 'Remind them of their SORA Points', title: 'Hi {name}, your SORA Points are waiting', body: 'One point takes ₹1 off when you pay online. See what you have in your wallet.', link: '/wallet', ask: null },
++];
++const REASONS = { title: 'Add a title (up to 100 characters).', body: 'Keep the message under 360 characters.', link: 'The page must be on this site, starting with “/”.', who: 'Pick at least one customer.' };
++const people = (n) => `${n} ${n === 1 ? 'customer' : 'customers'}`;
++
++/** Who a template should go to: nobody is asked for a number we have, or told of points they don't have. Pure. */
++export const suits = (id, row) => (id === 'phone' ? !row.phone : id === 'points' ? Number(row.points) > 0 : true);
++
++export default function MessageComposer({ rows, onClose, onSent }) {
++  const [t, setT] = useState(() => (rows.every((r) => !r.phone) ? TEMPLATES[1] : TEMPLATES[0]));
++  const [f, setF] = useState({ title: t.title, body: t.body, link: t.link });
++  const [popup, setPopup] = useState(true);
++  const [other, setOther] = useState(false);
++  const [sure, setSure] = useState(false);
++  const [busy, setBusy] = useState(false);
++  const [msg, setMsg] = useState(null);
++  const pick = (e) => { const n = TEMPLATES.find((x) => x.id === e.target.value); setT(n); setF({ title: n.title, body: n.body, link: n.link }); setOther(false); setSure(false); setMsg(null); };
++  const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setSure(false); setMsg(null); };
++  const to = rows.filter((r) => suits(t.id, r));
++  const first = (String(to[0]?.name || '').trim().split(/\s+/)[0] || 'there').slice(0, 20);
++  const said = (s) => s.trim().replaceAll('{name}', first);
++  const linkOk = !f.link.trim() || /^\/(?![/\\])/.test(f.link.trim());
++
++  async function send() {
++    if (to.length > 1 && !sure) { setSure(true); return; }
++    setBusy(true); setMsg(null);
++    const { data, error } = await supabase.rpc('admin_notify_users', { p_users: to.map((r) => r.id), p_title: f.title, p_body: f.body, p_link: f.link, p_popup: popup, p_ask: t.ask });
++    setBusy(false); setSure(false);
++    if (error || !data?.ok) { setMsg(['err', REASONS[data?.reason] || 'Couldn’t send that. Try again.']); return; }
++    setMsg(['ok', [`Sent to ${people(data.sent)}.`, data.has_number ? `${data.has_number} already gave a number.` : '', data.waiting ? `${data.waiting} already asked and yet to see it.` : ''].filter(Boolean).join(' ')]);
++    onSent?.();
++  }
++
++  const plain = { fontWeight: 400 };
++  const lab = { display: 'grid', gap: 4, fontSize: 13, fontWeight: 600 };
++  return (
++    <section aria-label="Write to customers" style={{ border: '1px solid #D9C48F', background: '#FFFDF8', borderRadius: 12, padding: 16, margin: '10px 0', display: 'grid', gap: 12 }}>
++      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'start' }}>
++        <div><b>Message to {rows.length === 1 ? rows[0].name || rows[0].email : people(rows.length)}</b>
++          {to.length < rows.length && <div className="adm-hint" style={{ margin: 0 }}>{to.length ? `Goes to ${people(to.length)}. ` : ''}{t.id === 'phone' ? `${rows.length - to.length} already have a number.` : `${rows.length - to.length} have no points.`}</div>}</div>
++        <button type="button" className="btn btn-sm btn-ghost" onClick={onClose}>Close</button>
++      </div>
++      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18 }}>
++        <div style={{ flex: '1 1 320px', display: 'grid', gap: 10, alignContent: 'start' }}>
++          <label style={lab}>Start from<select className="input" style={plain} value={t.id} onChange={pick}>{TEMPLATES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label>
++          <label style={lab}>Title<input className="input" style={plain} maxLength={100} value={f.title} onChange={set('title')} placeholder="Hi {name}, your order is packed" /></label>
++          <label style={lab}>Message (optional)<textarea className="input" style={plain} rows={3} maxLength={360} value={f.body} onChange={set('body')} /></label>
++          <p className="adm-hint" style={{ margin: 0 }}>{'{name}'} becomes each person’s first name.</p>
++          {!t.ask && (
++            <label style={lab}>Button opens
++              <select className="input" style={plain} value={other ? 'other' : f.link} onChange={(e) => { const v = e.target.value; setOther(v === 'other'); setF({ ...f, link: v === 'other' ? '/' : v }); setSure(false); }}>
++                <option value="">Nothing, just a message</option>
++                {NOTICE_PAGES.map(([p, name]) => <option key={p} value={p}>{name}</option>)}
++                <option value="other">Another page on the site…</option>
++              </select>
++              {other && <input className="input" style={plain} maxLength={300} value={f.link} onChange={set('link')} aria-label="Page on this site" placeholder="/product/…" aria-invalid={!linkOk || undefined} />}
++              {!linkOk && <span style={{ color: '#B42318', fontWeight: 400 }}>{REASONS.link}</span>}
++            </label>
++          )}
++          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}><input type="checkbox" checked={popup || Boolean(t.ask)} disabled={Boolean(t.ask)} onChange={(e) => setPopup(e.target.checked)} /> Pop up on their screen, once. It’s always in their bell too.</label>
++        </div>
++        <div style={{ flex: '0 1 290px' }}>
++          <div className="adm-hint" style={{ margin: '0 0 6px' }}>What {to.length ? first === 'there' ? 'they' : first : 'they'} will see</div>
++          <div style={{ border: '1px solid #E3C890', borderRadius: 18, padding: '18px 16px', textAlign: 'center', background: '#fff' }}>
++            <div style={{ font: "600 19px/1.25 'Playfair Display', Georgia, serif", overflowWrap: 'anywhere' }}>{said(f.title) || 'Your title'}</div>
++            {f.body.trim() && <p style={{ margin: '8px 0 0', fontSize: 13.5, color: '#42524A', overflowWrap: 'anywhere' }}>{said(f.body)}</p>}
++            {t.ask && <div style={{ marginTop: 12, padding: 10, border: '1px solid #CDBD96', borderRadius: 10, textAlign: 'left', color: '#8A8A80', fontSize: 14 }}>+91 &nbsp;Mobile number</div>}
++            <div style={{ marginTop: 12, padding: 10, borderRadius: 999, background: '#1E3A2F', color: '#FBF3DF', fontWeight: 600, fontSize: 14 }}>{t.ask ? 'Save my number' : f.link.trim() ? noticeButton(f.link.trim()) : 'Got it'}</div>
++          </div>
++        </div>
++      </div>
++      {msg && <p className="adm-hint" role="status" style={{ margin: 0, color: msg[0] === 'ok' ? '#1F7A3A' : '#B42318' }}>{msg[1]}</p>}
++      <div><button type="button" className="btn" disabled={busy || !to.length || !f.title.trim() || !linkOk || msg?.[0] === 'ok'} onClick={send}>
++        {busy ? 'Sending…' : msg?.[0] === 'ok' ? 'Sent' : sure ? `Yes, send to ${people(to.length)}` : to.length === 1 ? 'Send message' : `Send to ${people(to.length)}`}</button></div>
++    </section>
++  );
++}
 diff --git a/src/admin/components/PasswordHelp.jsx b/src/admin/components/PasswordHelp.jsx
 new file mode 100644
 index 00000000..39cce9d1
@@ -438,44 +533,162 @@ index 00000000..9cdb175e
 +    </span>
 +  );
 +}
+diff --git a/src/admin/components/SentMessages.jsx b/src/admin/components/SentMessages.jsx
+new file mode 100644
+index 00000000..3da3c5c4
+--- /dev/null
++++ b/src/admin/components/SentMessages.jsx
+@@ -0,0 +1,36 @@
++import { useEffect, useState } from 'react';
++import { supabase } from '../../lib/supabase.js';
++
++const when = (iso) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
++/** What became of a message. Pure. */
++export function messageState(m) {
++  if (m.answered) return ['Number added', '#1F7A3A'];
++  if (m.read_at) return [`Read ${when(m.read_at)}`, '#1F7A3A'];
++  if (m.popup_seen_at) return ['Seen, left for later', '#9A6700'];
++  return ['Not seen yet', '#59616B'];
++}
++
++/** Messages written to customers (or to one: `user`), and whether each was seen. */
++export default function SentMessages({ user = null, refresh = 0 }) {
++  const [list, setList] = useState(null);
++  const load = () => supabase.rpc('admin_user_messages', { p_user: user }).then(({ data, error }) => setList(error ? false : data || []), () => setList(false));
++  useEffect(() => { load(); }, [user, refresh]); // eslint-disable-line react-hooks/exhaustive-deps
++  const takeBack = async (id) => { await supabase.rpc('admin_message_withdraw', { p_id: id }); load(); };
++  if (list === null) return <p className="adm-hint">Loading…</p>;
++  if (list === false) return <p className="adm-hint">Couldn’t load the messages. Refresh to try again.</p>;
++  if (!list.length) return <p className="adm-hint">Nothing sent yet.</p>;
++  return (
++    <div style={{ overflowX: 'auto' }}>
++      <table className="adm-table" style={{ fontSize: 13 }}>
++        <thead><tr><th>When</th>{!user && <th>To</th>}<th>Message</th><th>Status</th><th /></tr></thead>
++        <tbody>{list.map((m) => { const [text, color] = messageState(m); return (
++          <tr key={m.id}><td style={{ whiteSpace: 'nowrap' }}>{when(m.created_at)}</td>
++            {!user && <td>{m.name || m.email}{m.name && m.email && <div style={{ color: '#666' }}>{m.email}</div>}</td>}
++            <td><b>{m.title}</b>{m.body && <div style={{ color: '#666' }}>{m.body}</div>}<div style={{ color: '#666' }}>{m.popup ? 'Pop-up and bell' : 'Bell only'}</div></td>
++            <td style={{ color, fontWeight: 600 }}>{text}</td>
++            <td>{!m.read_at && !m.popup_seen_at && !m.answered && <button type="button" className="btn btn-sm btn-ghost" onClick={() => takeBack(m.id)}>Take back</button>}</td></tr>
++        ); })}</tbody>
++      </table>
++    </div>
++  );
++}
 diff --git a/src/admin/pages/Customers.jsx b/src/admin/pages/Customers.jsx
-index a08e6d90..c5e4998d 100644
+index a08e6d90..4b922dbf 100644
 --- a/src/admin/pages/Customers.jsx
 +++ b/src/admin/pages/Customers.jsx
-@@ -1,5 +1,6 @@
+@@ -1,5 +1,8 @@
  import { useEffect, useMemo, useState } from 'react';
  import { supabase } from '../../lib/supabase.js';
++import MessageComposer from '../components/MessageComposer.jsx';
++import SentMessages from '../components/SentMessages.jsx';
 +import PasswordHelp from '../components/PasswordHelp.jsx';
  import { toCsv, downloadCsv } from '../lib/csv.js';
  
  // ============================================================
-@@ -7,7 +8,8 @@ import { toCsv, downloadCsv } from '../lib/csv.js';
+@@ -7,11 +10,13 @@ import { toCsv, downloadCsv } from '../lib/csv.js';
  // show ho taki record rhe"). Every account on the site, newest first: who, how to reach them, where, when they
  // joined and last signed in, orders and money paid, membership, SORA Points, creator code, wishlist, newsletter.
  // Search, filters, a CSV download, and one customer in full (addresses, orders, points history).
 -// Read-only: 0065's admin_customers / admin_customer_detail, which answer only an admin.
-+// Read-only: 0065's admin_customers / admin_customer_detail, which answer only an admin. One button emails the customer their own
++// Read-only: 0065's admin_customers / admin_customer_detail, which answer only an admin. Two things act from here: a message
++// to one customer or the ticked ones (MessageComposer.jsx, 0089), and a button that emails the customer their own
 +// password reset link (2026-12-26); passwords themselves are stored scrambled one-way, so nobody can show them, here or anywhere.
  // ============================================================
  export const FILTERS = [
    ['all', 'All'], ['orders', 'Ordered'], ['none', 'No orders yet'], ['members', 'Members'],
-@@ -156,7 +158,7 @@ export default function Customers() {
+-  ['creators', 'Creators'], ['phone', 'Has phone'], ['emailok', 'Said yes to emails'], ['newsletter', 'Newsletter'], ['new7', 'Joined this week'],
++  ['creators', 'Creators'], ['phone', 'Has phone'], ['nophone', 'No mobile number'], ['emailok', 'Said yes to emails'], ['newsletter', 'Newsletter'], ['new7', 'Joined this week'],
+ ];
+ 
+ /** Rows that match the search words and the filter. Pure. */
+@@ -26,6 +31,7 @@ export function filterCustomers(rows, q = '', filter = 'all', now = Date.now())
+       case 'members': return Boolean(r.membership);
+       case 'creators': return Boolean(r.creator_code);
+       case 'phone': return Boolean(r.phone);
++      case 'nophone': return !r.phone;
+       case 'newsletter': return Boolean(r.newsletter);
+       case 'emailok': return r.email_ok === true;
+       case 'new7': return now - Date.parse(r.created_at) < 7 * 86400000;
+@@ -40,7 +46,7 @@ const waHref = (p) => { const d = String(p || '').replace(/\D/g, ''); return d ?
+ const box = { border: '1px solid #E4E8E1', background: '#fff', padding: 14 };
+ const KIND = { join: 'Joined', bonus: 'Bonus', adjust: 'Adjusted', redeem: 'Used on an order', refund: 'Returned', expire: 'Expired', decor: 'Spent on their SORA store', mission: 'A week with Chirpy', chirpy: 'Spent on Chirpy' };
+ 
+-function Detail({ row }) {
++function Detail({ row, refresh }) {
+   const [d, setD] = useState(null);
+   const [err, setErr] = useState('');
+   useEffect(() => {
+@@ -76,6 +82,10 @@ function Detail({ row }) {
+           </div>
+         )}
+       </section>
++      <section>
++        <h3 style={{ margin: '0 0 6px', fontSize: 14 }}>Messages to them</h3>
++        <SentMessages user={row.id} refresh={refresh} />
++      </section>
+       <section>
+         <h3 style={{ margin: '0 0 6px', fontSize: 14 }}>SORA Points history ({points.length})</h3>
+         {points.length === 0 ? <p className="adm-hint">No points yet.</p> : points.map((p, i) => (
+@@ -114,6 +124,10 @@ export default function Customers() {
+   const [q, setQ] = useState('');
+   const [filter, setFilter] = useState('all');
+   const [open, setOpen] = useState(null);
++  const [picked, setPicked] = useState([]);   // ticked customers
++  const [writing, setWriting] = useState(null); // whose card the message box is on: an id, or 'many'
++  const [sent, setSent] = useState(0);
++  const tick = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+   useEffect(() => {
+     let live = true;
+     supabase.rpc('admin_customers').then(({ data, error: e }) => {
+@@ -123,6 +137,7 @@ export default function Customers() {
+   }, []);
+   const shown = useMemo(() => filterCustomers(rows, q, filter), [rows, q, filter]);
+   const all = rows || [];
++  const chosen = all.filter((r) => picked.includes(r.id));
+   const tiles = [
+     ['Accounts', all.length], ['Ordered', all.filter((r) => Number(r.orders) > 0).length],
+     ['Paid online', rupees(all.reduce((n, r) => n + (Number(r.paid_rupees) || 0), 0))], ['Members', all.filter((r) => r.membership).length],
+@@ -156,13 +171,21 @@ export default function Customers() {
            <button key={k} type="button" className={`btn btn-sm${filter === k ? '' : ' btn-ghost'}`} aria-pressed={filter === k} onClick={() => setFilter(k)}>{label}</button>
          ))}
        </div>
 -      <p className="adm-hint" style={{ margin: '0 0 10px' }}>Private customer data. Phone and city come from the customer’s saved address when the account has none. Message only people who agreed to hear from you.</p>
 +      <p className="adm-hint" style={{ margin: '0 0 10px' }}>Forgot a password? Press “Send reset link” on their card: they get an email and choose a new one. Passwords are stored scrambled, so nobody can read them. Private customer data. Phone and city come from the customer’s saved address when the account has none. Message only people who agreed to hear from you.</p>
++      {shown.length > 0 && (
++        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '0 0 10px' }}>
++          <button type="button" className="btn btn-sm" aria-expanded={writing === 'many'} onClick={() => setWriting(writing === 'many' ? null : 'many')}>{chosen.length ? `Message the ${chosen.length} ticked` : `Message all ${shown.length} shown`}</button>
++          {chosen.length > 0 && <button type="button" className="btn btn-sm btn-ghost" onClick={() => setPicked([])}>Untick all</button>}
++        </div>
++      )}
++      {writing === 'many' && shown.length > 0 && <MessageComposer key={(chosen.length ? chosen : shown).map((r) => r.id).join()} rows={chosen.length ? chosen : shown} onClose={() => setWriting(null)} onSent={() => setSent((n) => n + 1)} />}
        {rows === null ? <p>Loading…</p> : shown.length === 0 ? <div className="adm-empty">No account matches.</div> : (
          <div style={{ display: 'grid', gap: 10 }}>
            {shown.map((r) => (
-@@ -185,6 +187,7 @@ export default function Customers() {
+             <article key={r.id} style={box}>
+               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                 <div>
++                  <input type="checkbox" checked={picked.includes(r.id)} onChange={() => tick(r.id)} aria-label={`Tick ${r.name || r.email}`} style={{ marginRight: 8, width: 17, height: 17, verticalAlign: '-3px' }} />
+                   <b>{r.name || r.email}</b>{r.name ? <span style={{ color: '#5F6D64' }}> · {r.email}</span> : null}
+                   {r.membership && <> <span className="badge badge-soft">{r.membership}{r.membership_status && r.membership_status !== 'active' ? ` · ${r.membership_status}` : ''}</span></>}
+                   {r.creator_code && <> <span className="badge badge-soft">Creator {r.creator_code}</span></>}
+@@ -185,10 +208,13 @@ export default function Customers() {
                  {r.phone && <a className="btn btn-sm btn-ghost" href={`tel:${r.phone}`}>Call</a>}
                  {waHref(r.phone) && <a className="btn btn-sm btn-ghost" href={waHref(r.phone)} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
                  {r.email && <a className="btn btn-sm btn-ghost" href={`mailto:${r.email}`}>Email</a>}
++                <button type="button" className="btn btn-sm btn-ghost" aria-expanded={writing === r.id} onClick={() => setWriting(writing === r.id ? null : r.id)}>Message on site</button>
 +                {r.email && <PasswordHelp row={r} />}
                  <span style={{ flex: 1 }} />
                  <button type="button" className="btn btn-sm" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? 'Hide details' : 'Full details'}</button>
                </div>
+-              {open === r.id && <Detail row={r} />}
++              {writing === r.id && <MessageComposer rows={[r]} onClose={() => setWriting(null)} onSent={() => setSent((n) => n + 1)} />}
++              {open === r.id && <Detail row={r} refresh={sent} />}
+             </article>
+           ))}
+         </div>
 diff --git a/src/admin/pages/Membership.jsx b/src/admin/pages/Membership.jsx
 index 53e3206f..8d43fc64 100644
 --- a/src/admin/pages/Membership.jsx
@@ -601,10 +814,18 @@ index 53e3206f..8d43fc64 100644
              <div style={{ fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', color: '#777' }}>{TIER_NAMES[t]}</div>
              <div style={{ fontSize: 22, fontWeight: 700 }}>{seats[t] ? seats[t].left : '–'} <span style={{ fontSize: 13, fontWeight: 500, color: '#777' }}>of {seats[t] ? seats[t].seats : '–'} seats left</span></div>
 diff --git a/src/admin/pages/Notifications.jsx b/src/admin/pages/Notifications.jsx
-index a30c5c5b..424ac26a 100644
+index a30c5c5b..f5274bbf 100644
 --- a/src/admin/pages/Notifications.jsx
 +++ b/src/admin/pages/Notifications.jsx
-@@ -11,6 +11,7 @@ const AUDIENCES = [
+@@ -1,5 +1,7 @@
+ import { useEffect, useState } from 'react';
++import { Link } from 'react-router-dom';
+ import { supabase } from '../../lib/supabase.js';
++import SentMessages from '../components/SentMessages.jsx';
+ 
+ // ============================================================
+ // Admin → Notifications (owner, 2026-12-21: "sab ko har chij ki notification milti rhe"). Orders, SORA Points and
+@@ -11,6 +13,7 @@ const AUDIENCES = [
    ['everyone', 'Everyone with an account'],
    ['members', 'All active members'],
    ['platinum', 'Platinum members'],
@@ -612,6 +833,35 @@ index a30c5c5b..424ac26a 100644
    ['gold', 'Gold members'],
    ['silver', 'Silver members'],
  ];
+@@ -46,7 +49,8 @@ export default function AdminNotifications() {
+       <p className="adm-hint" style={{ margin: '0 0 14px' }}>
+         People get a notice in the bell at the top of the site by themselves when an order is confirmed, packed, shipped, delivered or cancelled,
+         when SORA Points are added, used, returned or expire, and when their membership is approved, moved, paused, extended or ends.
+-        Use this page for announcements: a new launch, a sale, a members-only drop.
++        Use this page for announcements: a new launch, a sale, a members-only drop. To write to one person, or to a few, with a pop-up,
++        go to <Link to="/admin/customers">Customers</Link>, tick them and press Message.
+       </p>
+       <section style={{ ...box, display: 'grid', gap: 10, maxWidth: 640 }}>
+         <label style={{ display: 'grid', gap: 4 }}><b style={{ fontSize: 13 }}>Title</b>
+@@ -75,7 +79,7 @@ export default function AdminNotifications() {
+         <div><button type="button" className="btn" disabled={busy || !f.title.trim() || !linkOk} onClick={send}>{busy ? 'Sending…' : 'Send announcement'}</button></div>
+       </section>
+ 
+-      <h2 style={{ fontSize: 17, margin: '22px 0 8px' }}>Sent</h2>
++      <h2 style={{ fontSize: 17, margin: '22px 0 8px' }}>Announcements sent</h2>
+       <section style={box}>
+         {list === null ? <p className="adm-hint">Loading…</p> : list === false ? <p className="adm-hint">Couldn’t load the list. Refresh to try again.</p>
+           : list.length === 0 ? <p className="adm-hint">Nothing sent yet.</p> : (
+@@ -88,6 +92,9 @@ export default function AdminNotifications() {
+             </table>
+           )}
+       </section>
++
++      <h2 style={{ fontSize: 17, margin: '22px 0 8px' }}>Messages to customers</h2>
++      <section style={box}><SentMessages /></section>
+     </div>
+   );
+ }
 diff --git a/src/chirpy3d/cuteVoice.js b/src/chirpy3d/cuteVoice.js
 new file mode 100644
 index 00000000..8a8846e9
@@ -1537,10 +1787,10 @@ index f931aea2..00e1af95 100644
   * @param sources  optional [{ media, srcSet }] — rendered as <source> elements
   *                 inside a <picture>, so the BROWSER picks the file by media
 diff --git a/src/components/Footer.jsx b/src/components/Footer.jsx
-index 2760c1f8..5376b75a 100644
+index 2760c1f8..254fd130 100644
 --- a/src/components/Footer.jsx
 +++ b/src/components/Footer.jsx
-@@ -7,7 +7,7 @@ import { useConsumerCare } from '../lib/consumerCare.js';
+@@ -7,9 +7,10 @@ import { useConsumerCare } from '../lib/consumerCare.js';
  import InstallApp from './InstallApp.jsx';
  import { BRANDS } from '../lib/brands.js';
  import FunNote from './FunNote.jsx';
@@ -1548,8 +1798,19 @@ index 2760c1f8..5376b75a 100644
 +import ChirpyDoor from './ChirpyDoor.jsx';
  import ConsentBanner from './ConsentBanner.jsx';
  import { openConsent } from '../lib/consent.js';
++import { useIsAdmin } from '../lib/adminAuth.jsx';
  
-@@ -35,7 +35,7 @@ export default function Footer() {
+ // ============================================================
+ // Footer.
+@@ -27,6 +28,7 @@ import { openConsent } from '../lib/consent.js';
+ // each shown only when the admin has set it.
+ // ============================================================
+ export default function Footer() {
++  const isAdmin = useIsAdmin(); // customers never see a way into the admin (owner, 2026-12-26); an admin signed in does
+   const info = useConsumerCare();
+   const socials = socialLinks(info);
+   const name = branding?.siteName || 'SORA LIFESTYLE';
+@@ -35,7 +37,7 @@ export default function Footer() {
      <>
      {/* A sticker and a little joke on every page, and one that peeks in while scrolling (2026-12-19). */}
      <FunNote band />
@@ -1558,7 +1819,7 @@ index 2760c1f8..5376b75a 100644
      <ConsentBanner />
      <footer className="ftr">
        <div className="container">
-@@ -99,6 +99,7 @@ export default function Footer() {
+@@ -99,6 +101,7 @@ export default function Footer() {
              <Link to="/passport">Track your order</Link>
              <Link to="/wishlist">Wishlist</Link>
              <Link to="/chirpy">Chirpy’s Nest</Link>
@@ -1566,6 +1827,15 @@ index 2760c1f8..5376b75a 100644
              {/* Shown only when the browser offers to install the site (InstallApp.jsx). */}
              <InstallApp />
            </div>
+@@ -155,7 +158,7 @@ export default function Footer() {
+           <p>© {new Date().getFullYear()} {info.legalName || name}.</p>
+           <div className="ftr__legal">
+             <button type="button" className="ftr__admin-link ftr__choices" onClick={openConsent}>Cookie &amp; message choices</button>
+-            <Link to="/admin/login" className="ftr__admin-link">Admin Login</Link>
++            {isAdmin && <Link to="/admin" className="ftr__admin-link">Admin</Link>}
+           </div>
+         </div>
+       </div>
 diff --git a/src/components/GiftShop.jsx b/src/components/GiftShop.jsx
 index 53929a9b..5a48e4a9 100644
 --- a/src/components/GiftShop.jsx
@@ -2635,6 +2905,136 @@ index 365c7172..3f070433 100644
  // order of just this item; the checkout works it out on the real basket. Display only.
  // ============================================================
  export default function PointsPrice({ total, variant = 'pdp', className = '' }) {
+diff --git a/src/components/PopupCard.jsx b/src/components/PopupCard.jsx
+new file mode 100644
+index 00000000..8a16c99d
+--- /dev/null
++++ b/src/components/PopupCard.jsx
+@@ -0,0 +1,79 @@
++import { useEffect, useRef, useState } from 'react';
++import { createPortal } from 'react-dom';
++import { useNavigate } from 'react-router-dom';
++import Icon from './Icon.jsx';
++import { supabase } from '../lib/supabase.js';
++import { normaliseIndianMobile } from '../lib/authExtras.js';
++import { noticeButton, popupSeen, safeNoticeLink } from '../lib/notifications.js';
++import { lockScroll, unlockScroll } from '../lib/scrollLock.js';
++
++// The pop-up itself (PopupNotice.jsx decides when). A message that asks for a mobile number has the box right here, so it takes one
++// line and one tap. "Later" keeps the message in the bell.
++export default function PopupCard({ msg, onClose }) {
++  const navigate = useNavigate();
++  const card = useRef(null);
++  const [phone, setPhone] = useState('');
++  const [state, setState] = useState('idle'); // idle | busy | done
++  const [err, setErr] = useState('');
++  const asks = msg.ask === 'phone';
++  const to = asks ? null : safeNoticeLink(msg.link);
++  const close = (read) => { if (state !== 'done') popupSeen(msg.id, read); onClose(); };
++  const later = () => close(!asks && !to);
++  const latest = useRef(later); latest.current = later;
++
++  useEffect(() => {
++    const before = document.activeElement;
++    lockScroll(); card.current?.focus();
++    const key = (e) => {
++      if (e.key === 'Escape') { latest.current(); return; }
++      if (e.key !== 'Tab' || !card.current) return;
++      const f = [...card.current.querySelectorAll('button, input')].filter((x) => !x.disabled); const a = document.activeElement;
++      if (e.shiftKey && (a === f[0] || a === card.current)) { e.preventDefault(); f[f.length - 1]?.focus(); } else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0]?.focus(); }
++    };
++    window.addEventListener('keydown', key);
++    return () => { window.removeEventListener('keydown', key); unlockScroll(); before?.focus?.({ preventScroll: true }); };
++  }, []);
++
++  const save = async (e) => {
++    e.preventDefault();
++    const n = normaliseIndianMobile(phone);
++    if (!n) { setErr('Enter a 10-digit Indian mobile number.'); return; }
++    setState('busy'); setErr('');
++    try {
++      const { error } = await supabase.auth.updateUser({ data: { contact_phone: n.slice(-10) } });
++      if (error) throw error;
++      setState('done'); popupSeen(msg.id, true);
++    } catch { setState('idle'); setErr('Couldn’t save that just now. Please try again.'); }
++  };
++
++  return createPortal(
++    <div className="pn" onClick={(e) => { if (e.target === e.currentTarget) later(); }}>
++      <section ref={card} className="pn__card" role="dialog" aria-modal="true" aria-labelledby="pn-h" aria-describedby={msg.body ? 'pn-b' : undefined} tabIndex={-1}>
++        <button type="button" className="pn__x" aria-label="Close" onClick={later}><Icon name="x" size={18} /></button>
++        <img className="pn__art" src={`/public/img/mascot/chirpy-${state === 'done' ? 'happy' : 'wave'}.webp`} alt="" width="104" height="104" />
++        <p className="pn__eyebrow">A note from SORA LIFESTYLE</p>
++        {state === 'done' ? (
++          <div role="status">
++            <h2 className="pn__h" id="pn-h">Saved. Thank you!</h2>
++            <p className="pn__b">You can change it any time in Account, under Profile.</p>
++            <button type="button" className="pn__go" onClick={onClose}>Done</button>
++          </div>
++        ) : (<>
++          <h2 className="pn__h" id="pn-h">{msg.title}</h2>
++          {msg.body && <p className="pn__b" id="pn-b">{msg.body}</p>}
++          {asks ? (
++            <form onSubmit={save} noValidate>
++              <label className="pn__label" htmlFor="pn-phone">Mobile number</label>
++              <div className="pn__phone"><span>+91</span>
++                <input id="pn-phone" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="98765 43210" maxLength={16} value={phone} onChange={(e) => { setPhone(e.target.value); setErr(''); }} /></div>
++              {err && <p className="pn__err" role="alert">{err}</p>}
++              <button type="submit" className="pn__go" disabled={state === 'busy'}>{state === 'busy' ? 'Saving…' : 'Save my number'}</button>
++            </form>
++          ) : <button type="button" className="pn__go" onClick={() => { close(true); if (to) navigate(to); }}>{to ? noticeButton(to) : 'Got it'}</button>}
++          {(asks || to) && <button type="button" className="pn__later" onClick={later}>Later</button>}
++        </>)}
++      </section>
++    </div>,
++    document.body,
++  );
++}
+diff --git a/src/components/PopupNotice.jsx b/src/components/PopupNotice.jsx
+new file mode 100644
+index 00000000..d637553a
+--- /dev/null
++++ b/src/components/PopupNotice.jsx
+@@ -0,0 +1,39 @@
++import { lazy, Suspense, useEffect, useRef, useState } from 'react';
++import { useLocation } from 'react-router-dom';
++import { useCustomerAuth } from '../lib/customerAuth.jsx';
++import { fetchPopup, useUnreadNotifications } from '../lib/notifications.js';
++
++// ============================================================
++// A message from the shop to this one customer, as a pop-up (0089; owner, 2026-12-26: "pop up notification specific ek ek ke account
++// mein bej ske"). Asked for once the page has settled, and again when the bell's count changes, so a message sent while they are here
++// arrives too. One at a time, never over checkout, a game, the admin or another pop-up, and at least a minute between two.
++// ============================================================
++const Card = lazy(() => import('./PopupCard.jsx'));
++const NOT_HERE = /^\/(admin|cart|checkout|invoice|gift-receipt|passport|creator|login)(\/|$)|^\/(grocery|fashion|homeliving)\/(cart|checkout)(\/|$)|^\/games\/./;
++const busy = () => [...document.querySelectorAll('[aria-modal="true"]:not([aria-hidden="true"])')].some((e) => e.getClientRects().length > 0)
++  || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
++
++export default function PopupNotice() {
++  const { user, recovery } = useCustomerAuth() || {};
++  const { pathname } = useLocation();
++  const uid = recovery ? null : user?.id || null;
++  const unread = useUnreadNotifications(uid);
++  const [msg, setMsg] = useState(null);
++  const closedAt = useRef(0);
++  const off = !uid || msg !== null || NOT_HERE.test(pathname);
++
++  useEffect(() => {
++    if (off) return undefined;
++    let live = true; let t = 0;
++    const show = (m) => { if (!live) return; if (busy()) t = window.setTimeout(() => show(m), 2000); else setMsg(m); };
++    t = window.setTimeout(async () => {
++      const m = await fetchPopup();
++      if (m && !(m.ask === 'phone' && window.location.pathname === '/account/profile')) show(m);
++    }, closedAt.current ? Math.max(3500, closedAt.current + 60000 - Date.now()) : 3500);
++    return () => { live = false; window.clearTimeout(t); };
++  }, [off, uid, unread, pathname]);
++  useEffect(() => { setMsg(null); }, [uid]);
++
++  if (!msg || !uid) return null;
++  return <Suspense fallback={null}><Card msg={msg} onClose={() => { closedAt.current = Date.now(); setMsg(null); }} /></Suspense>;
++}
 diff --git a/src/components/PriceDrops.jsx b/src/components/PriceDrops.jsx
 index 55a24f8a..bd026cc6 100644
 --- a/src/components/PriceDrops.jsx
@@ -3586,6 +3986,20 @@ index 8cb2e6e0..9fb24a02 100644
    const validated = await validateImageUpload(file, { allowedTypes: MEDIA_ALLOWED_TYPES, maxBytes: MEDIA_MAX_BYTES });
    const path = `products/${cryptoRandomId()}.${validated.extension}`;
    try {
+diff --git a/src/lib/adminAuth.jsx b/src/lib/adminAuth.jsx
+index becae395..f75057b3 100644
+--- a/src/lib/adminAuth.jsx
++++ b/src/lib/adminAuth.jsx
+@@ -148,6 +148,9 @@ export function AdminAuthProvider({ children }) {
+   );
+ }
+ 
++/** Whether to show an admin their own way in (Footer, Account). Display only: the server decides what they may do. */
++export const useIsAdmin = () => useContext(AdminAuthContext)?.isAdmin === true;
++
+ export function useAdminAuth() {
+   const context = useContext(AdminAuthContext);
+ 
 diff --git a/src/lib/authExtras.js b/src/lib/authExtras.js
 index ac009ceb..44802d3c 100644
 --- a/src/lib/authExtras.js
@@ -4576,7 +4990,7 @@ index 7196cfa4..3292dde2 100644
    };
    let queued = 0;
 diff --git a/src/lib/notifications.js b/src/lib/notifications.js
-index ce8f9a08..a6747f42 100644
+index ce8f9a08..d6ac1719 100644
 --- a/src/lib/notifications.js
 +++ b/src/lib/notifications.js
 @@ -24,13 +24,14 @@ export function isDemo() {
@@ -4636,6 +5050,39 @@ index ce8f9a08..a6747f42 100644
    if (!supabase) return null;
    try {
      const { data, error } = await supabase.rpc('my_membership_welcome');
+@@ -156,3 +170,32 @@ export async function markWelcomeSeen(id) {
+   if (!supabase || !id || id < 0) return;
+   try { await supabase.rpc('membership_welcome_seen', { p_id: id }); } catch { /* replays once at most */ }
+ }
++
++// ------------------------------------------------------------
++// Messages from the admin to one customer (0089, owner 2026-12-26), as a pop-up and in the bell.
++// ------------------------------------------------------------
++
++/** Pages a message can open: the path, its name for the admin, and the words on the customer's button. */
++export const NOTICE_PAGES = Object.freeze([
++  ['/account/profile', 'Their profile (name, mobile)', 'Open my profile'],
++  ['/account/addresses', 'Their addresses', 'Open my addresses'],
++  ['/account/orders', 'Their orders', 'See my orders'],
++  ['/wallet', 'Their wallet', 'Open my wallet'],
++  ['/membership', 'Membership', 'See the memberships'],
++  ['/offers', 'Offers', 'See the offers'],
++  ['/shop', 'The shop', 'Go to the shop'],
++  ['/chirpy', 'Chirpy’s Nest', 'Visit Chirpy'],
++]);
++/** The words on a message's button. Pure. */
++export const noticeButton = (link) => (NOTICE_PAGES.find(([p]) => p === String(link || '').split(/[?#]/)[0]) || [])[2] || 'Take a look';
++
++/** The pop-up waiting for the signed-in person, or null. */
++export async function fetchPopup() {
++  if (!supabase || isDemo()) return null;
++  try { const { data, error } = await supabase.rpc('my_popup'); return error || !data?.title ? null : data; } catch { return null; }
++}
++/** Never pop it up again; `read` also clears it from the bell's count. */
++export async function popupSeen(id, read) {
++  try { await supabase.rpc('popup_seen', { p_id: id, p_read: Boolean(read) }); } catch { /* it shows once more at most */ }
++  refreshUnread();
++}
 diff --git a/src/lib/photoSize.js b/src/lib/photoSize.js
 new file mode 100644
 index 00000000..bc44a781
@@ -5073,13 +5520,36 @@ index 2eda6d19..68260e09 100644
        </div>
        {n > 1 && (
          <div className="ls-hero__ctl">
+diff --git a/src/main.jsx b/src/main.jsx
+index 67f0a861..18114d0d 100644
+--- a/src/main.jsx
++++ b/src/main.jsx
+@@ -8,6 +8,7 @@ import SiteAssist from './components/SiteAssist.jsx';
+ import AppShell from './components/AppShell.jsx';
+ import StoreBar from './components/StoreBar.jsx';
+ import MemberWelcome from './components/MemberWelcome.jsx';
++import PopupNotice from './components/PopupNotice.jsx';
+ import MemberTheme from './components/MemberTheme.jsx';
+ import ChirpyMissions from './components/ChirpyMissions.jsx';
+ import { StoreProvider } from './lib/store.jsx';
+@@ -168,6 +169,8 @@ function Root() {
+             <AppShell />
+             {/* A newly approved member's welcome film, once, on their next visit (MemberWelcome.jsx, 2026-12-21). */}
+             <MemberWelcome />
++            {/* A message the shop wrote to this customer, as a pop-up (PopupNotice.jsx, 2026-12-26). */}
++            <PopupNotice />
+             {/* A Platinum member sees every store in navy, wine and gold (MemberTheme.jsx, 2026-12-21). */}
+             <MemberTheme />
+             {/* Notices Chirpy's daily missions being done (ChirpyMissions.jsx, 2026-12-22). */}
 diff --git a/src/pages/Account.jsx b/src/pages/Account.jsx
-index eb39f00f..256263d8 100644
+index eb39f00f..ca1d2f39 100644
 --- a/src/pages/Account.jsx
 +++ b/src/pages/Account.jsx
-@@ -6,12 +6,13 @@ import ProductImage from '../components/ProductImage.jsx';
+@@ -5,13 +5,15 @@ import Icon from '../components/Icon.jsx';
+ import ProductImage from '../components/ProductImage.jsx';
  import { useStore } from '../lib/store.jsx';
  import { useCustomerAuth } from '../lib/customerAuth.jsx';
++import { useIsAdmin } from '../lib/adminAuth.jsx';
  import { readConsent, markEmailPending, fetchMyMarketing, saveMyMarketing, openConsent } from '../lib/consent.js';
 -import { useAuthMethods, resendConfirmation, normaliseIndianMobile, sendPhoneCode, verifyPhoneCode } from '../lib/authExtras.js';
 +import { useAuthMethods, resendConfirmation, normaliseIndianMobile, sendPhoneCode, verifyPhoneCode, phoneProblem, addMobile, confirmMobile, showMobile } from '../lib/authExtras.js';
@@ -5093,7 +5563,7 @@ index eb39f00f..256263d8 100644
  import { products, productById } from '../data/products.js';
  import { money } from '../lib/format.js';
  import { fulfillmentStatusLabel, safeTrackingUrl } from '../lib/orderFulfillment.js';
-@@ -89,6 +90,7 @@ const NAV = [
+@@ -89,6 +91,7 @@ const NAV = [
    // Opens the full wallet page, not a panel here (owner, 2026-12-19: "waha membership wallet name kro and usko click krte hi pura wallet open hona chahiye").
    { id: 'membership', label: 'Membership & Wallet', icon: 'crown', to: '/wallet' },
    { id: 'chirpy', label: 'Chirpy’s Nest', icon: 'sparkle', to: '/chirpy' },
@@ -5101,7 +5571,15 @@ index eb39f00f..256263d8 100644
    { id: 'creator', label: 'Creator Program', icon: 'award' },
    { id: 'settings', label: 'Settings', icon: 'settings' },
  ];
-@@ -121,7 +123,7 @@ export default function Account() {
+@@ -98,6 +101,7 @@ export default function Account() {
+   const navigate = useNavigate();
+   const { session, user, loading, signOut, recovery } = useCustomerAuth();
+   const { wishlist } = useStore();
++  const isAdmin = useIsAdmin();
+   // Signed in from a page that needed an account (opening a SORA store): straight back to it (lib/afterSignIn.js).
+   useEffect(() => { if (!session || recovery) return; const back = takeAfterSignIn(); if (back) navigate(back, { replace: true }); }, [session, recovery]); // eslint-disable-line react-hooks/exhaustive-deps
+ 
+@@ -121,7 +125,7 @@ export default function Account() {
    if (!session) return <AuthView />;
  
    const firstName =
@@ -5110,7 +5588,15 @@ index eb39f00f..256263d8 100644
      user?.email?.split('@')[0] ||
      'there';
  
-@@ -182,6 +184,7 @@ function SetNewPasswordView() {
+@@ -150,6 +154,7 @@ export default function Account() {
+                 {n.id === 'wishlist' && wishlist.length > 0 && <span className="acct__badge">{wishlist.length}</span>}
+               </button>
+             ))}
++            {isAdmin && <button className="acct__navitem" onClick={() => navigate('/admin')}><Icon name="lock" size={19} /> Admin</button>}
+             <button className="acct__navitem acct__logout" onClick={() => signOut()}><Icon name="logout" size={19} /> Log out</button>
+             {/* The SORA app, where this browser can install it (InstallApp.jsx); nothing otherwise. */}
+             <InstallApp className="acct__navitem acct__app" label="Get the SORA app" />
+@@ -182,6 +187,7 @@ function SetNewPasswordView() {
    const { updatePassword, clearRecovery, signOut } = useCustomerAuth();
    const [password, setPassword] = useState('');
    const [confirm, setConfirm] = useState('');
@@ -5118,7 +5604,7 @@ index eb39f00f..256263d8 100644
    const [busy, setBusy] = useState(false);
    const [error, setError] = useState('');
    const [done, setDone] = useState(false);
-@@ -196,7 +199,7 @@ function SetNewPasswordView() {
+@@ -196,7 +202,7 @@ function SetNewPasswordView() {
      try {
        const { error: err } = await updatePassword(password);
        if (err) {
@@ -5127,7 +5613,7 @@ index eb39f00f..256263d8 100644
          return;
        }
        setDone(true);
-@@ -235,11 +238,14 @@ function SetNewPasswordView() {
+@@ -235,11 +241,14 @@ function SetNewPasswordView() {
              </>
            ) : (
              <form onSubmit={submit} noValidate>
@@ -5147,7 +5633,7 @@ index eb39f00f..256263d8 100644
                    value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={MIN_PASSWORD_LENGTH} /></div>
                <p className="hint" style={{ marginBottom: 'var(--sp-3)' }}>At least {MIN_PASSWORD_LENGTH} characters.</p>
                {error && <p className="error-text" role="alert" style={{ marginBottom: 'var(--sp-3)' }}>{error}</p>}
-@@ -317,7 +323,8 @@ const AUTH_LINES = {
+@@ -317,7 +326,8 @@ const AUTH_LINES = {
  function AuthView() {
    const { signIn, signUp, resetPassword, oauthError, clearOauthError } = useCustomerAuth();
    // 'login' | 'signup' | 'forgot' | 'phone'. Tabs cover login/signup; links open forgot and phone.
@@ -5157,7 +5643,7 @@ index eb39f00f..256263d8 100644
    const [fullName, setFullName] = useState('');
    const [email, setEmail] = useState('');
    const [password, setPassword] = useState('');
-@@ -326,11 +333,17 @@ function AuthView() {
+@@ -326,11 +336,17 @@ function AuthView() {
    const [error, setError] = useState('');
    const [info, setInfo] = useState('');
    const [existing, setExisting] = useState(false);
@@ -5175,7 +5661,7 @@ index eb39f00f..256263d8 100644
  
    // Emails from SORA LIFESTYLE: unticked unless this browser already said yes in the choices pop-up.
    const [wantsEmail, setWantsEmail] = useState(() => readConsent()?.marketing === true);
-@@ -344,7 +357,11 @@ function AuthView() {
+@@ -344,7 +360,11 @@ function AuthView() {
  
    useEffect(() => { if (cool <= 0) return undefined; const t = window.setTimeout(() => setCool((c) => c - 1), 1000); return () => window.clearTimeout(t); }, [cool]);
  
@@ -5188,7 +5674,7 @@ index eb39f00f..256263d8 100644
  
    const startOAuth = async (provider) => {
      if (busy) return;
-@@ -363,16 +380,27 @@ function AuthView() {
+@@ -363,16 +383,27 @@ function AuthView() {
      else setInfo(`Sent again to ${sentTo}. Check Inbox, Spam and Promotions.`);
    };
  
@@ -5218,7 +5704,7 @@ index eb39f00f..256263d8 100644
          if (err && /not confirmed/i.test(err.message || '')) setSentTo(email);
        } else if (mode === 'signup') {
          const r = await signUp({ email, password, fullName, marketing: wantsEmail });
-@@ -386,21 +414,17 @@ function AuthView() {
+@@ -386,21 +417,17 @@ function AuthView() {
          const to = normaliseIndianMobile(phone);
          if (!to) { setError('Enter a 10-digit Indian mobile number.'); return; }
          if (!codeSentTo) {
@@ -5246,7 +5732,7 @@ index eb39f00f..256263d8 100644
        }
      } catch (ex) {
        setError(ex.message || 'Something went wrong. Please try again.');
-@@ -409,7 +433,7 @@ function AuthView() {
+@@ -409,7 +436,7 @@ function AuthView() {
      }
    };
  
@@ -5255,7 +5741,7 @@ index eb39f00f..256263d8 100644
    const pose = mode === 'signup' ? 'dance' : mode === 'forgot' ? 'lost' : 'wave';
  
    return (
-@@ -432,17 +456,23 @@ function AuthView() {
+@@ -432,17 +459,23 @@ function AuthView() {
        <div className="auth__form">
          <div className="auth__card">
            <h1 className="auth__h1">{heading}</h1>
@@ -5285,7 +5771,7 @@ index eb39f00f..256263d8 100644
              )}
              {mode === 'phone' ? (
                <>
-@@ -486,11 +516,17 @@ function AuthView() {
+@@ -486,11 +519,17 @@ function AuthView() {
                <div className="auth__note" role="alert">
                  <b>This email already has an account.</b> Log in instead, or reset the password if you’ve forgotten it.
                  <span className="auth__note-btns">
@@ -5304,7 +5790,7 @@ index eb39f00f..256263d8 100644
              {error && <p className="error-text" role="alert" style={{ marginBottom: 'var(--sp-3)' }}>{error}</p>}
              {info && <p role="status" className="auth__info">{info}</p>}
              {sentTo && (mode === 'signup' || mode === 'login') && (
-@@ -498,24 +534,24 @@ function AuthView() {
+@@ -498,24 +537,24 @@ function AuthView() {
                  {cool > 0 ? `Send the email again in ${cool}s` : 'Send the confirmation email again'}
                </button>
              )}
@@ -5335,7 +5821,7 @@ index eb39f00f..256263d8 100644
                  <>
                    <div className="auth__or"><span>or</span></div>
                    <div className="auth__social">
-@@ -526,11 +562,6 @@ function AuthView() {
+@@ -526,11 +565,6 @@ function AuthView() {
                          <span>{PROVIDER_LABELS[provider]}</span>
                        </button>
                      ))}
@@ -5347,7 +5833,7 @@ index eb39f00f..256263d8 100644
                    </div>
                  </>
                )}
-@@ -884,19 +915,90 @@ function Addresses() {
+@@ -884,19 +918,90 @@ function Addresses() {
    );
  }
  
@@ -5447,7 +5933,7 @@ index eb39f00f..256263d8 100644
      </div>
    );
  }
-@@ -919,6 +1021,7 @@ function Settings() {
+@@ -919,6 +1024,7 @@ function Settings() {
      <div>
        <h2 className="serif acct__h">Settings</h2>
        <div className="surface pad-lg" style={{ maxWidth: 620 }}>
@@ -6718,6 +7204,34 @@ index 08cfdad1..d1bb32a6 100644
 +.mw.is-flying .mwv__rays { animation: none; }
 +.mw.is-flying :is(.mwv__crest, .mwv__rays) { opacity: 0 !important; transition: opacity 0.4s ease; }
 +.mw--royal.mw--fine .mwv__gems { z-index: 1; }
+diff --git a/src/styles/notifications.css b/src/styles/notifications.css
+index 32326c57..a7d6e76e 100644
+--- a/src/styles/notifications.css
++++ b/src/styles/notifications.css
+@@ -96,3 +96,23 @@
+ @media (prefers-reduced-motion: reduce) {
+   .sn-panel, .sn-scrim, .sn-skel { animation: none !important; }
+ }
++
++/* A message to one customer, as a pop-up (PopupCard.jsx, 2026-12-26). */
++.pn { position: fixed; inset: 0; z-index: 1400; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 70px 18px 24px; overflow: auto; overscroll-behavior: contain; background: rgba(12, 22, 17, 0.55); animation: sn-fade 0.2s ease both; }
++.pn__card { position: relative; width: min(400px, 100%); padding: 62px 26px 22px; border-radius: 24px; text-align: center; background: #FFFDF8; color: #14261C; border: 1px solid #E3C890; box-shadow: 0 0 0 5px rgba(255, 253, 248, 0.16), 0 30px 70px rgba(8, 18, 12, 0.42); outline: none; font-family: Inter, system-ui, sans-serif; animation: sn-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
++.pn__art { position: absolute; left: 50%; top: -52px; width: 104px; height: 104px; margin-left: -52px; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(8, 18, 12, 0.3)); }
++.pn__x { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: #4A5A51; cursor: pointer; }
++.pn .pn__eyebrow { margin: 0 0 8px; font: 600 11px/1.3 Inter, system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #8F5C12; }
++.pn .pn__h { margin: 0; font: 600 25px/1.22 'Playfair Display', Georgia, serif !important; color: #14261C !important; overflow-wrap: anywhere; text-wrap: balance; }
++.pn .pn__b { margin: 10px 0 0; font: 400 15px/1.55 Inter, system-ui, sans-serif; color: #42524A; overflow-wrap: anywhere; white-space: pre-line; }
++.pn__label { display: block; margin: 18px 0 6px; text-align: left; font: 600 13px/1.3 Inter, system-ui, sans-serif; color: #14261C; }
++.pn__phone { display: flex; border: 1.5px solid #CDBD96; border-radius: 12px; background: #fff; overflow: hidden; }
++.pn__phone:focus-within { border-color: #1E3A2F; box-shadow: 0 0 0 3px rgba(30, 58, 47, 0.14); }
++.pn__phone span { display: grid; place-items: center; padding: 0 13px; background: #F7F1E3; color: #42524A; font-weight: 600; }
++.pn__phone input { flex: 1; min-width: 0; height: 50px; padding: 0 14px; border: 0; background: #fff; color: #14261C; font: 500 17px/1 Inter, system-ui, sans-serif; letter-spacing: 0.03em; outline: none; box-shadow: none; border-radius: 0; }
++.pn .pn__err { margin: 8px 0 0; text-align: left; font: 500 13px/1.4 Inter, system-ui, sans-serif; color: #B42318; }
++.pn__go { display: block; width: 100%; min-height: 50px; margin-top: 18px; border: 0; border-radius: 999px; background: #1E3A2F; color: #FBF3DF; font: 600 15.5px/1.2 Inter, system-ui, sans-serif; cursor: pointer; }
++.pn__go:hover { background: #14261C; } .pn__go:disabled { opacity: 0.6; cursor: default; }
++.pn__later { min-height: 44px; margin-top: 4px; padding: 0 18px; border: 0; background: none; color: #42524A; font: 600 14px/1 Inter, system-ui, sans-serif; cursor: pointer; }
++.pn button:focus-visible { outline: 2px solid #D08E2C; outline-offset: 2px; }
++@media (prefers-reduced-motion: reduce) { .pn, .pn__card { animation: none !important; } }
 diff --git a/src/styles/pages.css b/src/styles/pages.css
 index 4e2757ba..82be4d9b 100644
 --- a/src/styles/pages.css

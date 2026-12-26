@@ -5,6 +5,7 @@ import Icon from '../components/Icon.jsx';
 import ProductImage from '../components/ProductImage.jsx';
 import { useStore } from '../lib/store.jsx';
 import { useCustomerAuth } from '../lib/customerAuth.jsx';
+import { useIsAdmin } from '../lib/adminAuth.jsx';
 import { readConsent, markEmailPending, fetchMyMarketing, saveMyMarketing, openConsent } from '../lib/consent.js';
 import { useAuthMethods, resendConfirmation, normaliseIndianMobile, sendPhoneCode, verifyPhoneCode, phoneProblem, addMobile, confirmMobile, showMobile } from '../lib/authExtras.js';
 import { supabase } from '../lib/supabase.js';
@@ -100,6 +101,7 @@ export default function Account() {
   const navigate = useNavigate();
   const { session, user, loading, signOut, recovery } = useCustomerAuth();
   const { wishlist } = useStore();
+  const isAdmin = useIsAdmin();
   // Signed in from a page that needed an account (opening a SORA store): straight back to it (lib/afterSignIn.js).
   useEffect(() => { if (!session || recovery) return; const back = takeAfterSignIn(); if (back) navigate(back, { replace: true }); }, [session, recovery]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -152,6 +154,7 @@ export default function Account() {
                 {n.id === 'wishlist' && wishlist.length > 0 && <span className="acct__badge">{wishlist.length}</span>}
               </button>
             ))}
+            {isAdmin && <button className="acct__navitem" onClick={() => navigate('/admin')}><Icon name="lock" size={19} /> Admin</button>}
             <button className="acct__navitem acct__logout" onClick={() => signOut()}><Icon name="logout" size={19} /> Log out</button>
             {/* The SORA app, where this browser can install it (InstallApp.jsx); nothing otherwise. */}
             <InstallApp className="acct__navitem acct__app" label="Get the SORA app" />

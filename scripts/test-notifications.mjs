@@ -57,6 +57,17 @@ test('0069 triggers never stop an order, a membership or a points line', () => {
   }
   assert.match(sql, /create trigger notify_order_change after insert or update of payment_status, fulfillment_status on public\.orders/);
 });
+test('messages to one customer (0089): admin sends, only they see it, no nagging; customers get no admin link', () => {
+  const sql = read('supabase/migrations/0089_personal_messages.sql');
+  assert.equal((sql.match(/if not public\.is_sora_admin\(\) then raise exception 'admin only'; end if;/g) || []).length, 3);
+  for (const f of ['admin_notify_users(uuid[], text, text, text, boolean, text)', 'my_popup()', 'popup_seen(bigint, boolean)', 'admin_user_messages(uuid)', 'admin_message_withdraw(bigint)']) assert.ok(sql.includes(`revoke all on function public.${f} from public, anon;`), f);
+  assert.match(sql, /n\.user_id = auth\.uid\(\) and n\.popup/); assert.match(sql, /where id = p_id and user_id = auth\.uid\(\)/);
+  assert.equal(n.noticeButton('/wallet'), 'Open my wallet'); assert.equal(n.noticeButton('/account/profile?x=1'), 'Open my profile'); assert.equal(n.noticeButton('/product/x'), 'Take a look');
+  const gate = read('src/components/PopupNotice.jsx'); assert.match(gate, /admin\|cart\|checkout/); assert.match(gate, /aria-modal="true"/);
+  assert.match(read('src/main.jsx'), /<PopupNotice \/>/);
+  assert.match(read('src/components/Footer.jsx'), /\{isAdmin && <Link to="\/admin"/); assert.doesNotMatch(read('src/components/Footer.jsx'), /admin\/login/);
+  assert.match(read('src/admin/pages/Customers.jsx'), /\['nophone', 'No mobile number'\]/);
+});
 test('the bell sits in every storefront header and the film is mounted once', () => {
   for (const f of ['src/components/Header.jsx', 'src/fashion/FashionLayout.jsx', 'src/homeliving/HomeLivingLayout.jsx', 'src/grocery/GroceryLayout.jsx', 'src/lifestyle/LifestyleLayout.jsx']) {
     assert.match(read(f), /<NotificationBell /, f);

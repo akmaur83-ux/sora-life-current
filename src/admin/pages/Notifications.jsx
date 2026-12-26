@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase.js';
+import SentMessages from '../components/SentMessages.jsx';
 
 // ============================================================
 // Admin → Notifications (owner, 2026-12-21: "sab ko har chij ki notification milti rhe"). Orders, SORA Points and
@@ -47,7 +49,8 @@ export default function AdminNotifications() {
       <p className="adm-hint" style={{ margin: '0 0 14px' }}>
         People get a notice in the bell at the top of the site by themselves when an order is confirmed, packed, shipped, delivered or cancelled,
         when SORA Points are added, used, returned or expire, and when their membership is approved, moved, paused, extended or ends.
-        Use this page for announcements: a new launch, a sale, a members-only drop.
+        Use this page for announcements: a new launch, a sale, a members-only drop. To write to one person, or to a few, with a pop-up,
+        go to <Link to="/admin/customers">Customers</Link>, tick them and press Message.
       </p>
       <section style={{ ...box, display: 'grid', gap: 10, maxWidth: 640 }}>
         <label style={{ display: 'grid', gap: 4 }}><b style={{ fontSize: 13 }}>Title</b>
@@ -76,7 +79,7 @@ export default function AdminNotifications() {
         <div><button type="button" className="btn" disabled={busy || !f.title.trim() || !linkOk} onClick={send}>{busy ? 'Sending…' : 'Send announcement'}</button></div>
       </section>
 
-      <h2 style={{ fontSize: 17, margin: '22px 0 8px' }}>Sent</h2>
+      <h2 style={{ fontSize: 17, margin: '22px 0 8px' }}>Announcements sent</h2>
       <section style={box}>
         {list === null ? <p className="adm-hint">Loading…</p> : list === false ? <p className="adm-hint">Couldn’t load the list. Refresh to try again.</p>
           : list.length === 0 ? <p className="adm-hint">Nothing sent yet.</p> : (
@@ -89,6 +92,9 @@ export default function AdminNotifications() {
             </table>
           )}
       </section>
+
+      <h2 style={{ fontSize: 17, margin: '22px 0 8px' }}>Messages to customers</h2>
+      <section style={box}><SentMessages /></section>
     </div>
   );
 }

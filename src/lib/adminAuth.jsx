@@ -148,6 +148,9 @@ export function AdminAuthProvider({ children }) {
   );
 }
 
+/** Whether to show an admin their own way in (Footer, Account). Display only: the server decides what they may do. */
+export const useIsAdmin = () => useContext(AdminAuthContext)?.isAdmin === true;
+
 export function useAdminAuth() {
   const context = useContext(AdminAuthContext);
 

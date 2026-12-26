@@ -170,3 +170,32 @@ export async function markWelcomeSeen(id) {
   if (!supabase || !id || id < 0) return;
   try { await supabase.rpc('membership_welcome_seen', { p_id: id }); } catch { /* replays once at most */ }
 }
+
+// ------------------------------------------------------------
+// Messages from the admin to one customer (0089, owner 2026-12-26), as a pop-up and in the bell.
+// ------------------------------------------------------------
+
+/** Pages a message can open: the path, its name for the admin, and the words on the customer's button. */
+export const NOTICE_PAGES = Object.freeze([
+  ['/account/profile', 'Their profile (name, mobile)', 'Open my profile'],
+  ['/account/addresses', 'Their addresses', 'Open my addresses'],
+  ['/account/orders', 'Their orders', 'See my orders'],
+  ['/wallet', 'Their wallet', 'Open my wallet'],
+  ['/membership', 'Membership', 'See the memberships'],
+  ['/offers', 'Offers', 'See the offers'],
+  ['/shop', 'The shop', 'Go to the shop'],
+  ['/chirpy', 'Chirpy’s Nest', 'Visit Chirpy'],
+]);
+/** The words on a message's button. Pure. */
+export const noticeButton = (link) => (NOTICE_PAGES.find(([p]) => p === String(link || '').split(/[?#]/)[0]) || [])[2] || 'Take a look';
+
+/** The pop-up waiting for the signed-in person, or null. */
+export async function fetchPopup() {
+  if (!supabase || isDemo()) return null;
+  try { const { data, error } = await supabase.rpc('my_popup'); return error || !data?.title ? null : data; } catch { return null; }
+}
+/** Never pop it up again; `read` also clears it from the bell's count. */
+export async function popupSeen(id, read) {
+  try { await supabase.rpc('popup_seen', { p_id: id, p_read: Boolean(read) }); } catch { /* it shows once more at most */ }
+  refreshUnread();
+}

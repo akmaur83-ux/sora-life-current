@@ -10,6 +10,7 @@ import FunNote from './FunNote.jsx';
 import ChirpyDoor from './ChirpyDoor.jsx';
 import ConsentBanner from './ConsentBanner.jsx';
 import { openConsent } from '../lib/consent.js';
+import { useIsAdmin } from '../lib/adminAuth.jsx';
 
 // ============================================================
 // Footer.
@@ -27,6 +28,7 @@ import { openConsent } from '../lib/consent.js';
 // each shown only when the admin has set it.
 // ============================================================
 export default function Footer() {
+  const isAdmin = useIsAdmin(); // customers never see a way into the admin (owner, 2026-12-26); an admin signed in does
   const info = useConsumerCare();
   const socials = socialLinks(info);
   const name = branding?.siteName || 'SORA LIFESTYLE';
@@ -156,7 +158,7 @@ export default function Footer() {
           <p>© {new Date().getFullYear()} {info.legalName || name}.</p>
           <div className="ftr__legal">
             <button type="button" className="ftr__admin-link ftr__choices" onClick={openConsent}>Cookie &amp; message choices</button>
-            <Link to="/admin/login" className="ftr__admin-link">Admin Login</Link>
+            {isAdmin && <Link to="/admin" className="ftr__admin-link">Admin</Link>}
           </div>
         </div>
       </div>

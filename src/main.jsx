@@ -8,6 +8,7 @@ import SiteAssist from './components/SiteAssist.jsx';
 import AppShell from './components/AppShell.jsx';
 import StoreBar from './components/StoreBar.jsx';
 import MemberWelcome from './components/MemberWelcome.jsx';
+import PopupNotice from './components/PopupNotice.jsx';
 import MemberTheme from './components/MemberTheme.jsx';
 import ChirpyMissions from './components/ChirpyMissions.jsx';
 import { StoreProvider } from './lib/store.jsx';
@@ -168,6 +169,8 @@ function Root() {
             <AppShell />
             {/* A newly approved member's welcome film, once, on their next visit (MemberWelcome.jsx, 2026-12-21). */}
             <MemberWelcome />
+            {/* A message the shop wrote to this customer, as a pop-up (PopupNotice.jsx, 2026-12-26). */}
+            <PopupNotice />
             {/* A Platinum member sees every store in navy, wine and gold (MemberTheme.jsx, 2026-12-21). */}
             <MemberTheme />
             {/* Notices Chirpy's daily missions being done (ChirpyMissions.jsx, 2026-12-22). */}

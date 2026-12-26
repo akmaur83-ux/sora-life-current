@@ -40,11 +40,13 @@ check('all company and policy routes exist', () => {
 
 check('every footer internal destination resolves to a real route', () => {
   for (const path of ['/shop', '/account', '/account/orders', '/wishlist', '/about', '/contact',
-    '/account/creator', '/privacy', '/terms', '/shipping', '/returns', '/admin/login']) {
+    '/account/creator', '/privacy', '/terms', '/shipping', '/returns']) {
     assert.match(footer, new RegExp(`to=["']${path.replace('/', '\\/')}["']`), `missing footer link ${path}`);
   }
   assert.match(app, /path=["']\/account\/:tab["']/);
   assert.match(app, /path=["']\/category\/:slug["']/);
+  // 2026-12-26 (owner asked): the way into the admin shows only to a signed-in admin.
+  assert.match(footer, /isAdmin && <Link to="\/admin"/); assert.doesNotMatch(footer, /admin\/login/);
 });
 
 check('company fields are optional and hidden when unknown', () => {

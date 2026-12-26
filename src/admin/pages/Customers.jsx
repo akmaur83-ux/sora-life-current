@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
+import MessageComposer from '../components/MessageComposer.jsx';
+import SentMessages from '../components/SentMessages.jsx';
 import PasswordHelp from '../components/PasswordHelp.jsx';
 import { toCsv, downloadCsv } from '../lib/csv.js';
 
@@ -8,12 +10,13 @@ import { toCsv, downloadCsv } from '../lib/csv.js';
 // show ho taki record rhe"). Every account on the site, newest first: who, how to reach them, where, when they
 // joined and last signed in, orders and money paid, membership, SORA Points, creator code, wishlist, newsletter.
 // Search, filters, a CSV download, and one customer in full (addresses, orders, points history).
-// Read-only: 0065's admin_customers / admin_customer_detail, which answer only an admin. One button emails the customer their own
+// Read-only: 0065's admin_customers / admin_customer_detail, which answer only an admin. Two things act from here: a message
+// to one customer or the ticked ones (MessageComposer.jsx, 0089), and a button that emails the customer their own
 // password reset link (2026-12-26); passwords themselves are stored scrambled one-way, so nobody can show them, here or anywhere.
 // ============================================================
 export const FILTERS = [
   ['all', 'All'], ['orders', 'Ordered'], ['none', 'No orders yet'], ['members', 'Members'],
-  ['creators', 'Creators'], ['phone', 'Has phone'], ['emailok', 'Said yes to emails'], ['newsletter', 'Newsletter'], ['new7', 'Joined this week'],
+  ['creators', 'Creators'], ['phone', 'Has phone'], ['nophone', 'No mobile number'], ['emailok', 'Said yes to emails'], ['newsletter', 'Newsletter'], ['new7', 'Joined this week'],
 ];
 
 /** Rows that match the search words and the filter. Pure. */
@@ -28,6 +31,7 @@ export function filterCustomers(rows, q = '', filter = 'all', now = Date.now()) 
       case 'members': return Boolean(r.membership);
       case 'creators': return Boolean(r.creator_code);
       case 'phone': return Boolean(r.phone);
+      case 'nophone': return !r.phone;
       case 'newsletter': return Boolean(r.newsletter);
       case 'emailok': return r.email_ok === true;
       case 'new7': return now - Date.parse(r.created_at) < 7 * 86400000;
@@ -42,7 +46,7 @@ const waHref = (p) => { const d = String(p || '').replace(/\D/g, ''); return d ?
 const box = { border: '1px solid #E4E8E1', background: '#fff', padding: 14 };
 const KIND = { join: 'Joined', bonus: 'Bonus', adjust: 'Adjusted', redeem: 'Used on an order', refund: 'Returned', expire: 'Expired', decor: 'Spent on their SORA store', mission: 'A week with Chirpy', chirpy: 'Spent on Chirpy' };
 
-function Detail({ row }) {
+function Detail({ row, refresh }) {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
   useEffect(() => {
@@ -77,6 +81,10 @@ function Detail({ row }) {
               ))}</tbody></table>
           </div>
         )}
+      </section>
+      <section>
+        <h3 style={{ margin: '0 0 6px', fontSize: 14 }}>Messages to them</h3>
+        <SentMessages user={row.id} refresh={refresh} />
       </section>
       <section>
         <h3 style={{ margin: '0 0 6px', fontSize: 14 }}>SORA Points history ({points.length})</h3>
@@ -116,6 +124,10 @@ export default function Customers() {
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('all');
   const [open, setOpen] = useState(null);
+  const [picked, setPicked] = useState([]);   // ticked customers
+  const [writing, setWriting] = useState(null); // whose card the message box is on: an id, or 'many'
+  const [sent, setSent] = useState(0);
+  const tick = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   useEffect(() => {
     let live = true;
     supabase.rpc('admin_customers').then(({ data, error: e }) => {
@@ -125,6 +137,7 @@ export default function Customers() {
   }, []);
   const shown = useMemo(() => filterCustomers(rows, q, filter), [rows, q, filter]);
   const all = rows || [];
+  const chosen = all.filter((r) => picked.includes(r.id));
   const tiles = [
     ['Accounts', all.length], ['Ordered', all.filter((r) => Number(r.orders) > 0).length],
     ['Paid online', rupees(all.reduce((n, r) => n + (Number(r.paid_rupees) || 0), 0))], ['Members', all.filter((r) => r.membership).length],
@@ -159,12 +172,20 @@ export default function Customers() {
         ))}
       </div>
       <p className="adm-hint" style={{ margin: '0 0 10px' }}>Forgot a password? Press “Send reset link” on their card: they get an email and choose a new one. Passwords are stored scrambled, so nobody can read them. Private customer data. Phone and city come from the customer’s saved address when the account has none. Message only people who agreed to hear from you.</p>
+      {shown.length > 0 && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '0 0 10px' }}>
+          <button type="button" className="btn btn-sm" aria-expanded={writing === 'many'} onClick={() => setWriting(writing === 'many' ? null : 'many')}>{chosen.length ? `Message the ${chosen.length} ticked` : `Message all ${shown.length} shown`}</button>
+          {chosen.length > 0 && <button type="button" className="btn btn-sm btn-ghost" onClick={() => setPicked([])}>Untick all</button>}
+        </div>
+      )}
+      {writing === 'many' && shown.length > 0 && <MessageComposer key={(chosen.length ? chosen : shown).map((r) => r.id).join()} rows={chosen.length ? chosen : shown} onClose={() => setWriting(null)} onSent={() => setSent((n) => n + 1)} />}
       {rows === null ? <p>Loading…</p> : shown.length === 0 ? <div className="adm-empty">No account matches.</div> : (
         <div style={{ display: 'grid', gap: 10 }}>
           {shown.map((r) => (
             <article key={r.id} style={box}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
                 <div>
+                  <input type="checkbox" checked={picked.includes(r.id)} onChange={() => tick(r.id)} aria-label={`Tick ${r.name || r.email}`} style={{ marginRight: 8, width: 17, height: 17, verticalAlign: '-3px' }} />
                   <b>{r.name || r.email}</b>{r.name ? <span style={{ color: '#5F6D64' }}> · {r.email}</span> : null}
                   {r.membership && <> <span className="badge badge-soft">{r.membership}{r.membership_status && r.membership_status !== 'active' ? ` · ${r.membership_status}` : ''}</span></>}
                   {r.creator_code && <> <span className="badge badge-soft">Creator {r.creator_code}</span></>}
@@ -187,11 +208,13 @@ export default function Customers() {
                 {r.phone && <a className="btn btn-sm btn-ghost" href={`tel:${r.phone}`}>Call</a>}
                 {waHref(r.phone) && <a className="btn btn-sm btn-ghost" href={waHref(r.phone)} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
                 {r.email && <a className="btn btn-sm btn-ghost" href={`mailto:${r.email}`}>Email</a>}
+                <button type="button" className="btn btn-sm btn-ghost" aria-expanded={writing === r.id} onClick={() => setWriting(writing === r.id ? null : r.id)}>Message on site</button>
                 {r.email && <PasswordHelp row={r} />}
                 <span style={{ flex: 1 }} />
                 <button type="button" className="btn btn-sm" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? 'Hide details' : 'Full details'}</button>
               </div>
-              {open === r.id && <Detail row={r} />}
+              {writing === r.id && <MessageComposer rows={[r]} onClose={() => setWriting(null)} onSent={() => setSent((n) => n + 1)} />}
+              {open === r.id && <Detail row={r} refresh={sent} />}
             </article>
           ))}
         </div>
