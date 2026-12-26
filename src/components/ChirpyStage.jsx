@@ -48,7 +48,7 @@ const ChirpyStage = forwardRef(function ChirpyStage({ stage, look, home, night, 
   useImperativeHandle(ref, () => ({
     live,
     act(id) { if (night && id !== 'sleep') onNight(false); bird.current?.act(id); },
-    feel(id) { if (night) onNight(false); snd.current?.wake(); bird.current?.feel(id); },
+    feel(id, quiet = false) { if (night) onNight(false); if (!quiet) snd.current?.wake(); bird.current?.feel(id, { quiet }); },
     /** A small sound for something on the page: coins, seeds, right, wrong, no, tick. */
     ring(id) { const s = snd.current; if (s?.wake()) s.play(id, { over: true }); },
     wake: () => snd.current?.wake(),

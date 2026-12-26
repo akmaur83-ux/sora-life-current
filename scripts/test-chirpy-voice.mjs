@@ -28,14 +28,15 @@ feed(1, 0); check(p.state === 'listening', 'stays listening in quiet');
 feed(0.1, 0.3); feed(1, 0); check(p.state === 'listening' && !played, 'a short click is ignored');
 feed(1.2, 0.25); check(p.state === 'hearing', 'hears speech');
 feed(1, 0); check(p.state === 'speaking' && played, 'says it back after a pause');
-check(Math.abs(played.playbackRate.value - 1.62) < 0.01, 'plays faster and higher');
-const secs = played.buffer.duration; check(secs > 1.3 && secs < 1.9, `keeps the words, drops most of the quiet (${secs.toFixed(2)} s)`);
+check(Math.abs(played.playbackRate.value - 1.5) < 0.01, 'plays higher');
+const secs = played.buffer.duration / played.playbackRate.value; check(secs > 1.3 && secs < 1.9, `same speed as spoken, drops most of the quiet (${secs.toFixed(2)} s heard)`);
 check(tracks[0].enabled === false, 'does not hear himself while talking');
 check(p.outLevel() > 0, 'beak level while talking');
 feed(1.5, 0.3); check(p.state === 'speaking', 'ignores the mic while talking');
 played.onended(); check(p.state === 'listening' && tracks[0].enabled, 'listens again after talking');
 feed(0.2, 0.3); check(p.state === 'listening', 'brief hush right after talking');
 feed(0.6, 0); feed(9, 0.25); check(p.state === 'speaking', 'long speech is cut at 8 seconds');
-check(played.buffer.duration <= 8.5, 'at most 8 s kept');
+check(played.buffer.duration / played.playbackRate.value <= 8.5, 'at most 8 s kept');
 played.onended(); p.hush(1000); feed(0.5, 0.3); check(p.state === 'listening', 'hush keeps him from copying his own sounds');
+{ const { stretch } = await import(new URL('../src/lib/chirpyVoice.js', import.meta.url)); const x = new Float32Array(48000).map((_, i) => Math.sin(i * 2 * Math.PI * 200 / 48000)); const y = stretch(x, 1.5, 48000); check(Math.abs(y.length / x.length - 1.5) < 0.05, 'stretch makes it 1.5x longer'); let z = 0; for (let i = 4800; i < 4800 + 24000; i++) if (y[i - 1] < 0 && y[i] >= 0) z += 1; check(Math.abs(z / 0.5 - 200) < 6, `stretch keeps the pitch (${z * 2} Hz)`); }
 p.close(); check(tracks[0].stopped && ctx.state === 'closed', 'stop lets go of the microphone');

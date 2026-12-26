@@ -116,7 +116,7 @@ export class Home {
     if (id === 'bath') { this.m.wet = 1; this.foam = 3.2; } if (!MOVES[id]) return; this.m.play(id); sound.play(id); if (id === 'kiss') this.kissAt = 1.08; if (id === 'love') this.#burst('heart', 7);
   }
   /** Talking Chirpy: talk is how loud his voice is now (0-1), listen is 1 while he waits for someone to speak. */
-  voice(talk, listen) { if (!this.m || this.bird.stage === 'egg') return; if ((talk > 0.05 || listen > 0.5) && this.nightTo) this.setNight(false, false); this.m.voice.talk = talk; this.m.voice.listen = listen; }
+  voice(talk, listen) { if (!this.m || this.bird.stage === 'egg') return; if ((talk > 0.05 || listen > 0.5) && this.nightTo) this.setNight(false, false); this.m.voice.talk = talk; this.m.voice.listen = listen; const k = this.bird.size; const now = performance.now(); if (talk > 0.3 && now - (this.noteAt || 0) > 420) { this.noteAt = now; this.#bit('note', new Vector3((Math.random() - 0.3) * 1.3 * k, FLOOR + 2.3 * k, 0.6), new Vector3(0.15 + Math.random() * 0.15, 0.5, 0), 1.6, 0.2 + Math.random() * 0.08); } }
   /** While he is copying voices a tap makes him hop and stroking him tickles; he doesn't purr, so the microphone stays clear. */
   setTalking(on) { this.talking = on; if (!on && this.m) { this.m.voice.talk = 0; this.m.voice.listen = 0; } }
   /** How he feels for the next few seconds; the page hears it too. */

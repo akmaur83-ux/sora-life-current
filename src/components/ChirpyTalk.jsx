@@ -50,7 +50,7 @@ const ChirpyTalk = forwardRef(function ChirpyTalk({ bird, onSay, disabled }, ref
     const p = parrot.current; if (!p) return;
     const sleeping = p.ctx.state !== 'running'; setAsleep((a) => (a === sleeping ? a : sleeping));
     if (p.state === 'speaking') bird.current?.voice(p.outLevel(), 0);
-    else bird.current?.voice(0, 1);
+    else bird.current?.voice(0, p.state === 'hearing' ? 1 : 0.7); // leans right in once someone is speaking
     meter.current?.style.setProperty('--lvl', (p.state === 'speaking' ? p.outLevel() : p.inLevel).toFixed(3));
     raf.current = requestAnimationFrame(loop);
   };
@@ -59,7 +59,13 @@ const ChirpyTalk = forwardRef(function ChirpyTalk({ bird, onSay, disabled }, ref
     if (parrot.current || disabled) return;
     if (!voiceSupported()) { setState('unsupported'); return; }
     const ctx = makeContext(); if (!ctx) { setState('unsupported'); return; }
-    const p = new Parrot(ctx, { onState: (s) => { if (parrot.current === p && s !== 'stopped') setState(s); } });
+    let was = '';
+    const p = new Parrot(ctx, { onState: (s) => {
+      if (parrot.current !== p || s === 'stopped') return; setState(s);
+      // after saying it back, now and then a little feeling of his own: startled by a shout, pleased otherwise (no sound, so the microphone stays clear)
+      if (was === 'speaking' && s === 'listening') { if (p.lastLoud > 0.85) bird.current?.feel('surprised', true); else if (Math.random() < 0.35) bird.current?.feel(Math.random() < 0.5 ? 'happy' : 'proud', true); }
+      was = s;
+    } });
     parrot.current = p; setState('asking');
     p.open().then((r) => {
       if (parrot.current !== p) { p.close(); return; }
