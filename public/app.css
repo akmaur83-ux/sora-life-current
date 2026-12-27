@@ -13699,7 +13699,7 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
 .sora-ny__ctitle b { font: 700 12px/1.2 'Playfair Display', Georgia, serif; color: var(--ny-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sora-ny__ctitle em { flex: none; font: 700 9.5px/1 Inter, system-ui, sans-serif; font-style: normal; color: #D63F4B; }
 .sora-ny__turn { display: flex; flex-direction: column; gap: 4px; animation: ny-turn .45s cubic-bezier(.2, .8, .2, 1) both; }
-@keyframes ny-turn { from { opacity: 0; transform: translateX(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes ny-turn { from { opacity: .4; transform: translateX(8px) scale(.985); } to { opacity: 1; transform: none; } }
 .sora-ny__cimg { position: relative; display: block; margin-top: 2px; overflow: hidden; border-radius: 9px; }
 .sora-ny__cimg img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 9px; background: #F1F7FC; }
 .sora-ny__save { position: absolute; top: 5px; left: 5px; padding: 3px 6px; border-radius: 999px; font: 700 9.5px/1 Inter, system-ui, sans-serif; color: #fff; background: var(--ny-coral); box-shadow: 0 2px 5px rgba(160, 40, 50, .3); }
