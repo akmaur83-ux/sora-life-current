@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useWinterDeals } from '../lib/winterDeals.js';
+import { useNYCategories, NY_TURN_MS } from '../lib/newYearDeals.js';
 import { NEW_YEAR, newYearLine, newYearCountdown } from '../lib/newYear.js';
 import { smallPhoto } from '../lib/productImageVariants.js';
 
@@ -159,6 +159,47 @@ function Countdown({ year }) {
   );
 }
 
+const reducedMotion = () => {
+  try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
+};
+
+/**
+ * One category, its products one after another every 2 s (each tile a quarter-second after the one before, so
+ * they ripple rather than flip together). Holds off screen, in a hidden tab, under a finger or pointer, and for
+ * reduced motion. The tile opens its category; the picture, name and price are the product showing.
+ */
+function CategoryTile({ cat, awake, k }) {
+  const [i, setI] = useState(0);
+  const [hold, setHold] = useState(false);
+  const n = cat.items.length;
+  useEffect(() => {
+    if (n < 2 || !awake || hold || reducedMotion()) return undefined;
+    let t = 0;
+    const start = window.setTimeout(() => {
+      setI((v) => (v + 1) % n);
+      t = window.setInterval(() => { if (!document.hidden) setI((v) => (v + 1) % n); }, NY_TURN_MS);
+    }, NY_TURN_MS + k * 250);
+    return () => { window.clearTimeout(start); window.clearInterval(t); };
+  }, [n, awake, hold, k]);
+  // The next picture is fetched ahead, so a change never shows an empty frame.
+  useEffect(() => { if (n > 1) { const img = new Image(); img.src = smallPhoto(cat.items[(i + 1) % n].image, 240); } }, [i, n, cat]);
+  const p = cat.items[i % n];
+  return (
+    <Link to={cat.href} className="sora-ny__card sora-ny__snowy" aria-label={`${cat.title}${cat.upTo > 0 ? `, up to ${cat.upTo}% off` : ''}`}
+      onPointerEnter={() => setHold(true)} onPointerLeave={() => setHold(false)}>
+      <span className="sora-ny__ctitle"><b>{cat.title}</b>{cat.upTo > 0 && <em>Up to {cat.upTo}%</em>}</span>
+      <span key={i} className="sora-ny__turn">
+        <span className="sora-ny__cimg">
+          <img src={smallPhoto(p.image, 240)} alt="" width="240" height="240" decoding="async" />
+          {p.off > 0 && <span className="sora-ny__save">{p.off}% off</span>}
+        </span>
+        <span className="sora-ny__cname">{p.name.split(' - ')[0]}</span>
+        <span className="sora-ny__cprice"><b>{rupees(p.price)}</b>{p.mrp > p.price && <s>{rupees(p.mrp)}</s>}</span>
+      </span>
+    </Link>
+  );
+}
+
 function useAwake() {
   const ref = useRef(null);
   const [awake, setAwake] = useState(true);
@@ -173,15 +214,14 @@ function useAwake() {
 }
 
 export default function NewYearDeals() {
-  const deals = useWinterDeals();
+  const tiles = useNYCategories();
   const [ref, awake] = useAwake();
   const year = NEW_YEAR.year;
-  if (deals === null) return null;
-  const loading = deals === undefined;
-  const tiles = loading ? [] : deals.tiles;
-  const all = loading ? [] : (deals.picks?.length ? deals.picks : deals.heroes || []);
-  // Whole rows only: twelve, six or three (a phone shows six at most, a wide screen twelve).
-  const picks = all.slice(0, all.length >= 12 ? 12 : all.length >= 6 ? 6 : all.length >= 3 ? 3 : all.length);
+  if (Array.isArray(tiles) && tiles.length === 0) return null;
+  const loading = tiles === undefined;
+  // Whole rows only: twelve, six or three tiles (a phone shows six at most).
+  const all = loading ? [] : tiles;
+  const cats = all.slice(0, all.length >= 12 ? 12 : all.length >= 6 ? 6 : all.length >= 3 ? 3 : all.length);
   return (
     <section ref={ref} className={`sora-ny${awake ? '' : ' is-asleep'}`} aria-label={`Happy New Year ${year} deals`}>
       <div className="sora-ny__scene">
@@ -219,36 +259,17 @@ export default function NewYearDeals() {
       </div>
       <span className="sora-ny__fall" aria-hidden="true"><b style={{ backgroundImage: SNOW_SHEET, '--h': `${SHEET}px` }} /></span>
       <div className="sora-ny__in">
-        {/* The deals as a grid (2026-12-27, owner: "zayada products ek hi screen pe dikhe"): the four categories as
-            a strip of chips, then real deals three across on a phone (six shown) and six across on a wide screen
-            (twelve), each with its picture, its own price and its saving. */}
+        {/* Category tiles (2026-12-27, owner: "sab categories mein product change hote rehne chahiye ek ke baad ek …
+            2 sec mein"): BioSash, Atomy, Suits, Shawls, Leather jackets, Mom's Trust, then more on a wide screen,
+            each turning through its own products, three across on a phone, six on a wide screen. */}
         <div className="sora-ny__deals" aria-busy={loading || undefined}>
           <div className="sora-ny__dhead">
             <h3 className="sora-ny__dtitle">New Year deals</h3>
             <Link to="/offers" className="sora-ny__dall">See all <span aria-hidden="true">›</span></Link>
           </div>
-          {tiles.length > 0 && (
-            <div className="sora-ny__chips">
-              {tiles.map((t) => (
-                <Link key={t.id} to={t.href} className="sora-ny__chip">
-                  <img src={smallPhoto(t.images[0], 72)} alt="" width="36" height="36" loading="lazy" decoding="async" />
-                  <span><b>{t.title}</b>{t.upTo > 0 ? <em>Up to {t.upTo}% off</em> : <em>Gift picks</em>}</span>
-                </Link>
-              ))}
-            </div>
-          )}
           <div className="sora-ny__grid">
             {loading && Array.from({ length: 6 }, (_, k) => <span key={k} className="sora-ny__ghost" aria-hidden="true" />)}
-            {picks.map((p) => (
-              <Link key={p.href} to={p.href} className="sora-ny__card sora-ny__snowy">
-                <span className="sora-ny__cimg">
-                  <img src={smallPhoto(p.image, 240)} alt="" width="240" height="240" loading="lazy" decoding="async" />
-                  {p.off > 0 && <span className="sora-ny__save">{p.off}% off</span>}
-                </span>
-                <span className="sora-ny__cname">{p.name.split(' - ')[0]}</span>
-                <span className="sora-ny__cprice"><b>{rupees(p.price)}</b>{p.mrp > p.price && <s aria-label={`MRP ${rupees(p.mrp)}`}>{rupees(p.mrp)}</s>}</span>
-              </Link>
-            ))}
+            {cats.map((c, k) => <CategoryTile key={c.id} cat={c} awake={awake} k={k} />)}
           </div>
         </div>
       </div>

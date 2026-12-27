@@ -35,5 +35,30 @@ test('homepage and header both follow seasonBand; the band rests and respects re
   assert.match(css, /is-asleep/);
   assert.match(read('build/build-css.mjs'), /new-year\.css/);
 });
+const cataloguePrice = (r) => { const m = Number(r.mrp); const s2 = r.sale_price == null ? null : Number(r.sale_price); return s2 != null && s2 > 0 && s2 < m ? s2 : m; };
+const nd = loadModule('src/lib/newYearDeals.js', { useEffect: () => {}, useState: (v) => [v, () => {}], supabase: null, cataloguePrice });
+const fr = (slug, cat, mrp, sale) => ({ slug, name: `${slug} - Black`, mrp, sale_price: sale, image: `https://cdn/${slug}.jpg`, category_slug: cat });
+const wr = (slug, brand, mrp, sale, extra = {}) => ({ slug, name: slug, brand, category: 'wellness', image_url: `https://cdn/${slug}.jpg`, original_price: mrp, sale_price: sale, ...extra });
+const F = [fr('s1', 'suits-dress-materials', 2000, 1000), fr('s2', 'suits-dress-materials', 1500, null), fr('w1', 'womens-shawls', 2000, 1500), fr('m1', 'mens-shawls', 1800, 900),
+  fr('j1', 'mens-leather-jackets', 9000, 4500), fr('j2', 'womens-leather-jackets', 8000, 6000), fr('c1', 'mens-leather-coats', 9000, 8000)];
+const Wl = [wr('b1', 'Biosash', 300, null), wr('b2', 'Biosash', 500, 450), wr('a1', 'Atomy', 900, null), wr('a2', 'Atomy', 1200, null), wr('t1', '', 300, 250, { name: "Mom's Trust Face Wash" }), wr('t2', '', 400, null, { name: "Mom's Trust Hair Oil" })];
+test('category tiles in the owner\'s order: BioSash, Atomy, Suits, Shawls, Leather jackets, Mom\'s Trust', () => {
+  const t = nd.buildNYCategories(F, Wl, 7);
+  assert.deepEqual(t.map((c) => c.id), ['biosash', 'atomy', 'suits', 'shawls', 'jackets', 'momstrust'], 'a category with fewer than two products is left out (coats has one)');
+});
+test('shawls hold men\'s and women\'s together; jackets both too; prices are the products\' own', () => {
+  const t = nd.buildNYCategories(F, Wl, 7); const sh = t.find((c) => c.id === 'shawls');
+  assert.deepEqual(sh.items.map((p) => p.href).sort(), ['/fashion/p/m1', '/fashion/p/w1']);
+  assert.equal(sh.upTo, 50);
+  const suit = t.find((c) => c.id === 'suits').items.find((p) => p.href.endsWith('s2'));
+  assert.equal(suit.price, 1500); assert.equal(suit.off, 0, 'no sale price: no saving shown');
+  const b = t.find((c) => c.id === 'biosash').items.find((p) => p.href === '/product/b2');
+  assert.equal(b.price, 450); assert.equal(b.off, 10);
+});
+test('the order inside a tile changes with the visit\'s seed, and turns every 2 s', () => {
+  const many = Array.from({ length: 10 }, (_, k) => fr(`x${k}`, 'suits-dress-materials', 1000, 900));
+  const a = nd.buildNYCategories(many, [], 1)[0].items.map((p) => p.href).join(); const b = nd.buildNYCategories(many, [], 99)[0].items.map((p) => p.href).join();
+  assert.notEqual(a, b); assert.equal(nd.NY_TURN_MS, 2000);
+});
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
 console.log('\nall passed');
