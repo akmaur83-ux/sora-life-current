@@ -853,3 +853,54 @@ html.mt-plat .gs-card__media::before, html.mt-plat .ls-card__media::before { con
 /* The membership hub and the points wallet are dark pages with their own headings: the dark ink set for `main h1`
    above must not reach them (2026-12-24, it did: the first words of "Wellness, elevated." could not be read). */
 html.mt-plat main .sc h1.sc-h1, html.mt-plat .sc h1.sc-h1:not([class*="pt-"]) { color: var(--text); }
+
+/* ============================================================
+   The New Year band for Platinum and Ruby (2026-12-27, owner: "ruby walo ko kaise dikhega … silver or gold ko to aise
+   hi dikhna chahiye"). Silver, Gold and signed-out shoppers keep the icy blue day (new-year.css). Members see the same
+   scene by night: midnight sky, moonlight, snow, gold 2027, dark glass cards with gold hairlines and fresh snow on
+   top. Written in navy and gold, so Ruby's sheet (build/member-theme-royal.mjs) turns it emerald and rose gold.
+   Only colours change here; layout and motion stay as new-year.css has them.
+   ============================================================ */
+html.mt-plat .sora-ny { --ny-ink: #F6E7DC; --ny-ink2: #CFBCAE; --ny-snow-bg: #0D3627; --ny-line: rgba(226, 168, 127, .3);
+  background: linear-gradient(180deg, #0D3627 0%, #082A1D 100%); border-bottom-color: rgba(226, 168, 127, .35); }
+html.mt-plat .sora-ny__scene { background: radial-gradient(70% 55% at 50% 0%, rgba(243, 207, 182, .16), rgba(243, 207, 182, 0) 70%), linear-gradient(180deg, #092E20 0%, #114E38 62%, #165840 100%); }
+html.mt-plat .sora-ny__sun { background: radial-gradient(closest-side, rgba(245, 213, 191, .3), rgba(245, 213, 191, 0)); }
+html.mt-plat .sora-ny__cloud, html.mt-plat .sora-ny__cloud::before, html.mt-plat .sora-ny__cloud::after { opacity: .18; }
+html.mt-plat .sora-ny__bird { display: none; }
+html.mt-plat .sora-ny__cord path { stroke: rgba(226, 168, 127, .65); }
+html.mt-plat .sora-ny__flag--0 { background: #E2A87F; } html.mt-plat .sora-ny__flag--1 { background: #F6E7DC; }
+html.mt-plat .sora-ny__flag--2 { background: #724630; } html.mt-plat .sora-ny__flag--3 { background: #51947B; }
+html.mt-plat .sora-ny__kicker { color: #E2A87F; }
+html.mt-plat .sora-ny__kicker i { background: linear-gradient(90deg, transparent, #E2A87F); }
+html.mt-plat .sora-ny__happy { color: #F6E7DC; }
+html.mt-plat .sora-ny__year { filter: drop-shadow(0 6px 18px rgba(226, 168, 127, .3)); }
+html.mt-plat .sora-ny__digit { background: linear-gradient(180deg, #F7E1D1 8%, #EEB993 34%, #C8783F 56%, #EDB68E 72%, #A86230 98%); -webkit-background-clip: text; background-clip: text; }
+html.mt-plat .sora-ny__cells > i { color: #E2A87F; }
+html.mt-plat .sora-ny__cell b { color: #F7E1D1; background: rgba(255, 255, 255, .07); border-color: rgba(226, 168, 127, .5); box-shadow: 0 6px 14px rgba(0, 0, 0, .35); }
+html.mt-plat .sora-ny__cell small, html.mt-plat .sora-ny__line { color: #CFBCAE; }
+html.mt-plat .sora-ny__pine path:first-child { fill: #247356; }
+html.mt-plat .sora-ny__pine rect { fill: #174B38; }
+html.mt-plat .sora-ny__hill--back path { fill: #1D5F47; }
+html.mt-plat .sora-ny__hill--front path { fill: #0D3627; }
+html.mt-plat .sora-ny__hill--front .sora-ny__hill-edge { fill: none; stroke: rgba(236, 245, 242, .8); }
+html.mt-plat .sora-ny__invite, html.mt-plat .sora-ny__ticket, html.mt-plat .sora-ny__all {
+  background: linear-gradient(180deg, #18503B 0%, #103D2C 32%); border-color: rgba(226, 168, 127, .45); box-shadow: 0 14px 30px rgba(0, 0, 0, .4); color: #F6E7DC; }
+html.mt-plat .sora-ny__invite:hover, html.mt-plat .sora-ny__ticket:hover { box-shadow: 0 0 0 1px rgba(226, 168, 127, .6), 0 18px 36px rgba(0, 0, 0, .45); }
+html.mt-plat .sora-ny__ribbon { color: #1A1008; background: linear-gradient(180deg, #F7E1D1, #E2A87F 60%, #C8783F); }
+html.mt-plat .sora-ny__eyebrow, html.mt-plat .sora-ny__admit { color: #E2A87F; }
+html.mt-plat .sora-ny__name, html.mt-plat .sora-ny__tname, html.mt-plat .sora-ny__all b { color: #F6E7DC; }
+html.mt-plat .sora-ny__price { color: #F7E1D1; }
+html.mt-plat .sora-ny__mrp, html.mt-plat .sora-ny__off, html.mt-plat .sora-ny__all em { color: #CFBCAE; }
+html.mt-plat .sora-ny__off b { background: linear-gradient(180deg, #F7E1D1, #EEB993 40%, #C8783F 75%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+html.mt-plat .sora-ny__off--pick b { color: #F7E1D1; -webkit-text-fill-color: #F7E1D1; background: none; }
+html.mt-plat .sora-ny__save { color: #1A1008; background: linear-gradient(180deg, #F7E1D1, #E2A87F); }
+html.mt-plat .sora-ny__cta { color: #1A1008; background: linear-gradient(180deg, #F7E1D1, #E2A87F); box-shadow: 0 4px 12px rgba(0, 0, 0, .35); }
+html.mt-plat .sora-ny__dots i, html.mt-plat .sora-ny__showdots i { background: rgba(246, 231, 220, .25); }
+html.mt-plat .sora-ny__dots i.is-on, html.mt-plat .sora-ny__showdots i.is-on { background: #E2A87F; }
+html.mt-plat .sora-ny__perf { border-top-color: rgba(226, 168, 127, .45); }
+html.mt-plat .sora-ny__perf::before, html.mt-plat .sora-ny__perf::after { background: #0D3627; box-shadow: inset 0 0 0 1px rgba(226, 168, 127, .45); }
+html.mt-plat .sora-ny__window { border-color: #F2D3BD; background: #18503B; box-shadow: 0 0 0 1px rgba(226, 168, 127, .5), 0 14px 26px rgba(0, 0, 0, .45); }
+html.mt-plat .sora-ny__inviteimg img { box-shadow: 0 12px 26px rgba(0, 0, 0, .5); }
+html.mt-plat .sora-ny__allbow { background: linear-gradient(90deg, transparent 42%, #E2A87F 42% 58%, transparent 58%), linear-gradient(0deg, transparent 42%, #E2A87F 42% 58%, transparent 58%), linear-gradient(160deg, #724630, #492B1C); }
+html.mt-plat .sora-ny__all > span:last-child { color: #E2A87F; }
+html.mt-plat .sora-ny__ghost { background: rgba(255, 255, 255, .05); }

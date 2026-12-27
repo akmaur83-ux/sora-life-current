@@ -202,6 +202,41 @@ function Invitation({ heroes, year }) {
   );
 }
 
+/**
+ * The products inside a ticket, one after another (owner, 2026-12-27: "ek ke baad ek product ate rhne chahiye and
+ * thode bade show ho"): a big arched window of snow-frosted glass, the next product sliding in every 2.6 s, each
+ * ticket a little after the one before so they don't all turn at once. Holds while off screen, while the tab is
+ * hidden, under a finger or pointer, and for reduced motion.
+ */
+export const SHOW_EVERY_MS = 2600;
+function TicketShow({ pics, awake, n }) {
+  const [i, setI] = useState(0);
+  const [hold, setHold] = useState(false);
+  const count = pics.length;
+  useEffect(() => {
+    if (count < 2 || !awake || hold || reducedMotion()) return undefined;
+    let t = 0;
+    const start = window.setTimeout(() => {
+      setI((v) => (v + 1) % count);
+      t = window.setInterval(() => { if (!document.hidden) setI((v) => (v + 1) % count); }, SHOW_EVERY_MS);
+    }, SHOW_EVERY_MS + n * 650);
+    return () => { window.clearTimeout(start); window.clearInterval(t); };
+  }, [count, awake, hold, n]);
+  const prev = (i - 1 + count) % count;
+  return (
+    <span className="sora-ny__show" onPointerEnter={() => setHold(true)} onPointerLeave={() => setHold(false)} onTouchStart={() => setHold(true)} onTouchEnd={() => window.setTimeout(() => setHold(false), 2500)}>
+      <span className="sora-ny__window">
+        {pics.map((src, k) => (
+          <img key={src} src={smallPhoto(src, 240)} alt="" width="240" height="240" loading={k < 2 ? 'eager' : 'lazy'} decoding="async"
+            className={k === i ? 'is-on' : k === prev && count > 1 ? 'is-out' : ''} />
+        ))}
+        <span className="sora-ny__frost" aria-hidden="true" />
+      </span>
+      {count > 1 && <span className="sora-ny__showdots" aria-hidden="true">{pics.map((src, k) => <i key={src} className={k === i ? 'is-on' : ''} />)}</span>}
+    </span>
+  );
+}
+
 function useAwake() {
   const ref = useRef(null);
   const [awake, setAwake] = useState(true);
@@ -256,7 +291,7 @@ export default function NewYearDeals() {
           {heroes.length > 0 && <Invitation heroes={heroes} year={year} />}
           {tiles.length > 0 && (
             <div className="sora-ny__tickets">
-              {tiles.map((t) => (
+              {tiles.map((t, n) => (
                 <Link key={t.id} to={t.href} className="sora-ny__ticket sora-ny__snowy">
                   <span className="sora-ny__tickettop">
                     <span className="sora-ny__admit">Admit one · {year}</span>
@@ -266,9 +301,7 @@ export default function NewYearDeals() {
                       : <span className="sora-ny__off sora-ny__off--pick"><b>Gift pick</b></span>}
                   </span>
                   <span className="sora-ny__perf" aria-hidden="true" />
-                  <span className="sora-ny__pile">
-                    {t.images.map((src, k) => <img key={k} src={smallPhoto(src, 96)} alt="" width="96" height="96" loading="lazy" decoding="async" style={{ '--k': k }} />)}
-                  </span>
+                  <TicketShow pics={t.gallery?.length ? t.gallery : t.images} awake={awake} n={n} />
                 </Link>
               ))}
             </div>

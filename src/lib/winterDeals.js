@@ -34,6 +34,8 @@ const HERO_SLUGS = ['mufflers-caps', 'stoles', 'womens-shawls', 'mens-shawls'];
 const ALL_SLUGS = [...new Set([...WINTER_TILES.flatMap((t) => t.slugs), ...HERO_SLUGS])];
 export const WINTER_MIN_TILES = 3;
 export const HERO_MAX = 8;
+/** How many pictures a New Year ticket turns through. */
+export const GALLERY_MAX = 8;
 export const HERO_EVERY_MS = 1500;
 
 /** Whether the band is in season on this date (India time): November to February. */
@@ -68,7 +70,9 @@ export function winterDeals(rows) {
   const tiles = WINTER_TILES.map((t) => {
     const items = live.filter((r) => t.slugs.includes(r.cat) && r.off > 0)
       .sort((a, b) => b.off - a.off || num(a.sort_order) - num(b.sort_order));
-    return items.length >= 2 ? { ...t, upTo: items[0].off, images: items.slice(0, 3).map((r) => r.image) } : null;
+    // gallery (2026-12-27): up to eight pictures, one picture each, for the New Year tickets that show products one after another.
+    const seenG = new Set(); const gallery = items.map((r) => r.image).filter((src) => (seenG.has(src) ? false : (seenG.add(src), true))).slice(0, GALLERY_MAX);
+    return items.length >= 2 ? { ...t, upTo: items[0].off, images: items.slice(0, 3).map((r) => r.image), gallery } : null;
   }).filter(Boolean);
   // The hero tile turns through up to HERO_MAX deals (owner, 2026-11-20: "har 1.5 second mein
   // product change"): the cheapest discounted everyday pieces, one picture each, no repeats.
@@ -93,9 +97,10 @@ export function brandDeals(list) {
   const tiles = BRAND_TILES.map((t) => {
     const items = live.filter(t.test).sort((a, b) => b.off - a.off || num(a.sortOrder) - num(b.sortOrder));
     const seen = new Set();
-    const images = items.map((p) => p.image).filter((src) => (seen.has(src) ? false : (seen.add(src), true))).slice(0, 3);
+    const all = items.map((p) => p.image).filter((src) => (seen.has(src) ? false : (seen.add(src), true)));
+    const images = all.slice(0, 3);
     // A brand with nothing discounted today still shows, as a gift pick with no number (never an invented one).
-    return images.length >= 2 ? { id: t.id, title: t.title, href: t.href, upTo: items[0].off, images } : null;
+    return images.length >= 2 ? { id: t.id, title: t.title, href: t.href, upTo: items[0].off, images, gallery: all.slice(0, GALLERY_MAX) } : null;
   }).filter(Boolean);
   // The hero turns through the brands in turn (BioSash, Mom's Trust, SkinInspired, Luxiyomart), each brand's
   // biggest discount first, one picture each, so it never shows eight soaps in a row.
