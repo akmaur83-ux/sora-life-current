@@ -1,0 +1,55 @@
+/* ============================================================
+   Ruby only (2026-12-27, owner: "ice wala hi acha lag rha tha … usi mein ruby ki luxury add kro"). Appended to
+   public/member-theme-royal.css after Ruby's colour turn (build/build-css.mjs), so it reaches Ruby members alone and
+   its colours stay as written. The icy blue New Year day stays; Ruby adds emerald and rose gold: rose-gold 2027,
+   an emerald hanging from the bunting, a "Ruby member" crest, emerald and rose-gold bunting, and double rose-gold
+   frames on the cards. Silver, Gold and Platinum see the band as new-year.css has it.
+   ============================================================ */
+html.mt-plat .sora-ny { --ny-ink: #0E3B2A; --ny-ink2: #2F6B52; }
+html.mt-plat .sora-ny__flag--0 { background: #1D7A52; } html.mt-plat .sora-ny__flag--1 { background: #E8B08E; }
+html.mt-plat .sora-ny__flag--2 { background: #FFF8EE; } html.mt-plat .sora-ny__flag--3 { background: #0F5A3C; }
+html.mt-plat .sora-ny__cord path { stroke: rgba(184, 112, 76, .6); }
+html.mt-plat .sora-ny__kicker { color: #1D7A52; }
+html.mt-plat .sora-ny__kicker i { background: linear-gradient(90deg, transparent, #1D7A52); }
+html.mt-plat .sora-ny__happy { color: #0E3B2A; }
+html.mt-plat .sora-ny__digit { background: linear-gradient(180deg, #FFE6D3 6%, #EDB693 32%, #B8704C 56%, #F2C6A6 72%, #96533A 98%); -webkit-background-clip: text; background-clip: text; }
+html.mt-plat .sora-ny__year { filter: drop-shadow(0 2px 0 rgba(255, 255, 255, .95)) drop-shadow(0 8px 16px rgba(150, 83, 58, .28)); }
+
+/* The crest line under the kicker. */
+html.mt-plat .sora-ny__crest { display: inline-flex; align-items: center; gap: 7px; margin: 8px auto 0; padding: 5px 12px; border-radius: 999px;
+  font: 700 9.5px/1 Inter, system-ui, sans-serif; letter-spacing: .26em; text-transform: uppercase; color: #FFE6D3;
+  background: linear-gradient(180deg, #1D7A52, #0F5A3C); box-shadow: 0 0 0 1px #E8B08E, 0 6px 14px rgba(15, 90, 60, .25); }
+html.mt-plat .sora-ny__crest svg { width: 14px; height: 10px; fill: #E8B08E; }
+html.mt-plat .sora-ny__head { display: flex; flex-direction: column; align-items: center; }
+
+/* The emerald hanging from the bunting, swinging a little and catching the light. */
+html.mt-plat .sora-ny__gem { display: flex; position: absolute; top: 6px; right: 8%; z-index: 4; flex-direction: column; align-items: center; width: 24px;
+  transform-origin: 50% 0; animation: ny-gem 4.4s ease-in-out infinite; pointer-events: none; }
+html.mt-plat .sora-ny__gemchain { display: block; width: 1px; height: 30px; background: linear-gradient(180deg, rgba(184, 112, 76, .2), #B8704C); }
+html.mt-plat .sora-ny__gem svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 10px rgba(11, 74, 48, .35)) drop-shadow(0 0 6px rgba(127, 227, 181, .5)); animation: ny-gemglow 2.8s ease-in-out infinite; }
+@keyframes ny-gem { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@keyframes ny-gemglow { 0%, 100% { opacity: .9; } 50% { opacity: 1; } }
+
+html.mt-plat .sora-ny__cells > i { color: #B8704C; }
+html.mt-plat .sora-ny__cell b { color: #0E3B2A; background: rgba(255, 255, 255, .88); border-color: #E8B08E; box-shadow: 0 6px 14px rgba(150, 83, 58, .16); }
+html.mt-plat .sora-ny__cell small, html.mt-plat .sora-ny__line { color: #2F6B52; }
+
+/* Cards: a double rose-gold frame. */
+html.mt-plat .sora-ny__invite, html.mt-plat .sora-ny__ticket, html.mt-plat .sora-ny__all {
+  border-color: #fff; box-shadow: 0 0 0 1px rgba(184, 112, 76, .55), 0 0 0 4px #FFFDFB, 0 0 0 5px rgba(232, 176, 142, .55), 0 14px 30px rgba(14, 74, 51, .14); }
+html.mt-plat .sora-ny__invite:hover, html.mt-plat .sora-ny__ticket:hover { box-shadow: 0 0 0 1px rgba(184, 112, 76, .75), 0 0 0 4px #FFFDFB, 0 0 0 5px rgba(232, 176, 142, .8), 0 18px 34px rgba(14, 74, 51, .2); }
+html.mt-plat .sora-ny__ribbon { color: #FFE6D3; background: linear-gradient(180deg, #1D7A52, #0F5A3C); box-shadow: 0 3px 8px rgba(15, 90, 60, .3); }
+html.mt-plat .sora-ny__eyebrow { color: #1D7A52; }
+html.mt-plat .sora-ny__price { color: #0E4A33; }
+html.mt-plat .sora-ny__save { color: #4A2414; background: linear-gradient(180deg, #FFE6D3, #E8B08E); }
+html.mt-plat .sora-ny__cta { color: #FFE6D3; background: linear-gradient(180deg, #1D7A52, #0F5A3C); box-shadow: 0 4px 10px rgba(15, 90, 60, .3); }
+html.mt-plat .sora-ny__off b { background: linear-gradient(180deg, #E8A882, #B8704C 60%, #96533A); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+html.mt-plat .sora-ny__dots i.is-on, html.mt-plat .sora-ny__showdots i.is-on { background: #B8704C; }
+html.mt-plat .sora-ny__window { border-color: #F2CDB4; box-shadow: 0 0 0 1px rgba(184, 112, 76, .55), 0 12px 24px rgba(14, 74, 51, .18); }
+html.mt-plat .sora-ny__allbow { background: linear-gradient(90deg, transparent 42%, #E8B08E 42% 58%, transparent 58%), linear-gradient(0deg, transparent 42%, #E8B08E 42% 58%, transparent 58%), linear-gradient(160deg, #1D7A52, #0B4A30); box-shadow: 0 4px 10px rgba(15, 90, 60, .3); }
+@media (min-width: 760px) {
+  html.mt-plat .sora-ny__gem { right: 20%; width: 34px; top: 8px; }
+  html.mt-plat .sora-ny__gemchain { height: 54px; }
+  html.mt-plat .sora-ny__crest { font-size: 10.5px; }
+}
+@media (prefers-reduced-motion: reduce) { html.mt-plat .sora-ny__gem, html.mt-plat .sora-ny__gem svg { animation: none; } }

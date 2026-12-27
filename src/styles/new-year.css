@@ -42,7 +42,7 @@
 @keyframes ny-flag { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
 
 /* The heading. */
-.sora-ny__head { position: relative; z-index: 3; text-align: center; padding: 44px 16px 0; }
+.sora-ny__head { position: relative; z-index: 3; text-align: center; padding: 40px 16px 0; }
 .sora-ny__kicker { display: inline-flex; align-items: center; gap: 10px; font: 700 10px/1 Inter, system-ui, sans-serif; letter-spacing: .3em; color: var(--ny-ink2); padding-left: .3em; }
 .sora-ny__kicker i { display: block; width: 26px; height: 1px; background: linear-gradient(90deg, transparent, var(--ny-ink2)); }
 .sora-ny__kicker i:last-child { transform: scaleX(-1); }
@@ -139,7 +139,6 @@
 
 /* --- the deals: one invitation, four admit-one tickets -------------------------- */
 .sora-ny__in { position: relative; z-index: 2; max-width: 1120px; margin: 0 auto; padding: 8px 14px 20px; }
-.sora-ny__deals { display: flex; flex-direction: column; gap: 22px; }
 .sora-ny__invite, .sora-ny__ticket { color: var(--ny-ink); text-decoration: none; transition: transform .25s ease, box-shadow .25s ease; }
 .sora-ny__invite:focus-visible, .sora-ny__ticket:focus-visible, .sora-ny__all:focus-visible { outline: 2px solid var(--ny-ink); outline-offset: 3px; }
 .sora-ny__invite:active, .sora-ny__ticket:active, .sora-ny__all:active { transform: scale(.98); transition-duration: .08s; }
@@ -168,21 +167,15 @@
 .sora-ny__dots i { width: 5px; height: 5px; border-radius: 3px; background: rgba(18, 48, 94, .2); transition: width .3s ease, background-color .3s ease; }
 .sora-ny__dots i.is-on { width: 14px; background: var(--ny-coral); }
 
-.sora-ny__tickets { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 10px; }
 .sora-ny__ticket { display: flex; flex-direction: column; border-radius: 14px; background: linear-gradient(180deg, #DCEEFA 0%, #FFFFFF 30%);
   border: 1px solid #fff; box-shadow: 0 0 0 1px var(--ny-line), 0 10px 22px rgba(40, 100, 160, .12); }
 .sora-ny__ticket:hover { transform: translateY(-3px) rotate(-.4deg); box-shadow: 0 0 0 1px var(--ny-line), 0 16px 30px rgba(40, 100, 160, .2); }
 .sora-ny__tickettop { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 22px 8px 10px; text-align: center; }
-.sora-ny__admit { font: 700 8px/1 Inter, system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #3F74B3; }
 .sora-ny__tname { font-family: 'Playfair Display', Georgia, serif; font-size: 15px; font-weight: 600; line-height: 1.2; color: var(--ny-ink); }
 .sora-ny__off { display: inline-flex; align-items: baseline; gap: 4px; color: var(--ny-ink2); }
 .sora-ny__off small { font: 700 9px/1 Inter, system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
 .sora-ny__off b { font: 700 24px/1 'Playfair Display', Georgia, serif; color: #D63F4B; }
 .sora-ny__off--pick b { font-size: 17px; color: var(--ny-ink); }
-.sora-ny__perf { position: relative; display: block; height: 1px; margin: 0 12px; border-top: 1.5px dashed rgba(70, 130, 190, .35); }
-.sora-ny__perf::before, .sora-ny__perf::after { content: ''; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--ny-snow-bg); box-shadow: inset 0 0 0 1px var(--ny-line); }
-.sora-ny__perf::before { left: -21px; clip-path: inset(0 0 0 50%); }
-.sora-ny__perf::after { right: -21px; clip-path: inset(0 50% 0 0); }
 /* The products in a ticket: an arched, frosted window, the next product sliding in (TicketShow). */
 .sora-ny__show { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 0 12px; }
 .sora-ny__window { position: relative; display: block; width: 82%; aspect-ratio: 1 / 1.08; overflow: hidden; isolation: isolate;
@@ -204,7 +197,7 @@
 .sora-ny__ticket:hover .sora-ny__window img.is-on { transform: scale(1.04); }
 .sora-ny__ghost { display: block; min-height: 170px; border-radius: 14px; background: rgba(255, 255, 255, .7); box-shadow: 0 0 0 1px var(--ny-line); }
 
-.sora-ny__all { margin-top: 24px; display: flex; align-items: center; gap: 14px; padding: 16px 16px 13px; border-radius: 14px; color: var(--ny-ink); text-decoration: none;
+.sora-ny__all { margin-top: 12px; display: flex; align-items: center; gap: 14px; padding: 16px 16px 13px; border-radius: 14px; color: var(--ny-ink); text-decoration: none;
   background: linear-gradient(180deg, #DCEEFA 0%, #FFFFFF 40%); border: 1px solid #fff; box-shadow: 0 0 0 1px var(--ny-line), 0 8px 18px rgba(40, 100, 160, .1); transition: box-shadow .25s ease; }
 .sora-ny__all:hover { box-shadow: 0 0 0 1px rgba(70, 130, 190, .45), 0 12px 24px rgba(40, 100, 160, .16); }
 .sora-ny__allbow { flex: none; width: 34px; height: 34px; border-radius: 8px;
@@ -246,7 +239,6 @@
   .sora-ny__invite { padding: 26px 22px 20px; }
   .sora-ny__name { font-size: 20px; } .sora-ny__price { font-size: 32px; } .sora-ny__eyebrow { font-size: 10px; }
   .sora-ny__ribbon { font-size: 10.5px; padding: 7px 14px 7px 17px; }
-  .sora-ny__tickets { grid-template-columns: repeat(4, 1fr); gap: 16px; }
   .sora-ny__tname { font-size: 17px; } .sora-ny__off b { font-size: 28px; }
   .sora-ny__all b { font-size: 18px; }
 }
@@ -259,18 +251,42 @@
   93% { opacity: 1; transform: translate(-275px, 24px) scale(.9); }
   94%, 100% { opacity: 0; transform: translate(-280px, 28px) scale(.6); }
 }
-/* Wide: the invitation on the left, the four tickets two by two on the right. */
-@media (min-width: 1000px) {
-  .sora-ny__deals { display: grid; grid-template-columns: 1.08fr 1fr; gap: 22px; align-items: stretch; }
-  .sora-ny__deals--nohero { grid-template-columns: 1fr; }
-  .sora-ny__invite { display: flex; align-items: center; }
-  .sora-ny__invitein { width: 100%; }
-  .sora-ny__tickets { grid-template-columns: 1fr 1fr; gap: 26px 16px; }
-  .sora-ny__ghost { min-height: 210px; }
-  .sora-ny__window { width: 66%; }
-  .sora-ny__show { padding: 10px 0 10px; }
-  .sora-ny__invitein { grid-template-columns: 54% 1fr; }
+
+/* --- one compact row: the invitation and four tickets (2026-12-27, "page bohut lamba ho rha hai") ------------ */
+.sora-ny__row { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+  margin: 0 -14px; padding: 12px 14px 14px; scroll-padding: 0 14px; }
+.sora-ny__row::-webkit-scrollbar { display: none; }
+.sora-ny__row > * { flex: none; scroll-snap-align: start; }
+.sora-ny__row .sora-ny__invite { width: 74%; display: flex; align-items: center; padding: 16px 12px 12px; }
+.sora-ny__row .sora-ny__invitein { width: 100%; grid-template-columns: 48% 1fr; gap: 10px; }
+.sora-ny__row .sora-ny__invitebody { padding-top: 26px; gap: 6px; }
+.sora-ny__row .sora-ny__name { font-size: 14px; min-height: 0; -webkit-line-clamp: 2; }
+.sora-ny__row .sora-ny__price { font-size: 22px; }
+.sora-ny__row .sora-ny__cta { padding: 7px 11px; font-size: 11px; }
+.sora-ny__row .sora-ny__ribbon { top: 12px; font-size: 8.5px; padding: 5px 10px 5px 13px; }
+.sora-ny__row .sora-ny__ticket { width: 44%; }
+.sora-ny__row .sora-ny__tickettop { padding: 18px 6px 2px; gap: 3px; }
+.sora-ny__row .sora-ny__tname { font-size: 14px; }
+.sora-ny__row .sora-ny__off b { font-size: 21px; }
+.sora-ny__row .sora-ny__show { padding: 6px 0 10px; gap: 6px; }
+.sora-ny__row .sora-ny__window { width: 80%; aspect-ratio: 1 / 1.06; }
+.sora-ny__row .sora-ny__ghost { width: 44%; min-height: 230px; }
+.sora-ny__row .sora-ny__ghost--invite { width: 74%; }
+.sora-ny__row--nohero .sora-ny__ticket { width: 46%; }
+@media (min-width: 760px) {
+  .sora-ny__row { display: grid; grid-template-columns: 1.75fr repeat(4, 1fr); gap: 14px; overflow: visible; margin: 0; padding: 14px 0 4px; }
+  .sora-ny__row--nohero { grid-template-columns: repeat(4, 1fr); }
+  .sora-ny__row .sora-ny__invite, .sora-ny__row .sora-ny__ticket, .sora-ny__row .sora-ny__ghost, .sora-ny__row .sora-ny__ghost--invite { width: auto; }
+  .sora-ny__row .sora-ny__invite { padding: 20px 16px 16px; }
+  .sora-ny__row .sora-ny__name { font-size: 17px; -webkit-line-clamp: 3; }
+  .sora-ny__row .sora-ny__price { font-size: 26px; }
+  .sora-ny__row .sora-ny__tname { font-size: 16px; }
+  .sora-ny__row .sora-ny__off b { font-size: 24px; }
+  .sora-ny__row .sora-ny__window { width: 82%; }
+  .sora-ny__row .sora-ny__ghost { min-height: 270px; }
 }
+
+.sora-ny__gem, .sora-ny__crest { display: none; }
 
 /* Asleep off screen or while a finger scrolls; still for reduced motion (the year shows the new one). */
 .sora-ny.is-asleep *, .sora-ny.is-asleep *::before, .sora-ny.is-asleep *::after { animation-play-state: paused !important; }

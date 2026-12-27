@@ -129,6 +129,10 @@ const DEFERRED = [
 const MEMBER_THEME = [
   'src/styles/member-theme.css',
 ];
+// Ruby members only, after the colour turn (2026-12-27: the New Year band's Ruby touches).
+const RUBY_ONLY = [
+  'src/styles/member-ruby.css',
+];
 
 function bundle(files, outFile, label) {
   const parts = files.map((rel) => {
@@ -156,7 +160,9 @@ function buildMemberTheme() {
     + `   src/styles/member-theme.css, which wins where both speak. */\n`
     + `/* ═══ remapped colours ═══ */\n${remap}\n\n${own}`;
   writeFileSync(resolve(ROOT, 'public/member-theme.css'), out);
-  writeFileSync(resolve(ROOT, 'public/member-theme-royal.css'), rubyTheme(out)); // Ruby: the same sheet in emerald and rose gold
+  // Ruby: the same sheet in emerald and rose gold, then Ruby's own touches (member-ruby.css), which keep their colours as written.
+  const rubyOwn = RUBY_ONLY.map((rel) => `/* ═══ ${rel} ═══ */\n${readFileSync(resolve(ROOT, rel), 'utf8').trim()}\n`).join('\n');
+  writeFileSync(resolve(ROOT, 'public/member-theme-royal.css'), `${rubyTheme(out)}\n\n${rubyOwn}`);
   return out.length;
 }
 

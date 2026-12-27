@@ -124,7 +124,10 @@ test('Ruby has its own site theme: the Platinum sheet in emerald and rose gold',
   const [r, g, b] = rubyColour(15, 29, 68); assert.ok(g > r && g > b, 'navy turns green');
   assert.deepEqual(rubyColour(255, 255, 255), [255, 255, 255]); assert.deepEqual(rubyColour(204, 0, 0), [204, 0, 0], 'a true red (errors) is left alone');
   const plat = read('public/member-theme.css'); const ruby = read('public/member-theme-royal.css');
-  assert.equal(ruby, rubyTheme(plat), 'built from the same rules'); assert.equal((ruby.match(/\{/g) || []).length, (plat.match(/\{/g) || []).length);
+  // 2026-12-27: Ruby's own touches (src/styles/member-ruby.css) follow the turned sheet, unturned.
+  const own = read('src/styles/member-ruby.css').trim(); const turned = ruby.slice(0, ruby.indexOf('/* ═══ src/styles/member-ruby.css'));
+  assert.equal(turned.trimEnd(), rubyTheme(plat).trimEnd(), 'built from the same rules'); assert.ok(ruby.includes(own), 'then Ruby\'s own touches, as written');
+  assert.equal((turned.match(/\{/g) || []).length, (plat.match(/\{/g) || []).length);
   assert.doesNotMatch(ruby, /#0F1D44|#7A1736|silk-platinum/i); assert.match(plat, /#0F1D44/i, 'Platinum stays navy');
   assert.match(read('src/lib/memberTheme.js'), /royal: '\/public\/member-theme-royal\.css'/);
 });

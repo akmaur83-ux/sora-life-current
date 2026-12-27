@@ -268,8 +268,17 @@ export default function NewYearDeals() {
           <span className="sora-ny__bird sora-ny__bird--b"><svg viewBox="0 0 24 10"><path d="M1 7 Q6 1 12 6 Q18 1 23 7" /></svg></span>
         </div>
         <Bunting />
+        {/* Ruby's own touches (shown only by the Ruby member sheet, member-ruby.css): a hanging emerald and a crest line. */}
+        <span className="sora-ny__gem" aria-hidden="true"><i className="sora-ny__gemchain" />
+          <svg viewBox="0 0 40 48"><defs><linearGradient id="ny-em" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7FE3B5" /><stop offset=".5" stopColor="#1D8A5C" /><stop offset="1" stopColor="#0B4A30" /></linearGradient></defs>
+            <path d="M20 2 L37 16 L20 46 L3 16 Z" fill="url(#ny-em)" stroke="#E9B08A" strokeWidth="1.6" />
+            <path d="M3 16 H37 M12 16 L20 2 L28 16 M12 16 L20 46 L28 16" stroke="rgba(255,255,255,.45)" strokeWidth=".9" fill="none" />
+            <path d="M9 13 L15 8" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" opacity=".85" />
+          </svg>
+        </span>
         <header className="sora-ny__head">
           <span className="sora-ny__kicker"><i />SORA LIFESTYLE<i /></span>
+          <span className="sora-ny__crest" aria-hidden="true"><svg viewBox="0 0 24 16"><path d="M2 14 L4 4 L9 9 L12 2 L15 9 L20 4 L22 14 Z" /></svg>Ruby member<svg viewBox="0 0 24 16"><path d="M2 14 L4 4 L9 9 L12 2 L15 9 L20 4 L22 14 Z" /></svg></span>
           <h2 className="sora-ny__title">
             <span className="sora-ny__happy">Happy New Year</span>
             <Year year={year} />
@@ -286,26 +295,22 @@ export default function NewYearDeals() {
       </div>
       <span className="sora-ny__fall" aria-hidden="true"><b style={{ backgroundImage: SNOW_SHEET, '--h': `${SHEET}px` }} /></span>
       <div className="sora-ny__in">
-        <div className={`sora-ny__deals${heroes.length || loading ? '' : ' sora-ny__deals--nohero'}`} aria-busy={loading || undefined}>
+        {/* One row (2026-12-27, owner: "page bohut lamba ho rha hai"): the invitation and the four tickets side by side,
+            a swipeable row on a phone, five across on a wide screen, so the band stays short. */}
+        <div className={`sora-ny__row${heroes.length || loading ? '' : ' sora-ny__row--nohero'}`} aria-busy={loading || undefined}>
           {loading && [0, 1, 2, 3, 4].map((k) => <span key={k} className={`sora-ny__ghost${k === 0 ? ' sora-ny__ghost--invite' : ''}`} aria-hidden="true" />)}
           {heroes.length > 0 && <Invitation heroes={heroes} year={year} />}
-          {tiles.length > 0 && (
-            <div className="sora-ny__tickets">
-              {tiles.map((t, n) => (
-                <Link key={t.id} to={t.href} className="sora-ny__ticket sora-ny__snowy">
-                  <span className="sora-ny__tickettop">
-                    <span className="sora-ny__admit">Admit one · {year}</span>
-                    <span className="sora-ny__tname">{t.title}</span>
-                    {t.upTo > 0
-                      ? <span className="sora-ny__off"><small>Up to</small><b>{t.upTo}%</b><small>off</small></span>
-                      : <span className="sora-ny__off sora-ny__off--pick"><b>Gift pick</b></span>}
-                  </span>
-                  <span className="sora-ny__perf" aria-hidden="true" />
-                  <TicketShow pics={t.gallery?.length ? t.gallery : t.images} awake={awake} n={n} />
-                </Link>
-              ))}
-            </div>
-          )}
+          {tiles.map((t, n) => (
+            <Link key={t.id} to={t.href} className="sora-ny__ticket sora-ny__snowy">
+              <span className="sora-ny__tickettop">
+                <span className="sora-ny__tname">{t.title}</span>
+                {t.upTo > 0
+                  ? <span className="sora-ny__off"><small>Up to</small><b>{t.upTo}%</b><small>off</small></span>
+                  : <span className="sora-ny__off sora-ny__off--pick"><b>Gift pick</b></span>}
+              </span>
+              <TicketShow pics={t.gallery?.length ? t.gallery : t.images} awake={awake} n={n} />
+            </Link>
+          ))}
         </div>
         <Link to="/gifts" className="sora-ny__all sora-ny__snowy">
           <span className="sora-ny__allbow" aria-hidden="true" />
