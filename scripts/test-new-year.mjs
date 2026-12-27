@@ -60,5 +60,11 @@ test('the order inside a tile changes with the visit\'s seed, and turns every 2 
   const a = nd.buildNYCategories(many, [], 1)[0].items.map((p) => p.href).join(); const b = nd.buildNYCategories(many, [], 99)[0].items.map((p) => p.href).join();
   assert.notEqual(a, b); assert.equal(nd.NY_TURN_MS, 2000);
 });
+test('each fashion tile is read in its own query, so the 1,000-row cap cannot squeeze categories out', () => {
+  const src = read('src/lib/newYearDeals.js');
+  assert.match(src, /groups\.map\(fashionTile\)/);
+  assert.ok(nd.NY_FASHION_PER_QUERY <= 1000 && nd.NY_FASHION_PER_QUERY >= nd.NY_PER_TILE);
+  assert.doesNotMatch(src, /limit\(2000\)/);
+});
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
 console.log('\nall passed');

@@ -27,7 +27,8 @@ export const NY_CATEGORIES = Object.freeze([
 ]);
 export const NY_PER_TILE = 12;
 export const NY_TURN_MS = 2000;
-const FASHION_SLUGS = [...new Set(NY_CATEGORIES.flatMap((c) => c.slugs || []))];
+/** Rows read per fashion tile; a tile shows twelve of them, picked at random. */
+export const NY_FASHION_PER_QUERY = 200;
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const off = (price, mrp) => (mrp > 0 && price > 0 && price < mrp ? Math.floor((1 - price / mrp) * 100 + 1e-9) : 0);
@@ -61,15 +62,19 @@ export function buildNYCategories(fashionRows, wellnessRows, seed = 1) {
 
 async function fetchRows(client = supabase) {
   if (!client) return [[], []];
-  const [f, w] = await Promise.all([
-    client.from('catalogue_deal_rows').select('slug, name, mrp, sale_price, image, category_slug')
-      .eq('store', 'fashion').eq('in_stock', true).in('category_slug', FASHION_SLUGS).limit(2000),
+  // One small query per fashion tile: the API returns at most 1,000 rows a call, and one query for every slug
+  // (about 1,550 rows) came back filled with jackets, coats and shawls, which left Suits, Jewellery and the rest out.
+  const fashionTile = (slugs) => client.from('catalogue_deal_rows').select('slug, name, mrp, sale_price, image, category_slug')
+    .eq('store', 'fashion').eq('in_stock', true).in('category_slug', slugs).limit(NY_FASHION_PER_QUERY);
+  const groups = NY_CATEGORIES.filter((c) => c.slugs).map((c) => c.slugs);
+  const [w, ...fs] = await Promise.all([
     client.from('products').select('slug, name, brand, category, image_url, original_price, sale_price')
       .eq('is_active', true).eq('stock', true).not('image_url', 'is', null)
       .or('brand.ilike.biosash,brand.ilike.atomy,brand.ilike.skininspired,name.ilike.biosash%,name.ilike.%trust%,category.eq.mom-trust')
       .limit(800),
+    ...groups.map(fashionTile),
   ]);
-  return [f.error ? [] : f.data || [], w.error ? [] : w.data || []];
+  return [fs.flatMap((f) => (f.error ? [] : f.data || [])), w.error ? [] : w.data || []];
 }
 
 // Once per visit: back to the homepage draws the tiles at once, in the same order.
