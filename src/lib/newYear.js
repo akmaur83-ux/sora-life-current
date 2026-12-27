@@ -57,3 +57,11 @@ export function newYearLine(now = Date.now(), year = NEW_YEAR.year) {
   if (istDay(now) === `${year}-01-01`) return { kind: 'day', text: 'Welcome to a beautiful new year' };
   return { kind: 'after', text: 'New year, new rituals' };
 }
+
+/** Days, hours and minutes left to midnight IST on 1 January, or null once the year has begun. Pure. */
+export function newYearCountdown(now = Date.now(), year = NEW_YEAR.year) {
+  const left = newYearAt(year) - now;
+  if (left <= 0) return null;
+  const mins = Math.ceil(left / 60000);
+  return { d: Math.floor(mins / 1440), h: Math.floor((mins % 1440) / 60), m: mins % 60 };
+}

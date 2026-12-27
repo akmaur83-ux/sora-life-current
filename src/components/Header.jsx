@@ -212,7 +212,7 @@ export default function Header() {
           </div>
 
           <div className="v2-hdr__brand">
-            {winterTop || nyTop ? (
+            {winterTop ? (
               <Link to="/" className="logo logo--img" aria-label={`${branding.siteName} — ${branding.tagline}`}><BrandMark light className="logo__img" /></Link>
             ) : <Logo />}
           </div>
