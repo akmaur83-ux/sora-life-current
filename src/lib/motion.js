@@ -7,6 +7,7 @@
 //   · decoration never blocks a tap or changes what a button does.
 // ============================================================
 import { isWinterSeason } from './winterDeals.js';
+import { isNewYearSeason } from './newYear.js';
 
 export const reducedMotion = () => {
   try { return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
@@ -196,7 +197,8 @@ function installPullSnow() {
 /** A short shower of snowflakes from the top of the screen. */
 export function snowFlurry(count = 14) {
   if (reducedMotion() || typeof document === 'undefined') return;
-  const box = document.createElement('div'); box.className = 'sora-flurry'; box.setAttribute('aria-hidden', 'true');
+  // In the New Year week the shower is gold dust in place of snow (2026-12-27, new-year.css).
+  const box = document.createElement('div'); box.className = isNewYearSeason() ? 'sora-flurry sora-flurry--gold' : 'sora-flurry'; box.setAttribute('aria-hidden', 'true');
   for (let i = 0; i < count; i += 1) {
     const f = document.createElement('i');
     f.style.left = `${(i * 37 + 11) % 100}%`; f.style.setProperty('--s', `${4 + (i % 4) * 2}px`);
@@ -211,7 +213,7 @@ export function snowFlurry(count = 14) {
 // Every ornament off the screen stops moving, and while a finger scrolls the page the ornaments on it hold still too,
 // so the phone's whole effort goes into the scroll. Buttons, menus and anything being used are never touched.
 export const RESTS = 'main section, main .hc2, main .hc2-deco, main .hc2-ribbon, main .fun, .sora-muffler, footer';
-const DECOR = '.sora-winter, .sora-muffler, .hc2, .hc2-deco, .hc2-ribbon, .hc2-seals, .fun, .fxs, .hp, .os';
+const DECOR = '.sora-winter, .sora-ny, .sora-muffler, .hc2, .hc2-deco, .hc2-ribbon, .hc2-seals, .fun, .fxs, .hp, .os';
 function installRest() {
   if (typeof IntersectionObserver !== 'function') return () => {};
   const root = document.documentElement; const seen = new WeakSet();

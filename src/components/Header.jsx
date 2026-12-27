@@ -5,6 +5,7 @@ import NotificationBell from './NotificationBell.jsx';
 import Logo, { BrandMark } from './Logo.jsx';
 import { isWinterSeason } from '../lib/winterDeals.js';
 import { useSeasonTab } from '../lib/seasonTab.js';
+import { seasonBand } from '../lib/newYear.js';
 import ProductImage from './ProductImage.jsx';
 import AnnouncementBar from './AnnouncementBar.jsx';
 import { useStore } from '../lib/store.jsx';
@@ -75,7 +76,16 @@ export default function Header() {
   // Winter at the top (owner, 2026-11-20: "soralifestyle.in ke theek niche se sab usi mein
   // blend ho"): on the homepage, November to February, the store bar, the strip, the
   // header and the chips turn winter night-blue into the winter band (sora-ds.css).
-  const winterTop = location.pathname === '/' && isWinterSeason();
+  // 2026-12-27: the blue header goes with the Christmas-dressed winter band only; with the New Year band the
+  // same parts turn midnight and champagne gold (html.sora-nytop, new-year.css); after 7 January neither.
+  const band = location.pathname === '/' && isWinterSeason() ? seasonBand() : null;
+  const winterTop = band === 'christmas';
+  const nyTop = band === 'newyear';
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('sora-nytop', nyTop);
+    return () => root.classList.remove('sora-nytop');
+  }, [nyTop]);
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('sora-wintertop', winterTop);
@@ -202,7 +212,7 @@ export default function Header() {
           </div>
 
           <div className="v2-hdr__brand">
-            {winterTop ? (
+            {winterTop || nyTop ? (
               <Link to="/" className="logo logo--img" aria-label={`${branding.siteName} — ${branding.tagline}`}><BrandMark light className="logo__img" /></Link>
             ) : <Logo />}
           </div>

@@ -69,7 +69,9 @@ test('round 25: on the Fashion home under the category chips; ornaments, twinkle
 });
 test('round 26: the homepage top turns winter-blue into the band; the light sparrow there', () => {
   const h = read('src/components/Header.jsx');
-  assert.match(h, /const winterTop = location\.pathname === '\/' && isWinterSeason\(\);/);
+  // 2026-12-27: the blue top goes with the Christmas-dressed band only (lib/newYear.js seasonBand).
+  assert.match(h, /const band = location\.pathname === '\/' && isWinterSeason\(\) \? seasonBand\(\) : null;/);
+  assert.match(h, /const winterTop = band === 'christmas';/);
   assert.match(h, /root\.classList\.toggle\('sora-wintertop', winterTop\)/);
   assert.match(h, /<BrandMark light className="logo__img" \/>/);
   const css = read('src/styles/sora-ds.css');

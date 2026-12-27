@@ -82,6 +82,8 @@ const STOREFRONT = [
   'src/styles/fashion-choice.css',
   // The SORA design system (2026-11-13 redesign): headings, breadcrumbs, skeletons, the reveal.
   'src/styles/sora-ds.css',
+  // The New Year band and its header (2026-12-27), namespaced .sora-ny / html.sora-nytop.
+  'src/styles/new-year.css',
   // The notification bell and its panel in every storefront header (2026-12-21), namespaced .sn-*.
   'src/styles/notifications.css',
   // Last: what an admin sets on an editable section (text position, a photograph's colour).
