@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useWinterDeals, HERO_EVERY_MS } from '../lib/winterDeals.js';
+import { useWinterDeals } from '../lib/winterDeals.js';
 import { NEW_YEAR, newYearLine, newYearCountdown } from '../lib/newYear.js';
 import { smallPhoto } from '../lib/productImageVariants.js';
 
@@ -31,9 +31,6 @@ export const FLAGS = 18;
 // Pines on the far hill: [left %, size px].
 export const PINES = Object.freeze([[3, 34], [9, 46], [15, 30], [84, 32], [90, 48], [96, 36]]);
 
-const reducedMotion = () => {
-  try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
-};
 
 function Bunting() {
   return (
@@ -162,81 +159,6 @@ function Countdown({ year }) {
   );
 }
 
-/** The deal of the moment as a New Year invitation, turning through the deals. */
-function Invitation({ heroes, year }) {
-  const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const n = heroes.length;
-  useEffect(() => {
-    if (n < 2 || paused || reducedMotion()) return undefined;
-    const t = window.setInterval(() => { if (!document.hidden) setI((v) => (v + 1) % n); }, HERO_EVERY_MS * 2);
-    return () => window.clearInterval(t);
-  }, [n, paused]);
-  useEffect(() => { if (n > 1) { const img = new Image(); img.src = smallPhoto(heroes[(i + 1) % n].image, 320); } }, [i, n, heroes]);
-  const h = heroes[i % n];
-  return (
-    <Link to={h.href} className="sora-ny__invite sora-ny__snowy"
-      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
-      <span className="sora-ny__ribbon" aria-hidden="true"><span>New Year deal</span></span>
-      <span key={i} className="sora-ny__invitein">
-        <span className="sora-ny__inviteimg">
-          <img src={smallPhoto(h.image, 320)} alt="" width="320" height="320" decoding="async" />
-          <span className="sora-ny__save">{h.off}% off</span>
-        </span>
-        <span className="sora-ny__invitebody">
-          <span className="sora-ny__eyebrow">Start {year} with</span>
-          <span className="sora-ny__name">{h.name.split(' - ')[0]}</span>
-          <span className="sora-ny__prices">
-            <strong className="sora-ny__price">{rupees(h.price)}</strong>
-            <s className="sora-ny__mrp" aria-label={`MRP ${rupees(h.mrp)}`}>{rupees(h.mrp)}</s>
-          </span>
-          <span className="sora-ny__cta">Shop now <span aria-hidden="true">→</span></span>
-          {n > 1 && (
-            <span className="sora-ny__dots" aria-hidden="true">
-              {heroes.map((x, k) => <i key={x.href} className={k === i % n ? 'is-on' : ''} />)}
-            </span>
-          )}
-        </span>
-      </span>
-    </Link>
-  );
-}
-
-/**
- * The products inside a ticket, one after another (owner, 2026-12-27: "ek ke baad ek product ate rhne chahiye and
- * thode bade show ho"): a big arched window of snow-frosted glass, the next product sliding in every 2.6 s, each
- * ticket a little after the one before so they don't all turn at once. Holds while off screen, while the tab is
- * hidden, under a finger or pointer, and for reduced motion.
- */
-export const SHOW_EVERY_MS = 2600;
-function TicketShow({ pics, awake, n }) {
-  const [i, setI] = useState(0);
-  const [hold, setHold] = useState(false);
-  const count = pics.length;
-  useEffect(() => {
-    if (count < 2 || !awake || hold || reducedMotion()) return undefined;
-    let t = 0;
-    const start = window.setTimeout(() => {
-      setI((v) => (v + 1) % count);
-      t = window.setInterval(() => { if (!document.hidden) setI((v) => (v + 1) % count); }, SHOW_EVERY_MS);
-    }, SHOW_EVERY_MS + n * 650);
-    return () => { window.clearTimeout(start); window.clearInterval(t); };
-  }, [count, awake, hold, n]);
-  const prev = (i - 1 + count) % count;
-  return (
-    <span className="sora-ny__show" onPointerEnter={() => setHold(true)} onPointerLeave={() => setHold(false)} onTouchStart={() => setHold(true)} onTouchEnd={() => window.setTimeout(() => setHold(false), 2500)}>
-      <span className="sora-ny__window">
-        {pics.map((src, k) => (
-          <img key={src} src={smallPhoto(src, 240)} alt="" width="240" height="240" loading={k < 2 ? 'eager' : 'lazy'} decoding="async"
-            className={k === i ? 'is-on' : k === prev && count > 1 ? 'is-out' : ''} />
-        ))}
-        <span className="sora-ny__frost" aria-hidden="true" />
-      </span>
-      {count > 1 && <span className="sora-ny__showdots" aria-hidden="true">{pics.map((src, k) => <i key={src} className={k === i ? 'is-on' : ''} />)}</span>}
-    </span>
-  );
-}
-
 function useAwake() {
   const ref = useRef(null);
   const [awake, setAwake] = useState(true);
@@ -257,7 +179,9 @@ export default function NewYearDeals() {
   if (deals === null) return null;
   const loading = deals === undefined;
   const tiles = loading ? [] : deals.tiles;
-  const heroes = loading ? [] : deals.heroes?.length ? deals.heroes : deals.hero ? [deals.hero] : [];
+  const all = loading ? [] : (deals.picks?.length ? deals.picks : deals.heroes || []);
+  // Whole rows only: twelve, six or three (a phone shows six at most, a wide screen twelve).
+  const picks = all.slice(0, all.length >= 12 ? 12 : all.length >= 6 ? 6 : all.length >= 3 ? 3 : all.length);
   return (
     <section ref={ref} className={`sora-ny${awake ? '' : ' is-asleep'}`} aria-label={`Happy New Year ${year} deals`}>
       <div className="sora-ny__scene">
@@ -295,28 +219,38 @@ export default function NewYearDeals() {
       </div>
       <span className="sora-ny__fall" aria-hidden="true"><b style={{ backgroundImage: SNOW_SHEET, '--h': `${SHEET}px` }} /></span>
       <div className="sora-ny__in">
-        {/* One row (2026-12-27, owner: "page bohut lamba ho rha hai"): the invitation and the four tickets side by side,
-            a swipeable row on a phone, five across on a wide screen, so the band stays short. */}
-        <div className={`sora-ny__row${heroes.length || loading ? '' : ' sora-ny__row--nohero'}`} aria-busy={loading || undefined}>
-          {loading && [0, 1, 2, 3, 4].map((k) => <span key={k} className={`sora-ny__ghost${k === 0 ? ' sora-ny__ghost--invite' : ''}`} aria-hidden="true" />)}
-          {heroes.length > 0 && <Invitation heroes={heroes} year={year} />}
-          {tiles.map((t, n) => (
-            <Link key={t.id} to={t.href} className="sora-ny__ticket sora-ny__snowy">
-              <span className="sora-ny__tickettop">
-                <span className="sora-ny__tname">{t.title}</span>
-                {t.upTo > 0
-                  ? <span className="sora-ny__off"><small>Up to</small><b>{t.upTo}%</b><small>off</small></span>
-                  : <span className="sora-ny__off sora-ny__off--pick"><b>Gift pick</b></span>}
-              </span>
-              <TicketShow pics={t.gallery?.length ? t.gallery : t.images} awake={awake} n={n} />
-            </Link>
-          ))}
+        {/* The deals as a grid (2026-12-27, owner: "zayada products ek hi screen pe dikhe"): the four categories as
+            a strip of chips, then real deals three across on a phone (six shown) and six across on a wide screen
+            (twelve), each with its picture, its own price and its saving. */}
+        <div className="sora-ny__deals" aria-busy={loading || undefined}>
+          <div className="sora-ny__dhead">
+            <h3 className="sora-ny__dtitle">New Year deals</h3>
+            <Link to="/offers" className="sora-ny__dall">See all <span aria-hidden="true">›</span></Link>
+          </div>
+          {tiles.length > 0 && (
+            <div className="sora-ny__chips">
+              {tiles.map((t) => (
+                <Link key={t.id} to={t.href} className="sora-ny__chip">
+                  <img src={smallPhoto(t.images[0], 72)} alt="" width="36" height="36" loading="lazy" decoding="async" />
+                  <span><b>{t.title}</b>{t.upTo > 0 ? <em>Up to {t.upTo}% off</em> : <em>Gift picks</em>}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+          <div className="sora-ny__grid">
+            {loading && Array.from({ length: 6 }, (_, k) => <span key={k} className="sora-ny__ghost" aria-hidden="true" />)}
+            {picks.map((p) => (
+              <Link key={p.href} to={p.href} className="sora-ny__card sora-ny__snowy">
+                <span className="sora-ny__cimg">
+                  <img src={smallPhoto(p.image, 240)} alt="" width="240" height="240" loading="lazy" decoding="async" />
+                  {p.off > 0 && <span className="sora-ny__save">{p.off}% off</span>}
+                </span>
+                <span className="sora-ny__cname">{p.name.split(' - ')[0]}</span>
+                <span className="sora-ny__cprice"><b>{rupees(p.price)}</b>{p.mrp > p.price && <s aria-label={`MRP ${rupees(p.mrp)}`}>{rupees(p.mrp)}</s>}</span>
+              </Link>
+            ))}
+          </div>
         </div>
-        <Link to="/gifts" className="sora-ny__all sora-ny__snowy">
-          <span className="sora-ny__allbow" aria-hidden="true" />
-          <span><b>Begin {year} beautifully</b><em>Gifts in wellness, care and winter wear</em></span>
-          <span aria-hidden="true">›</span>
-        </Link>
       </div>
     </section>
   );

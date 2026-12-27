@@ -36,6 +36,8 @@ export const WINTER_MIN_TILES = 3;
 export const HERO_MAX = 8;
 /** How many pictures a New Year ticket turns through. */
 export const GALLERY_MAX = 8;
+/** How many deals the New Year band's grid can show (six on a phone, twelve on a wide screen). */
+export const PICKS_MAX = 12;
 export const HERO_EVERY_MS = 1500;
 
 /** Whether the band is in season on this date (India time): November to February. */
@@ -129,7 +131,13 @@ export function combineDeals(fashion, brand) {
   const tiles = TILE_ORDER.map((id) => byId.get(id)).filter(Boolean);
   if (tiles.length < WINTER_MIN_TILES) return null;
   const heroes = brand?.heroes?.length ? brand.heroes : (fashion?.heroes || []);
-  return { tiles, hero: heroes[0] || null, heroes };
+  // picks (2026-12-27, owner: "zayada products ek hi screen pe dikhe"): wellness and fashion deals taken in turn,
+  // one picture each, for the New Year band's product grid. Every price is the product's own.
+  const picks = []; const seen = new Set(); const a = [...(brand?.heroes || [])]; const b = [...(fashion?.heroes || [])];
+  while ((a.length || b.length) && picks.length < PICKS_MAX) {
+    for (const q of [a, b]) { const p = q.shift(); if (p && !seen.has(p.image) && picks.length < PICKS_MAX) { seen.add(p.image); picks.push(p); } }
+  }
+  return { tiles, hero: heroes[0] || null, heroes, picks };
 }
 
 /**
