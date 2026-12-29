@@ -135,7 +135,7 @@ test('new tie-ups: Fohoway and Noorly, own prices, no discount, no health claims
   assert.equal(spec.fohoway.find((p) => p.slug === 'fohoway-diabeat-easy').active, false, 'held back until the owner decides');
   const brands = read('src/lib/brands.js');
   for (const id of ['fohoway', 'noorly']) assert.match(brands, new RegExp(`id: '${id}', page: '/brands/${id}', tieUp: true`));
-  assert.match(read('src/components/BrandCarousel.jsx'), /BRANDS\.filter\(\(b\) => !b\.tieUp\)\.map/, 'the carousel stays at nine');
+  assert.match(read('src/components/BrandCarousel.jsx'), /BRANDS\.filter\(\(b\) => !b\.tieUp\)\.map/, 'tie-ups stay out of the carousel');
   assert.match(home, /<NewTieUps \/>\n[^\n]*\n      <BrandSpotlight \/>/);
   const tu = loadModule('src/components/NewTieUps.jsx', { Link: () => null, products: [], BRANDS: [], money: String });
   const p = (id, cat, brand = 'Noorly', stock = true) => ({ id, slug: `s${id}`, image: '/x.webp', price: 100, stock, brand, category: cat });

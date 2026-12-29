@@ -43,7 +43,7 @@ export default function BrandCarousel() {
             return (
               <li key={b.id}>
                 <Link to={b.page} className="sora-bc__card">
-                  <span className={`sora-bc__img${b.imageFrom ? ' is-whole' : ''}`}>{img && <img src={smallPhoto(img, cardWidth())} alt="" width="420" height="520" loading="lazy" decoding="async" />}</span>
+                  <span className={`sora-bc__img${(b.imageFrom || b.whole) ? ' is-whole' : ''}`}>{img && <img src={smallPhoto(img, cardWidth())} alt="" width="420" height="520" loading="lazy" decoding="async" />}</span>
                   <span className="sora-bc__body">
                     <em><span className="sora-bc__store">{b.store}{counts[b.id] ? ' · ' : ''}</span>{counts[b.id] ? `${counts[b.id]} products` : ''}</em>
                     <b>{b.name}</b>

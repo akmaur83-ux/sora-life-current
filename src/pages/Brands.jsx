@@ -28,7 +28,7 @@ function useCatalogueCounts() {
 
 export default function Brands() {
   const counts = brandCounts(products, brandOf, useCatalogueCounts());
-  usePageMeta({ title: 'Our brands', description: 'The brands you can shop at SORA LIFESTYLE: Biosash, Atomy, Weavers Villa, Leather Factory, Taj Leather and Ansari Fashion.', path: '/brands' });
+  usePageMeta({ title: 'Our brands', description: 'The brands you can shop at SORA LIFESTYLE: Biosash, Atomy, Modicare, Weavers Villa, Leather Factory, Taj Leather and Ansari Fashion.', path: '/brands' });
   return (
     <div className="hx hx-brands">
       <div className="hx-wrap">
@@ -41,7 +41,7 @@ export default function Brands() {
             return (
               <li key={b.id}>
                 <Link to={b.page} className="hx-brands__card">
-                  <span className={`hx-brands__img${b.imageFrom ? ' is-whole' : ''}`}>
+                  <span className={`hx-brands__img${(b.imageFrom || b.whole) ? ' is-whole' : ''}`}>
                     {img && <img src={smallPhoto(img, 480)} alt="" width="600" height="450" loading={i < 3 ? 'eager' : 'lazy'} decoding="async" />}
                   </span>
                   <span className="hx-brands__body">

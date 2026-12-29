@@ -5,6 +5,7 @@ import { money } from '../lib/format.js';
 import { useStore } from '../lib/store.jsx';
 import { products, productById } from '../data/products.js';
 import { useStorefrontSection } from '../lib/storefrontSections.js';
+import { MODICARE_SECTION, modicarePicks } from '../lib/modicare.js';
 import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
 
 // ============================================================
@@ -123,6 +124,14 @@ export function BiosashRail() {
   const items = biosashPicks(products);
   if (items.length < 3) return null;
   return <DealRow id="biosash" title={BIOSASH_SECTION.title} items={items} more={{ href: '/brands/biosash', label: 'All of Biosash' }} autoMs={1000} />;
+}
+
+/** The Modicare row, under Biosash's and moving the same way (owner, 2026-12-29). Editable in Storefronts → Wellness. */
+export function ModicareRail() {
+  const s = useStorefrontSection('wellness', 'modicare', MODICARE_SECTION);
+  const items = modicarePicks(products);
+  if (s.hidden || items.length < 3) return null;
+  return <DealRow id="modicare" title={s.title} items={items} more={{ href: '/brands/modicare', label: 'All of Modicare' }} autoMs={1000} />;
 }
 
 export function WishlistRail() {

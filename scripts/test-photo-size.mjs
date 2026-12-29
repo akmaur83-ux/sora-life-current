@@ -13,6 +13,9 @@ assert.equal(sizedPhoto('https://cdn.shopify.com/a.jpg?width=100', 300, 2), 'htt
 assert.equal(sizedPhoto('https://cdn.shopify.com/a.jpg', 50, 2), 'https://cdn.shopify.com/a.jpg?width=120');
 assert.match(sizedPhoto('https://d1311wbk6unapo.cloudfront.net/N/tr:f-webp,w-1200,fo-auto/x/y_w-9.jpg', 175, 2), /tr:f-webp,w-400,fo-auto\/x\/y_w-9\.jpg$/);
 assert.equal(sizedPhoto('https://image.atomy.com/IN/a.jpg?w=720&h=720', 100, 2), 'https://image.atomy.com/IN/a.jpg?w=240&h=240');
+const mc = 'https://media.modicare.com/ProductCategory/thumb/';
+assert.equal(sizedPhoto(`${mc}Sofwash-Orange-Soap_Big%20PC4017.jpg`, 100, 2), `${mc}Sofwash-Orange-Soap_Small%20PC4017.jpg`); assert.equal(sizedPhoto(`${mc}953_big.jpg`, 195, 2), `${mc}953_small.jpg`);
+assert.equal(sizedPhoto(`${mc}953_big.jpg`, 600, 2), `${mc}953_big.jpg`); assert.equal(sizedPhoto(`${mc}hl1003_ZoomImage__1.webp`, 100, 2), `${mc}hl1003_ZoomImage__1.webp`);
 assert.match(sizedPhoto('https://m.media-amazon.com/images/X/a._SL1200_QL80_.png', 100, 2), /_SL240_QL80_/);
 const own = '/img/b108.png'; const k = photoKey(own); assert.ok(SMALL_PHOTO_KEYS.has(k));
 assert.equal(photoKey(`https://www.soralifestyle.in${own}?v=2`), k);

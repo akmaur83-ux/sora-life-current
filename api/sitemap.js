@@ -19,7 +19,7 @@ import { snapshotHandler } from './_lib/storefrontSnapshot.js';
 const ORIGIN = 'https://www.soralifestyle.in';
 
 export const STATIC_PATHS = [
-  '/', '/shop', '/offers', '/brands', '/brands/biosash', '/brands/atomy', '/brands/weavers-villa', '/brands/leather-factory', '/brands/taj-leather', '/brands/ansari-fashion', '/help', '/delete-account', '/new', '/categories', '/hamper', '/gifts', '/sell', '/guides', '/guides/leather-care', '/guides/shawl-care', '/brands/diamond-leather', '/fashion/wedding', '/fashion/winter', '/fashion/leather', '/fashion', '/homeliving', '/homeliving/bedroom', '/lifestyle', '/grocery',
+  '/', '/shop', '/offers', '/brands', '/brands/biosash', '/brands/atomy', '/brands/modicare', '/brands/weavers-villa', '/brands/leather-factory', '/brands/taj-leather', '/brands/ansari-fashion', '/help', '/delete-account', '/new', '/categories', '/hamper', '/gifts', '/sell', '/guides', '/guides/leather-care', '/guides/shawl-care', '/brands/diamond-leather', '/fashion/wedding', '/fashion/winter', '/fashion/leather', '/fashion', '/homeliving', '/homeliving/bedroom', '/lifestyle', '/grocery',
   '/about', '/app', '/stores', '/contact', '/shipping', '/returns', '/privacy', '/terms',
   '/refund-policy', '/shipping-policy', '/grievance',
 ];

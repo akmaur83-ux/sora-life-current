@@ -43,7 +43,7 @@ export default function BrandPage() {
       <div className="hx-wrap">
         <nav className="hx-offers__crumbs" aria-label="Breadcrumb"><Link to="/">Home</Link> <Icon name="chevronRight" size={12} /> <Link to="/brands">Our brands</Link> <Icon name="chevronRight" size={12} /> <span>{brand.name}</span></nav>
         <header className="sora-brand__hero">
-          <div className={`sora-brand__img${brand.imageFrom ? ' is-whole' : ''}`}>{hero && <img src={hero} alt="" width="900" height="600" decoding="async" />}</div>
+          <div className={`sora-brand__img${(brand.imageFrom || brand.whole) ? ' is-whole' : ''}`}>{hero && <img src={hero} alt="" width="900" height="600" decoding="async" />}</div>
           <div className="sora-brand__copy">
             <p className="sora-brand__eyebrow">{brand.store} · on SORA LIFESTYLE</p>
             <h1>{brand.name}</h1>

@@ -262,8 +262,21 @@ index f9f3e9d5..44bac3f9 100644
      // points not already held by another checkout. A request that cannot be honoured is refused rather
      // than silently charged in full, so the customer never pays a figure they were not shown.
      // ------------------------------------------------------------
+diff --git a/api/sitemap.js b/api/sitemap.js
+index 5bae5a9f..a0084147 100644
+--- a/api/sitemap.js
++++ b/api/sitemap.js
+@@ -19,7 +19,7 @@ import { snapshotHandler } from './_lib/storefrontSnapshot.js';
+ const ORIGIN = 'https://www.soralifestyle.in';
+ 
+ export const STATIC_PATHS = [
+-  '/', '/shop', '/offers', '/brands', '/brands/biosash', '/brands/atomy', '/brands/weavers-villa', '/brands/leather-factory', '/brands/taj-leather', '/brands/ansari-fashion', '/help', '/delete-account', '/new', '/categories', '/hamper', '/gifts', '/sell', '/guides', '/guides/leather-care', '/guides/shawl-care', '/brands/diamond-leather', '/fashion/wedding', '/fashion/winter', '/fashion/leather', '/fashion', '/homeliving', '/homeliving/bedroom', '/lifestyle', '/grocery',
++  '/', '/shop', '/offers', '/brands', '/brands/biosash', '/brands/atomy', '/brands/modicare', '/brands/weavers-villa', '/brands/leather-factory', '/brands/taj-leather', '/brands/ansari-fashion', '/help', '/delete-account', '/new', '/categories', '/hamper', '/gifts', '/sell', '/guides', '/guides/leather-care', '/guides/shawl-care', '/brands/diamond-leather', '/fashion/wedding', '/fashion/winter', '/fashion/leather', '/fashion', '/homeliving', '/homeliving/bedroom', '/lifestyle', '/grocery',
+   '/about', '/app', '/stores', '/contact', '/shipping', '/returns', '/privacy', '/terms',
+   '/refund-policy', '/shipping-policy', '/grievance',
+ ];
 diff --git a/build/build-css.mjs b/build/build-css.mjs
-index c5691d84..f41450bb 100644
+index c5691d84..b5253413 100644
 --- a/build/build-css.mjs
 +++ b/build/build-css.mjs
 @@ -39,6 +39,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -274,7 +287,16 @@ index c5691d84..f41450bb 100644
  
  const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
  
-@@ -113,8 +114,12 @@ const DEFERRED = [
+@@ -81,6 +82,8 @@ const STOREFRONT = [
+   'src/styles/fashion-choice.css',
+   // The SORA design system (2026-11-13 redesign): headings, breadcrumbs, skeletons, the reveal.
+   'src/styles/sora-ds.css',
++  // The New Year band and its header (2026-12-27), namespaced .sora-ny / html.sora-nytop.
++  'src/styles/new-year.css',
+   // The notification bell and its panel in every storefront header (2026-12-21), namespaced .sn-*.
+   'src/styles/notifications.css',
+   // Last: what an admin sets on an editable section (text position, a photograph's colour).
+@@ -113,8 +116,12 @@ const DEFERRED = [
    'src/styles/lifestyle.css',
    // SORA LIFE membership (/membership) and SORA Creator (/creators), 2026-12-18: namespaced .sc-*.
    'src/styles/circle.css',
@@ -287,11 +309,24 @@ index c5691d84..f41450bb 100644
  ];
  
  // A signed-in Platinum member's site (2026-12-21): navy, wine and gold over every store. Loaded only for
-@@ -149,6 +154,7 @@ function buildMemberTheme() {
+@@ -122,6 +129,10 @@ const DEFERRED = [
+ const MEMBER_THEME = [
+   'src/styles/member-theme.css',
+ ];
++// Ruby members only, after the colour turn (2026-12-27: the New Year band's Ruby touches).
++const RUBY_ONLY = [
++  'src/styles/member-ruby.css',
++];
+ 
+ function bundle(files, outFile, label) {
+   const parts = files.map((rel) => {
+@@ -149,6 +160,9 @@ function buildMemberTheme() {
      + `   src/styles/member-theme.css, which wins where both speak. */\n`
      + `/* ═══ remapped colours ═══ */\n${remap}\n\n${own}`;
    writeFileSync(resolve(ROOT, 'public/member-theme.css'), out);
-+  writeFileSync(resolve(ROOT, 'public/member-theme-royal.css'), rubyTheme(out)); // Ruby: the same sheet in emerald and rose gold
++  // Ruby: the same sheet in emerald and rose gold, then Ruby's own touches (member-ruby.css), which keep their colours as written.
++  const rubyOwn = RUBY_ONLY.map((rel) => `/* ═══ ${rel} ═══ */\n${readFileSync(resolve(ROOT, rel), 'utf8').trim()}\n`).join('\n');
++  writeFileSync(resolve(ROOT, 'public/member-theme-royal.css'), `${rubyTheme(out)}\n\n${rubyOwn}`);
    return out.length;
  }
  
@@ -1208,7 +1243,7 @@ index a084c05a..3eb80d9f 100644
                  <span className="hx-wv__label">{t.label} <Icon name="arrowRight" size={14} /></span>
                </Link>
 diff --git a/src/components/BrandCarousel.jsx b/src/components/BrandCarousel.jsx
-index c332b245..4bc49395 100644
+index c332b245..db06dc54 100644
 --- a/src/components/BrandCarousel.jsx
 +++ b/src/components/BrandCarousel.jsx
 @@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase.js';
@@ -1224,7 +1259,7 @@ index c332b245..4bc49395 100644
                <li key={b.id}>
                  <Link to={b.page} className="sora-bc__card">
 -                  <span className={`sora-bc__img${b.imageFrom ? ' is-whole' : ''}`}>{img && <img src={img} alt="" width="420" height="520" loading="lazy" decoding="async" />}</span>
-+                  <span className={`sora-bc__img${b.imageFrom ? ' is-whole' : ''}`}>{img && <img src={smallPhoto(img, cardWidth())} alt="" width="420" height="520" loading="lazy" decoding="async" />}</span>
++                  <span className={`sora-bc__img${(b.imageFrom || b.whole) ? ' is-whole' : ''}`}>{img && <img src={smallPhoto(img, cardWidth())} alt="" width="420" height="520" loading="lazy" decoding="async" />}</span>
                    <span className="sora-bc__body">
                      <em><span className="sora-bc__store">{b.store}{counts[b.id] ? ' · ' : ''}</span>{counts[b.id] ? `${counts[b.id]} products` : ''}</em>
                      <b>{b.name}</b>
@@ -1746,10 +1781,36 @@ index 53929a9b..5a48e4a9 100644
                </Link>
              </li>
 diff --git a/src/components/Header.jsx b/src/components/Header.jsx
-index 09a28541..a8eb16bc 100644
+index 09a28541..466c7147 100644
 --- a/src/components/Header.jsx
 +++ b/src/components/Header.jsx
-@@ -143,7 +143,7 @@ export default function Header() {
+@@ -5,6 +5,7 @@ import NotificationBell from './NotificationBell.jsx';
+ import Logo, { BrandMark } from './Logo.jsx';
+ import { isWinterSeason } from '../lib/winterDeals.js';
+ import { useSeasonTab } from '../lib/seasonTab.js';
++import { seasonBand } from '../lib/newYear.js';
+ import ProductImage from './ProductImage.jsx';
+ import AnnouncementBar from './AnnouncementBar.jsx';
+ import { useStore } from '../lib/store.jsx';
+@@ -75,7 +76,16 @@ export default function Header() {
+   // Winter at the top (owner, 2026-11-20: "soralifestyle.in ke theek niche se sab usi mein
+   // blend ho"): on the homepage, November to February, the store bar, the strip, the
+   // header and the chips turn winter night-blue into the winter band (sora-ds.css).
+-  const winterTop = location.pathname === '/' && isWinterSeason();
++  // 2026-12-27: the blue header goes with the Christmas-dressed winter band only; with the New Year band the
++  // same parts turn midnight and champagne gold (html.sora-nytop, new-year.css); after 7 January neither.
++  const band = location.pathname === '/' && isWinterSeason() ? seasonBand() : null;
++  const winterTop = band === 'christmas';
++  const nyTop = band === 'newyear';
++  useEffect(() => {
++    const root = document.documentElement;
++    root.classList.toggle('sora-nytop', nyTop);
++    return () => root.classList.remove('sora-nytop');
++  }, [nyTop]);
+   useEffect(() => {
+     const root = document.documentElement;
+     root.classList.toggle('sora-wintertop', winterTop);
+@@ -143,7 +153,7 @@ export default function Header() {
        <p className="hx-xsg__h">In Fashion &amp; Home &amp; Living</p>
        {others.map((p) => (
          <Link key={p.key} to={p.href} className="hx-xsg__item" onClick={onPick}>
@@ -1807,19 +1868,20 @@ index 8c2736ae..3277f40e 100644
          <defs><path id={`hc2-arc-${id}`} d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0" /></defs>
          <circle cx="60" cy="60" r="57" className="hc2-seal__edge" />
 diff --git a/src/components/HomeExtras.jsx b/src/components/HomeExtras.jsx
-index a818c330..7b0d5902 100644
+index a818c330..5f666918 100644
 --- a/src/components/HomeExtras.jsx
 +++ b/src/components/HomeExtras.jsx
-@@ -5,7 +5,7 @@ import { money } from '../lib/format.js';
+@@ -5,7 +5,8 @@ import { money } from '../lib/format.js';
  import { useStore } from '../lib/store.jsx';
  import { products, productById } from '../data/products.js';
  import { useStorefrontSection } from '../lib/storefrontSections.js';
 -import { smallPhoto } from '../lib/productImageVariants.js';
++import { MODICARE_SECTION, modicarePicks } from '../lib/modicare.js';
 +import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
  
  // ============================================================
  // Three small homepage sections (owner, 2026-11-10: more features):
-@@ -93,7 +93,7 @@ function DealRow({ id, title, items, more, autoMs = 0 }) {
+@@ -93,7 +94,7 @@ function DealRow({ id, title, items, more, autoMs = 0 }) {
              <li key={p.id}>
                <Link to={`/product/${p.slug}`} className="hx-deals__card">
                  <span className="hx-deals__img">
@@ -1828,6 +1890,21 @@ index a818c330..7b0d5902 100644
                    {p.discountPct > 0 && p.mrp > p.price
                      ? <b className="hx-deals__pct">−{Math.round(p.discountPct)}%</b>
                      : /atomy/i.test(p.brand || '') && <b className="hx-deals__pct hx-deals__pct--brand">Atomy</b>}
+@@ -125,6 +126,14 @@ export function BiosashRail() {
+   return <DealRow id="biosash" title={BIOSASH_SECTION.title} items={items} more={{ href: '/brands/biosash', label: 'All of Biosash' }} autoMs={1000} />;
+ }
+ 
++/** The Modicare row, under Biosash's and moving the same way (owner, 2026-12-29). Editable in Storefronts → Wellness. */
++export function ModicareRail() {
++  const s = useStorefrontSection('wellness', 'modicare', MODICARE_SECTION);
++  const items = modicarePicks(products);
++  if (s.hidden || items.length < 3) return null;
++  return <DealRow id="modicare" title={s.title} items={items} more={{ href: '/brands/modicare', label: 'All of Modicare' }} autoMs={1000} />;
++}
++
+ export function WishlistRail() {
+   const s = useStorefrontSection('wellness', 'savedRail', SAVED_SECTION);
+   const { wishlist } = useStore();
 diff --git a/src/components/HomePromos.jsx b/src/components/HomePromos.jsx
 index 49b70b53..794f76bf 100644
 --- a/src/components/HomePromos.jsx
@@ -2602,6 +2679,290 @@ index 26f05cf1..b4dd1bed 100644
                        <span className="tu__pname">{p.name}</span>
                        <b className="tu__price">{money(p.price)}</b>
                      </Link>
+diff --git a/src/components/NewYearDeals.jsx b/src/components/NewYearDeals.jsx
+new file mode 100644
+index 00000000..7150565d
+--- /dev/null
++++ b/src/components/NewYearDeals.jsx
+@@ -0,0 +1,278 @@
++import { useEffect, useRef, useState } from 'react';
++import { Link } from 'react-router-dom';
++import { useNYCategories, NY_TURN_MS } from '../lib/newYearDeals.js';
++import { NEW_YEAR, newYearLine, newYearCountdown } from '../lib/newYear.js';
++import { smallPhoto } from '../lib/productImageVariants.js';
++
++// ============================================================
++// The New Year band (owner, 2026-12-27). First: "christmas theme hta ke ab new year theme bnao achi si";
++// then "make it beautiful … little bit snow on the products and change layout also of upper products";
++// then, with a picture of an icy blue winter banner: "just like this use this colour and cute snowman and
++// kids playing animation". So: a pale winter sky with soft clouds and bunting, snowy hills with pines, our
++// own snowman holding a sparkler and waving, a child throwing snowballs, the year 2027 with snow on its
++// numerals rolling over from 2026, a live countdown, light snowfall — and the deals as one New Year
++// invitation and four admit-one tickets, each with fresh snow settled on top. All drawings are SORA's own.
++// The deals are the live ones (lib/winterDeals.js): every number is the shop's own.
++// Only transform and opacity move; the band sleeps off screen; nothing moves under reduced motion.
++// ============================================================
++const rupees = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
++const pad = (n) => String(n).padStart(2, '0');
++
++// Snow, painted once on a sheet that slides down (one moving layer). White flakes with a cool rim so
++// they read against a pale sky.
++export const SHEET = 440;
++export const SNOW_SHEET = Array.from({ length: 20 }, (_, k) => {
++  const x = (k * 37 + 7) % 100; const s = 3 + ((k * 7 + 5) % 4);
++  const y = Math.round(((k * 61 + x * 17) % 100) * (SHEET / 100));
++  return `radial-gradient(circle at ${x}% ${y}px, #fff 0 ${(s * 0.45).toFixed(1)}px, rgba(150,190,225,.55) ${(s * 0.62).toFixed(1)}px, transparent ${(s * 0.9).toFixed(1)}px)`;
++}).join(',');
++// Bunting flags across the top, in turn: coral, gold, sky, mint.
++export const FLAGS = 18;
++// Pines on the far hill: [left %, size px].
++export const PINES = Object.freeze([[3, 34], [9, 46], [15, 30], [84, 32], [90, 48], [96, 36]]);
++
++
++function Bunting() {
++  return (
++    <div className="sora-ny__bunting" aria-hidden="true">
++      <svg className="sora-ny__cord" viewBox="0 0 1000 40" preserveAspectRatio="none"><path d="M0 4 Q 250 34 500 8 T 1000 4" /></svg>
++      {Array.from({ length: FLAGS }, (_, k) => {
++        const t = (k + 0.5) / FLAGS;
++        const y = t < 0.5 ? 4 + Math.sin(t * 2 * Math.PI) * 15 : 8 + Math.sin((t - 0.5) * 2 * Math.PI) * -9 + 4;
++        return <i key={k} className={`sora-ny__flag sora-ny__flag--${k % 4}`} style={{ '--x': `${(t * 100).toFixed(2)}%`, '--y': `${Math.max(3, y).toFixed(1)}px`, '--k': k }} />;
++      })}
++    </div>
++  );
++}
++
++function Pine({ size, x }) {
++  return (
++    <svg className="sora-ny__pine" viewBox="0 0 40 56" style={{ '--x': `${x}%`, '--s': `${size}px` }} aria-hidden="true">
++      <path d="M20 2 L34 22 H27 L37 38 H28 L38 52 H2 L12 38 H3 L13 22 H6 Z" fill="#9CC6E3" />
++      <path d="M20 2 L28 13 Q24 15 20 12 Q16 15 12 13 Z M13 22 L27 22 L31 28 Q25 30 20 27 Q15 30 9 28 Z M12 38 L28 38 L32 44 Q26 46 20 43 Q14 46 8 44 Z" fill="#fff" />
++      <rect x="17.5" y="52" width="5" height="4" fill="#8DAFCB" />
++    </svg>
++  );
++}
++
++/** Our snowman: a top hat with a gold band, a coral scarf, a sparkler in one twig hand, the other waving. */
++function Snowman() {
++  return (
++    <svg className="sora-ny__snowman" viewBox="0 0 120 160" aria-hidden="true">
++      <defs>
++        <radialGradient id="ny-snowball" cx=".38" cy=".32" r=".75"><stop offset=".55" stopColor="#FFFFFF" /><stop offset="1" stopColor="#D3E6F5" /></radialGradient>
++      </defs>
++      <ellipse cx="60" cy="152" rx="40" ry="6" fill="rgba(70,120,170,.18)" />
++      <g className="sora-ny__sm-body">
++        <circle cx="60" cy="118" r="32" fill="url(#ny-snowball)" />
++        <circle cx="60" cy="76" r="24" fill="url(#ny-snowball)" />
++        <path d="M38 72 L15 58 M22 62.5 L17 52" stroke="#7A4B2A" strokeWidth="3" strokeLinecap="round" fill="none" />
++        {/* The sparkler in the left hand. */}
++        <path d="M16 57 L8 37" stroke="#8E8E9A" strokeWidth="1.6" strokeLinecap="round" />
++        <g className="sora-ny__spark">
++          <path d="M8 26 L9.6 33 L16 35 L9.6 37 L8 44 L6.4 37 L0 35 L6.4 33 Z" fill="#FFD66B" />
++          <circle cx="8" cy="35" r="2.6" fill="#FFF6D8" />
++          <circle cx="15" cy="27" r="1.1" fill="#FFC94D" /><circle cx="1" cy="28" r="1" fill="#FFE29A" /><circle cx="14" cy="43" r="1" fill="#FFE29A" />
++        </g>
++        <g className="sora-ny__sm-wave"><path d="M82 72 L104 54 M97 59.5 L104 48" stroke="#7A4B2A" strokeWidth="3" strokeLinecap="round" fill="none" /></g>
++        <circle cx="60" cy="68" r="2.4" fill="#2A3550" /><circle cx="60" cy="79" r="2.4" fill="#2A3550" />
++        <circle cx="60" cy="106" r="3" fill="#2A3550" /><circle cx="60" cy="119" r="3" fill="#2A3550" />
++        <circle cx="60" cy="40" r="19" fill="url(#ny-snowball)" />
++        <path d="M41 54 Q60 65 79 54 L79 61 Q60 72 41 61 Z" fill="#E8505B" />
++        <path d="M47 57 L47 64 M55 59.5 L55 66.5 M65 59.5 L65 66.5 M73 57 L73 64" stroke="#F3C350" strokeWidth="2" />
++        <path d="M65 61 L71 84 L63 86 L58 63 Z" fill="#E8505B" />
++        <path d="M64 85 L63 89 M67 84.5 L66.5 88.5 M70 84 L70.5 88" stroke="#E8505B" strokeWidth="1.4" strokeLinecap="round" />
++        <g className="sora-ny__blink"><circle cx="53" cy="37" r="2.3" fill="#2A3550" /><circle cx="67" cy="37" r="2.3" fill="#2A3550" /></g>
++        <ellipse cx="48.5" cy="44" rx="3.6" ry="2.3" fill="#F7A1B1" opacity=".8" /><ellipse cx="71.5" cy="44" rx="3.6" ry="2.3" fill="#F7A1B1" opacity=".8" />
++        <path d="M60 40.5 L77 44 L60 46.5 Z" fill="#F28A2E" />
++        <circle cx="53.5" cy="48.5" r="1.1" fill="#2A3550" /><circle cx="56.5" cy="50.6" r="1.1" fill="#2A3550" /><circle cx="60" cy="51.3" r="1.1" fill="#2A3550" /><circle cx="63.5" cy="50.6" r="1.1" fill="#2A3550" /><circle cx="66.5" cy="48.5" r="1.1" fill="#2A3550" />
++        <g transform="rotate(-9 60 24)">
++          <rect x="40" y="21" width="40" height="5" rx="2.5" fill="#1E2F55" />
++          <rect x="46" y="1" width="28" height="22" rx="2.5" fill="#1E2F55" />
++          <rect x="46" y="15" width="28" height="4.5" fill="#E3B55C" />
++          <path d="M70 15 l3 -5 l2 5 z" fill="#4BA36B" /><circle cx="71" cy="14.5" r="1.6" fill="#E8505B" />
++        </g>
++      </g>
++    </svg>
++  );
++}
++
++/** A child in a puffer coat and bobble hat, throwing snowballs. */
++function Kid() {
++  return (
++    <svg className="sora-ny__kid" viewBox="0 0 100 150" aria-hidden="true">
++      <ellipse cx="50" cy="145" rx="26" ry="5" fill="rgba(70,120,170,.18)" />
++      <g className="sora-ny__kid-body">
++        <rect x="38" y="110" width="9" height="24" rx="4.5" fill="#56658A" /><rect x="53" y="110" width="9" height="24" rx="4.5" fill="#56658A" />
++        <ellipse cx="41" cy="136" rx="8.5" ry="5" fill="#5A3B33" /><ellipse cx="59" cy="136" rx="8.5" ry="5" fill="#5A3B33" />
++        <path d="M68 80 Q80 92 75 105" stroke="#F27DA0" strokeWidth="10" strokeLinecap="round" fill="none" />
++        <circle cx="75" cy="107" r="5.5" fill="#2EA3A6" />
++        <path d="M30 76 Q50 64 70 76 L75 116 Q50 125 25 116 Z" fill="#F27DA0" />
++        <path d="M28.5 92 Q50 99 71.5 92 M27 106 Q50 113 73 106" stroke="#E2628A" strokeWidth="1.6" fill="none" />
++        <path d="M50 72 L50 120" stroke="#E2628A" strokeWidth="1.4" />
++        <rect x="35" y="66" width="30" height="7" rx="3.5" fill="#F4C542" /><path d="M58 70 L62 86 L56 87 L53 72 Z" fill="#F4C542" />
++        <path d="M33 46 Q32 58 36 62 M67 46 Q68 58 64 62" stroke="#5A3A2A" strokeWidth="4" strokeLinecap="round" fill="none" />
++        <circle cx="50" cy="52" r="17" fill="#F8D2B0" />
++        <path d="M42 54 q3 -3.4 6 0 M52 54 q3 -3.4 6 0" stroke="#3A2A2A" strokeWidth="1.7" strokeLinecap="round" fill="none" />
++        <ellipse cx="40.5" cy="59" rx="3.4" ry="2.2" fill="#F59AAE" opacity=".85" /><ellipse cx="59.5" cy="59" rx="3.4" ry="2.2" fill="#F59AAE" opacity=".85" />
++        <path d="M46 61 Q50 67 54 61 Z" fill="#C2455E" />
++        <g className="sora-ny__kid-hat">
++          <path d="M32 49 Q33 28 50 27 Q67 28 68 49 Z" fill="#2EA3A6" />
++          <rect x="31" y="44" width="38" height="8" rx="4" fill="#238C8F" />
++          <path d="M37 44 V52 M44 44 V52 M51 44 V52 M58 44 V52 M65 44 V52" stroke="#2EA3A6" strokeWidth="1.2" />
++          <circle className="sora-ny__pom" cx="50" cy="25" r="6.5" fill="#fff" />
++        </g>
++        <g className="sora-ny__kid-arm">
++          <path d="M33 79 Q22 70 19 58" stroke="#F27DA0" strokeWidth="10" strokeLinecap="round" fill="none" />
++          <circle cx="18.5" cy="56" r="5.5" fill="#2EA3A6" />
++          <circle className="sora-ny__inhand" cx="16" cy="51" r="5.5" fill="#fff" stroke="#C7DCEE" strokeWidth="1.2" />
++        </g>
++      </g>
++    </svg>
++  );
++}
++
++/** The year, snow on its numerals, its last digit rolling over from the old year once when the band appears. */
++function Year({ year }) {
++  const y = String(year); const prev = String(year - 1);
++  return (
++    <span className="sora-ny__year" aria-label={y}>
++      {y.slice(0, 3).split('').map((c, k) => <span key={k} className="sora-ny__digit" aria-hidden="true">{c}</span>)}
++      <span className="sora-ny__roll" aria-hidden="true"><span className="sora-ny__rollin"><span className="sora-ny__digit">{prev[3]}</span><span className="sora-ny__digit">{y[3]}</span></span></span>
++    </span>
++  );
++}
++
++function Countdown({ year }) {
++  const [now, setNow] = useState(() => Date.now());
++  useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 30000); return () => window.clearInterval(t); }, []);
++  const c = newYearCountdown(now, year);
++  if (!c) return <p className="sora-ny__line">{newYearLine(now, year).text}</p>;
++  return (
++    <div className="sora-ny__count" role="timer" aria-label={`${c.d} days ${c.h} hours ${c.m} minutes to ${year}`}>
++      <span className="sora-ny__cells" aria-hidden="true">
++        <span className="sora-ny__cell"><b>{pad(c.d)}</b><small>Days</small></span><i>:</i>
++        <span className="sora-ny__cell"><b>{pad(c.h)}</b><small>Hrs</small></span><i>:</i>
++        <span className="sora-ny__cell"><b>{pad(c.m)}</b><small>Mins</small></span>
++      </span>
++    </div>
++  );
++}
++
++const reducedMotion = () => {
++  try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
++};
++
++/**
++ * One category, its products one after another every 2 s (each tile a quarter-second after the one before, so
++ * they ripple rather than flip together). Holds off screen, in a hidden tab, under a finger or pointer, and for
++ * reduced motion. The tile opens its category; the picture, name and price are the product showing.
++ */
++function CategoryTile({ cat, awake, k }) {
++  const [i, setI] = useState(0);
++  const [hold, setHold] = useState(false);
++  const n = cat.items.length;
++  useEffect(() => {
++    if (n < 2 || !awake || hold || reducedMotion()) return undefined;
++    let t = 0;
++    const start = window.setTimeout(() => {
++      setI((v) => (v + 1) % n);
++      t = window.setInterval(() => { if (!document.hidden) setI((v) => (v + 1) % n); }, NY_TURN_MS);
++    }, NY_TURN_MS + k * 250);
++    return () => { window.clearTimeout(start); window.clearInterval(t); };
++  }, [n, awake, hold, k]);
++  // The next picture is fetched ahead, so a change never shows an empty frame.
++  useEffect(() => { if (n > 1) { const img = new Image(); img.src = smallPhoto(cat.items[(i + 1) % n].image, 240); } }, [i, n, cat]);
++  const p = cat.items[i % n];
++  return (
++    <Link to={cat.href} className="sora-ny__card sora-ny__snowy" aria-label={`${cat.title}${cat.upTo > 0 ? `, up to ${cat.upTo}% off` : ''}`}
++      onPointerEnter={() => setHold(true)} onPointerLeave={() => setHold(false)}>
++      <span className="sora-ny__ctitle"><b>{cat.title}</b>{cat.upTo > 0 && <em>Up to {cat.upTo}%</em>}</span>
++      <span key={i} className="sora-ny__turn">
++        <span className="sora-ny__cimg">
++          <img src={smallPhoto(p.image, 240)} alt="" width="240" height="240" decoding="async" />
++          {p.off > 0 && <span className="sora-ny__save">{p.off}% off</span>}
++        </span>
++        <span className="sora-ny__cname">{p.name.split(' - ')[0]}</span>
++        <span className="sora-ny__cprice"><b>{rupees(p.price)}</b>{p.mrp > p.price && <s>{rupees(p.mrp)}</s>}</span>
++      </span>
++    </Link>
++  );
++}
++
++function useAwake() {
++  const ref = useRef(null);
++  const [awake, setAwake] = useState(true);
++  useEffect(() => {
++    const el = ref.current;
++    if (!el || typeof IntersectionObserver !== 'function') return undefined;
++    const io = new IntersectionObserver(([e]) => setAwake(e.isIntersecting), { rootMargin: '80px 0px' });
++    io.observe(el);
++    return () => io.disconnect();
++  }, []);
++  return [ref, awake];
++}
++
++export default function NewYearDeals() {
++  const tiles = useNYCategories();
++  const [ref, awake] = useAwake();
++  const year = NEW_YEAR.year;
++  if (Array.isArray(tiles) && tiles.length === 0) return null;
++  const loading = tiles === undefined;
++  // Whole rows only: twelve, six or three tiles (a phone shows six at most).
++  const all = loading ? [] : tiles;
++  const cats = all.slice(0, all.length >= 12 ? 12 : all.length >= 6 ? 6 : all.length >= 3 ? 3 : all.length);
++  return (
++    <section ref={ref} className={`sora-ny${awake ? '' : ' is-asleep'}`} aria-label={`Happy New Year ${year} deals`}>
++      <div className="sora-ny__scene">
++        <div className="sora-ny__sky" aria-hidden="true">
++          <span className="sora-ny__sun" />
++          <span className="sora-ny__cloud sora-ny__cloud--a" /><span className="sora-ny__cloud sora-ny__cloud--b" /><span className="sora-ny__cloud sora-ny__cloud--c" />
++          <span className="sora-ny__bird sora-ny__bird--a"><svg viewBox="0 0 24 10"><path d="M1 7 Q6 1 12 6 Q18 1 23 7" /></svg></span>
++          <span className="sora-ny__bird sora-ny__bird--b"><svg viewBox="0 0 24 10"><path d="M1 7 Q6 1 12 6 Q18 1 23 7" /></svg></span>
++        </div>
++        <Bunting />
++        {/* Ruby's own touches (shown only by the Ruby member sheet, member-ruby.css): a hanging emerald and a crest line. */}
++        <span className="sora-ny__gem" aria-hidden="true"><i className="sora-ny__gemchain" />
++          <svg viewBox="0 0 40 48"><defs><linearGradient id="ny-em" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7FE3B5" /><stop offset=".5" stopColor="#1D8A5C" /><stop offset="1" stopColor="#0B4A30" /></linearGradient></defs>
++            <path d="M20 2 L37 16 L20 46 L3 16 Z" fill="url(#ny-em)" stroke="#E9B08A" strokeWidth="1.6" />
++            <path d="M3 16 H37 M12 16 L20 2 L28 16 M12 16 L20 46 L28 16" stroke="rgba(255,255,255,.45)" strokeWidth=".9" fill="none" />
++            <path d="M9 13 L15 8" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" opacity=".85" />
++          </svg>
++        </span>
++        <header className="sora-ny__head">
++          <span className="sora-ny__kicker"><i />SORA LIFESTYLE<i /></span>
++          <span className="sora-ny__crest" aria-hidden="true"><svg viewBox="0 0 24 16"><path d="M2 14 L4 4 L9 9 L12 2 L15 9 L20 4 L22 14 Z" /></svg>Ruby member<svg viewBox="0 0 24 16"><path d="M2 14 L4 4 L9 9 L12 2 L15 9 L20 4 L22 14 Z" /></svg></span>
++          <h2 className="sora-ny__title">
++            <span className="sora-ny__happy">Happy New Year</span>
++            <Year year={year} />
++          </h2>
++          <Countdown year={year} />
++        </header>
++        <div className="sora-ny__land" aria-hidden="true">
++          {PINES.map(([x, s], k) => <Pine key={k} x={x} size={s} />)}
++          <svg className="sora-ny__hill sora-ny__hill--back" viewBox="0 0 1000 100" preserveAspectRatio="none"><path d="M0 40 C 120 10, 260 12, 380 38 S 620 70, 760 34 S 930 8, 1000 26 V100 H0 Z" /></svg>
++          <span className="sora-ny__actor sora-ny__actor--snowman"><Snowman /></span>
++          <span className="sora-ny__actor sora-ny__actor--kid"><Kid /><i className="sora-ny__flyball" /><i className="sora-ny__poof" /></span>
++          <svg className="sora-ny__hill sora-ny__hill--front" viewBox="0 0 1000 100" preserveAspectRatio="none"><path d="M0 58 C 140 40, 300 44, 450 60 S 760 74, 1000 52 V100 H0 Z" /><path className="sora-ny__hill-edge" d="M0 58 C 140 40, 300 44, 450 60 S 760 74, 1000 52" /></svg>
++        </div>
++      </div>
++      <span className="sora-ny__fall" aria-hidden="true"><b style={{ backgroundImage: SNOW_SHEET, '--h': `${SHEET}px` }} /></span>
++      <div className="sora-ny__in">
++        {/* Category tiles (2026-12-27, owner: "sab categories mein product change hote rehne chahiye ek ke baad ek …
++            2 sec mein"): BioSash, Atomy, Suits, Shawls, Leather jackets, Mom's Trust, then more on a wide screen,
++            each turning through its own products, three across on a phone, six on a wide screen. */}
++        <div className="sora-ny__deals" aria-busy={loading || undefined}>
++          <div className="sora-ny__dhead">
++            <h3 className="sora-ny__dtitle">New Year deals</h3>
++            <Link to="/offers" className="sora-ny__dall">See all <span aria-hidden="true">›</span></Link>
++          </div>
++          <div className="sora-ny__grid">
++            {loading && Array.from({ length: 6 }, (_, k) => <span key={k} className="sora-ny__ghost" aria-hidden="true" />)}
++            {cats.map((c, k) => <CategoryTile key={c.id} cat={c} awake={awake} k={k} />)}
++          </div>
++        </div>
++      </div>
++    </section>
++  );
++}
 diff --git a/src/components/OffersShowcase.jsx b/src/components/OffersShowcase.jsx
 index ba0cb615..7dc66d31 100644
 --- a/src/components/OffersShowcase.jsx
@@ -2958,6 +3319,36 @@ index a6f72857..dad00b87 100644
                        <span className="dp__txt">
                          {it.brand && <small>{it.brand}</small>}
                          <span className="dp__name">{it.name}</span>
+diff --git a/src/components/SeasonSwitch.jsx b/src/components/SeasonSwitch.jsx
+index ecb5daf1..006911c5 100644
+--- a/src/components/SeasonSwitch.jsx
++++ b/src/components/SeasonSwitch.jsx
+@@ -1,13 +1,21 @@
+ import { useEffect } from 'react';
+ import WinterDeals from './WinterDeals.jsx';
++import NewYearDeals from './NewYearDeals.jsx';
+ import { setSeasonTab } from '../lib/seasonTab.js';
++import { seasonBand } from '../lib/newYear.js';
+ 
+ // ============================================================
+-// The top of the homepage: the blue winter band (owner, 2026-12-07: "red green wali theme achi nhi lag rhi,
+-// blue wali hi theek thi … usme snow and santa clause add krdo"). The red-and-green Christmas panel is off;
+-// its parts (Santa, the sleigh, the hat) now live in the winter band. ChristmasShop.jsx stays for next year.
++// The top of the homepage, by date (lib/newYear.js):
++//   November to 25 December: the blue winter band with snow and Santa (owner, 2026-12-07).
++//   26 December to 7 January: the New Year band, midnight and champagne gold (owner, 2026-12-27:
++//   "christmas theme hta ke ab new year theme bnao").
++//   After that: nothing, so Christmas does not come back in January.
++// ChristmasShop.jsx (the old red-and-green panel) stays in the code for next year.
+ // ============================================================
+ export default function SeasonSwitch() {
++  const band = seasonBand();
+   useEffect(() => { setSeasonTab('winter'); }, []);
+-  return <WinterDeals />;
++  if (band === 'newyear') return <NewYearDeals />;
++  if (band === 'christmas') return <WinterDeals />;
++  return null;
+ }
 diff --git a/src/components/ShopByOccasion.jsx b/src/components/ShopByOccasion.jsx
 index 002aae86..59fcf846 100644
 --- a/src/components/ShopByOccasion.jsx
@@ -3963,6 +4354,24 @@ index 0e8673c3..4feeb0f8 100644
    return OAUTH_ERROR_MESSAGES[code]
      || 'We could not complete that sign-in. Please try again, or use your email and password.';
  }
+diff --git a/src/lib/brands.js b/src/lib/brands.js
+index c1656752..599d5e73 100644
+--- a/src/lib/brands.js
++++ b/src/lib/brands.js
+@@ -11,9 +11,12 @@ export const BRANDS = Object.freeze([
+     text: 'Ayurvedic and herbal care: oils, powders, juices and supplements for everyday wellness.' }),
+   Object.freeze({ id: 'atomy', page: '/brands/atomy', story: "Atomy is a Korean brand known for its skin care, the HemoHIM wellness range, supplements and personal care. On SORA you'll find their range at Atomy's own prices.", name: 'Atomy', store: 'Wellness', href: '/shop?q=atomy', image: 'https://image.atomy.com/IN/goods/D00190/D00190_00.jpg?w=720&h=720',
+     text: 'Korean skin care, HemoHIM, supplements, hair and personal care.' }),
++  // Modicare (owner, 2026-12-29): a main brand beside Biosash and Atomy, so no tieUp here (modicare.js).
++  Object.freeze({ id: 'modicare', page: '/brands/modicare', story: "Modicare is an Indian company behind Well supplements, Hemp Lab, Schloka and Forest Nectar skin care, Salon Professional hair care and Soul Flavours foods. On SORA you'll find their range at Modicare's own MRP.", name: 'Modicare', store: 'Wellness', href: '/shop?q=modicare', image: 'https://media.modicare.com/ProductCategory/thumb/MCHL02_ZoomImage__270920230925191028244015.jpg', whole: true,
++    text: 'Well supplements, skin, hair and body care, teas and foods.' }),
+   // New tie-ups (owner, 2026-12-19). Their products sit in the wellness store, brand "Fohoway" and "Noorly", at
+   // the brands' own prices (supabase/data/partners-fohoway-noorly-2026-12-19.json). tieUp: shown in the homepage's
+-  // "New tie-ups" band rather than in the nine-brand carousel.
++  // "New tie-ups" band rather than in Shop by brand.
+   Object.freeze({ id: 'fohoway', page: '/brands/fohoway', tieUp: true, story: 'Fohoway India makes food supplements, personal care and home health equipment. On SORA you’ll find their range at Fohoway’s own prices.', name: 'Fohoway', store: 'Wellness', href: '/shop?q=fohoway', image: '/img/partners/fohoway/fohoway-all-plant-protein.webp',
+     text: 'Supplements, personal care and health equipment.' }),
+   Object.freeze({ id: 'noorly', page: '/brands/noorly', tieUp: true, story: 'Noorly makes laundry pods, laundry sheets and washer care for Indian homes. On SORA you’ll find their range at Noorly’s own prices.', name: 'Noorly', store: 'Wellness', href: '/shop?q=noorly', image: '/img/partners/noorly/noorly-teddy-powerpods-5-in-1.webp',
 diff --git a/src/lib/cardFilm/draw.js b/src/lib/cardFilm/draw.js
 new file mode 100644
 index 00000000..cd94a8fc
@@ -4613,6 +5022,19 @@ index a76695e9..2d324ca0 100644
  }
  
  // Canonical formatter for creator-program FINANCIAL amounts — earnings,
+diff --git a/src/lib/helpFaq.js b/src/lib/helpFaq.js
+index 53b9d542..e59da3c7 100644
+--- a/src/lib/helpFaq.js
++++ b/src/lib/helpFaq.js
+@@ -24,7 +24,7 @@ export const HELP_TOPICS = Object.freeze([
+   Object.freeze({ id: 'shopping', title: 'Shopping', items: [
+     { q: 'How do I choose the right size?', a: 'On fashion product pages with letter sizes, open “Size guide” and use “Find my size”: type your chest or bust in inches and it suggests a size. Between two sizes, choose the larger.' },
+     { q: 'Do you take bulk orders?', a: 'Yes. On any product page, tap “Ask for a bulk price” to message us on WhatsApp for a bulk price and delivery time.' },
+-    { q: 'Which brands do you sell?', a: 'Our own range plus partner brands such as Biosash, Atomy, Weavers Villa, Leather Factory, Taj Leather and Ansari Fashion, each at its own prices.', link: { to: '/brands', label: 'Our brands' } },
++    { q: 'Which brands do you sell?', a: 'Our own range plus partner brands such as Biosash, Atomy, Modicare, Weavers Villa, Leather Factory, Taj Leather and Ansari Fashion, each at its own prices.', link: { to: '/brands', label: 'Our brands' } },
+     { q: 'Can I reorder something I bought before?', a: 'Yes. In My Orders, “Buy it again” puts the items that are still in stock back in your bag.', link: { to: '/account/orders', label: 'My Orders' } },
+     { q: 'How do I delete my account?', a: 'Ask us on WhatsApp or by email from the number or address on your account; we confirm it is you and delete it within 30 days.', link: { to: '/delete-account', label: 'Delete your account' } },
+     { q: 'How do I save products for later?', a: 'Tap the heart on any product. Your wishlist also tells you when a saved product’s price has dropped.', link: { to: '/wishlist', label: 'Wishlist' } },
 diff --git a/src/lib/memberTheme.js b/src/lib/memberTheme.js
 index f6db2442..88b83a30 100644
 --- a/src/lib/memberTheme.js
@@ -4845,11 +5267,49 @@ index 986dbfc7..e32134bd 100644
  ]);
  
  /** How many benefits a tier carries (its own list). Pure. */
+diff --git a/src/lib/modicare.js b/src/lib/modicare.js
+new file mode 100644
+index 00000000..3fc024e6
+--- /dev/null
++++ b/src/lib/modicare.js
+@@ -0,0 +1,24 @@
++// ============================================================
++// Modicare (owner, 2026-12-29: "modicare ki company ke sath tie up hua hai … atomy biosash jaise isko main rakhna").
++// Their products sit in the wellness store, brand "Modicare", at Modicare's own MRP
++// (supabase/data/partners-modicare-2026-12-29.json). A main brand: third in Shop by brand, with its own row on the
++// homepage beside Biosash's and its own page, not in the "New tie-ups" band.
++// ============================================================
++export const MODICARE_LISTING = '/shop?q=modicare';
++export const MODICARE_SECTION = Object.freeze({ hidden: false, title: 'The Modicare range' });
++
++/** The kinds people come for first; home care last. */
++const ORDER = ['skin-care', 'supplements', 'hair-care', 'bath-body', 'juices-drinks', 'wellness', 'mens-care', 'body-building', 'personal-care'];
++
++/** Up to `max` buyable Modicare products, their kinds taking turns, each in the catalogue's order. Pure. */
++export function modicarePicks(list, max = 16) {
++  const lanes = new Map(ORDER.map((c) => [c, []]));
++  for (const p of Array.isArray(list) ? list : []) {
++    if (!p || !p.slug || !p.image || !(p.price > 0) || !(Number(p.stock) > 0) || String(p.brand || '').trim().toLowerCase() !== 'modicare') continue;
++    if (!lanes.has(p.category)) lanes.set(p.category, []);
++    lanes.get(p.category).push(p);
++  }
++  const queues = [...lanes.values()]; const out = [];
++  while (out.length < max && queues.some((q) => q.length)) for (const q of queues) if (q.length && out.length < max) out.push(q.shift());
++  return out;
++}
 diff --git a/src/lib/motion.js b/src/lib/motion.js
-index 7196cfa4..3292dde2 100644
+index 7196cfa4..76274a44 100644
 --- a/src/lib/motion.js
 +++ b/src/lib/motion.js
-@@ -22,11 +22,11 @@ const STAGGER_MS = 45;
+@@ -7,6 +7,7 @@
+ //   · decoration never blocks a tap or changes what a button does.
+ // ============================================================
+ import { isWinterSeason } from './winterDeals.js';
++import { isNewYearSeason } from './newYear.js';
+ 
+ export const reducedMotion = () => {
+   try { return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
+@@ -22,11 +23,11 @@ const STAGGER_MS = 45;
  const STAGGER_MAX = 7;
  
  /** Whether an element should get the reveal: below the fold, not inside something that has it. Pure-ish. */
@@ -4863,7 +5323,7 @@ index 7196cfa4..3292dde2 100644
    return r.height > 0 && r.top > viewportH * 0.9;
  }
  
-@@ -47,9 +47,10 @@ function installReveal() {
+@@ -47,9 +48,10 @@ function installReveal() {
    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.01 });
    const scan = () => {
      const h = window.innerHeight;
@@ -4877,6 +5337,202 @@ index 7196cfa4..3292dde2 100644
      }
    };
    let queued = 0;
+@@ -195,7 +197,8 @@ function installPullSnow() {
+ /** A short shower of snowflakes from the top of the screen. */
+ export function snowFlurry(count = 14) {
+   if (reducedMotion() || typeof document === 'undefined') return;
+-  const box = document.createElement('div'); box.className = 'sora-flurry'; box.setAttribute('aria-hidden', 'true');
++  // In the New Year week the shower is gold dust in place of snow (2026-12-27, new-year.css).
++  const box = document.createElement('div'); box.className = isNewYearSeason() ? 'sora-flurry sora-flurry--gold' : 'sora-flurry'; box.setAttribute('aria-hidden', 'true');
+   for (let i = 0; i < count; i += 1) {
+     const f = document.createElement('i');
+     f.style.left = `${(i * 37 + 11) % 100}%`; f.style.setProperty('--s', `${4 + (i % 4) * 2}px`);
+@@ -210,7 +213,7 @@ export function snowFlurry(count = 14) {
+ // Every ornament off the screen stops moving, and while a finger scrolls the page the ornaments on it hold still too,
+ // so the phone's whole effort goes into the scroll. Buttons, menus and anything being used are never touched.
+ export const RESTS = 'main section, main .hc2, main .hc2-deco, main .hc2-ribbon, main .fun, .sora-muffler, footer';
+-const DECOR = '.sora-winter, .sora-muffler, .hc2, .hc2-deco, .hc2-ribbon, .hc2-seals, .fun, .fxs, .hp, .os';
++const DECOR = '.sora-winter, .sora-ny, .sora-muffler, .hc2, .hc2-deco, .hc2-ribbon, .hc2-seals, .fun, .fxs, .hp, .os';
+ function installRest() {
+   if (typeof IntersectionObserver !== 'function') return () => {};
+   const root = document.documentElement; const seen = new WeakSet();
+diff --git a/src/lib/newYear.js b/src/lib/newYear.js
+new file mode 100644
+index 00000000..9b67683d
+--- /dev/null
++++ b/src/lib/newYear.js
+@@ -0,0 +1,67 @@
++// ============================================================
++// The seasonal band at the top of the homepage, by date (India time), 2026-12-27.
++// Owner: "christmas theme hta ke ab new year theme bnao". Christmas is over, so:
++//
++//   1 Nov – 25 Dec   the winter band, dressed for Christmas (WinterDeals.jsx)
++//   NEW_YEAR window  the New Year band, midnight and champagne gold (NewYearDeals.jsx)
++//   after it         no seasonal band, so Christmas never comes back in January
++//
++// To switch the New Year band off early, set NEW_YEAR.on to false. To move its dates,
++// change from / to (inclusive, YYYY-MM-DD in India time). Nothing else needs touching:
++// SeasonSwitch.jsx and Header.jsx both ask seasonBand().
++// ============================================================
++import { isWinterSeason } from './winterDeals.js';
++
++export const NEW_YEAR = Object.freeze({ on: true, from: '2026-12-26', to: '2027-01-07', year: 2027 });
++
++/** YYYY-MM-DD for a moment, in India time. */
++export const istDay = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
++
++/** Whether the New Year band is showing on this date. */
++export function isNewYearSeason(now = Date.now(), cfg = NEW_YEAR) {
++  if (!cfg.on) return false;
++  const d = istDay(now);
++  return d >= cfg.from && d <= cfg.to;
++}
++
++/** The moment the new year starts in India: midnight IST, 1 January. */
++export const newYearAt = (year = NEW_YEAR.year) => Date.parse(`${year}-01-01T00:00:00+05:30`);
++
++/** 'christmas' | 'newyear' | null — which band the homepage shows today. */
++export function seasonBand(now = Date.now(), cfg = NEW_YEAR) {
++  if (isNewYearSeason(now, cfg)) return 'newyear';
++  if (!isWinterSeason(now)) return null;
++  const d = istDay(now);
++  const md = d.slice(5);
++  // Christmas runs from November up to and including 25 December; past that, January and
++  // February included, the winter band (Santa, trees, sleighs) stays away.
++  if (md >= '11-01' && md <= '12-25') return 'christmas';
++  return null;
++}
++
++/**
++ * The line under the heading. Before midnight on 31 December it counts down; on the day
++ * it welcomes the year; after that a quiet line. Pure, so it can be tested.
++ */
++export function newYearLine(now = Date.now(), year = NEW_YEAR.year) {
++  const at = newYearAt(year);
++  const left = at - now;
++  if (left > 0) {
++    const days = Math.ceil(left / 86400000);
++    if (days <= 1) {
++      const hours = Math.max(1, Math.ceil(left / 3600000));
++      return { kind: 'count', text: hours === 1 ? 'Under an hour to go' : `${hours} hours to go` };
++    }
++    return { kind: 'count', text: `${days} days to go` };
++  }
++  if (istDay(now) === `${year}-01-01`) return { kind: 'day', text: 'Welcome to a beautiful new year' };
++  return { kind: 'after', text: 'New year, new rituals' };
++}
++
++/** Days, hours and minutes left to midnight IST on 1 January, or null once the year has begun. Pure. */
++export function newYearCountdown(now = Date.now(), year = NEW_YEAR.year) {
++  const left = newYearAt(year) - now;
++  if (left <= 0) return null;
++  const mins = Math.ceil(left / 60000);
++  return { d: Math.floor(mins / 1440), h: Math.floor((mins % 1440) / 60), m: mins % 60 };
++}
+diff --git a/src/lib/newYearDeals.js b/src/lib/newYearDeals.js
+new file mode 100644
+index 00000000..f8163a63
+--- /dev/null
++++ b/src/lib/newYearDeals.js
+@@ -0,0 +1,98 @@
++import { useEffect, useState } from 'react';
++import { supabase } from './supabase.js';
++import { cataloguePrice } from './newArrivals.js';
++
++// ============================================================
++// The New Year band's category tiles (owner, 2026-12-27: "sab categories mein product change hote rehne chahiye
++// ek ke baad ek … 2 sec mein … ek category bioshash ki ek atomy ki then suits then shawls then leather jackets and
++// shawls mein men or women dono ek mein hi … aise hi baki ki categories jinme random products aate rhenge").
++// Each tile is one category; its products are shuffled once per visit and turned through one after another.
++// Every price is the product's own. A category with fewer than two products in stock with a picture is left out.
++// ============================================================
++
++/** The categories in the owner's order: the first six show on a phone, twelve on a wide screen. */
++export const NY_CATEGORIES = Object.freeze([
++  { id: 'biosash', title: 'BioSash', href: '/brands/biosash', wellness: (p) => /^bio\s*sash$/i.test(String(p.brand || '').trim()) || /^bio\s*sash\b/i.test(String(p.name || '')) },
++  { id: 'atomy', title: 'Atomy', href: '/brands/atomy', wellness: (p) => /^atomy$/i.test(String(p.brand || '').trim()) },
++  { id: 'suits', title: 'Suits', href: '/fashion/c/suits-dress-materials', slugs: ['suits-dress-materials'] },
++  { id: 'shawls', title: 'Shawls', href: '/fashion/c/womens-shawls', slugs: ['womens-shawls', 'mens-shawls'] },
++  { id: 'jackets', title: 'Leather jackets', href: '/fashion/c/mens-leather-jackets', slugs: ['mens-leather-jackets', 'womens-leather-jackets'] },
++  { id: 'momstrust', title: 'Mom’s Trust', href: '/category/mom-trust', wellness: (p) => /\bmom[’'`]?s?[\s-]*trust\b/i.test(`${p.name || ''} ${p.brand || ''}`) || p.category === 'mom-trust' },
++  { id: 'coats', title: 'Leather coats', href: '/fashion/c/mens-leather-coats', slugs: ['mens-leather-coats', 'womens-leather-coats'] },
++  { id: 'jewellery', title: 'Jewellery', href: '/fashion/jewellery', slugs: ['bangles', 'rings', 'necklaces', 'pendants', 'mangalsutra', 'bracelets', 'earrings'] },
++  { id: 'skininspired', title: 'SkinInspired', href: '/shop?q=skininspired', wellness: (p) => /^skin\s*inspired$/i.test(String(p.brand || '').trim()) },
++  { id: 'bags', title: 'Bags', href: '/fashion/c/handbags', slugs: ['handbags', 'sling-bags', 'clutches'] },
++  { id: 'dupattas', title: 'Dupattas', href: '/fashion/c/dupattas-phulkari', slugs: ['dupattas-phulkari', 'stoles'] },
++  { id: 'wallets', title: 'Wallets', href: '/fashion/c/mens-wallets', slugs: ['mens-wallets', 'card-holders'] },
++]);
++export const NY_PER_TILE = 12;
++export const NY_TURN_MS = 2000;
++/** Rows read per fashion tile; a tile shows twelve of them, picked at random. */
++export const NY_FASHION_PER_QUERY = 200;
++
++const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
++const off = (price, mrp) => (mrp > 0 && price > 0 && price < mrp ? Math.floor((1 - price / mrp) * 100 + 1e-9) : 0);
++
++/** A small seeded shuffle, so a test can fix the order and a visit gets its own. */
++export function shuffle(list, seed) {
++  const a = [...list]; let s = (seed >>> 0) || 1;
++  for (let i = a.length - 1; i > 0; i -= 1) { s = (s * 1664525 + 1013904223) >>> 0; const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
++  return a;
++}
++
++/** Fashion rows (catalogue_deal_rows) + wellness rows (products) → the tiles. Pure. */
++export function buildNYCategories(fashionRows, wellnessRows, seed = 1) {
++  const fashion = (Array.isArray(fashionRows) ? fashionRows : []).filter((r) => r?.slug && r?.image && r?.category_slug).map((r) => {
++    const price = cataloguePrice(r); const mrp = num(r.mrp);
++    return { cat: r.category_slug, name: r.name, href: `/fashion/p/${r.slug}`, image: r.image, price, mrp, off: off(price, mrp) };
++  }).filter((p) => p.price > 0);
++  const wellness = (Array.isArray(wellnessRows) ? wellnessRows : []).filter((r) => r?.slug && r?.image_url).map((r) => {
++    const mrp = num(r.original_price); const sale = num(r.sale_price); const price = sale > 0 ? sale : mrp;
++    return { brand: r.brand, category: r.category, name: r.name, href: `/product/${r.slug}`, image: r.image_url, price, mrp, off: off(price, mrp) };
++  }).filter((p) => p.price > 0);
++  return NY_CATEGORIES.map((c, k) => {
++    const pool = c.slugs ? fashion.filter((p) => c.slugs.includes(p.cat)) : wellness.filter(c.wellness);
++    const seen = new Set();
++    const items = shuffle(pool, seed + k * 7919).filter((p) => (seen.has(p.image) ? false : (seen.add(p.image), true))).slice(0, NY_PER_TILE)
++      .map(({ name, href, image, price, mrp, off: o }) => ({ name, href, image, price, mrp, off: o }));
++    if (items.length < 2) return null;
++    return { id: c.id, title: c.title, href: c.href, upTo: Math.max(0, ...pool.map((p) => p.off)), items };
++  }).filter(Boolean);
++}
++
++async function fetchRows(client = supabase) {
++  if (!client) return [[], []];
++  // One small query per fashion tile: the API returns at most 1,000 rows a call, and one query for every slug
++  // (about 1,550 rows) came back filled with jackets, coats and shawls, which left Suits, Jewellery and the rest out.
++  const fashionTile = (slugs) => client.from('catalogue_deal_rows').select('slug, name, mrp, sale_price, image, category_slug')
++    .eq('store', 'fashion').eq('in_stock', true).in('category_slug', slugs).limit(NY_FASHION_PER_QUERY);
++  const groups = NY_CATEGORIES.filter((c) => c.slugs).map((c) => c.slugs);
++  const [w, ...fs] = await Promise.all([
++    client.from('products').select('slug, name, brand, category, image_url, original_price, sale_price')
++      .eq('is_active', true).eq('stock', true).not('image_url', 'is', null)
++      .or('brand.ilike.biosash,brand.ilike.atomy,brand.ilike.skininspired,name.ilike.biosash%,name.ilike.%trust%,category.eq.mom-trust')
++      .limit(800),
++    ...groups.map(fashionTile),
++  ]);
++  return [fs.flatMap((f) => (f.error ? [] : f.data || [])), w.error ? [] : w.data || []];
++}
++
++// Once per visit: back to the homepage draws the tiles at once, in the same order.
++let cache = null; let pending = null;
++const SEED = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
++function load() {
++  if (cache) return Promise.resolve(cache);
++  if (!pending) pending = fetchRows().then(([f, w]) => { cache = buildNYCategories(f, w, SEED); return cache; }).finally(() => { pending = null; });
++  return pending;
++}
++
++/** undefined while loading, [] when there is nothing to show, else the tiles. */
++export function useNYCategories() {
++  const [tiles, setTiles] = useState(cache || undefined);
++  useEffect(() => {
++    let live = true;
++    load().then((v) => { if (live) setTiles(v); }, () => { if (live) setTiles([]); });
++    return () => { live = false; };
++  }, []);
++  return tiles;
++}
 diff --git a/src/lib/notifications.js b/src/lib/notifications.js
 index ce8f9a08..d6ac1719 100644
 --- a/src/lib/notifications.js
@@ -4973,10 +5629,10 @@ index ce8f9a08..d6ac1719 100644
 +}
 diff --git a/src/lib/photoSize.js b/src/lib/photoSize.js
 new file mode 100644
-index 00000000..bc44a781
+index 00000000..88fed268
 --- /dev/null
 +++ b/src/lib/photoSize.js
-@@ -0,0 +1,37 @@
+@@ -0,0 +1,39 @@
 +import { SMALL_PHOTO_KEYS } from '../data/smallPhotos.js';
 +
 +// ============================================================
@@ -5010,6 +5666,8 @@ index 00000000..bc44a781
 +  }
 +  if (/^https:\/\/d1311wbk6unapo\.cloudfront\.net\/.*\/tr:/.test(src)) return src.replace(/\bw-(\d+)\b/, (all, n) => (Number(n) <= w ? all : `w-${w}`));
 +  if (/^https:\/\/image\.atomy\.com\//.test(src)) { const now = src.match(/[?&]w=(\d+)/); return now && Number(now[1]) <= w ? src : `${src.replace(/\?.*$/, '')}?w=${w}&h=${w}`; }
++  // Modicare's server keeps a 470 px copy beside its 1300 px "_Big" pictures.
++  if (/^https:\/\/media\.modicare\.com\//.test(src)) return w <= 480 ? src.replace(/_([Bb])ig(?=[_.%])/, (all, b) => (b === 'B' ? '_Small' : '_small')) : src;
 +  if (/^https:\/\/m\.media-amazon\.com\/.*_SL\d+_/.test(src)) return src.replace(/_SL(\d+)_/, (all, n) => (Number(n) <= w ? all : `_SL${w}_`));
 +  if (w > 700) return src;
 +  const key = photoKey(src); return SMALL_PHOTO_KEYS.has(key) ? `/img/s/${key}-${w <= 240 ? 240 : 560}.webp` : src;
@@ -5325,6 +5983,19 @@ index 486c927a..d8e714bc 100644
 +    return blob && blob.type === 'image/webp' && blob.size < file.size * 0.75 ? new File([blob], webpName(file.name), { type: 'image/webp' }) : file;
 +  } catch { return file; } finally { image?.close?.(); }
 +}
+diff --git a/src/lib/storefrontContent.js b/src/lib/storefrontContent.js
+index 0088df02..9c428352 100644
+--- a/src/lib/storefrontContent.js
++++ b/src/lib/storefrontContent.js
+@@ -161,6 +161,8 @@ const WELLNESS = {
+     hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
+     cta: text(40, 'Button label'), link: link('Button link (empty: all Atomy products)'),
+   }, 'Atomy poster with category tiles'),
++  // Modicare (partner, 2026-12-29), under the Biosash row.
++  modicare: group({ hidden: hidden(), title: text(60, 'Heading') }, 'Modicare products (their range in the wellness store; hidden while there are none)'),
+   // Taj Leather (partner, 2026-11-11), under Atomy; the posters also lead the Fashion home.
+   tajPosters: group({
+     hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
 diff --git a/src/lib/systemBarColor.js b/src/lib/systemBarColor.js
 index cff01b2d..ce2e93bc 100644
 --- a/src/lib/systemBarColor.js
@@ -5368,10 +6039,17 @@ index cff01b2d..ce2e93bc 100644
      });
    }
 diff --git a/src/lib/winterDeals.js b/src/lib/winterDeals.js
-index 271e8505..ed8add9a 100644
+index 271e8505..e9ebe22d 100644
 --- a/src/lib/winterDeals.js
 +++ b/src/lib/winterDeals.js
-@@ -37,7 +37,9 @@ export const HERO_MAX = 8;
+@@ -34,10 +34,16 @@ const HERO_SLUGS = ['mufflers-caps', 'stoles', 'womens-shawls', 'mens-shawls'];
+ const ALL_SLUGS = [...new Set([...WINTER_TILES.flatMap((t) => t.slugs), ...HERO_SLUGS])];
+ export const WINTER_MIN_TILES = 3;
+ export const HERO_MAX = 8;
++/** How many pictures a New Year ticket turns through. */
++export const GALLERY_MAX = 8;
++/** How many deals the New Year band's grid can show (six on a phone, twelve on a wide screen). */
++export const PICKS_MAX = 12;
  export const HERO_EVERY_MS = 1500;
  
  /** Whether the band is in season on this date (India time): November to February. */
@@ -5382,6 +6060,45 @@ index 271e8505..ed8add9a 100644
    const m = Number(new Date(now).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata', month: 'numeric' }));
    return m === 11 || m === 12 || m === 1 || m === 2;
  }
+@@ -66,7 +72,9 @@ export function winterDeals(rows) {
+   const tiles = WINTER_TILES.map((t) => {
+     const items = live.filter((r) => t.slugs.includes(r.cat) && r.off > 0)
+       .sort((a, b) => b.off - a.off || num(a.sort_order) - num(b.sort_order));
+-    return items.length >= 2 ? { ...t, upTo: items[0].off, images: items.slice(0, 3).map((r) => r.image) } : null;
++    // gallery (2026-12-27): up to eight pictures, one picture each, for the New Year tickets that show products one after another.
++    const seenG = new Set(); const gallery = items.map((r) => r.image).filter((src) => (seenG.has(src) ? false : (seenG.add(src), true))).slice(0, GALLERY_MAX);
++    return items.length >= 2 ? { ...t, upTo: items[0].off, images: items.slice(0, 3).map((r) => r.image), gallery } : null;
+   }).filter(Boolean);
+   // The hero tile turns through up to HERO_MAX deals (owner, 2026-11-20: "har 1.5 second mein
+   // product change"): the cheapest discounted everyday pieces, one picture each, no repeats.
+@@ -91,9 +99,10 @@ export function brandDeals(list) {
+   const tiles = BRAND_TILES.map((t) => {
+     const items = live.filter(t.test).sort((a, b) => b.off - a.off || num(a.sortOrder) - num(b.sortOrder));
+     const seen = new Set();
+-    const images = items.map((p) => p.image).filter((src) => (seen.has(src) ? false : (seen.add(src), true))).slice(0, 3);
++    const all = items.map((p) => p.image).filter((src) => (seen.has(src) ? false : (seen.add(src), true)));
++    const images = all.slice(0, 3);
+     // A brand with nothing discounted today still shows, as a gift pick with no number (never an invented one).
+-    return images.length >= 2 ? { id: t.id, title: t.title, href: t.href, upTo: items[0].off, images } : null;
++    return images.length >= 2 ? { id: t.id, title: t.title, href: t.href, upTo: items[0].off, images, gallery: all.slice(0, GALLERY_MAX) } : null;
+   }).filter(Boolean);
+   // The hero turns through the brands in turn (BioSash, Mom's Trust, SkinInspired, Luxiyomart), each brand's
+   // biggest discount first, one picture each, so it never shows eight soaps in a row.
+@@ -122,7 +131,13 @@ export function combineDeals(fashion, brand) {
+   const tiles = TILE_ORDER.map((id) => byId.get(id)).filter(Boolean);
+   if (tiles.length < WINTER_MIN_TILES) return null;
+   const heroes = brand?.heroes?.length ? brand.heroes : (fashion?.heroes || []);
+-  return { tiles, hero: heroes[0] || null, heroes };
++  // picks (2026-12-27, owner: "zayada products ek hi screen pe dikhe"): wellness and fashion deals taken in turn,
++  // one picture each, for the New Year band's product grid. Every price is the product's own.
++  const picks = []; const seen = new Set(); const a = [...(brand?.heroes || [])]; const b = [...(fashion?.heroes || [])];
++  while ((a.length || b.length) && picks.length < PICKS_MAX) {
++    for (const q of [a, b]) { const p = q.shift(); if (p && !seen.has(p.image) && picks.length < PICKS_MAX) { seen.add(p.image); picks.push(p); } }
++  }
++  return { tiles, hero: heroes[0] || null, heroes, picks };
+ }
+ 
+ /**
 diff --git a/src/lifestyle/LifestyleHome.jsx b/src/lifestyle/LifestyleHome.jsx
 index 2eda6d19..68260e09 100644
 --- a/src/lifestyle/LifestyleHome.jsx
@@ -5851,7 +6568,7 @@ index ae2cf6d8..9a40e13e 100644
          {t.count ? <span className="sora-cat__count">{t.count} {t.count === 1 ? 'product' : 'products'}</span> : null}
        </Link>
 diff --git a/src/pages/BrandPage.jsx b/src/pages/BrandPage.jsx
-index c3b73e8b..edfea254 100644
+index c3b73e8b..39666289 100644
 --- a/src/pages/BrandPage.jsx
 +++ b/src/pages/BrandPage.jsx
 @@ -10,6 +10,7 @@ import { BRANDS, brandImage } from '../lib/brands.js';
@@ -5862,6 +6579,15 @@ index c3b73e8b..edfea254 100644
  
  // ============================================================
  // /brands/:id — one partner brand's page (2026-11-13 redesign): its banner and
+@@ -42,7 +43,7 @@ export default function BrandPage() {
+       <div className="hx-wrap">
+         <nav className="hx-offers__crumbs" aria-label="Breadcrumb"><Link to="/">Home</Link> <Icon name="chevronRight" size={12} /> <Link to="/brands">Our brands</Link> <Icon name="chevronRight" size={12} /> <span>{brand.name}</span></nav>
+         <header className="sora-brand__hero">
+-          <div className={`sora-brand__img${brand.imageFrom ? ' is-whole' : ''}`}>{hero && <img src={hero} alt="" width="900" height="600" decoding="async" />}</div>
++          <div className={`sora-brand__img${(brand.imageFrom || brand.whole) ? ' is-whole' : ''}`}>{hero && <img src={hero} alt="" width="900" height="600" decoding="async" />}</div>
+           <div className="sora-brand__copy">
+             <p className="sora-brand__eyebrow">{brand.store} · on SORA LIFESTYLE</p>
+             <h1>{brand.name}</h1>
 @@ -81,7 +82,7 @@ export default function BrandPage() {
                    {shown.slice(0, paging.shown).map((c, i) => (
                      <li key={c.key}>
@@ -5872,7 +6598,7 @@ index c3b73e8b..edfea254 100644
                          <span className="hx-deals__price"><b>{money(c.price)}</b>{c.mrp ? <s>{money(c.mrp)}</s> : null}</span>
                        </Link>
 diff --git a/src/pages/Brands.jsx b/src/pages/Brands.jsx
-index 852cf3e7..40f2f7a9 100644
+index 852cf3e7..edfe11eb 100644
 --- a/src/pages/Brands.jsx
 +++ b/src/pages/Brands.jsx
 @@ -6,6 +6,7 @@ import { products } from '../data/products.js';
@@ -5883,11 +6609,22 @@ index 852cf3e7..40f2f7a9 100644
  
  // /brands — every partner brand on SORA Lifestyle (brands.js has the list).
  const isBiosash = (p) => productBrandName(p).toLowerCase() === 'biosash';
-@@ -41,7 +42,7 @@ export default function Brands() {
+@@ -27,7 +28,7 @@ function useCatalogueCounts() {
+ 
+ export default function Brands() {
+   const counts = brandCounts(products, brandOf, useCatalogueCounts());
+-  usePageMeta({ title: 'Our brands', description: 'The brands you can shop at SORA LIFESTYLE: Biosash, Atomy, Weavers Villa, Leather Factory, Taj Leather and Ansari Fashion.', path: '/brands' });
++  usePageMeta({ title: 'Our brands', description: 'The brands you can shop at SORA LIFESTYLE: Biosash, Atomy, Modicare, Weavers Villa, Leather Factory, Taj Leather and Ansari Fashion.', path: '/brands' });
+   return (
+     <div className="hx hx-brands">
+       <div className="hx-wrap">
+@@ -40,8 +41,8 @@ export default function Brands() {
+             return (
                <li key={b.id}>
                  <Link to={b.page} className="hx-brands__card">
-                   <span className={`hx-brands__img${b.imageFrom ? ' is-whole' : ''}`}>
+-                  <span className={`hx-brands__img${b.imageFrom ? ' is-whole' : ''}`}>
 -                    {img && <img src={img} alt="" width="600" height="450" loading={i < 3 ? 'eager' : 'lazy'} decoding="async" />}
++                  <span className={`hx-brands__img${(b.imageFrom || b.whole) ? ' is-whole' : ''}`}>
 +                    {img && <img src={smallPhoto(img, 480)} alt="" width="600" height="450" loading={i < 3 ? 'eager' : 'lazy'} decoding="async" />}
                    </span>
                    <span className="hx-brands__body">
@@ -6097,7 +6834,7 @@ index d48a7129..fac01ac5 100644
            </ul>
            <p><b>{chosen.length} of {HAMPER_MAX}</b> · {money(hamperTotal(chosen))}<span>{ready ? 'Ready to add' : `Pick ${HAMPER_MIN - chosen.length} more`}</span></p>
 diff --git a/src/pages/Home.jsx b/src/pages/Home.jsx
-index ab91f30f..258d49ae 100644
+index ab91f30f..4fa2fe3f 100644
 --- a/src/pages/Home.jsx
 +++ b/src/pages/Home.jsx
 @@ -1,4 +1,5 @@
@@ -6106,6 +6843,15 @@ index ab91f30f..258d49ae 100644
  import HomeCategories from '../components/HomeCategories.jsx';
  import HomeChapter, { HomeSeals, Deco, GoldRibbon } from '../components/HomeChapter.jsx';
  import { MemberPromo, CreatorPromo } from '../components/HomePromos.jsx';
+@@ -28,7 +29,7 @@ import { LuxuryBeds, Bedsheets } from '../components/HomeCategoryRails.jsx';
+ import RecentlyViewedHome from '../components/RecentlyViewedHome.jsx';
+ import OfferBanner from '../components/OfferBanner.jsx';
+ import GiftShop from '../components/GiftShop.jsx';
+-import { TopDeals, WishlistRail, BagReminder, BiosashRail } from '../components/HomeExtras.jsx';
++import { TopDeals, WishlistRail, BagReminder, BiosashRail, ModicareRail } from '../components/HomeExtras.jsx';
+ import { WhySoraLife } from '../components/HomeMarketplace.jsx';
+ import { ShopByConcerns } from '../components/HomeDiscoveryRails.jsx';
+ import { products } from '../data/products.js';
 @@ -65,6 +66,8 @@ export default function Home() {
  
    return (
@@ -6123,7 +6869,7 @@ index ab91f30f..258d49ae 100644
        <SeasonSwitch />
        <HomeCategories />
        {/* The promises as seals (HomeChapter.jsx), in place of the plain trust strip. */}
-@@ -101,10 +105,13 @@ export default function Home() {
+@@ -101,19 +105,26 @@ export default function Home() {
            stickers opens each part (HomeChapter.jsx). */}
        <OfferBanner wrap="hx-wrap" />
        <TopDeals />
@@ -6137,7 +6883,11 @@ index ab91f30f..258d49ae 100644
        <MemberPromo />
        {/* Biosash only, a card along every second (owner, 2026-12-19). */}
        <BiosashRail />
-@@ -114,6 +121,8 @@ export default function Home() {
++      {/* Modicare, a main brand like Biosash and Atomy (owner, 2026-12-29). */}
++      <ModicareRail />
+       <BrandCarousel />
+       {/* The new partners, Fohoway and Noorly (2026-12-19), straight under the brand carousel. */}
+       <NewTieUps />
        <Deco left={['jar']} right={['berries']} say={1} />
        <BrandSpotlight />
  
@@ -6146,7 +6896,7 @@ index ab91f30f..258d49ae 100644
        <HomeChapter n="I" title="Wellness" line="Everyday rituals, from Biosash and friends." art="bottle" props={['berries', 'jar']} theme="wellness" to="/category/wellness" cta="Shop wellness" chips={['Sea buckthorn juices', 'Face care', 'Supplements']} pops="wellness" />
        <BiosashRange />
        <Deco left={['capsule']} right={['juice']} />
-@@ -121,6 +130,8 @@ export default function Home() {
+@@ -121,6 +132,8 @@ export default function Home() {
        <HomeChapter n="II" title="Fashion" line="Leather, Banarasi silk and winter wear." art="bag" props={['heart', 'star']} side="left" theme="fashion" to="/fashion" cta="Shop fashion" chips={['Leather jackets', 'Banarasi silk', 'Shawls & stoles']} pops="fashion" />
        <LifestyleBanner />
        <Deco left={['star']} right={['heart']} />
@@ -6155,7 +6905,7 @@ index ab91f30f..258d49ae 100644
        <TajLeatherPosters />
        <AnsariPosters />
        <section className="hx sora-homeedits" aria-label="Edits"><div className="hx-wrap"><EditStrips /></div></section>
-@@ -132,6 +143,8 @@ export default function Home() {
+@@ -132,6 +145,8 @@ export default function Home() {
        <Deco left={['candle']} right={['plant']} say={2} />
        <LuxuryBeds />
  
@@ -6164,7 +6914,7 @@ index ab91f30f..258d49ae 100644
        <GiftShop />
        <Deco left={['berries']} right={['jar']} say={3} />
        <GoldRibbon />
-@@ -178,6 +191,8 @@ export default function Home() {
+@@ -178,6 +193,8 @@ export default function Home() {
        {/* 12 · CREATOR LEADERBOARD — the dark block that closes the page and
               runs into the footer. Absent until a creator has confirmed sales. */}
        <HomeLeaderboard />
@@ -6843,6 +7593,65 @@ index 3cf815b7..3492f522 100644
 +@media (min-width: 700px) { .cpop__box { width: min(520px, 92vw); height: min(780px, 92vh); border-radius: 28px; box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .7); } }
 +.chb-word { position: fixed; z-index: 75; left: 56px; bottom: calc(100px + env(safe-area-inset-bottom)); max-width: min(64vw, 260px); margin: 0; padding: 9px 14px; border: 1px solid #E2C98E; border-radius: 16px 16px 16px 4px; background: #FFFBF2; color: #14281F; font: 500 13px/1.4 Inter, sans-serif; animation: chb-pop .35s cubic-bezier(.2, .9, .3, 1.4) both; }
 +@media (prefers-reduced-motion: reduce) { .cpop, .cpop__box, .chb-word { animation: none; } }
+diff --git a/src/styles/member-ruby.css b/src/styles/member-ruby.css
+new file mode 100644
+index 00000000..e2578529
+--- /dev/null
++++ b/src/styles/member-ruby.css
+@@ -0,0 +1,53 @@
++/* ============================================================
++   Ruby only (2026-12-27, owner: "ice wala hi acha lag rha tha … usi mein ruby ki luxury add kro"). Appended to
++   public/member-theme-royal.css after Ruby's colour turn (build/build-css.mjs), so it reaches Ruby members alone and
++   its colours stay as written. The icy blue New Year day stays; Ruby adds emerald and rose gold: rose-gold 2027,
++   an emerald hanging from the bunting, a "Ruby member" crest, emerald and rose-gold bunting, and double rose-gold
++   frames on the cards. Silver, Gold and Platinum see the band as new-year.css has it.
++   ============================================================ */
++html.mt-plat .sora-ny { --ny-ink: #0E3B2A; --ny-ink2: #2F6B52; }
++html.mt-plat .sora-ny__flag--0 { background: #1D7A52; } html.mt-plat .sora-ny__flag--1 { background: #E8B08E; }
++html.mt-plat .sora-ny__flag--2 { background: #FFF8EE; } html.mt-plat .sora-ny__flag--3 { background: #0F5A3C; }
++html.mt-plat .sora-ny__cord path { stroke: rgba(184, 112, 76, .6); }
++html.mt-plat .sora-ny__kicker { color: #1D7A52; }
++html.mt-plat .sora-ny__kicker i { background: linear-gradient(90deg, transparent, #1D7A52); }
++html.mt-plat .sora-ny__happy { color: #0E3B2A; }
++html.mt-plat .sora-ny__digit { background: linear-gradient(180deg, #FFE6D3 6%, #EDB693 32%, #B8704C 56%, #F2C6A6 72%, #96533A 98%); -webkit-background-clip: text; background-clip: text; }
++html.mt-plat .sora-ny__year { filter: drop-shadow(0 2px 0 rgba(255, 255, 255, .95)) drop-shadow(0 8px 16px rgba(150, 83, 58, .28)); }
++
++/* The crest line under the kicker. */
++html.mt-plat .sora-ny__crest { display: inline-flex; align-items: center; gap: 7px; margin: 8px auto 0; padding: 5px 12px; border-radius: 999px;
++  font: 700 9.5px/1 Inter, system-ui, sans-serif; letter-spacing: .26em; text-transform: uppercase; color: #FFE6D3;
++  background: linear-gradient(180deg, #1D7A52, #0F5A3C); box-shadow: 0 0 0 1px #E8B08E, 0 6px 14px rgba(15, 90, 60, .25); }
++html.mt-plat .sora-ny__crest svg { width: 14px; height: 10px; fill: #E8B08E; }
++html.mt-plat .sora-ny__head { display: flex; flex-direction: column; align-items: center; }
++
++/* The emerald hanging from the bunting, swinging a little and catching the light. */
++html.mt-plat .sora-ny__gem { display: flex; position: absolute; top: 6px; right: 8%; z-index: 4; flex-direction: column; align-items: center; width: 24px;
++  transform-origin: 50% 0; animation: ny-gem 4.4s ease-in-out infinite; pointer-events: none; }
++html.mt-plat .sora-ny__gemchain { display: block; width: 1px; height: 30px; background: linear-gradient(180deg, rgba(184, 112, 76, .2), #B8704C); }
++html.mt-plat .sora-ny__gem svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 10px rgba(11, 74, 48, .35)) drop-shadow(0 0 6px rgba(127, 227, 181, .5)); animation: ny-gemglow 2.8s ease-in-out infinite; }
++@keyframes ny-gem { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
++@keyframes ny-gemglow { 0%, 100% { opacity: .9; } 50% { opacity: 1; } }
++
++html.mt-plat .sora-ny__cells > i { color: #B8704C; }
++html.mt-plat .sora-ny__cell b { color: #0E3B2A; background: rgba(255, 255, 255, .88); border-color: #E8B08E; box-shadow: 0 6px 14px rgba(150, 83, 58, .16); }
++html.mt-plat .sora-ny__cell small, html.mt-plat .sora-ny__line { color: #2F6B52; }
++
++/* The deal cards and chips: a rose-gold frame, emerald and rose-gold accents. */
++html.mt-plat .sora-ny__card { border-color: #fff; box-shadow: 0 0 0 1px rgba(184, 112, 76, .55), 0 0 0 3px #FFFDFB, 0 0 0 4px rgba(232, 176, 142, .5), 0 10px 22px rgba(14, 74, 51, .12); }
++html.mt-plat .sora-ny__card:hover { box-shadow: 0 0 0 1px rgba(184, 112, 76, .75), 0 0 0 3px #FFFDFB, 0 0 0 4px rgba(232, 176, 142, .8), 0 14px 28px rgba(14, 74, 51, .18); }
++html.mt-plat .sora-ny__cimg img { box-shadow: inset 0 0 0 1px rgba(184, 112, 76, .3); }
++html.mt-plat .sora-ny__save { color: #4A2414; background: linear-gradient(180deg, #FFE6D3, #E8B08E); }
++html.mt-plat .sora-ny__cprice b { color: #0E4A33; }
++html.mt-plat .sora-ny__cname, html.mt-plat .sora-ny__ctitle b { color: #0E3B2A; }
++html.mt-plat .sora-ny__ctitle em { color: #B8704C; }
++html.mt-plat .sora-ny__dtitle { color: #0E3B2A; }
++html.mt-plat .sora-ny__dtitle::after { content: ' ✦'; color: #B8704C; font-size: .7em; vertical-align: .2em; }
++html.mt-plat .sora-ny__dall { color: #1D7A52; }
++@media (min-width: 760px) {
++  html.mt-plat .sora-ny__gem { right: 20%; width: 34px; top: 8px; }
++  html.mt-plat .sora-ny__gemchain { height: 54px; }
++  html.mt-plat .sora-ny__crest { font-size: 10.5px; }
++}
++@media (prefers-reduced-motion: reduce) { html.mt-plat .sora-ny__gem, html.mt-plat .sora-ny__gem svg { animation: none; } }
 diff --git a/src/styles/member-theme.css b/src/styles/member-theme.css
 index 4607b262..89d5bf1b 100644
 --- a/src/styles/member-theme.css
@@ -7100,6 +7909,266 @@ index 08cfdad1..d1bb32a6 100644
 +.mw.is-flying .mwv__rays { animation: none; }
 +.mw.is-flying :is(.mwv__crest, .mwv__rays) { opacity: 0 !important; transition: opacity 0.4s ease; }
 +.mw--royal.mw--fine .mwv__gems { z-index: 1; }
+diff --git a/src/styles/new-year.css b/src/styles/new-year.css
+new file mode 100644
+index 00000000..db04f2f1
+--- /dev/null
++++ b/src/styles/new-year.css
+@@ -0,0 +1,254 @@
++/* ============================================================
++   The New Year band (NewYearDeals.jsx, 2026-12-27, v3) and the homepage header that meets it
++   (html.sora-nytop, set by Header.jsx). An icy winter day: pale sky, bunting, snowy hills, our
++   snowman and a child throwing snowballs, a snowy 2027, light snowfall, then category chips and a grid
++   of real deals, each card with fresh snow on top. Mobile first. Only transform and opacity
++   animate; everything rests off screen (.is-asleep, .mo-rest); nothing moves under reduced motion.
++   ============================================================ */
++.sora-ny {
++  --ny-sky: #9FD4F0; --ny-sky2: #CDE9F8; --ny-ice: #EEF7FD; --ny-snow-bg: #F6FBFF;
++  --ny-ink: #12305E; --ny-ink2: #3C5A82; --ny-coral: #E8505B; --ny-line: rgba(70, 130, 190, .22);
++  --ny-snow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 26' preserveAspectRatio='none'%3E%3Cpath d='M0 0 H200 V9 C192 13 183 8 173 11 C167 13 166 17 164 19.5 Q162 22.5 160 19.5 C158 16 157 13 150 12 C131 10 118 14 100 12 C84 10 71 15 57 12 C51 11 50 15 48 18 Q46 21 44 18 C42 14 41 12 35 12 C23 11 12 14 0 10 Z' fill='%23A9C8E4' transform='translate(0 1.8)'/%3E%3Cpath d='M0 0 H200 V9 C192 13 183 8 173 11 C167 13 166 17 164 19.5 Q162 22.5 160 19.5 C158 16 157 13 150 12 C131 10 118 14 100 12 C84 10 71 15 57 12 C51 11 50 15 48 18 Q46 21 44 18 C42 14 41 12 35 12 C23 11 12 14 0 10 Z' fill='%23FFFFFF'/%3E%3C/svg%3E");
++  position: relative; overflow: hidden; isolation: isolate; color: var(--ny-ink);
++  font-variant-numeric: lining-nums; font-feature-settings: 'lnum' 1;
++  background: linear-gradient(180deg, var(--ny-snow-bg) 0%, #EAF4FB 100%);
++  border-bottom: 1px solid var(--ny-line);
++}
++
++/* --- the scene: sky, bunting, heading, hills and the two of them ------------------ */
++.sora-ny__scene { position: relative; z-index: 1; background: linear-gradient(180deg, var(--ny-sky) 0%, var(--ny-sky2) 55%, var(--ny-ice) 100%); }
++.sora-ny__sky { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
++.sora-ny__sun { position: absolute; left: 50%; top: -140px; width: 560px; height: 340px; margin-left: -280px; border-radius: 50%;
++  background: radial-gradient(closest-side, rgba(255, 255, 255, .75), rgba(255, 255, 255, 0)); animation: ny-breathe 8s ease-in-out infinite; }
++.sora-ny__cloud { position: absolute; height: 34px; background: radial-gradient(closest-side, rgba(255, 255, 255, .95) 40%, rgba(255, 255, 255, 0) 100%); }
++.sora-ny__cloud::before, .sora-ny__cloud::after { content: ''; position: absolute; bottom: 30%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0)); }
++.sora-ny__cloud::before { left: 16%; width: 46%; height: 150%; } .sora-ny__cloud::after { left: 46%; width: 38%; height: 120%; }
++.sora-ny__cloud--a { left: -4%; top: 52px; width: 150px; animation: ny-drift 38s ease-in-out infinite alternate; }
++.sora-ny__cloud--b { right: -6%; top: 26px; width: 180px; animation: ny-drift 46s ease-in-out -12s infinite alternate-reverse; }
++.sora-ny__cloud--c { left: 38%; top: 120px; width: 120px; opacity: .7; animation: ny-drift 52s ease-in-out -20s infinite alternate; }
++.sora-ny__bird { position: absolute; width: 16px; opacity: .55; animation: ny-glide 14s ease-in-out infinite; }
++.sora-ny__bird svg { display: block; width: 100%; } .sora-ny__bird path { fill: none; stroke: #4E6F96; stroke-width: 1.6; stroke-linecap: round; }
++.sora-ny__bird--a { right: 22%; top: 70px; } .sora-ny__bird--b { right: 16%; top: 86px; width: 12px; animation-delay: -5s; }
++@keyframes ny-breathe { 0%, 100% { opacity: .8; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
++@keyframes ny-drift { to { transform: translateX(60px); } }
++@keyframes ny-glide { 0%, 100% { transform: translate(0, 0) scaleY(1); } 25% { transform: translate(-14px, -6px) scaleY(.6); } 50% { transform: translate(-26px, 2px) scaleY(1); } 75% { transform: translate(-12px, 6px) scaleY(.7); } }
++
++.sora-ny__bunting { position: absolute; left: 0; right: 0; top: 0; height: 40px; pointer-events: none; z-index: 2; }
++.sora-ny__cord { position: absolute; inset: 0 0 auto 0; width: 100%; height: 40px; }
++.sora-ny__cord path { fill: none; stroke: rgba(30, 70, 120, .4); stroke-width: 1.1; vector-effect: non-scaling-stroke; }
++.sora-ny__flag { position: absolute; left: var(--x); top: var(--y); width: 14px; height: 17px; margin-left: -7px; clip-path: polygon(0 0, 100% 0, 50% 100%);
++  transform-origin: 50% 0; animation: ny-flag 3.2s ease-in-out calc(var(--k) * -.35s) infinite; }
++.sora-ny__flag--0 { background: #F07A82; } .sora-ny__flag--1 { background: #F2C55C; } .sora-ny__flag--2 { background: #FFFFFF; } .sora-ny__flag--3 { background: #7FD1BE; }
++@keyframes ny-flag { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
++
++/* The heading. */
++.sora-ny__head { position: relative; z-index: 3; text-align: center; padding: 36px 16px 0; }
++.sora-ny__kicker { display: inline-flex; align-items: center; gap: 10px; font: 700 10px/1 Inter, system-ui, sans-serif; letter-spacing: .3em; color: var(--ny-ink2); padding-left: .3em; }
++.sora-ny__kicker i { display: block; width: 26px; height: 1px; background: linear-gradient(90deg, transparent, var(--ny-ink2)); }
++.sora-ny__kicker i:last-child { transform: scaleX(-1); }
++.sora-ny__title { margin: 8px 0 0; display: flex; flex-direction: column; align-items: center; line-height: 1; font-weight: 400; }
++.sora-ny__happy { font-family: 'Playfair Display', Georgia, serif; font-weight: 600; font-size: 19px; letter-spacing: .05em; color: var(--ny-ink); }
++.sora-ny__year { display: inline-flex; margin-top: 2px; font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 62px; letter-spacing: .03em; line-height: 1.12;
++  filter: drop-shadow(0 2px 0 rgba(255, 255, 255, .9)) drop-shadow(0 8px 14px rgba(30, 80, 140, .25)); }
++.sora-ny__digit { position: relative; display: block; height: 1.12em; line-height: 1.12em;
++  background: linear-gradient(180deg, #3E77BE 0%, #1F4F92 45%, #12305E 100%);
++  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
++/* Snow resting on each numeral. */
++.sora-ny__digit::after { content: ''; position: absolute; left: 14%; right: 14%; top: .19em; height: .15em; pointer-events: none;
++  background:
++    radial-gradient(30% 100% at 22% 100%, #fff 96%, transparent 100%),
++    radial-gradient(34% 120% at 55% 100%, #fff 96%, transparent 100%),
++    radial-gradient(26% 90% at 84% 100%, #fff 96%, transparent 100%);
++  filter: drop-shadow(0 1px 0 rgba(120, 165, 210, .7)); }
++.sora-ny__roll { display: block; height: 1.12em; overflow: hidden; }
++.sora-ny__rollin { display: flex; flex-direction: column; animation: ny-roll 1.2s cubic-bezier(.7, 0, .2, 1) .9s forwards; }
++@keyframes ny-roll { 0% { transform: translateY(0); } 70% { transform: translateY(-1.18em); } 100% { transform: translateY(-1.12em); } }
++
++.sora-ny__count { margin-top: 8px; display: inline-flex; }
++.sora-ny__cells { display: flex; align-items: flex-start; gap: 5px; }
++.sora-ny__cells > i { font: 700 16px/31px 'Playfair Display', Georgia, serif; font-style: normal; color: var(--ny-ink2); animation: ny-colon 2s steps(1) infinite; }
++.sora-ny__cell { display: flex; flex-direction: column; align-items: center; gap: 3px; }
++.sora-ny__cell b { display: block; min-width: 40px; padding: 4px 5px 3px; border-radius: 9px; font: 700 18px/1.2 'Playfair Display', Georgia, serif; color: var(--ny-ink);
++  background: rgba(255, 255, 255, .78); border: 1px solid #fff; box-shadow: 0 6px 14px rgba(40, 100, 160, .16); }
++.sora-ny__cell small { font: 700 8.5px/1 Inter, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--ny-ink2); }
++@keyframes ny-colon { 50% { opacity: .25; } }
++.sora-ny__line { margin: 10px 0 0; font: 600 13px/1.4 Inter, system-ui, sans-serif; color: var(--ny-ink2); }
++
++/* The land: far pines, two hills, and the snowman and child standing on them. */
++.sora-ny__land { position: relative; height: 84px; margin-top: -34px; pointer-events: none; }
++.sora-ny__pine { position: absolute; left: var(--x); bottom: 40px; width: var(--s); height: auto; margin-left: calc(var(--s) / -2); }
++.sora-ny__hill { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; }
++.sora-ny__hill--back { height: 70px; } .sora-ny__hill--back path { fill: #DDEEF9; }
++.sora-ny__hill--front { height: 54px; z-index: 2; } .sora-ny__hill--front path { fill: var(--ny-snow-bg); }
++.sora-ny__hill--front .sora-ny__hill-edge { fill: none; stroke: #CFE3F3; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
++.sora-ny__actor { position: absolute; bottom: 14px; z-index: 3; }
++.sora-ny__actor svg { display: block; width: 100%; height: auto; overflow: visible; }
++.sora-ny__actor--snowman { left: 2%; width: 80px; bottom: 10px; }
++.sora-ny__actor--kid { right: 3%; width: 60px; bottom: 13px; }
++
++/* The snowman: a slow sway, a wave, a blink, a sparkler that fizzes. */
++.sora-ny__sm-body { transform-origin: 60px 150px; animation: ny-sway 4s ease-in-out infinite; }
++.sora-ny__sm-wave { transform-origin: 82px 72px; animation: ny-wave 1.6s ease-in-out infinite; }
++.sora-ny__blink { transform-origin: 60px 37px; animation: ny-blink 4.5s ease-in-out infinite; }
++.sora-ny__spark { transform-origin: 8px 35px; animation: ny-spark .5s ease-in-out infinite alternate; }
++@keyframes ny-sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
++@keyframes ny-wave { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(22deg); } }
++@keyframes ny-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
++@keyframes ny-spark { from { transform: scale(.8) rotate(0deg); opacity: .85; } to { transform: scale(1.15) rotate(25deg); opacity: 1; } }
++
++/* The child: a little bounce, the throwing arm, the snowball's arc and its puff of snow. 3.2 s a throw. */
++.sora-ny__kid-body { transform-origin: 50px 140px; animation: ny-hop 3.2s ease-in-out infinite; }
++.sora-ny__kid-arm { transform-origin: 33px 79px; animation: ny-throw 3.2s cubic-bezier(.4, 0, .2, 1) infinite; }
++.sora-ny__inhand { animation: ny-inhand 3.2s steps(1) infinite; }
++.sora-ny__pom { transform-origin: 50px 30px; animation: ny-pom 3.2s ease-in-out infinite; }
++.sora-ny__flyball { position: absolute; left: 6%; top: 28%; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: inset -2px -2px 0 #CFE0EE, 0 2px 4px rgba(40, 90, 140, .2);
++  opacity: 0; animation: ny-fly 3.2s linear infinite; }
++.sora-ny__poof { position: absolute; left: -170%; top: 70%; width: 26px; height: 14px; border-radius: 50%;
++  background: radial-gradient(closest-side, #fff 60%, rgba(255, 255, 255, 0)); opacity: 0; animation: ny-poof 3.2s ease-out infinite; }
++@keyframes ny-hop { 0%, 50%, 100% { transform: translateY(0); } 58% { transform: translateY(-3px); } 66% { transform: translateY(0) scaleY(.98); } }
++@keyframes ny-throw { 0%, 45% { transform: rotate(14deg); } 58% { transform: rotate(30deg); } 64% { transform: rotate(-70deg); } 76% { transform: rotate(-40deg); } 100% { transform: rotate(14deg); } }
++@keyframes ny-inhand { 0% { opacity: 1; } 63% { opacity: 0; } 92% { opacity: 1; } }
++@keyframes ny-pom { 0%, 55%, 100% { transform: rotate(0); } 66% { transform: rotate(-14deg); } 78% { transform: rotate(8deg); } }
++@keyframes ny-fly {
++  0%, 62% { opacity: 0; transform: translate(0, 0) scale(1); }
++  63% { opacity: 1; transform: translate(0, 0); }
++  71% { transform: translate(-40px, -26px); }
++  79% { transform: translate(-80px, -32px); }
++  87% { transform: translate(-115px, -14px); }
++  93% { opacity: 1; transform: translate(-138px, 14px) scale(.9); }
++  94%, 100% { opacity: 0; transform: translate(-140px, 16px) scale(.6); }
++}
++@keyframes ny-poof { 0%, 92% { opacity: 0; transform: scale(.4); } 94% { opacity: 1; transform: scale(.8); } 100% { opacity: 0; transform: scale(1.6); } }
++
++/* Snow falling over the whole band, behind the cards. */
++.sora-ny__fall { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
++.sora-ny__fall b { position: absolute; left: 0; right: 0; top: calc(var(--h) * -1); height: calc(100% + var(--h)); background-size: 100% var(--h); background-repeat: repeat; opacity: .9; animation: ny-fall 16s linear infinite; }
++@keyframes ny-fall { to { transform: translate3d(0, var(--h), 0); } }
++
++/* --- fresh snow settled on the cards -------------------------------------------- */
++.sora-ny__snowy { position: relative; }
++.sora-ny__snowy::before { content: ''; position: absolute; left: -1px; right: -1px; top: -1px; height: 18px; z-index: 3; pointer-events: none;
++  background: var(--ny-snow) 0 0 / 100% 100% no-repeat; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
++.sora-ny__snowy::after { content: ''; position: absolute; left: 8%; right: 10%; top: -7px; height: 9px; z-index: 3; pointer-events: none;
++  background:
++    radial-gradient(20px 9px at 12% 100%, #fff 96%, transparent 100%),
++    radial-gradient(28px 11px at 38% 100%, #fff 96%, transparent 100%),
++    radial-gradient(18px 8px at 63% 100%, #fff 96%, transparent 100%),
++    radial-gradient(26px 10px at 86% 100%, #fff 96%, transparent 100%);
++  filter: drop-shadow(0 -1px 0 rgba(150, 190, 225, .6)); }
++
++/* --- the deals: category chips and a grid of real deals (2026-12-27, "zayada products ek hi screen pe dikhe") --- */
++.sora-ny__in { position: relative; z-index: 2; max-width: 1180px; margin: 0 auto; padding: 4px 12px 16px; }
++.sora-ny__deals { display: flex; flex-direction: column; gap: 10px; }
++.sora-ny__dhead { display: flex; align-items: baseline; justify-content: space-between; padding: 0 2px; }
++.sora-ny__dtitle { margin: 0; font-family: 'Playfair Display', Georgia, serif; font-size: 18px; font-weight: 700; color: var(--ny-ink); }
++.sora-ny__dall { font: 700 12px/1 Inter, system-ui, sans-serif; color: var(--ny-ink2); text-decoration: none; }
++.sora-ny__dall:hover { color: var(--ny-ink); }
++
++.sora-ny__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 8px; padding-top: 8px; }
++.sora-ny__grid > :nth-child(n + 7) { display: none; }
++.sora-ny__card { display: flex; flex-direction: column; gap: 4px; padding: 6px 6px 8px; border-radius: 12px; text-decoration: none; color: var(--ny-ink); min-width: 0;
++  background: linear-gradient(180deg, #DCEEFA 0%, #FFFFFF 22%); border: 1px solid #fff; box-shadow: 0 0 0 1px var(--ny-line), 0 8px 18px rgba(40, 100, 160, .12);
++  transition: transform .2s ease, box-shadow .2s ease; }
++.sora-ny__card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px rgba(70, 130, 190, .45), 0 12px 24px rgba(40, 100, 160, .18); }
++.sora-ny__card:active { transform: scale(.97); transition-duration: .08s; }
++.sora-ny__card:focus-visible, .sora-ny__dall:focus-visible { outline: 2px solid var(--ny-ink); outline-offset: 2px; }
++.sora-ny__card.sora-ny__snowy::before { height: 12px; }
++.sora-ny__card.sora-ny__snowy::after { top: -5px; height: 7px; left: 10%; right: 12%; }
++.sora-ny__ctitle { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding: 0 1px; min-width: 0; min-height: 30px; }
++.sora-ny__ctitle b { font: 700 12px/1.2 'Playfair Display', Georgia, serif; color: var(--ny-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
++.sora-ny__ctitle em { flex: none; font: 700 9.5px/1 Inter, system-ui, sans-serif; font-style: normal; color: #D63F4B; }
++.sora-ny__turn { display: flex; flex-direction: column; gap: 4px; animation: ny-turn .45s cubic-bezier(.2, .8, .2, 1) both; }
++@keyframes ny-turn { from { opacity: .4; transform: translateX(8px) scale(.985); } to { opacity: 1; transform: none; } }
++.sora-ny__cimg { position: relative; display: block; margin-top: 2px; overflow: hidden; border-radius: 9px; }
++.sora-ny__cimg img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 9px; background: #F1F7FC; }
++.sora-ny__save { position: absolute; top: 5px; left: 5px; padding: 3px 6px; border-radius: 999px; font: 700 9.5px/1 Inter, system-ui, sans-serif; color: #fff; background: var(--ny-coral); box-shadow: 0 2px 5px rgba(160, 40, 50, .3); }
++.sora-ny__cname { font: 500 11.5px/1.3 Inter, system-ui, sans-serif; color: var(--ny-ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
++.sora-ny__cprice { display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap; }
++.sora-ny__cprice b { font: 700 14px/1 Inter, system-ui, sans-serif; color: var(--ny-ink); }
++.sora-ny__cprice s { font-size: 10.5px; color: #6A7F9C; }
++.sora-ny__ghost { display: block; aspect-ratio: .72; border-radius: 12px; background: rgba(255, 255, 255, .7); box-shadow: 0 0 0 1px var(--ny-line); }
++
++@media (max-width: 380px) {
++  .sora-ny__year { font-size: 54px; }
++  .sora-ny__cell b { min-width: 38px; font-size: 17px; }
++  .sora-ny__actor--snowman { width: 68px; } .sora-ny__actor--kid { width: 50px; }
++  .sora-ny__cname { font-size: 11px; }
++}
++@media (min-width: 760px) {
++  .sora-ny__bunting, .sora-ny__cord { height: 54px; }
++  .sora-ny__flag { width: 20px; height: 24px; margin-left: -10px; }
++  .sora-ny__head { padding-top: 58px; }
++  .sora-ny__kicker { font-size: 11px; }
++  .sora-ny__happy { font-size: 28px; }
++  .sora-ny__year { font-size: 98px; }
++  .sora-ny__cell b { min-width: 54px; font-size: 24px; padding: 6px 7px 5px; }
++  .sora-ny__cells > i { line-height: 42px; font-size: 22px; }
++  .sora-ny__cell small { font-size: 9.5px; }
++  .sora-ny__cloud--a { top: 80px; width: 260px; height: 52px; } .sora-ny__cloud--b { top: 40px; width: 320px; height: 56px; } .sora-ny__cloud--c { top: 170px; width: 200px; height: 40px; }
++  .sora-ny__bird { width: 22px; } .sora-ny__bird--b { width: 16px; }
++  .sora-ny__land { height: 140px; margin-top: -86px; }
++  .sora-ny__hill--back { height: 100px; } .sora-ny__hill--front { height: 70px; }
++  .sora-ny__pine { bottom: 56px; transform: scale(1.35); transform-origin: 50% 100%; }
++  .sora-ny__actor--snowman { left: 9%; width: 124px; bottom: 18px; }
++  .sora-ny__actor--kid { right: 10%; width: 90px; bottom: 20px; }
++  .sora-ny__flyball { width: 14px; height: 14px; animation-name: ny-fly-wide; }
++  .sora-ny__poof { left: -255%; width: 40px; height: 20px; }
++  .sora-ny__in { padding: 8px 24px 26px; }
++  .sora-ny__deals { gap: 12px; }
++  .sora-ny__dtitle { font-size: 24px; }
++  .sora-ny__dall { font-size: 13px; }
++  .sora-ny__grid { grid-template-columns: repeat(6, 1fr); gap: 20px 14px; }
++  .sora-ny__grid > :nth-child(n + 7) { display: flex; }
++  .sora-ny__card { padding: 8px 8px 10px; gap: 6px; }
++  .sora-ny__card.sora-ny__snowy::before { height: 16px; }
++  .sora-ny__cname { font-size: 13px; }
++  .sora-ny__ctitle { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 6px; min-height: 0; }
++  .sora-ny__ctitle b { overflow: visible; white-space: normal; }
++  .sora-ny__ctitle b { font-size: 15px; } .sora-ny__ctitle em { font-size: 11px; }
++  .sora-ny__cprice b { font-size: 16px; } .sora-ny__cprice s { font-size: 12px; }
++  .sora-ny__save { font-size: 10.5px; padding: 4px 7px; }
++}
++@keyframes ny-fly-wide {
++  0%, 62% { opacity: 0; transform: translate(0, 0) scale(1); }
++  63% { opacity: 1; transform: translate(0, 0); }
++  71% { transform: translate(-80px, -50px); }
++  79% { transform: translate(-160px, -62px); }
++  87% { transform: translate(-230px, -30px); }
++  93% { opacity: 1; transform: translate(-275px, 24px) scale(.9); }
++  94%, 100% { opacity: 0; transform: translate(-280px, 28px) scale(.6); }
++}
++
++.sora-ny__gem, .sora-ny__crest { display: none; }
++
++/* Asleep off screen or while a finger scrolls; still for reduced motion (the year shows the new one). */
++.sora-ny.is-asleep *, .sora-ny.is-asleep *::before, .sora-ny.is-asleep *::after { animation-play-state: paused !important; }
++@media (prefers-reduced-motion: reduce) {
++  .sora-ny *, .sora-ny *::before, .sora-ny *::after { animation: none !important; transition: none !important; }
++  .sora-ny__rollin { transform: translateY(-1.12em); }
++  .sora-ny__fall, .sora-ny__flyball, .sora-ny__poof { display: none; }
++}
++
++/* --- the homepage header above the band: the same icy sky blue --------------------- */
++html.sora-nytop .sora-storebar { background: #8CCBEA; border-color: rgba(18, 48, 94, .12); }
++html.sora-nytop .sora-storebar__store { color: #1D3E6C; }
++html.sora-nytop .sora-storebar__store.is-on { background: #B9E0F5; color: #12305E; }
++html.sora-nytop .sora-storebar__link { color: #1D3E6C; }
++html.sora-nytop .sora-storebar__link:hover, html.sora-nytop .sora-storebar__link.is-on { color: #0B2347; }
++html.sora-nytop .sora-storebar__link svg { color: #12305E; }
++html.sora-nytop .v2-ann { background: #8CCBEA; color: #12305E; }
++html.sora-nytop .v2-hdr { background: linear-gradient(180deg, #92CEEC 0%, #9FD4F0 100%); border-color: rgba(18, 48, 94, .1); box-shadow: none; position: sticky; }
++html.sora-nytop .v2-hdr .v2-hdr__act, html.sora-nytop .v2-hdr .v2-hdr__act svg { color: #12305E; }
++html.sora-nytop .v2-hdr .v2-hdr__count, html.sora-nytop .v2-hdr [class*="badge"] { box-shadow: 0 0 0 2px #9FD4F0; }
++html.sora-nytop .v2-hdr .v2-hdr__search input { background: #fff; }
++html.sora-nytop .v2-hdr__nav { border-top-color: rgba(18, 48, 94, .12); }
++html.sora-nytop .v2-hdr__link { color: #12305E; }
++html.sora-nytop .v2-hdr__link:hover, html.sora-nytop .v2-hdr__link.active { color: #0B2347; border-bottom-color: #E8505B; }
++html.sora-nytop .v2-hdr__store { color: #12305E; }
++html.sora-nytop .sora-stickycats { background: #9FD4F0; border-color: rgba(18, 48, 94, .1); box-shadow: none; }
++html.sora-nytop .sora-stickycats a { background: rgba(255, 255, 255, .6) !important; color: #12305E !important; border-color: rgba(255, 255, 255, .9) !important; }
++html.sora-nytop .sora-stickycats a:hover { background: #fff !important; }
++
++/* --- the shower on pull-down and on an order placed: snow with gold and coral confetti -- */
++.sora-flurry--gold i:nth-child(2n) { border-radius: 2px; width: calc(var(--s) * .7); background: linear-gradient(180deg, #FFF1C9, #D9AE5C); box-shadow: 0 0 4px rgba(227, 194, 126, .6); }
++.sora-flurry--gold i:nth-child(4n) { background: linear-gradient(180deg, #FFB3BA, #E8505B); }
 diff --git a/src/styles/notifications.css b/src/styles/notifications.css
 index 32326c57..a7d6e76e 100644
 --- a/src/styles/notifications.css
@@ -7174,10 +8243,42 @@ index ddf69868..ba8b2ead 100644
 +@media (min-width: 761px) { .grday { grid-template-columns: 236px 1fr; gap: 26px; align-items: start; } .grday__pic { width: 236px; margin: 0; } .grday__go { justify-content: start; grid-template-columns: repeat(2, minmax(150px, auto)); } .grsteps { grid-template-columns: repeat(4, 1fr); } .grscore__top svg { width: 96px; height: 96px; } .grscore { grid-template-columns: 1fr 1fr; align-items: center; } .grscore > .dksteps, .grscore__all { grid-column: 1 / -1; } }
 +@media (prefers-reduced-motion: reduce) { .grscore circle + circle { transition: none; } }
 diff --git a/src/styles/sora-ds.css b/src/styles/sora-ds.css
-index bbd21f3c..3c05cf45 100644
+index bbd21f3c..232be895 100644
 --- a/src/styles/sora-ds.css
 +++ b/src/styles/sora-ds.css
-@@ -2057,10 +2057,10 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
+@@ -115,9 +115,9 @@ body .v2-hdr__stores, body .fs-hdr__stores, body .hl .hl-hdr__stores, body .gs-h
+ 
+ /* Our brands row on the homepage (BrandCarousel.jsx). */
+ .sora-bc { padding: 36px 0 12px; }
+-/* Every brand at once, no sliding (owner, 2026-11-16). Nine brands since 2026-11-27 (Kiara Jewels and Joiya
+-   Jewellery joined), set symmetrically: one row of nine on a wide screen, three by three below it. */
+-.sora-bc__row { list-style: none; margin: 0; padding: 0 0 8px; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 12px; }
++/* Every brand at once, no sliding (owner, 2026-11-16). Ten brands since 2026-12-29 (Modicare
++   joined): one row of ten on a wide screen; below it the first four, the main brands, two by two and the rest three to a row. */
++.sora-bc__row { list-style: none; margin: 0; padding: 0 0 8px; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 12px; }
+ .sora-bc__card { display: flex; flex-direction: column; height: 100%; background: #fff; border: 1px solid var(--sora-line); color: var(--sora-ink); text-decoration: none; transition: box-shadow .25s ease, transform .25s ease; }
+ .sora-bc__card:hover { box-shadow: 0 14px 30px -18px rgba(15, 17, 17, .45); transform: translateY(-2px); }
+ .sora-bc__img { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: #F3F1EA; }
+@@ -127,12 +127,14 @@ body .v2-hdr__stores, body .fs-hdr__stores, body .hl .hl-hdr__stores, body .gs-h
+ .sora-bc__body em { font-style: normal; font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--sora-muted); }
+ .sora-bc__body b { font: 500 17px/1.2 var(--slv2-disp, Georgia, serif); flex: 1; }
+ .sora-bc__body > span { display: none; }
+-.sora-bc__body i { font-style: normal; font-weight: 700; font-size: 14px; color: var(--sora-forest-2); display: inline-flex; align-items: center; gap: 4px; }
+-@media (max-width: 1100px) and (min-width: 601px) { .sora-bc__row { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sora-bc__img { aspect-ratio: 16 / 10; } .sora-bc__body b { font-size: 19px; } }
++.sora-bc__body i { font-style: normal; font-weight: 700; font-size: 13px; white-space: nowrap; color: var(--sora-forest-2); display: inline-flex; align-items: center; gap: 4px; }
++@media (max-width: 1100px) and (min-width: 601px) { .sora-bc__row { grid-template-columns: repeat(6, minmax(0, 1fr)); } .sora-bc__row > li { grid-column: span 2; } .sora-bc__row > li:nth-child(-n+4) { grid-column: span 3; } .sora-bc__img { aspect-ratio: 16 / 10; } .sora-bc__body b { font-size: 19px; } }
+ @media (max-width: 600px) {
+   .sora-bc { padding: 24px 0 8px; }
+-  .sora-bc__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; }
+-  .sora-bc__row > li { min-width: 0; }
++  .sora-bc__row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px 10px; }
++  .sora-bc__row > li { min-width: 0; grid-column: span 2; }
++  .sora-bc__row > li:nth-child(-n+4) { grid-column: span 3; }
++  .sora-bc__row > li:nth-child(-n+4) .sora-bc__img { aspect-ratio: 4 / 3; }
+   .sora-bc__card { border: 0; background: none; text-align: center; }
+   .sora-bc__card:hover { box-shadow: none; transform: none; }
+   .sora-bc__img { aspect-ratio: 1; border: 1px solid var(--sora-line); background: #F3F1EA; }
+@@ -2057,10 +2059,10 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
  .mc-balance__use li { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 12px; background: #fff; border: 1px solid #EEE7DC; }
  .mc-balance__use li span { font-size: 12px; color: #6B6B6B; }
  .mc-balance__use li b { font-size: 14px; color: var(--mc-acc); }
@@ -7190,7 +8291,7 @@ index bbd21f3c..3c05cf45 100644
  .mc-dl dd { margin: 0; font-weight: 600; font-size: 15px; }
  .mc-term { height: 6px; border-radius: 999px; background: #EFE9DF; overflow: hidden; margin-bottom: 8px; }
  .mc-term span { display: block; height: 100%; background: linear-gradient(90deg, var(--mc-acc), #E9C46A); transform-origin: left; }
-@@ -2135,3 +2135,8 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
+@@ -2135,3 +2137,8 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
  .mc-upsell__card b { font-size: 13.5px; } .mc-upsell__card small { font-size: 11px; color: #6b6b6b; }
  .mc-card--classic .mc-points { top: 50%; }
  .cartrow__store { display: inline-block; margin: 2px 0; padding: 2px 8px; border-radius: 999px; background: #F4EEDD; color: #7A5A1C; font-size: 11px; font-weight: 600; }

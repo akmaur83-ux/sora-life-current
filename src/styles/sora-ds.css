@@ -115,9 +115,9 @@ body .v2-hdr__stores, body .fs-hdr__stores, body .hl .hl-hdr__stores, body .gs-h
 
 /* Our brands row on the homepage (BrandCarousel.jsx). */
 .sora-bc { padding: 36px 0 12px; }
-/* Every brand at once, no sliding (owner, 2026-11-16). Nine brands since 2026-11-27 (Kiara Jewels and Joiya
-   Jewellery joined), set symmetrically: one row of nine on a wide screen, three by three below it. */
-.sora-bc__row { list-style: none; margin: 0; padding: 0 0 8px; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 12px; }
+/* Every brand at once, no sliding (owner, 2026-11-16). Ten brands since 2026-12-29 (Modicare
+   joined): one row of ten on a wide screen; below it the first four, the main brands, two by two and the rest three to a row. */
+.sora-bc__row { list-style: none; margin: 0; padding: 0 0 8px; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 12px; }
 .sora-bc__card { display: flex; flex-direction: column; height: 100%; background: #fff; border: 1px solid var(--sora-line); color: var(--sora-ink); text-decoration: none; transition: box-shadow .25s ease, transform .25s ease; }
 .sora-bc__card:hover { box-shadow: 0 14px 30px -18px rgba(15, 17, 17, .45); transform: translateY(-2px); }
 .sora-bc__img { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: #F3F1EA; }
@@ -127,12 +127,14 @@ body .v2-hdr__stores, body .fs-hdr__stores, body .hl .hl-hdr__stores, body .gs-h
 .sora-bc__body em { font-style: normal; font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--sora-muted); }
 .sora-bc__body b { font: 500 17px/1.2 var(--slv2-disp, Georgia, serif); flex: 1; }
 .sora-bc__body > span { display: none; }
-.sora-bc__body i { font-style: normal; font-weight: 700; font-size: 14px; color: var(--sora-forest-2); display: inline-flex; align-items: center; gap: 4px; }
-@media (max-width: 1100px) and (min-width: 601px) { .sora-bc__row { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sora-bc__img { aspect-ratio: 16 / 10; } .sora-bc__body b { font-size: 19px; } }
+.sora-bc__body i { font-style: normal; font-weight: 700; font-size: 13px; white-space: nowrap; color: var(--sora-forest-2); display: inline-flex; align-items: center; gap: 4px; }
+@media (max-width: 1100px) and (min-width: 601px) { .sora-bc__row { grid-template-columns: repeat(6, minmax(0, 1fr)); } .sora-bc__row > li { grid-column: span 2; } .sora-bc__row > li:nth-child(-n+4) { grid-column: span 3; } .sora-bc__img { aspect-ratio: 16 / 10; } .sora-bc__body b { font-size: 19px; } }
 @media (max-width: 600px) {
   .sora-bc { padding: 24px 0 8px; }
-  .sora-bc__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; }
-  .sora-bc__row > li { min-width: 0; }
+  .sora-bc__row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px 10px; }
+  .sora-bc__row > li { min-width: 0; grid-column: span 2; }
+  .sora-bc__row > li:nth-child(-n+4) { grid-column: span 3; }
+  .sora-bc__row > li:nth-child(-n+4) .sora-bc__img { aspect-ratio: 4 / 3; }
   .sora-bc__card { border: 0; background: none; text-align: center; }
   .sora-bc__card:hover { box-shadow: none; transform: none; }
   .sora-bc__img { aspect-ratio: 1; border: 1px solid var(--sora-line); background: #F3F1EA; }

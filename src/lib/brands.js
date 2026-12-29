@@ -11,9 +11,12 @@ export const BRANDS = Object.freeze([
     text: 'Ayurvedic and herbal care: oils, powders, juices and supplements for everyday wellness.' }),
   Object.freeze({ id: 'atomy', page: '/brands/atomy', story: "Atomy is a Korean brand known for its skin care, the HemoHIM wellness range, supplements and personal care. On SORA you'll find their range at Atomy's own prices.", name: 'Atomy', store: 'Wellness', href: '/shop?q=atomy', image: 'https://image.atomy.com/IN/goods/D00190/D00190_00.jpg?w=720&h=720',
     text: 'Korean skin care, HemoHIM, supplements, hair and personal care.' }),
+  // Modicare (owner, 2026-12-29): a main brand beside Biosash and Atomy, so no tieUp here (modicare.js).
+  Object.freeze({ id: 'modicare', page: '/brands/modicare', story: "Modicare is an Indian company behind Well supplements, Hemp Lab, Schloka and Forest Nectar skin care, Salon Professional hair care and Soul Flavours foods. On SORA you'll find their range at Modicare's own MRP.", name: 'Modicare', store: 'Wellness', href: '/shop?q=modicare', image: 'https://media.modicare.com/ProductCategory/thumb/MCHL02_ZoomImage__270920230925191028244015.jpg', whole: true,
+    text: 'Well supplements, skin, hair and body care, teas and foods.' }),
   // New tie-ups (owner, 2026-12-19). Their products sit in the wellness store, brand "Fohoway" and "Noorly", at
   // the brands' own prices (supabase/data/partners-fohoway-noorly-2026-12-19.json). tieUp: shown in the homepage's
-  // "New tie-ups" band rather than in the nine-brand carousel.
+  // "New tie-ups" band rather than in Shop by brand.
   Object.freeze({ id: 'fohoway', page: '/brands/fohoway', tieUp: true, story: 'Fohoway India makes food supplements, personal care and home health equipment. On SORA you’ll find their range at Fohoway’s own prices.', name: 'Fohoway', store: 'Wellness', href: '/shop?q=fohoway', image: '/img/partners/fohoway/fohoway-all-plant-protein.webp',
     text: 'Supplements, personal care and health equipment.' }),
   Object.freeze({ id: 'noorly', page: '/brands/noorly', tieUp: true, story: 'Noorly makes laundry pods, laundry sheets and washer care for Indian homes. On SORA you’ll find their range at Noorly’s own prices.', name: 'Noorly', store: 'Wellness', href: '/shop?q=noorly', image: '/img/partners/noorly/noorly-teddy-powerpods-5-in-1.webp',

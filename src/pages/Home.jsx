@@ -29,7 +29,7 @@ import { LuxuryBeds, Bedsheets } from '../components/HomeCategoryRails.jsx';
 import RecentlyViewedHome from '../components/RecentlyViewedHome.jsx';
 import OfferBanner from '../components/OfferBanner.jsx';
 import GiftShop from '../components/GiftShop.jsx';
-import { TopDeals, WishlistRail, BagReminder, BiosashRail } from '../components/HomeExtras.jsx';
+import { TopDeals, WishlistRail, BagReminder, BiosashRail, ModicareRail } from '../components/HomeExtras.jsx';
 import { WhySoraLife } from '../components/HomeMarketplace.jsx';
 import { ShopByConcerns } from '../components/HomeDiscoveryRails.jsx';
 import { products } from '../data/products.js';
@@ -115,6 +115,8 @@ export default function Home() {
       <MemberPromo />
       {/* Biosash only, a card along every second (owner, 2026-12-19). */}
       <BiosashRail />
+      {/* Modicare, a main brand like Biosash and Atomy (owner, 2026-12-29). */}
+      <ModicareRail />
       <BrandCarousel />
       {/* The new partners, Fohoway and Noorly (2026-12-19), straight under the brand carousel. */}
       <NewTieUps />

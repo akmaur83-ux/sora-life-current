@@ -1,6 +1,6 @@
 // The homepage arranged (owner, 2026-11-27: "site ko thodi arrange kro … symmetrical … hero image pe 3 shop ke
 // button … 3 collage"): the collage hero the admin can edit, the store tiles retired in its favour, the brands
-// opened by their own band, and nine brands set three by three on a phone.
+// opened by their own band, and the brands set evenly on a phone.
 //   node scripts/test-home-collage.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -28,15 +28,15 @@ test('the page: the collage hero, the trust strip, the store circles — no stor
   assert.doesNotMatch(home, /<HomeTiles \/>|HomeTiles,/);
   // 2026-12-19 rearrangement (owner-approved): the brands open with chapter II, "The Makers", in place of the group heading.
   // 2026-12-19 (owner): a shorter homepage — four chapter plates, the creator promo and the extra gifting rows are off it.
-  assert.match(home, /<BiosashRail \/>\n      <BrandCarousel \/>/);
+  assert.match(home, /<ModicareRail \/>\n      <BrandCarousel \/>/);
   assert.match(home, /<SeasonSwitch \/>\n      <HomeCategories \/>\n[^\n]*\n      <HomeSeals \/>/, 'the seasonal panel (winter band; Christmas tabs in December) stays on top (owner, 2026-11-20, 2026-12-07)');
 });
 
-test('nine brands, symmetrical: one row of nine on a wide screen, three by three on a tablet and a phone; the jewellery brands have their own pages', () => {
+test('ten brands (Modicare, 2026-12-29): one row of ten on a wide screen; on a tablet and a phone the first four two by two, the rest three to a row; the jewellery brands have their own pages', () => {
   const css = read('src/styles/sora-ds.css');
-  assert.match(css, /\.sora-bc__row \{[^}]*grid-template-columns: repeat\(9, minmax\(0, 1fr\)\)/);
-  assert.match(css, /@media \(max-width: 1100px\) and \(min-width: 601px\) \{ \.sora-bc__row \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \}/);
-  assert.match(css, /@media \(max-width: 600px\) \{[\s\S]*?\.sora-bc__row \{ display: grid; grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
+  assert.match(css, /\.sora-bc__row \{[^}]*grid-template-columns: repeat\(10, minmax\(0, 1fr\)\)/);
+  assert.match(css, /@media \(max-width: 1100px\) and \(min-width: 601px\) \{ \.sora-bc__row \{ grid-template-columns: repeat\(6, minmax\(0, 1fr\)\); \}/);
+  assert.match(css, /@media \(max-width: 600px\) \{[\s\S]*?\.sora-bc__row \{ display: grid; grid-template-columns: repeat\(6, minmax\(0, 1fr\)\);/);
   const brands = read('src/lib/brands.js');
   for (const [id, name] of [['kiara-jewels', 'Kiara Jewels'], ['joiya-jewellery', 'Joiya Jewellery']]) {
     assert.match(brands, new RegExp(`id: '${id}', page: '/brands/${id}'[^\\n]*catalogueBrand: '${name}'`));

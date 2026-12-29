@@ -29,7 +29,7 @@ test('bulk ask: a WhatsApp message naming the product, the quantity left to fill
 });
 test('our brands: the nine partners (Kiara Jewels and Joiya Jewellery joined 2026-11-27), each opening the listing its homepage section opens', () => {
   // 2026-12-19: Fohoway and Noorly, the new tie-ups, follow Atomy (wellness brands).
-  assert.deepEqual(BRANDS.map((b) => b.name), ['Biosash', 'Atomy', 'Fohoway', 'Noorly', 'Weavers Villa', 'Leather Factory', 'Taj Leather', 'Diamond Leather', 'Ansari Fashion', 'Kiara Jewels', 'Joiya Jewellery']);
+  assert.deepEqual(BRANDS.map((b) => b.name), ['Biosash', 'Atomy', 'Modicare', 'Fohoway', 'Noorly', 'Weavers Villa', 'Leather Factory', 'Taj Leather', 'Diamond Leather', 'Ansari Fashion', 'Kiara Jewels', 'Joiya Jewellery']);
   const lst = (f, k) => read(`src/lib/${f}`).match(new RegExp(`export const ${k} = '([^']+)'`))[1];
   assert.equal(BRANDS.find((b) => b.id === 'atomy').href, lst('atomy.js', 'ATOMY_LISTING'));
   assert.equal(BRANDS.find((b) => b.id === 'weavers-villa').href, lst('weaversVilla.js', 'WEAVERS_LISTING'));
