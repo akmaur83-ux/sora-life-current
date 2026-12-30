@@ -178,6 +178,7 @@ html.mt-plat .fs-catsheet__root { color: #115039; }
 html.mt-plat .fs-catsheet a.is-on, html.mt-plat .fs-catsheet__root.is-on { background: #115039; border-color: #115039; }
 html.mt-plat.fs-imm .fs-chips .fs-chip.is-on { color: #115039 !important; }
 html.mt-plat.fs-imm .fs-view button.is-on { color: #115039; }
+html.mt-plat .order-rule { color: #115039; }
 html.mt-plat .sn-bell__count { color: #082A1D; }
 html.mt-plat .sn-panel { color: #082A1D; box-shadow: 0 24px 60px -18px rgba(8, 42, 29, 0.42), 0 2px 8px rgba(8, 42, 29, 0.08); }
 html.mt-plat .sn-panel__head { border-bottom: 1px solid rgba(17, 80, 57, 0.1); }
