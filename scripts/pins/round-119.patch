@@ -3319,6 +3319,50 @@ index a6f72857..dad00b87 100644
                        <span className="dp__txt">
                          {it.brand && <small>{it.brand}</small>}
                          <span className="dp__name">{it.name}</span>
+diff --git a/src/components/ScrollManager.jsx b/src/components/ScrollManager.jsx
+index 2a2a2739..a4e9fd37 100644
+--- a/src/components/ScrollManager.jsx
++++ b/src/components/ScrollManager.jsx
+@@ -213,6 +213,15 @@ export default function ScrollManager() {
+     let was;
+     try { was = window.history.scrollRestoration; window.history.scrollRestoration = 'manual'; } catch { /* not supported */ }
+     const remember = () => { if (st.key && !(st.frozen === st.key && Date.now() < st.frozenUntil)) rememberPosition(st.positions, st.key, window.scrollY); };
++    // window.scrollY makes the browser finish its layout, so a scroll is noted ten times a second, not every frame (2026-12-30).
++    // A click, Back and leaving the page still read it there and then.
++    let noting = 0; let notedKey = null; let more = false;
++    const rememberSoon = () => {
++      if (noting && notedKey === st.key) { more = true; return; }
++      remember(); notedKey = st.key; more = false;
++      window.clearTimeout(noting);
++      noting = window.setTimeout(() => { noting = 0; if (more && notedKey === st.key) remember(); more = false; }, 100);
++    };
+     const onClick = (e) => {
+       const link = e.target?.closest?.('a[href]');
+       if (!st.key || !link) return;
+@@ -227,11 +236,12 @@ export default function ScrollManager() {
+     };
+     const giveWay = () => { st.cancel?.(); st.cancel = null; };
+     const persist = () => {
++      remember();
+       writePositions(window.sessionStorage, st.positions);
+       if (st.key) { const noted = noteAnchor(); if (noted) st.anchors.set(st.key, { ...noted, y: window.scrollY }); }
+       writeAnchors(st.anchors);
+     };
+-    window.addEventListener('scroll', remember, { passive: true });
++    window.addEventListener('scroll', rememberSoon, { passive: true });
+     // The module-level popstate listener (above) calls this. The click freeze still applies,
+     // so a native #anchor jump never overwrites where the page was before the click.
+     beforePop = () => {
+@@ -244,7 +254,8 @@ export default function ScrollManager() {
+     for (const type of INTENT) window.addEventListener(type, giveWay, { passive: true, capture: true });
+     window.addEventListener('pagehide', persist);
+     return () => {
+-      window.removeEventListener('scroll', remember);
++      window.removeEventListener('scroll', rememberSoon);
++      window.clearTimeout(noting);
+       beforePop = null;
+       document.removeEventListener('click', onClick, true);
+       for (const type of INTENT) window.removeEventListener(type, giveWay, { capture: true });
 diff --git a/src/components/SeasonSwitch.jsx b/src/components/SeasonSwitch.jsx
 index ecb5daf1..006911c5 100644
 --- a/src/components/SeasonSwitch.jsx
@@ -5298,7 +5342,7 @@ index 00000000..3fc024e6
 +  return out;
 +}
 diff --git a/src/lib/motion.js b/src/lib/motion.js
-index 7196cfa4..76274a44 100644
+index 7196cfa4..a1885e9e 100644
 --- a/src/lib/motion.js
 +++ b/src/lib/motion.js
 @@ -7,6 +7,7 @@
@@ -5347,15 +5391,30 @@ index 7196cfa4..76274a44 100644
    for (let i = 0; i < count; i += 1) {
      const f = document.createElement('i');
      f.style.left = `${(i * 37 + 11) % 100}%`; f.style.setProperty('--s', `${4 + (i % 4) * 2}px`);
-@@ -210,7 +213,7 @@ export function snowFlurry(count = 14) {
+@@ -209,12 +212,20 @@ export function snowFlurry(count = 14) {
+ // ---- 16 · decoration rests when nobody can see it (2026-12-22, speed) -------------
  // Every ornament off the screen stops moving, and while a finger scrolls the page the ornaments on it hold still too,
  // so the phone's whole effort goes into the scroll. Buttons, menus and anything being used are never touched.
- export const RESTS = 'main section, main .hc2, main .hc2-deco, main .hc2-ribbon, main .fun, .sora-muffler, footer';
+-export const RESTS = 'main section, main .hc2, main .hc2-deco, main .hc2-ribbon, main .fun, .sora-muffler, footer';
 -const DECOR = '.sora-winter, .sora-muffler, .hc2, .hc2-deco, .hc2-ribbon, .hc2-seals, .fun, .fxs, .hp, .os';
-+const DECOR = '.sora-winter, .sora-ny, .sora-muffler, .hc2, .hc2-deco, .hc2-ribbon, .hc2-seals, .fun, .fxs, .hp, .os';
++export const RESTS = 'main section:not(.sora-ny), main .hc2, main .hc2-deco, main .hc2-ribbon, main .fun, .sora-muffler, footer';
++const DECOR = '.sora-winter, .sora-ny__scene, .sora-ny__fall, .sora-muffler, .hc2, .hc2-deco, .hc2-ribbon, .hc2-seals, .fun, .fxs, .hp, .os';
  function installRest() {
    if (typeof IntersectionObserver !== 'function') return () => {};
    const root = document.documentElement; const seen = new WeakSet();
+-  const io = new IntersectionObserver((es) => { for (const e of es) e.target.classList.toggle('mo-rest', !e.isIntersecting); }, { rootMargin: '120px 0px' });
++  // Only a part that has something turning is put to rest (2026-12-30, speed): the class restyles everything inside it, and most
++  // sections are plain product rows, so marking each one as it came and went cost the scroll more than it saved.
++  const moves = (el) => el.matches('.os, .hp') || !!el.querySelector('.os, .hp') || typeof el.getAnimations !== 'function'
++    || el.getAnimations({ subtree: true }).some((a) => a.effect?.getTiming?.().iterations === Infinity);
++  const io = new IntersectionObserver((es) => {
++    const away = es.filter((e) => !e.isIntersecting && !e.target.classList.contains('mo-rest') && moves(e.target));   // read first, then mark
++    for (const e of es) if (e.isIntersecting) e.target.classList.remove('mo-rest');
++    for (const e of away) e.target.classList.add('mo-rest');
++  }, { rootMargin: '120px 0px' });
+   const scan = () => { for (const el of document.querySelectorAll(RESTS)) if (!seen.has(el)) { seen.add(el); io.observe(el); } };
+   let queued = 0; const mo = new MutationObserver(() => { if (!queued) queued = window.setTimeout(() => { queued = 0; scan(); }, 400); }); mo.observe(document.body, { childList: true, subtree: true }); scan();
+   let still = 0; let held = [];
 diff --git a/src/lib/newYear.js b/src/lib/newYear.js
 new file mode 100644
 index 00000000..9b67683d
@@ -5997,7 +6056,7 @@ index 0088df02..9c428352 100644
    tajPosters: group({
      hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
 diff --git a/src/lib/systemBarColor.js b/src/lib/systemBarColor.js
-index cff01b2d..ce2e93bc 100644
+index cff01b2d..21dd7568 100644
 --- a/src/lib/systemBarColor.js
 +++ b/src/lib/systemBarColor.js
 @@ -132,6 +132,14 @@ export function startSystemBarColor() {
@@ -6015,15 +6074,19 @@ index cff01b2d..ce2e93bc 100644
    // At most four reads a second; the last change always gets read.
    const schedule = () => {
      if (timer) return;
-@@ -141,17 +149,17 @@ export function startSystemBarColor() {
+@@ -141,17 +149,20 @@ export function startSystemBarColor() {
    // Colours that fade in (the hub's tier switch takes 0.45 s) settle after the change.
    const scheduleSettled = () => { schedule(); window.setTimeout(schedule, 520); };
  
 -  schedule();
 -  window.addEventListener('load', scheduleSettled);
+-  window.addEventListener('scroll', schedule, { passive: true });
 +  scheduleCalm();
 +  window.addEventListener('load', scheduleCalm);
-   window.addEventListener('scroll', schedule, { passive: true });
++  // While the page is moving the colour is left alone: a read in the middle of a scroll made the browser finish its layout there
++  // and then, a dropped frame each time. It is read once the scroll rests (2026-12-30).
++  let rest = 0;
++  window.addEventListener('scroll', () => { window.clearTimeout(rest); rest = window.setTimeout(schedule, 220); }, { passive: true });
    window.addEventListener('resize', schedule);
    window.addEventListener('popstate', scheduleSettled);
    window.addEventListener('pageshow', scheduleSettled);
@@ -8243,7 +8306,7 @@ index ddf69868..ba8b2ead 100644
 +@media (min-width: 761px) { .grday { grid-template-columns: 236px 1fr; gap: 26px; align-items: start; } .grday__pic { width: 236px; margin: 0; } .grday__go { justify-content: start; grid-template-columns: repeat(2, minmax(150px, auto)); } .grsteps { grid-template-columns: repeat(4, 1fr); } .grscore__top svg { width: 96px; height: 96px; } .grscore { grid-template-columns: 1fr 1fr; align-items: center; } .grscore > .dksteps, .grscore__all { grid-column: 1 / -1; } }
 +@media (prefers-reduced-motion: reduce) { .grscore circle + circle { transition: none; } }
 diff --git a/src/styles/sora-ds.css b/src/styles/sora-ds.css
-index bbd21f3c..232be895 100644
+index bbd21f3c..f8afeaba 100644
 --- a/src/styles/sora-ds.css
 +++ b/src/styles/sora-ds.css
 @@ -115,9 +115,9 @@ body .v2-hdr__stores, body .fs-hdr__stores, body .hl .hl-hdr__stores, body .gs-h
@@ -8278,7 +8341,22 @@ index bbd21f3c..232be895 100644
    .sora-bc__card { border: 0; background: none; text-align: center; }
    .sora-bc__card:hover { box-shadow: none; transform: none; }
    .sora-bc__img { aspect-ratio: 1; border: 1px solid var(--sora-line); background: #F3F1EA; }
-@@ -2057,10 +2059,10 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
+@@ -1707,8 +1709,12 @@ html.fs-imm .sora-storebar__store.is-on { background: rgba(255, 255, 255, .16);
+ html.fs-imm .sora-storebar__store:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+ html.fs-imm .sora-storebar__link svg { color: #F2D27E; }
+ html.fs-imm:not(.is-scrolled) .fs-hdr .fs-search input { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .55); color: #fff; }
+-html.fs-imm:not(.is-scrolled) .fs-hdr .fs-search input::placeholder { color: rgba(255, 255, 255, .8); }
+-html.fs-imm:not(.is-scrolled) .fs-hdr .fs-search > svg, html.fs-imm:not(.is-scrolled) .fs-hdr .fs-search .hx-voice { color: #fff; }
++/* The placeholder and the glass take their white from the box (2026-12-30): a ::placeholder or a bare "> svg" after .is-scrolled made
++   the browser restyle every element of every page, twice a visit, the moment a scroll began (60 ms here, a quarter second on a phone). */
++html.fs-imm:not(.is-scrolled) .fs-hdr .fs-search { --fs-glass-ph: rgba(255, 255, 255, .8); --fs-glass-ic: #fff; }
++.fs-hdr .fs-search input::placeholder { color: var(--fs-glass-ph, var(--slv2-ink-3)); }
++.fs-hdr .fs-search > svg { color: var(--fs-glass-ic, var(--slv2-f700)); }
++html.fs-imm:not(.is-scrolled) .fs-hdr .fs-search .hx-voice { color: #fff; }
+ html.fs-imm:not(.is-scrolled) .fs-hdr .fs-search__go { background: rgba(255, 255, 255, .18); border: 1px solid rgba(255, 255, 255, .55); border-left: 0; }
+ html.fs-imm .fs-sort, html.fs-imm .fs-view { background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .5); color: #fff; }
+ html.fs-imm .fs-sort select, html.fs-imm .fs-sort > svg, html.fs-imm .fs-sort span { color: #fff; }
+@@ -2057,10 +2063,10 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
  .mc-balance__use li { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 12px; background: #fff; border: 1px solid #EEE7DC; }
  .mc-balance__use li span { font-size: 12px; color: #6B6B6B; }
  .mc-balance__use li b { font-size: 14px; color: var(--mc-acc); }
@@ -8291,7 +8369,7 @@ index bbd21f3c..232be895 100644
  .mc-dl dd { margin: 0; font-weight: 600; font-size: 15px; }
  .mc-term { height: 6px; border-radius: 999px; background: #EFE9DF; overflow: hidden; margin-bottom: 8px; }
  .mc-term span { display: block; height: 100%; background: linear-gradient(90deg, var(--mc-acc), #E9C46A); transform-origin: left; }
-@@ -2135,3 +2137,8 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
+@@ -2135,3 +2141,8 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
  .mc-upsell__card b { font-size: 13.5px; } .mc-upsell__card small { font-size: 11px; color: #6b6b6b; }
  .mc-card--classic .mc-points { top: 50%; }
  .cartrow__store { display: inline-block; margin: 2px 0; padding: 2px 8px; border-radius: 999px; background: #F4EEDD; color: #7A5A1C; font-size: 11px; font-weight: 600; }

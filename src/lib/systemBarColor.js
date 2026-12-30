@@ -151,7 +151,10 @@ export function startSystemBarColor() {
 
   scheduleCalm();
   window.addEventListener('load', scheduleCalm);
-  window.addEventListener('scroll', schedule, { passive: true });
+  // While the page is moving the colour is left alone: a read in the middle of a scroll made the browser finish its layout there
+  // and then, a dropped frame each time. It is read once the scroll rests (2026-12-30).
+  let rest = 0;
+  window.addEventListener('scroll', () => { window.clearTimeout(rest); rest = window.setTimeout(schedule, 220); }, { passive: true });
   window.addEventListener('resize', schedule);
   window.addEventListener('popstate', scheduleSettled);
   window.addEventListener('pageshow', scheduleSettled);

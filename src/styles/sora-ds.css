@@ -1709,8 +1709,12 @@ html.fs-imm .sora-storebar__store.is-on { background: rgba(255, 255, 255, .16); 
 html.fs-imm .sora-storebar__store:hover { background: rgba(255, 255, 255, .1); color: #fff; }
 html.fs-imm .sora-storebar__link svg { color: #F2D27E; }
 html.fs-imm:not(.is-scrolled) .fs-hdr .fs-search input { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .55); color: #fff; }
-html.fs-imm:not(.is-scrolled) .fs-hdr .fs-search input::placeholder { color: rgba(255, 255, 255, .8); }
-html.fs-imm:not(.is-scrolled) .fs-hdr .fs-search > svg, html.fs-imm:not(.is-scrolled) .fs-hdr .fs-search .hx-voice { color: #fff; }
+/* The placeholder and the glass take their white from the box (2026-12-30): a ::placeholder or a bare "> svg" after .is-scrolled made
+   the browser restyle every element of every page, twice a visit, the moment a scroll began (60 ms here, a quarter second on a phone). */
+html.fs-imm:not(.is-scrolled) .fs-hdr .fs-search { --fs-glass-ph: rgba(255, 255, 255, .8); --fs-glass-ic: #fff; }
+.fs-hdr .fs-search input::placeholder { color: var(--fs-glass-ph, var(--slv2-ink-3)); }
+.fs-hdr .fs-search > svg { color: var(--fs-glass-ic, var(--slv2-f700)); }
+html.fs-imm:not(.is-scrolled) .fs-hdr .fs-search .hx-voice { color: #fff; }
 html.fs-imm:not(.is-scrolled) .fs-hdr .fs-search__go { background: rgba(255, 255, 255, .18); border: 1px solid rgba(255, 255, 255, .55); border-left: 0; }
 html.fs-imm .fs-sort, html.fs-imm .fs-view { background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .5); color: #fff; }
 html.fs-imm .fs-sort select, html.fs-imm .fs-sort > svg, html.fs-imm .fs-sort span { color: #fff; }

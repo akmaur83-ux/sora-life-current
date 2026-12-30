@@ -212,12 +212,20 @@ export function snowFlurry(count = 14) {
 // ---- 16 · decoration rests when nobody can see it (2026-12-22, speed) -------------
 // Every ornament off the screen stops moving, and while a finger scrolls the page the ornaments on it hold still too,
 // so the phone's whole effort goes into the scroll. Buttons, menus and anything being used are never touched.
-export const RESTS = 'main section, main .hc2, main .hc2-deco, main .hc2-ribbon, main .fun, .sora-muffler, footer';
-const DECOR = '.sora-winter, .sora-ny, .sora-muffler, .hc2, .hc2-deco, .hc2-ribbon, .hc2-seals, .fun, .fxs, .hp, .os';
+export const RESTS = 'main section:not(.sora-ny), main .hc2, main .hc2-deco, main .hc2-ribbon, main .fun, .sora-muffler, footer';
+const DECOR = '.sora-winter, .sora-ny__scene, .sora-ny__fall, .sora-muffler, .hc2, .hc2-deco, .hc2-ribbon, .hc2-seals, .fun, .fxs, .hp, .os';
 function installRest() {
   if (typeof IntersectionObserver !== 'function') return () => {};
   const root = document.documentElement; const seen = new WeakSet();
-  const io = new IntersectionObserver((es) => { for (const e of es) e.target.classList.toggle('mo-rest', !e.isIntersecting); }, { rootMargin: '120px 0px' });
+  // Only a part that has something turning is put to rest (2026-12-30, speed): the class restyles everything inside it, and most
+  // sections are plain product rows, so marking each one as it came and went cost the scroll more than it saved.
+  const moves = (el) => el.matches('.os, .hp') || !!el.querySelector('.os, .hp') || typeof el.getAnimations !== 'function'
+    || el.getAnimations({ subtree: true }).some((a) => a.effect?.getTiming?.().iterations === Infinity);
+  const io = new IntersectionObserver((es) => {
+    const away = es.filter((e) => !e.isIntersecting && !e.target.classList.contains('mo-rest') && moves(e.target));   // read first, then mark
+    for (const e of es) if (e.isIntersecting) e.target.classList.remove('mo-rest');
+    for (const e of away) e.target.classList.add('mo-rest');
+  }, { rootMargin: '120px 0px' });
   const scan = () => { for (const el of document.querySelectorAll(RESTS)) if (!seen.has(el)) { seen.add(el); io.observe(el); } };
   let queued = 0; const mo = new MutationObserver(() => { if (!queued) queued = window.setTimeout(() => { queued = 0; scan(); }, 400); }); mo.observe(document.body, { childList: true, subtree: true }); scan();
   let still = 0; let held = [];

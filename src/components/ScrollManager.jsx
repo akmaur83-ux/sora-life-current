@@ -213,6 +213,15 @@ export default function ScrollManager() {
     let was;
     try { was = window.history.scrollRestoration; window.history.scrollRestoration = 'manual'; } catch { /* not supported */ }
     const remember = () => { if (st.key && !(st.frozen === st.key && Date.now() < st.frozenUntil)) rememberPosition(st.positions, st.key, window.scrollY); };
+    // window.scrollY makes the browser finish its layout, so a scroll is noted ten times a second, not every frame (2026-12-30).
+    // A click, Back and leaving the page still read it there and then.
+    let noting = 0; let notedKey = null; let more = false;
+    const rememberSoon = () => {
+      if (noting && notedKey === st.key) { more = true; return; }
+      remember(); notedKey = st.key; more = false;
+      window.clearTimeout(noting);
+      noting = window.setTimeout(() => { noting = 0; if (more && notedKey === st.key) remember(); more = false; }, 100);
+    };
     const onClick = (e) => {
       const link = e.target?.closest?.('a[href]');
       if (!st.key || !link) return;
@@ -227,11 +236,12 @@ export default function ScrollManager() {
     };
     const giveWay = () => { st.cancel?.(); st.cancel = null; };
     const persist = () => {
+      remember();
       writePositions(window.sessionStorage, st.positions);
       if (st.key) { const noted = noteAnchor(); if (noted) st.anchors.set(st.key, { ...noted, y: window.scrollY }); }
       writeAnchors(st.anchors);
     };
-    window.addEventListener('scroll', remember, { passive: true });
+    window.addEventListener('scroll', rememberSoon, { passive: true });
     // The module-level popstate listener (above) calls this. The click freeze still applies,
     // so a native #anchor jump never overwrites where the page was before the click.
     beforePop = () => {
@@ -244,7 +254,8 @@ export default function ScrollManager() {
     for (const type of INTENT) window.addEventListener(type, giveWay, { passive: true, capture: true });
     window.addEventListener('pagehide', persist);
     return () => {
-      window.removeEventListener('scroll', remember);
+      window.removeEventListener('scroll', rememberSoon);
+      window.clearTimeout(noting);
       beforePop = null;
       document.removeEventListener('click', onClick, true);
       for (const type of INTENT) window.removeEventListener(type, giveWay, { capture: true });
