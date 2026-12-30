@@ -1659,6 +1659,36 @@ index a1804cab..d13a653e 100644
                      <span className="sora-xmas__cname">{short(p.name)}</span>
                      {p.off > 0 && <span className="sora-xmas__coff">{p.off}% OFF</span>}
                      <span className="sora-xmas__cprice"><b>{rupees(p.price)}</b>{p.mrp > 0 && <s aria-label={`MRP ${rupees(p.mrp)}`}>{rupees(p.mrp)}</s>}</span>
+diff --git a/src/components/CompactProductCard.jsx b/src/components/CompactProductCard.jsx
+index ab374a30..04b9c035 100644
+--- a/src/components/CompactProductCard.jsx
++++ b/src/components/CompactProductCard.jsx
+@@ -1,4 +1,5 @@
+ import { Link } from 'react-router-dom';
++import { mustChoose, optionWord } from '../lib/options.js';
+ import Icon from './Icon.jsx';
+ import ProductImage from './ProductImage.jsx';
+ import PriceTag from './PriceTag.jsx';
+@@ -37,7 +38,9 @@ export default function CompactProductCard({ product }) {
+ 
+       {/* Hidden when out of stock, and equally when there is no usable
+           price — a "+" that silently does nothing is worse than none. */}
+-      {!out && isPurchasable(product) && (
++      {!out && isPurchasable(product) && (mustChoose(product) ? (
++        <Link className="v2-cc__add" to={`/product/${product.slug}`} aria-label={`Choose ${optionWord(product)} for ${product.name}`}><Icon name="plus" size={12} stroke={1.8} /></Link>
++      ) : (
+         <button
+           type="button"
+           className="v2-cc__add"
+@@ -46,7 +49,7 @@ export default function CompactProductCard({ product }) {
+         >
+           <Icon name="plus" size={12} stroke={1.8} />
+         </button>
+-      )}
++      ))}
+     </div>
+   );
+ }
 diff --git a/src/components/Compare.jsx b/src/components/Compare.jsx
 index 967588f2..a06df1ab 100644
 --- a/src/components/Compare.jsx
@@ -3371,6 +3401,54 @@ index 55a24f8a..bd026cc6 100644
                <span className="hx-drops__name">{d.name}</span>
                <span className="hx-drops__price"><b>{money(d.price)}</b> <em>{money(d.less)} less than on {day(d.since)}</em></span>
              </Link>
+diff --git a/src/components/ProductCard.jsx b/src/components/ProductCard.jsx
+index d2d1d901..d7227e8b 100644
+--- a/src/components/ProductCard.jsx
++++ b/src/components/ProductCard.jsx
+@@ -6,6 +6,7 @@ import { useStore } from '../lib/store.jsx';
+ import { categoryBySlug } from '../data/categories.js';
+ import { isPurchasable, UNAVAILABLE_LABEL } from '../data/products.js';
+ import { haptic } from '../lib/feel.js';
++import { mustChoose, optionWord } from '../lib/options.js';
+ 
+ // ============================================================================
+ // SORA LIFE V2 — PRODUCT CARD
+@@ -113,6 +114,8 @@ export default function ProductCard({ product, mediaLoading = 'lazy', mediaFetch
+             <button type="button" className="v2-pc__cta v2-pc__cta--out" disabled aria-disabled="true">
+               {UNAVAILABLE_LABEL}
+             </button>
++          ) : mustChoose(product) ? (
++            <Link className="v2-pc__cta" to={`/product/${product.slug}`} aria-label={`Choose ${optionWord(product)} for ${product.name}`}>Choose {optionWord(product)}</Link>
+           ) : line ? (
+             <div className="v2-pc__step" role="group" aria-label={`${product.name} in your bag`}>
+               <button type="button" onClick={less} aria-label={line.qty <= 1 ? `Remove ${product.name} from bag` : `One less ${product.name}`}><Icon name={line.qty <= 1 ? 'trash' : 'minus'} size={14} stroke={1.8} /></button>
+diff --git a/src/components/ProductGallery.jsx b/src/components/ProductGallery.jsx
+index 1cb2ce6d..8e724963 100644
+--- a/src/components/ProductGallery.jsx
++++ b/src/components/ProductGallery.jsx
+@@ -13,10 +13,12 @@ import { productGallery } from '../data/products.js';
+ //
+ // Display-only: no pricing, cart, variant or attribution logic lives here.
+ // ============================================================
+-export default function ProductGallery({ product, children }) {
++export default function ProductGallery({ product, focus = null, children }) {
+   // Recompute on every render because catalogue hydration attaches media to
+   // the existing product object after the route's first paint.
+-  const candidates = productGallery(product);
++  // `focus`: the picked shade's own photo, shown first when the gallery has no such frame.
++  const gallery = productGallery(product);
++  const candidates = focus && !gallery.some((f) => f.url === focus) ? [{ url: focus, alt: product.name }, ...gallery] : gallery;
+   const [failedUrls, setFailedUrls] = useState(() => new Set());
+   const frames = candidates.filter((frame) => !failedUrls.has(frame.url));
+   const [active, setActive] = useState(0);
+@@ -30,6 +32,7 @@ export default function ProductGallery({ product, children }) {
+     setLightboxOpen(false);
+     setFailedUrls(new Set());
+   }, [product?.id, product?.media, product?.gallery]);
++  useEffect(() => { if (focus) setActive(Math.max(0, frames.findIndex((f) => f.url === focus))); }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
+   const count = frames.length;
+   const idx = Math.min(active, Math.max(0, count - 1));
+   const current = frames[idx] || frames[0];
 diff --git a/src/components/ProductPops.jsx b/src/components/ProductPops.jsx
 index a6f72857..dad00b87 100644
 --- a/src/components/ProductPops.jsx
@@ -4046,94 +4124,107 @@ index 00000000..9a457c52
 +}
 diff --git a/src/data/smallPhotos.js b/src/data/smallPhotos.js
 new file mode 100644
-index 00000000..dedd8835
+index 00000000..cf6278cb
 --- /dev/null
 +++ b/src/data/smallPhotos.js
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,98 @@
 +// Photos with small copies in /img/s/ (see src/lib/photoSize.js). Written by scripts/build-small-photos.py; do not edit.
 +export const SMALL_PHOTO_KEYS = new Set((
-+  '006l97z 009q9lb 00ah4ew 00aw3ht 00g7ssw 00i3lx8 00o7mno 00podk1 00q1i7w 00strhe 00tcwoo 00wn2bd 01467xc 0184dbo ' +
-+  '01867s1 0193ydf 01bnuw0 01caf2s 01d8i9g 01ddmh4 01dplfn 01gyzc5 01jf9nl 01jy7ks 01k5t2m 01ljamt 01lncwl 01lq3z2 ' +
-+  '01ngwca 01ojg4i 01ooxuq 01r600k 01ug1zf 0214eru 024uiz1 026hh8x 028om56 02bm9sk 02jrbmt 02jxnbe 02low35 02nin60 ' +
-+  '02p3893 02rnc5o 02tfvdq 02tjq12 02v160s 02yk5y5 02yocca 02z3eu0 036vhed 0393kep 03boeoj 03d28ru 03dtl51 03h9qe1 ' +
-+  '03hn56q 03hxuhz 03lfz7n 03mbiga 03mmaak 03ujo1k 03ydnzi 0416cyj 042arkm 042y2aw 043su9i 044j5oc 045cnwu 045qjr4 ' +
-+  '046dds1 0483de1 04aigx9 04gwl5b 04ivkez 04jrwdx 04kfutm 04lgsc6 04p9f4n 04qd4rb 04rbckg 04rn6hw 04rndx9 04rpxb6 ' +
-+  '04rzjfa 04waraz 04x0k7m 053fpfv 054s9ts 05ejxlr 05gl77c 05h37f0 05hm310 05ic44j 05iv29c 05jtpzr 05kl3sb 05n4h26 ' +
-+  '05p24fw 05smbtn 05vlm5m 05xt0rh 05ydjaf 06029n8 061xcup 0625455 062dyaz 062r84x 069ko1u 06axg45 06ee8r2 06f3bz3 ' +
-+  '06gpxg5 06hy3ig 06intey 06mzoy0 06nr5dh 06p4lol 06u3why 06uizr5 06wt22s 06ylq6e 072o5vs 0768f5d 07a5twe 07dha5j ' +
-+  '07f82df 07g9wk0 07i5qjh 07jmouy 07mfuza 07ns6ew 07qrrj3 07rr616 07wa0vm 07yaozm 07yw08d 07znccs 081l3ve 083573n ' +
-+  '083ra9f 086zsmf 087yala 089yfua 08fgglm 08fvume 08l0mik 08onm9d 08qv0i5 08ri81p 08txhpc 08upedu 08wp69a 091ciin ' +
-+  '092b4em 092bgvx 09462m9 0955m7i 095fdxv 09bpjxb 09cvocu 09dg6qx 09dkvkn 09ff2tj 09kalow 09lol4h 09n3do0 09nbvlf ' +
-+  '09o3fg2 09oetgt 09qijth 09vti51 09zyrxk 0a0ejoy 0a20an4 0a2zl8d 0a35fbg 0a4fi6c 0a5gdko 0a5o209 0a5wffk 0a63gxy ' +
-+  '0acpk1l 0ae2vlq 0alqoi2 0amyztw 0aotn0b 0aozrwu 0as0y6m 0au4s3v 0ausdhe 0awn1dm 0axvxyg 0ay2ar5 0ayomww 0ayxasr ' +
-+  '0bbijly 0bbpf7e 0bea6wp 0bh7b38 0bi9is2 0bk6m0l 0bn33g5 0bqvy3k 0bxhocn 0c29c44 0c5xt1p 0c6r8ov 0c8bbj1 0c9lrcr ' +
-+  '0cg1tro 0cgb261 0cgriww 0ckwasg 0cmobnd 0cnehru 0crtm7b 0ctj5li 0cvpni3 0cvve83 0cx9g6a 0d0wpr8 0d265sv 0d4eho5 ' +
-+  '0d7q3t1 0d7tyac 0db5g6a 0dbicy8 0dj7xpm 0dl5oll 0do7io5 0dq2ntn 0du8a8x 0e0ou6u 0e117se 0e4km0s 0e5lj61 0e5m9cs ' +
-+  '0e7op4l 0e915pb 0ebe2rn 0eclbb4 0edwriy 0ee342j 0eelsiv 0eg74y1 0egdfzl 0ej3im8 0ek8g4k 0eqe418 0erws0t 0esgyvk ' +
-+  '0et8m57 0ezan3o 0f2d83e 0f3oxzc 0f520d5 0f5m4g8 0f7d5ti 0f7ieoc 0f88wa1 0fabu0l 0fb5v2y 0fcc5ya 0fcerns 0fco8vj ' +
-+  '0fd2hqc 0fdugmn 0fjfikg 0flefy5 0flzd1n 0fm9wjr 0fn3d78 0fnfkya 0fnn1fw 0fqhnkv 0fuz7oi 0fwcw1l 0fxb69u 0fzwctc ' +
-+  '0g6sbdo 0galjpd 0gb20ii 0gbj62w 0gc2s22 0gdrdna 0gjiegf 0gkh9xa 0gn9v5w 0goj0i3 0gpkpn5 0gsq94o 0gtsj8l 0gtuulb ' +
-+  '0gvea7b 0gxwy83 0gya9ld 0h0lc35 0h3arjr 0h46ymx 0h4j8qh 0h4mpmo 0h4ommi 0h73fqk 0h8ckwf 0hdya0m 0hf1jbf 0hft16u ' +
-+  '0hhgsxn 0hmaxk5 0ho3k6f 0hp8ekm 0hqhvmu 0hr276i 0hrnaoz 0huha63 0hwa0es 0hx96kb 0hxexqf 0i0keit 0i6k39w 0idact7 ' +
-+  '0ieje3y 0igp4pj 0inyexo 0iokxmy 0iqiftb 0ir1ain 0iu4pbq 0ivoova 0j0u5z9 0j1z5zd 0j285g8 0j2vfsh 0j497aj 0j77zmk ' +
-+  '0jft76d 0jidq4r 0jity8j 0jj1chv 0jj2ybx 0jj5bid 0jkb47o 0jtdao2 0jww8d6 0k17ihc 0k1kvrr 0k1suqe 0k1x39m 0k3e418 ' +
-+  '0k7vwz6 0k8qaoa 0kc2msr 0kc6ozo 0kfskpb 0kg290n 0kge9b9 0kgl7xj 0khki3o 0ki22v1 0kiyhyw 0kpjts5 0kq5193 0kr75ke ' +
-+  '0krictm 0ks1a2k 0ks3k4e 0ks5ldd 0kuhtwj 0ky75p4 0kyu3hp 0l6pdvk 0l9c1g1 0lg1yib 0los3ob 0lq3ebd 0lq658y 0lquaog ' +
-+  '0lrkmek 0lshfgn 0lzkfpc 0m11a6l 0m1hy0w 0m3n6s8 0m3rfmu 0m46bva 0m4t4xo 0mimlqn 0mjux8b 0mmveh7 0mqnsy2 0mrdzdx ' +
-+  '0mwamgc 0mww4en 0mxod6k 0n4um8k 0n86uh2 0n8nsor 0nfmuhz 0nkp295 0nl3kbg 0nllaas 0npg8gv 0nsd3l9 0nwt8a6 0ny0f8a ' +
-+  '0nyelyl 0nyk29r 0nzglbb 0o3c5y8 0o3v9ra 0o8r1b6 0o9hziv 0of9ts7 0ofp7xi 0oh9sdf 0ohwvws 0oj9nxu 0oje2ot 0ole8fp ' +
-+  '0op8sdg 0orvz9g 0oskfr7 0otjbv3 0otolyy 0ous5q5 0ozsblf 0p1jyds 0p6ez38 0p6zu27 0p7jhy5 0p87idc 0p98we8 0paps4n ' +
-+  '0penp8e 0pio1t0 0piudg7 0pj0qhn 0plixnz 0plp7zm 0pn8ilo 0ppgyj5 0pzdl0n 0q2d2uv 0q48jif 0q5n9ck 0q5ypd7 0qewu3o ' +
-+  '0qg7nzb 0qhytdg 0qj40ad 0qqx08j 0qsrfrx 0qz3vi3 0r4lcsw 0rduehx 0rhfph7 0rig2sk 0rnkj08 0rranvp 0rrdfbc 0rtngmq ' +
-+  '0ry9j27 0s1u4n5 0s4tdre 0s53gfq 0s8lm0a 0s9qzo0 0scy24c 0sehtx5 0sgmzil 0sgsywn 0sj5x6j 0sl9mi6 0slfkiy 0sljup1 ' +
-+  '0slr9hd 0spsswr 0ss21h7 0ss8i4f 0swbh0p 0sxhjlt 0sxubku 0syjn65 0szxi9e 0t0fudm 0t31fha 0t5d5pe 0t802u6 0tfhujf ' +
-+  '0ti4hzb 0tlj61g 0tlos4q 0tlst6d 0tme8ng 0tmndup 0tnmciu 0tqve7c 0u14jar 0u4zpre 0u75ikn 0u7acoz 0u7cgyf 0u8aryp ' +
-+  '0uay6mh 0uby5uk 0ueizq2 0ugifl3 0ui1pk9 0uj3gsy 0uj92p3 0uofgby 0uppmd0 0uqaupp 0urkvdm 0urohwr 0us07w6 0usbei3 ' +
-+  '0uty1rf 0uv4r1p 0uv5xub 0uxrlec 0uzcsui 0v20v4i 0v2lfdj 0v52yqc 0v5tz5u 0v8b72b 0vbipyr 0vbkwg4 0vbl7b4 0veizrb ' +
-+  '0vgvpnh 0vns9vd 0vqm1wx 0vqnbgp 0vqp0fb 0vs04mr 0vuqvc6 0vv0hus 0vx5vs3 0vz0jzk 0w3mcfb 0w66ppf 0w955jc 0w9iiq1 ' +
-+  '0waxqsh 0wja72a 0wjyu30 0wkcj8d 0wkozn2 0wlaw0f 0wo2zdu 0wpchrt 0wrbfi2 0wz3sr7 0x041qg 0x1p1ps 0x1pw7s 0x7xbgz ' +
++  '006l97z 008s867 009q9lb 00ah4ew 00aw3ht 00cit6z 00g7ssw 00i3lx8 00o7mno 00podk1 00q1i7w 00qscst 00strhe 00tcwoo ' +
++  '00v9y4i 00wn2bd 00z7fwu 01467xc 0184dbo 01867s1 0193ydf 01bnuw0 01caf2s 01d8i9g 01ddmh4 01dplfn 01gyzc5 01jf9nl ' +
++  '01jy7ks 01k5t2m 01ljamt 01lncwl 01lq3z2 01n0c7p 01ngwca 01ojg4i 01ooxuq 01pt0n2 01r600k 01ug1zf 0214eru 024uiz1 ' +
++  '026hh8x 028om56 02bm9sk 02jrbmt 02jxnbe 02low35 02mqtnb 02nin60 02p3893 02rnc5o 02tfvdq 02tjq12 02v160s 02yk5y5 ' +
++  '02yocca 02z3eu0 036vhed 0393kep 03boeoj 03d28ru 03dtl51 03h9qe1 03hn56q 03hxuhz 03lfz7n 03mbiga 03mmaak 03ujo1k ' +
++  '03xaxvj 03ydnzi 0412n3n 0416cyj 042arkm 042y2aw 043su9i 044j5oc 045cnwu 045qjr4 046dds1 0483de1 04aigx9 04fuqls ' +
++  '04gwl5b 04ivkez 04jrwdx 04kfutm 04lgsc6 04p9f4n 04qd4rb 04rbckg 04rn6hw 04rndx9 04rpxb6 04rzjfa 04waraz 04x0k7m ' +
++  '053fpfv 054s9ts 05ejxlr 05gl77c 05gmf7a 05h37f0 05hk9fy 05hm310 05ic44j 05iv29c 05jtpzr 05kl3sb 05n4h26 05p24fw ' +
++  '05smbtn 05vlm5m 05xt0rh 05ydjaf 06029n8 061xcup 0625455 062dyaz 062r84x 063o9ec 0669ets 069ko1u 06axg45 06cx0k0 ' +
++  '06ee8r2 06f3bz3 06gpxg5 06hy3ig 06intey 06jkajh 06mqneo 06mzoy0 06nr5dh 06p4lol 06u3why 06uizr5 06wt22s 06ylq6e ' +
++  '072o5vs 072qp7h 0768f5d 07a5twe 07dha5j 07f82df 07g9wk0 07i5qjh 07jfbca 07jmouy 07mfuza 07ns6ew 07oxtf4 07qrrj3 ' +
++  '07rr616 07up76l 07wa0vm 07yaozm 07yw08d 07znccs 081l3ve 083573n 083ra9f 086zsmf 087hzje 087yala 089yfua 08fgglm ' +
++  '08fvume 08l0mik 08onm9d 08qv0i5 08ri81p 08txhpc 08upedu 08vtbpd 08wp69a 091ciin 092b4em 092bgvx 09462m9 0955m7i ' +
++  '095fdxv 09bpjxb 09cvocu 09dg6qx 09dkvkn 09eyni1 09f158i 09ff2tj 09kalow 09lol4h 09n3do0 09nbvlf 09o3fg2 09oetgt ' +
++  '09qijth 09vti51 09zyrxk 0a0ejoy 0a20an4 0a2zl8d 0a35fbg 0a4fi6c 0a5gdko 0a5o209 0a5wffk 0a63gxy 0acpk1l 0ae2vlq ' +
++  '0alqoi2 0amyztw 0an32cs 0aotn0b 0aozrwu 0aqant7 0as0y6m 0au4s3v 0ausdhe 0awn1dm 0axvxyg 0ay2ar5 0ay3k2d 0ayomww ' +
++  '0ayxasr 0bbijly 0bbpf7e 0bdlq6p 0bea6wp 0bh7b38 0bi9is2 0bk6m0l 0bn33g5 0bpkycb 0bqvy3k 0bxhocn 0c29c44 0c5xt1p ' +
++  '0c6r8ov 0c8bbj1 0c9lrcr 0cg1tro 0cgb261 0cgriww 0ckwasg 0ckwm49 0cmobnd 0cnehru 0crtm7b 0ctj5li 0cvpni3 0cvve83 ' +
++  '0cx9g6a 0d0wpr8 0d265sv 0d4eho5 0d7q3t1 0d7tyac 0daloxt 0db5g6a 0dbicy8 0dj7xpm 0dl5oll 0dlqh03 0do7io5 0dq2ntn ' +
++  '0drvz82 0du8a8x 0e0ou6u 0e117se 0e3eruc 0e4km0s 0e5lj61 0e5m9cs 0e7op4l 0e7t72r 0e915pb 0ebe2rn 0eclbb4 0edwriy ' +
++  '0ee342j 0eelsiv 0eg74y1 0egdfzl 0ej3im8 0ek8g4k 0eqe418 0erws0t 0esgyvk 0et8m57 0eu5n72 0ev2yls 0ezan3o 0f2d83e ' +
++  '0f3oxzc 0f520d5 0f5m4g8 0f7d5ti 0f7ieoc 0f88wa1 0fabu0l 0fb5v2y 0fcc5ya 0fcerns 0fco8vj 0fd2hqc 0fdugmn 0fjfikg ' +
++  '0flefy5 0flng77 0flzd1n 0fm9wjr 0fmqo8h 0fn3d78 0fnfkya 0fnn1fw 0fqhnkv 0fuz7oi 0fwcw1l 0fxb69u 0fzwctc 0g6sbdo ' +
++  '0g8xp3c 0galjpd 0gb20ii 0gbj62w 0gc2s22 0gdrdna 0ggfbkp 0gjiegf 0gkh9xa 0gl1l0h 0gn9v5w 0go7lkl 0goj0i3 0gpkpn5 ' +
++  '0gpmc1o 0gsq94o 0gtsj8l 0gtuulb 0gvea7b 0gxwy83 0gya9ld 0h094ae 0h0lc35 0h3arjr 0h46ymx 0h4j8qh 0h4mpmo 0h4ommi ' +
++  '0h73fqk 0h8ckwf 0hdya0m 0hf1jbf 0hft16u 0hgu0ei 0hhgsxn 0hmaxk5 0ho3k6f 0hp8ekm 0hptxjo 0hqhvmu 0hr276i 0hrnaoz ' +
++  '0huha63 0hwa0es 0hx96kb 0hxexqf 0i0keit 0i6k39w 0idact7 0ieje3y 0igp4pj 0ikh5dj 0inyexo 0iokxmy 0iqiftb 0ir1ain ' +
++  '0iu4pbq 0ivoova 0j0u5z9 0j1z5zd 0j285g8 0j2vfsh 0j497aj 0j743t0 0j77zmk 0jft76d 0jidq4r 0jity8j 0jj1chv 0jj2ybx ' +
++  '0jj5bid 0jkb47o 0jsclld 0jtdao2 0jww8d6 0k17ihc 0k1kvrr 0k1suqe 0k1x39m 0k3e418 0k7vwz6 0k8qaoa 0kc2msr 0kc6ozo ' +
++  '0kfskpb 0kg290n 0kge9b9 0kgl7xj 0khki3o 0ki22v1 0kiyhyw 0km8vej 0kpjts5 0kq5193 0kr75ke 0krictm 0ks1a2k 0ks3k4e ' +
++  '0ks5ldd 0kuhtwj 0ky75p4 0kyu3hp 0l3wh9i 0l6pdvk 0l9c1g1 0lg1yib 0los3ob 0lq3ebd 0lq658y 0lquaog 0lrkmek 0lshfgn ' +
++  '0lzkfpc 0m11a6l 0m1hy0w 0m3n6s8 0m3rfmu 0m46bva 0m4t4xo 0mimlqn 0mjux8b 0mmveh7 0mqnsy2 0mrdzdx 0mwamgc 0mww4en ' +
++  '0mxod6k 0n4um8k 0n4ybhm 0n86uh2 0n8c2m9 0n8nsor 0n9qdpo 0nfmuhz 0nkp295 0nl3kbg 0nllaas 0npg8gv 0nsd3l9 0nsjg2t ' +
++  '0nwt8a6 0ny0f8a 0nyelyl 0nyk29r 0nzglbb 0o2hnts 0o3c5y8 0o3v9ra 0o8r1b6 0o9hziv 0of9ts7 0ofp7xi 0oh9sdf 0ohml92 ' +
++  '0ohwvws 0oj9nxu 0oje2ot 0ole8fp 0op8sdg 0orvz9g 0oskfr7 0otjbv3 0otolyy 0ous5q5 0ozsblf 0ozy2kl 0p1jyds 0p1uhtl ' +
++  '0p3b42c 0p6ez38 0p6zu27 0p7jhy5 0p87idc 0p98we8 0paps4n 0penp8e 0pio1t0 0piudg7 0pj0qhn 0plixnz 0plp7zm 0pn8ilo ' +
++  '0ppgyj5 0puonm3 0pzdl0n 0pzjz21 0q2d2uv 0q4414s 0q48jif 0q5n9ck 0q5ypd7 0qewu3o 0qg7nzb 0qhytdg 0qj40ad 0qlzcej ' +
++  '0qqx08j 0qsrfrx 0qz3vi3 0r4lcsw 0rai5k9 0rduehx 0rhfph7 0rig2sk 0rj8ut9 0rnkj08 0rranvp 0rrdfbc 0rtngmq 0ry9j27 ' +
++  '0s1u4n5 0s26yq0 0s4tdre 0s4wdt2 0s53gfq 0s6deur 0s8lm0a 0s9qzo0 0scy24c 0sehtx5 0sgmzil 0sgsywn 0sj5x6j 0sl9mi6 ' +
++  '0slfkiy 0sljup1 0slr9hd 0spsswr 0ss21h7 0ss8i4f 0swbh0p 0sxhjlt 0sxubku 0syjn65 0szxi9e 0t0fudm 0t31fha 0t5d5pe ' +
++  '0t802u6 0tfhujf 0ti4hzb 0tlj61g 0tlos4q 0tlst6d 0tme8ng 0tmndup 0tnmciu 0tqve7c 0u14jar 0u4zpre 0u5b97z 0u75ikn ' +
++  '0u7acoz 0u7cgyf 0u8aryp 0u98fnj 0uay6mh 0uby5uk 0udoetm 0ueizq2 0ugifl3 0ui1pk9 0uj3gsy 0uj92p3 0uofgby 0uppmd0 ' +
++  '0uqaupp 0urkvdm 0urohwr 0us07w6 0usbei3 0uty1rf 0uv4r1p 0uv5xub 0uxrlec 0uzcsui 0v20v4i 0v2lfdj 0v4zwec 0v52yqc ' +
++  '0v59h2n 0v5tz5u 0v67art 0v8b72b 0vbipyr 0vbkwg4 0vbl7b4 0veizrb 0vgvpnh 0vjnfu9 0vns9vd 0vqm1wx 0vqnbgp 0vqp0fb ' +
++  '0vs04mr 0vuqvc6 0vv0hus 0vx5vs3 0vz0jzk 0w3mcfb 0w51j4e 0w66ppf 0w955jc 0w9iiq1 0wa8os0 0waxqsh 0wgamok 0wja72a ' +
++  '0wjyu30 0wkcj8d 0wkozn2 0wlaw0f 0wo2zdu 0wpchrt 0wrbfi2 0wuxeea 0wz3sr7 0x041qg 0x1p1ps 0x1pw7s 0x7xbgz 0x8121m ' +
 +  '0x9rjd4 0xb3rcf 0xcpu2b 0xdjokf 0xhan78 0xixuj1 0xj5x25 0xkd5az 0xm3unb 0xomm5c 0xrf32v 0xruwua 0xvfl6p 0xwevtl ' +
-+  '0xwh1uh 0xzdawg 0y4ttrf 0ygm7i4 0yhlgr7 0yhpuc5 0yltaoj 0ylu7gg 0ytduad 0ytgpkt 0yvvn8v 0yz4yyr 0z3eh6v 0z53rcn ' +
-+  '0z6dhc6 0z6pv6l 0z98rz4 0z9pt0t 0z9vnss 0zadhn2 0zbstho 0zdzvaw 0zgf369 0zit265 0zmmwlu 0zo5up7 0zoy9b6 0zrp5eu ' +
-+  '0zse4qg 0ztxkj7 0zvjtph 0zwy8cw 0zxarhr 1046m7e 105c2ru 105czlc 106jq42 108kepg 10b83ng 10el96a 10f9oc9 10fz1g3 ' +
-+  '10ihv2y 10kb527 10o0d6j 10q82xu 10qz017 10r0ls2 10r8o3p 10w5vtd 110cjeb 1144md9 1173sco 1198v7t 11cml4t 11dvfvf ' +
-+  '11fh87k 11h93yu 11i38hm 11kak9q 11kmjoy 11lpceu 11m7r65 11n7lly 11q7zyi 11r6tlt 11rp5zb 11tklhz 11x8lp1 11yf8i8 ' +
++  '0xwh1uh 0xy19vx 0xzdawg 0y4ttrf 0y9sh2l 0ygm7i4 0yhlgr7 0yhpuc5 0yl7j5s 0yltaoj 0ylu7gg 0yqebfw 0ytduad 0ytgpkt ' +
++  '0yvvn8v 0yz4yyr 0z3eh6v 0z53rcn 0z6dhc6 0z6pv6l 0z98rz4 0z9ikyf 0z9pt0t 0z9vnss 0zabtv7 0zadhn2 0zbstho 0zdzvaw ' +
++  '0zgf369 0zit265 0zmmwlu 0zo5up7 0zoy9b6 0zrp5eu 0zse4qg 0ztxkj7 0zugevb 0zvjtph 0zwy8cw 0zxarhr 1046m7e 105c2ru ' +
++  '105czlc 106jq42 108kepg 10b83ng 10el96a 10f9oc9 10fz1g3 10gn2ii 10hw18n 10i3257 10ihv2y 10kb527 10o0d6j 10q82xu ' +
++  '10qz017 10r0ls2 10r8o3p 10w5vtd 110cjeb 1144md9 1173sco 1198v7t 11cml4t 11dvfvf 11fh87k 11g7147 11h3j1t 11h93yu ' +
++  '11i38hm 11kak9q 11kmjoy 11lpceu 11m7r65 11n5szu 11n7lly 11q7zyi 11r6tlt 11rp5zb 11tklhz 11x8lp1 11y0gzs 11yf8i8 ' +
 +  '11ypx5x 11z1sws 120983u 120wuec 123bqxm 123fopb 123pmjl 129fv1g 12a0x9n 12cdee2 12cg47w 12fu7wd 12itt4a 12k4l0j ' +
-+  '12qj72h 12r1494 12tqr2i 12uvhs5 12wz9b2 12xrwzo 12z3uqs 130ceqa 138yyz6 13af0g9 13blg3u 13blpd6 13cfx06 13d2gvj ' +
-+  '13g118b 13gvlla 13idvia 13l750t 13prn7e 13tnts4 13yl47f 142fssq 144t2sb 147brzb 14893yi 14cykva 14ephsh 14icbef ' +
-+  '14j5op9 14l9rb0 14uxle0 14wbjss 14xmr33 152ejq6 155p9m0 157ngie 158u96g 15bl0bw 15cfawh 15iiixc 15kw3zi 15kx28l ' +
-+  '15l0qcx 15mk2sh 15ncj1j 15onawt 15q9uj3 15qaois 15r1drp 15rg7gf 15seqdd 1621grl 1639c6m 165duyd 165e3ti 167hsis ' +
-+  '167t5mo 168mnu0 169u36f 16cxvtj 16drh6g 16fsje3 16p76tg 16tpmny 16trlh0 16w7p4y 170s4n2 174gqze 179xvfy 17cjtei ' +
-+  '17i8qbi 17omcxf 17qaghf 17s6kz5 17t0gc4 17u20l7 17uj8xi 17uma86 17vwg1z 17x0jqf 17x5lxp 17xiqxn 17yjhje 1836gye ' +
-+  '184ypz2 18bjfaa 18c0vyx 18d7ka4 18eryoh 18iyf8s 18k9l69 18p5o3k 18pa34n 18pvrby 18qi2le 18t8wee 18td9vq 18y6lxt ' +
-+  '193zu4m 1946vym 1959k7n 196ilwh 1975jd3 19ad6g1 19b1n57 19c2jh1 19dchmz 19ffkj6 19gp3hp 19ibgwu 19j45ra 19m58pa ' +
-+  '19wnhse 19xu1qm 1a07if3 1a0iaot 1a1ir37 1a5pnqq 1a7td8h 1a9eqpl 1aa7pce 1aap4fh 1ag8km3 1aifpk1 1aimf83 1aizcaa ' +
-+  '1aj1l3h 1amday4 1ao7ct7 1aoyaor 1aqehp6 1b0qqaz 1b1tgfe 1b2lsmx 1b4zo4f 1b9ls60 1bdb9g1 1beb9q1 1bno064 1bq8tzs ' +
-+  '1brazji 1bvo7kc 1bwfqtp 1bzdayt 1c0ny1f 1c2tfrl 1c3zfnd 1c47n8d 1c4jai5 1c6o7mw 1c7jaum 1c9jd3f 1casanu 1cbr1r5 ' +
-+  '1cfwd2y 1cgzyux 1cn16qt 1crqu23 1cs18ne 1cs1fg5 1csa3s5 1csf36t 1csw58e 1ct6fxy 1cv8gy1 1cvlsc8 1cxq65e 1d12fh4 ' +
-+  '1d1rso6 1d8afvi 1d8txc6 1ddfplv 1dereq3 1dhx677 1dkt3v4 1dlf449 1drcjv4 1du4jg7 1duvm3a 1dwgydv 1dz1kmu 1dzj5br ' +
-+  '1e3mqmu 1e3ppq4 1e45kt4 1ebcbp9 1ed01ku 1eecqmh 1ekioh8 1el2moh 1ermjyv 1esel49 1ex27kz 1f67rdk 1f6kqx1 1f6xboi ' +
-+  '1f9gd2y 1fch56h 1fku7jj 1flggy4 1fliaaa 1fo6um9 1fsh79l 1fv3h2g 1g0tzdr 1g7yvi8 1gc4p63 1gilr5c 1glmofb 1gm9ucf ' +
-+  '1gmvuap 1gshb23 1gtnzj5 1gv6prs 1gyi81x 1h1oeyv 1h3vo1d 1h6p5nq 1h6z2y3 1h7jkii 1h9d6t2 1h9g2ej 1ha5ssf 1hcdt0r ' +
-+  '1heo1st 1hggmkg 1hmf8lx 1hmx726 1hpzqa8 1hr7t3b 1hv8mqg 1hvms95 1hxtsx7 1i09gfl 1i3clw1 1i8pp8z 1i9owec 1ic1ran ' +
-+  '1idadjo 1iim1lf 1ijdkk0 1isqn0p 1iteekk 1iuhvx6 1iz4wam 1j2y0tm 1j39kto 1j4wms3 1j7wmum 1j87f1b 1j9a4f8 1jdz9gr ' +
-+  '1jef9p7 1jeqdos 1jerih6 1jf0epm 1jkv7zv 1jlpo1e 1joeffp 1jorve1 1jpwbf7 1jrz2g6 1jv7qqr 1jxqmdo 1k3qkfq 1k4v7cx ' +
-+  '1k81pao 1kag9ia 1kesuwj 1kiztu3 1km8j92 1kno78o 1kry1gh 1kv5hgw 1kw8fbz 1kx2nqj 1kxgmw7 1l2h4xa 1l50esv 1l7fz9k ' +
-+  '1l8y9eu 1las7oe 1lb7ceq 1lc8d4n 1lccokq 1lfs1m9 1lgjc7x 1lhawh1 1ligbar 1ljlobi 1ljyv82 1lql871 1lu3gdr 1lvk7sw ' +
-+  '1lwsww9 1m12uyp 1m1pe91 1m4psh4 1m8y523 1mc0vjs 1mcfygf 1mdcubr 1mdfl78 1meauj4 1mk75gj 1mr0fcf 1mus09d 1mxgc38 ' +
-+  '1myx82b 1n1oz34 1n2qbu1 1n2tzfh 1n7siuc 1n8q6aw 1nbyima 1nc1lsj 1nc3saw 1neg430 1netctc 1nfzicp 1nhi1ek 1nhj501 ' +
-+  '1nioy31 1njwr6w 1nki51o 1notskp 1nqo1f3 1nuo7vu 1nypwdh 1o0y3nx 1o5teib 1o70xmd 1o7wbfi 1obywbg 1od4giq 1oiefx7 ' +
-+  '1onb5st 1opfyyb 1oplf1b 1opzpw0 1orvi3g 1ot0ms9 1oyyq03 1p5460d 1p5ae5d 1p6r64o 1p7nku0 1p7uvqj 1pceo0e 1pmenao ' +
-+  '1pmzrj1 1pqcrdw 1prhrn6 1pt7v4y 1pvw08c 1pxelen 1py2f39 1pzyr9f 1q2dw7a 1q2usvs 1q4xo64 1q5fugt 1qdhxs8 1qgchqq ' +
-+  '1qgkeov 1qh0nzi 1qog4sr 1qqxr6x 1qrqhdv 1qux3wn 1r655dx 1r928yn 1rf2k2b 1rh4t3a 1rjxdd3 1rlvnbr 1rmnjhj 1rpezyo ' +
-+  '1rt5z7k 1rtkx3q 1ruo7hn 1rv89em 1s6wbi5 1s7en3f 1sepa2t 1sgkp70 1si8nex 1smvnmz 1spyq5p 1stowhj 1sui8zt 1susn7s ' +
-+  '1sv2eac 1sz6bu1 1szdvri 1szkzun 1t1gtij 1t1xv9u 1t45ova 1t59efa 1t7ppnz 1tax6ih 1tbo2q9 1tcgp8y 1tdavkn 1tdy35z ' +
-+  '1tgaclr 1th47uz 1tmcmwu 1tn9as5 1tqmccd 1ts0jwi 1tx5jwd 1tzc1yk 1u1odeb 1u2gywy 1u9bstu 1ube0ye 1uc9cwd 1uh5ytk ' +
-+  '1ukgh53 1umsy50 1un6f27 1un9e2q 1uv4h0g 1uzaxfg 1v2aj9l 1v3tv0i 1v4nwcb 1v6kord 1v9f7pn 1vf18j8 1vfeh7s 1vfl50k ' +
-+  '1vi17ln 1vj6uvl 1vj8500 1vjas0b 1vk4hao 1vmi771 1vps0jp 1vu8obf 1vum7d2 1vwcalf 1vwikb1 1vxn43h 1w0zt1n 1w3fh2a ' +
-+  '1w5h9ey 1w6oq6q 1w9wbgs 1wc19ce 1we16nk 1wfc7ez 1wkp6or 1wlbczp 1wpz829 1wumwqe 1ww22gp 1wxgy6u 1x0io7m 1x1lrau ' +
-+  '1x3xny9 1x9k9hx 1xcaldn 1xcqiux 1xdar90 1xj9eze 1xljm6p 1xy1arv 1y09gau 1y1a8tr 1y1uv3o 1y275tr 1yaf5mk 1yavihe ' +
-+  '1yc4d1c 1yfk4j5 1yga4m2 1yh9oh9 1yhjqfl 1yia6cd 1yjf3pl 1yjkhm1 1ymcjsp 1yo1t77 1yp6is5 1yr2m9v 1yui8n0 1yyhbj3'
++  '12o94yk 12qj72h 12r1494 12tqr2i 12uvhs5 12wz9b2 12xrwzo 12z3uqs 130ceqa 138yyz6 13af0g9 13blg3u 13blpd6 13cfx06 ' +
++  '13d2gvj 13g118b 13gvlla 13idvia 13l750t 13prn7e 13s4ebp 13tnts4 13yl47f 142fssq 144t2sb 147brzb 14893yi 14av440 ' +
++  '14ayqbp 14cykva 14ephsh 14icbef 14j5op9 14l9rb0 14uxle0 14wbjss 14xmr33 150nyw5 152ejq6 155p9m0 157ngie 158u96g ' +
++  '15bl0bw 15cfawh 15iiixc 15iitgn 15kw3zi 15kx28l 15l0qcx 15mk2sh 15ncj1j 15onawt 15q9uj3 15qaois 15r1drp 15rg7gf ' +
++  '15seqdd 1621grl 1639c6m 165duyd 165e3ti 167hsis 167t5mo 168mnu0 169u36f 16cxvtj 16drh6g 16fsje3 16mj55p 16p76tg ' +
++  '16tpmny 16trlh0 16w7p4y 170s4n2 174gqze 179xvfy 17cjtei 17i8qbi 17omcxf 17qaghf 17s6kz5 17t0gc4 17u20l7 17uj8xi ' +
++  '17uma86 17vwg1z 17x0jqf 17x5lxp 17xiqxn 17yjhje 1836gye 184qg6h 184ypz2 18b0o5w 18bjfaa 18c0vyx 18d7ka4 18eryoh ' +
++  '18iyf8s 18k9l69 18p5o3k 18pa34n 18pvrby 18qi2le 18t8wee 18td9vq 18tfg5i 18y6lxt 18ymfot 193zu4m 1946vym 1959k7n ' +
++  '196ilwh 1975jd3 19ad6g1 19b1n57 19c2jh1 19dchmz 19ffkj6 19gp3hp 19ibgwu 19j45ra 19m58pa 19ng8o4 19vq74k 19wnhse ' +
++  '19xu1qm 19yep8a 1a07if3 1a0iaot 1a1ir37 1a5pnqq 1a7td8h 1a9eqpl 1aa7pce 1aap4fh 1afx7xo 1ag8km3 1aifpk1 1aimf83 ' +
++  '1aizcaa 1aj1l3h 1amday4 1ao7ct7 1aoyaor 1aplytl 1aqehp6 1b0qqaz 1b1tgfe 1b2ggvy 1b2lsmx 1b2ynn0 1b4zo4f 1b9ls60 ' +
++  '1bbhco3 1bdb9g1 1beb9q1 1bng2bk 1bno064 1bq8tzs 1brazji 1bufsnl 1bvo7kc 1bwfqtp 1bwrxlx 1bz9vzy 1bzdayt 1c0ny1f ' +
++  '1c2tfrl 1c3zfnd 1c47n8d 1c4jai5 1c6o7mw 1c7jaum 1c9jd3f 1casanu 1cbr1r5 1cfwd2y 1cgzyux 1cn16qt 1crd2is 1crqu23 ' +
++  '1cs18ne 1cs1fg5 1cs3h4e 1csa3s5 1csf36t 1csw58e 1ct6fxy 1cv8gy1 1cvlsc8 1cxq65e 1d12fh4 1d1rso6 1d8afvi 1d8txc6 ' +
++  '1ddfplv 1dereq3 1dhx677 1dkt3v4 1dlf449 1drcjv4 1dtpp3v 1du4jg7 1duvm3a 1dwgydv 1dz1kmu 1dzj5br 1e3mqmu 1e3ppq4 ' +
++  '1e45kt4 1ebcbp9 1ed01ku 1eecqmh 1ekioh8 1el2moh 1ermjyv 1esel49 1ex27kz 1f67rdk 1f6kqx1 1f6xboi 1f9gd2y 1f9i58v ' +
++  '1fawv1r 1fch56h 1fku7jj 1flggy4 1fliaaa 1fo6um9 1frk10n 1fsh79l 1fv3h2g 1fvapj6 1fzgndd 1g0tzdr 1g7yvi8 1gae7rn ' +
++  '1gc4p63 1gi46aq 1gilr5c 1glmofb 1gm9ucf 1gmvuap 1gshb23 1gtnzj5 1gttm7u 1gv6prs 1gvm9c7 1gyi81x 1h1oeyv 1h3vo1d ' +
++  '1h6p5nq 1h6z2y3 1h7jkii 1h9d6t2 1h9g2ej 1ha5ssf 1haxdd6 1hcdt0r 1hcw7fl 1heo1st 1hggmkg 1hmf8lx 1hmx726 1hpzqa8 ' +
++  '1hr7t3b 1hv8mqg 1hvms95 1hxtsx7 1i09gfl 1i3clw1 1i8pp8z 1i9owec 1ic1ran 1idadjo 1iim1lf 1ijdkk0 1isqn0p 1iteekk ' +
++  '1iuhvx6 1iz4wam 1j2y0tm 1j39kto 1j4wms3 1j7wmum 1j87f1b 1j9a4f8 1jdz9gr 1jedwzj 1jef9p7 1jeqdos 1jerih6 1jf0epm ' +
++  '1jkl61j 1jkv7zv 1jlfugt 1jlpo1e 1joeffp 1jorve1 1jpwbf7 1jrz2g6 1jv7qqr 1jxqmdo 1k3qkfq 1k4gol2 1k4v7cx 1k81pao ' +
++  '1kag9ia 1kesuwj 1kiztu3 1kjqr5v 1km8j92 1kmkn0d 1kno78o 1kry1gh 1kv5hgw 1kw8fbz 1kx2nqj 1kxgmw7 1kyf2vn 1l2h4xa ' +
++  '1l50esv 1l7fz9k 1l86oxj 1l8y9eu 1las7oe 1lb7ceq 1lc8d4n 1lccokq 1lfs1m9 1lgjc7x 1lhawh1 1ligbar 1ljlobi 1ljyv82 ' +
++  '1lp9q90 1lql871 1lr98g7 1lu3gdr 1lvk7sw 1lwsww9 1m12uyp 1m1pe91 1m4psh4 1m8y523 1mc0vjs 1mcfygf 1mdcubr 1mdfl78 ' +
++  '1meauj4 1mk75gj 1movb1j 1mr0fcf 1mrr426 1mselcc 1mus09d 1mxgc38 1myx82b 1n1oz34 1n2qbu1 1n2tzfh 1n7siuc 1n8q6aw ' +
++  '1nbyima 1nc1lsj 1nc3saw 1neg430 1netctc 1nfzicp 1nhi1ek 1nhj501 1nioy31 1njwr6w 1nki51o 1notskp 1nqo1f3 1nuo7vu ' +
++  '1nypwdh 1o0y3nx 1o5njv4 1o5teib 1o70xmd 1o7wbfi 1obywbg 1od4giq 1oiefx7 1ojj382 1onb5st 1opfyyb 1oplf1b 1opzpw0 ' +
++  '1orvi3g 1ot0ms9 1oyyq03 1p5460d 1p5ae5d 1p6r64o 1p7nku0 1p7uvqj 1pceo0e 1pgadij 1pmenao 1pmzrj1 1pqcrdw 1prhrn6 ' +
++  '1pt7v4y 1pvw08c 1pxelen 1py2f39 1pzyr9f 1q2dw7a 1q2usvs 1q4xo64 1q5fugt 1qdhxs8 1qgchqq 1qgkeov 1qh0nzi 1qog4sr ' +
++  '1qqxr6x 1qrjn94 1qrqhdv 1qux3wn 1qzqc4s 1r655dx 1r928yn 1rf2k2b 1rh4t3a 1rjxdd3 1rlvnbr 1rm85fm 1rmnjhj 1rpezyo ' +
++  '1rt5z7k 1rtkx3q 1ruo7hn 1rv89em 1s6wbi5 1s7en3f 1sepa2t 1sfkkae 1sgeyrq 1sgkp70 1si8nex 1smvnmz 1spyq5p 1stowhj ' +
++  '1sui8zt 1susn7s 1sv2eac 1sz6bu1 1szdvri 1szkzun 1t1gtij 1t1xv9u 1t45ova 1t59efa 1t7ppnz 1t8jt4p 1tax6ih 1tbo2q9 ' +
++  '1tbodww 1tcgp8y 1tdavkn 1tdy35z 1tgaclr 1th47uz 1tk5unq 1tmcmwu 1tn9as5 1tqmccd 1ts0jwi 1tx5jwd 1tyrm06 1tzc1yk ' +
++  '1u1odeb 1u2gywy 1u8nlvw 1u9bstu 1ube0ye 1uc9cwd 1uh5ytk 1uj1tjw 1ukgh53 1umsy50 1un6f27 1un9e2q 1useb18 1uv4h0g ' +
++  '1uzaxfg 1v2aj9l 1v3p5bf 1v3tv0i 1v4nwcb 1v6kord 1v9f7pn 1vde97d 1vf18j8 1vfeh7s 1vfl50k 1vi17ln 1vj6uvl 1vj8500 ' +
++  '1vjas0b 1vk4hao 1vkq4gg 1vmi771 1vps0jp 1vu8obf 1vum7d2 1vwcalf 1vwikb1 1vxn43h 1w02mtt 1w0zt1n 1w3fh2a 1w5h9ey ' +
++  '1w6oq6q 1w7nmy3 1w9wbgs 1wc19ce 1we16nk 1wfc7ez 1wkp6or 1wlbczp 1wpz829 1wumwqe 1ww22gp 1wxgy6u 1wxq02i 1x0io7m ' +
++  '1x0uj0z 1x1lrau 1x3xny9 1x9k9hx 1xcaldn 1xcqiux 1xdar90 1xj9eze 1xljm6p 1xy1arv 1y09gau 1y1a8tr 1y1uv3o 1y275tr ' +
++  '1yaf5mk 1yavihe 1yc4d1c 1yfk4j5 1yga4m2 1yh9oh9 1yhjqfl 1yia6cd 1yjf3pl 1yjkhm1 1ymcjsp 1yo1t77 1yp6is5 1yr2m9v ' +
++  '1yui8n0 1yxzzmd 1yyhbj3'
 +).split(' '));
 diff --git a/src/fashion/FashionEdit.jsx b/src/fashion/FashionEdit.jsx
 index a7a5c74a..f3c0d27e 100644
@@ -5442,7 +5533,7 @@ index 986dbfc7..e32134bd 100644
  /** How many benefits a tier carries (its own list). Pure. */
 diff --git a/src/lib/modicare.js b/src/lib/modicare.js
 new file mode 100644
-index 00000000..3fc024e6
+index 00000000..44fd6dc2
 --- /dev/null
 +++ b/src/lib/modicare.js
 @@ -0,0 +1,24 @@
@@ -5456,7 +5547,7 @@ index 00000000..3fc024e6
 +export const MODICARE_SECTION = Object.freeze({ hidden: false, title: 'The Modicare range' });
 +
 +/** The kinds people come for first; home care last. */
-+const ORDER = ['skin-care', 'supplements', 'hair-care', 'bath-body', 'juices-drinks', 'wellness', 'mens-care', 'body-building', 'personal-care'];
++const ORDER = ['skin-care', 'makeup', 'supplements', 'pantry', 'hair-care', 'kitchen', 'bath-body', 'home-care', 'juices-drinks', 'wellness', 'mens-care', 'body-building', 'personal-care'];
 +
 +/** Up to `max` buyable Modicare products, their kinds taking turns, each in the catalogue's order. Pure. */
 +export function modicarePicks(list, max = 16) {
@@ -5815,9 +5906,48 @@ index ce8f9a08..d6ac1719 100644
 +  try { await supabase.rpc('popup_seen', { p_id: id, p_read: Boolean(read) }); } catch { /* it shows once more at most */ }
 +  refreshUnread();
 +}
+diff --git a/src/lib/options.js b/src/lib/options.js
+new file mode 100644
+index 00000000..f08b37ad
+--- /dev/null
++++ b/src/lib/options.js
+@@ -0,0 +1,33 @@
++// ============================================================
++// Shades, flavours and sizes of one product (owner, 2026-12-30: "modicare ke pure products"): Modicare sells a lipstick in
++// fourteen shades, so its choices are product_variants of one product, not fourteen look-alike cards.
++// A size is a choice whose label is only an amount ("250 ml"). Anything else (a shade, a flavour, "500 ml - Lime") has to be
++// picked by the shopper: a card then opens the product instead of adding a shade nobody chose.
++// ============================================================
++const AMOUNT = /^\d[\d.,]*\s*[a-z]+$/i;
++export const isAmount = (label) => AMOUNT.test(String(label || '').trim());
++/** The choices that can be sold: the ones with a price of their own. */
++export const pricedOptions = (product) => (product?.variants || []).filter((v) => v && v.price != null && v.price > 0);
++/** Whether the shopper must pick before buying. "Pack of 2" kinds stay as they were. */
++export function mustChoose(product) {
++  const list = pricedOptions(product);
++  return list.length > 1 && list.some((v) => !isAmount(v.label) && !/^pack of/i.test(v.label));
++}
++/** What the choice is called: "shade", "flavour", "size" or "option". */
++export function optionWord(product) {
++  if (!mustChoose(product)) return 'pack size';
++  const labels = pricedOptions(product).map((v) => String(v.label));
++  if (labels.some((l) => /\d/.test(l))) return 'option';
++  const name = String(product.name || '');
++  if (product.category === 'makeup' && /lip|nail lacquer|foundation|compact|cream|creme|powder/i.test(name) && !/kit/i.test(name)) return 'shade';
++  if (/hair color/i.test(name)) return 'shade';
++  if (/agarbatti|dhoop|talc|deo /i.test(name)) return 'fragrance';
++  if (/shake\b|powder|gainer|whey|isotonic|carnitine|candy|pickle/i.test(name)) return 'flavour';
++  if (/yellow|grey|green|blue|black|pink/i.test(labels.join(' '))) return 'colour';
++  return 'option';
++}
++/** The choice a quick "add everything" uses when none was picked: the first one in stock at the price shown. */
++export function plainChoice(product) {
++  if (!mustChoose(product)) return null;
++  return pricedOptions(product).find((v) => v.stock !== 0 && v.price === product.price) || null;
++}
 diff --git a/src/lib/photoSize.js b/src/lib/photoSize.js
 new file mode 100644
-index 00000000..e5f22e5d
+index 00000000..5291ab82
 --- /dev/null
 +++ b/src/lib/photoSize.js
 @@ -0,0 +1,39 @@
@@ -5854,8 +5984,8 @@ index 00000000..e5f22e5d
 +  }
 +  if (/^https:\/\/d1311wbk6unapo\.cloudfront\.net\/.*\/tr:/.test(src)) return src.replace(/\bw-(\d+)\b/, (all, n) => (Number(n) <= w ? all : `w-${w}`));
 +  if (/^https:\/\/image\.atomy\.com\//.test(src)) { const now = src.match(/[?&]w=(\d+)/); return now && Number(now[1]) <= w ? src : `${src.replace(/\?.*$/, '')}?w=${w}&h=${w}`; }
-+  // Modicare's server keeps a 470 px copy beside its 1300 px "_Big" pictures.
-+  if (/^https:\/\/media\.modicare\.com\//.test(src) && w <= 560 && /_[Bb]ig(?=[_.%])/.test(src)) return src.replace(/_([Bb])ig(?=[_.%])/, (all, b) => (b === 'B' ? '_Small' : '_small'));
++  // Modicare's server keeps a 470 px copy beside its 1300 px "_Big" pictures; '#full' marks the few that have none.
++  if (/^https:\/\/media\.modicare\.com\//.test(src) && w <= 560 && !src.endsWith('#full') && /_[Bb]ig(?=[_.%])/.test(src)) return src.replace(/_([Bb])ig(?=[_.%])/, (all, b) => (b === 'B' ? '_Small' : '_small'));
 +  if (/^https:\/\/m\.media-amazon\.com\/.*_SL\d+_/.test(src)) return src.replace(/_SL(\d+)_/, (all, n) => (Number(n) <= w ? all : `_SL${w}_`));
 +  if (w > 700) return src;
 +  const key = photoKey(src); return SMALL_PHOTO_KEYS.has(key) ? `/img/s/${key}-${w <= 240 ? 240 : 560}.webp` : src;
@@ -6120,17 +6250,28 @@ index f0f078c3..0ea7c4dc 100644
    const cap = Math.floor((Math.max(0, Number(total) || 0) * POINTS_CAP) / 100);
    return Math.max(0, Math.min(cap, Math.floor(Number(points) || 0)));
 diff --git a/src/lib/store.jsx b/src/lib/store.jsx
-index 41d7933d..e5865f4e 100644
+index 41d7933d..98137384 100644
 --- a/src/lib/store.jsx
 +++ b/src/lib/store.jsx
-@@ -1,5 +1,6 @@
+@@ -1,5 +1,7 @@
  import { createContext, useContext, useEffect, useMemo, useReducer, useState, useCallback, useRef, useSyncExternalStore } from 'react';
++import { plainChoice } from './options.js';
  import { trackSite } from './siteTrack.js';
 +import { countGood } from './shopApi.js';
  import { productById, getCatalogVersion, isCatalogHydrated, isPurchasable } from '../data/products.js';
  import { hydrateCartLine, cartSubtotal, cartMrpTotal, cartSavings } from './cartLine.js';
  import {
-@@ -237,6 +238,7 @@ export function StoreProvider({ children }) {
+@@ -218,7 +220,8 @@ export function StoreProvider({ children }) {
+   // `store` (0062, SORA Creator Store): { slug, add, title } when the shopper adds from a creator's store. The line
+   // is its own line, shown at the store's price; the server prices it again from the live store and never above
+   // the rupees the shopper saw.
+-  const addToCart = useCallback((product, qty = 1, variant = null, store = null) => {
++  const addToCart = useCallback((product, qty = 1, picked = null, store = null) => {
++    const variant = picked || plainChoice(product);   // a shade or flavour is always written on the line (options.js)
+     const isObj = variant && typeof variant === 'object';
+     // Nothing without a real price may enter the cart. Every add path funnels
+     // through here — cards, quick view, PDP, "add all to cart" — so this is
+@@ -237,6 +240,7 @@ export function StoreProvider({ children }) {
      const st = storeOf(store);
      if (st) dispatch({ type: 'ADD_STORE', id: product.id, qty, variant: label, variantId, store: st });
      else dispatch({ type: 'ADD', id: product.id, qty, variant: label, variantId });
@@ -6138,7 +6279,7 @@ index 41d7933d..e5865f4e 100644
      toast(`Added to cart`, { product: product.id, kind: 'cart' });
      return true;
    }, [toast]);
-@@ -257,6 +259,7 @@ export function StoreProvider({ children }) {
+@@ -257,6 +261,7 @@ export function StoreProvider({ children }) {
      const label = [variant.size, variant.colour].filter(Boolean).join(' · ') || null;
      const st = storeOf(store);
      dispatch({ type: st ? 'ADD_STORE' : 'ADD', catalogue: FASHION_CATALOGUE, id: String(view.id), qty, variant: label, variantId: String(variant.id), ...(st ? { store: st } : {}) });
@@ -6146,7 +6287,7 @@ index 41d7933d..e5865f4e 100644
      toast('Added to cart', { kind: 'cart' });
      return true;
    }, [toast]);
-@@ -295,6 +298,7 @@ export function StoreProvider({ children }) {
+@@ -295,6 +300,7 @@ export function StoreProvider({ children }) {
      const label = hasVariants ? [variant.size, variant.colour].filter(Boolean).join(' · ') || null : (view.net_content || null);
      const st = storeOf(store);
      dispatch({ type: st ? 'ADD_STORE' : 'ADD', catalogue: HOMELIVING_CATALOGUE, id: String(view.id), qty, variant: label, variantId: hasVariants ? String(variant.id) : null, ...(st ? { store: st } : {}) });
@@ -7477,6 +7618,62 @@ index 71495aea..62bec515 100644
        return (
          <div className="psp">
            <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} member={{ name: authedName, tier: phase === 'denied' ? 'No access' : 'Verifying…', tierIcon: phase === 'denied' ? 'lock' : 'checkCircle' }} />
+diff --git a/src/pages/Product.jsx b/src/pages/Product.jsx
+index 65921e6b..af09e4ab 100644
+--- a/src/pages/Product.jsx
++++ b/src/pages/Product.jsx
+@@ -1,4 +1,5 @@
+ import { useState, useEffect, Fragment } from 'react';
++import { isAmount, mustChoose, optionWord } from '../lib/options.js';
+ import FunNote from '../components/FunNote.jsx';
+ import PointsPrice from '../components/PointsPrice.jsx';
+ import Discoverer from '../components/Discoverer.jsx';
+@@ -91,6 +92,7 @@ useEffect(() => {
+   // Without it no chip reads as selected and the page falls back to the base
+   // price — which silently looks correct only when the smallest pack happens
+   // to cost the same as the base product.
++  const samePrice = mustChoose(product) && pricedVariants.every((v) => v.price === pricedVariants[0].price);
+   const variantKeys = pricedVariants.map((v) => v.id ?? v.label).join('|');
+   useEffect(() => {
+     setVariant((current) => {
+@@ -162,7 +164,7 @@ useEffect(() => {
+   // "250 ml" after the customer switches to the 500 ml pack. The stored
+   // net_content is the printed quantity for the base pack, so a chosen variant
+   // outranks it.
+-  const netContent = variant?.label || product.netContent || product.form || null;
++  const netContent = (mustChoose(product) && !isAmount(variant?.label) ? null : variant?.label) || product.netContent || product.form || null;
+ 
+   const [head, hl, tail] = titleParts(product.name);
+   const fbt = [product, ...related.slice(0, 2)];
+@@ -259,7 +261,7 @@ useEffect(() => {
+         {/* Gallery — real multi-image gallery from product_media (0016), with a
+             single-primary fallback for products that have no media rows yet.
+             Architecture unchanged; only the overlay controls are new. */}
+-        <ProductGallery product={product}>
++        <ProductGallery product={product} focus={variant?.image || null}>
+           <div className="pdp__galactions">
+             <button
+               type="button"
+@@ -334,8 +336,8 @@ useEffect(() => {
+               asks the customer to decide something that has no alternative. */}
+           {pricedVariants.length > 1 && (
+             <div className="pdp__block">
+-              <span className="label">Choose pack size</span>
+-              <div className="variantlist" role="radiogroup" aria-label="Choose pack size">
++              <span className="label">Choose {optionWord(product)}</span>
++              <div className="variantlist" role="radiogroup" aria-label={`Choose ${optionWord(product)}`}>
+                 {pricedVariants.map((v) => {
+                   const selected = (variant?.id ?? variant?.label) === (v.id ?? v.label);
+                   const soldOut = v.stock === 0;
+@@ -355,7 +357,7 @@ useEffect(() => {
+                         {selected && <Icon name="check" size={12} />}
+                       </span>
+                       <span className="variantchip__label">{v.label}</span>
+-                      {v.price != null && (
++                      {v.price != null && !samePrice && (
+                         <span className="variantchip__price">
+                           {money(v.price, product.currency)}
+                           {v.mrp > v.price && <s>{money(v.mrp, product.currency)}</s>}
 diff --git a/src/pages/StorePage.jsx b/src/pages/StorePage.jsx
 index b8d56a03..c90482e5 100644
 --- a/src/pages/StorePage.jsx

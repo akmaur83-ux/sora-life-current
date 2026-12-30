@@ -13,10 +13,12 @@ import { productGallery } from '../data/products.js';
 //
 // Display-only: no pricing, cart, variant or attribution logic lives here.
 // ============================================================
-export default function ProductGallery({ product, children }) {
+export default function ProductGallery({ product, focus = null, children }) {
   // Recompute on every render because catalogue hydration attaches media to
   // the existing product object after the route's first paint.
-  const candidates = productGallery(product);
+  // `focus`: the picked shade's own photo, shown first when the gallery has no such frame.
+  const gallery = productGallery(product);
+  const candidates = focus && !gallery.some((f) => f.url === focus) ? [{ url: focus, alt: product.name }, ...gallery] : gallery;
   const [failedUrls, setFailedUrls] = useState(() => new Set());
   const frames = candidates.filter((frame) => !failedUrls.has(frame.url));
   const [active, setActive] = useState(0);
@@ -30,6 +32,7 @@ export default function ProductGallery({ product, children }) {
     setLightboxOpen(false);
     setFailedUrls(new Set());
   }, [product?.id, product?.media, product?.gallery]);
+  useEffect(() => { if (focus) setActive(Math.max(0, frames.findIndex((f) => f.url === focus))); }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = frames.length;
   const idx = Math.min(active, Math.max(0, count - 1));
   const current = frames[idx] || frames[0];

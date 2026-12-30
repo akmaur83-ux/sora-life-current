@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useState, useCallback, useRef, useSyncExternalStore } from 'react';
+import { plainChoice } from './options.js';
 import { trackSite } from './siteTrack.js';
 import { countGood } from './shopApi.js';
 import { productById, getCatalogVersion, isCatalogHydrated, isPurchasable } from '../data/products.js';
@@ -219,7 +220,8 @@ export function StoreProvider({ children }) {
   // `store` (0062, SORA Creator Store): { slug, add, title } when the shopper adds from a creator's store. The line
   // is its own line, shown at the store's price; the server prices it again from the live store and never above
   // the rupees the shopper saw.
-  const addToCart = useCallback((product, qty = 1, variant = null, store = null) => {
+  const addToCart = useCallback((product, qty = 1, picked = null, store = null) => {
+    const variant = picked || plainChoice(product);   // a shade or flavour is always written on the line (options.js)
     const isObj = variant && typeof variant === 'object';
     // Nothing without a real price may enter the cart. Every add path funnels
     // through here — cards, quick view, PDP, "add all to cart" — so this is

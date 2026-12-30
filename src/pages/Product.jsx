@@ -1,4 +1,5 @@
 import { useState, useEffect, Fragment } from 'react';
+import { isAmount, mustChoose, optionWord } from '../lib/options.js';
 import FunNote from '../components/FunNote.jsx';
 import PointsPrice from '../components/PointsPrice.jsx';
 import Discoverer from '../components/Discoverer.jsx';
@@ -91,6 +92,7 @@ useEffect(() => {
   // Without it no chip reads as selected and the page falls back to the base
   // price — which silently looks correct only when the smallest pack happens
   // to cost the same as the base product.
+  const samePrice = mustChoose(product) && pricedVariants.every((v) => v.price === pricedVariants[0].price);
   const variantKeys = pricedVariants.map((v) => v.id ?? v.label).join('|');
   useEffect(() => {
     setVariant((current) => {
@@ -162,7 +164,7 @@ useEffect(() => {
   // "250 ml" after the customer switches to the 500 ml pack. The stored
   // net_content is the printed quantity for the base pack, so a chosen variant
   // outranks it.
-  const netContent = variant?.label || product.netContent || product.form || null;
+  const netContent = (mustChoose(product) && !isAmount(variant?.label) ? null : variant?.label) || product.netContent || product.form || null;
 
   const [head, hl, tail] = titleParts(product.name);
   const fbt = [product, ...related.slice(0, 2)];
@@ -259,7 +261,7 @@ useEffect(() => {
         {/* Gallery — real multi-image gallery from product_media (0016), with a
             single-primary fallback for products that have no media rows yet.
             Architecture unchanged; only the overlay controls are new. */}
-        <ProductGallery product={product}>
+        <ProductGallery product={product} focus={variant?.image || null}>
           <div className="pdp__galactions">
             <button
               type="button"
@@ -334,8 +336,8 @@ useEffect(() => {
               asks the customer to decide something that has no alternative. */}
           {pricedVariants.length > 1 && (
             <div className="pdp__block">
-              <span className="label">Choose pack size</span>
-              <div className="variantlist" role="radiogroup" aria-label="Choose pack size">
+              <span className="label">Choose {optionWord(product)}</span>
+              <div className="variantlist" role="radiogroup" aria-label={`Choose ${optionWord(product)}`}>
                 {pricedVariants.map((v) => {
                   const selected = (variant?.id ?? variant?.label) === (v.id ?? v.label);
                   const soldOut = v.stock === 0;
@@ -355,7 +357,7 @@ useEffect(() => {
                         {selected && <Icon name="check" size={12} />}
                       </span>
                       <span className="variantchip__label">{v.label}</span>
-                      {v.price != null && (
+                      {v.price != null && !samePrice && (
                         <span className="variantchip__price">
                           {money(v.price, product.currency)}
                           {v.mrp > v.price && <s>{money(v.mrp, product.currency)}</s>}

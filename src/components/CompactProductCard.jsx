@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { mustChoose, optionWord } from '../lib/options.js';
 import Icon from './Icon.jsx';
 import ProductImage from './ProductImage.jsx';
 import PriceTag from './PriceTag.jsx';
@@ -37,7 +38,9 @@ export default function CompactProductCard({ product }) {
 
       {/* Hidden when out of stock, and equally when there is no usable
           price — a "+" that silently does nothing is worse than none. */}
-      {!out && isPurchasable(product) && (
+      {!out && isPurchasable(product) && (mustChoose(product) ? (
+        <Link className="v2-cc__add" to={`/product/${product.slug}`} aria-label={`Choose ${optionWord(product)} for ${product.name}`}><Icon name="plus" size={12} stroke={1.8} /></Link>
+      ) : (
         <button
           type="button"
           className="v2-cc__add"
@@ -46,7 +49,7 @@ export default function CompactProductCard({ product }) {
         >
           <Icon name="plus" size={12} stroke={1.8} />
         </button>
-      )}
+      ))}
     </div>
   );
 }

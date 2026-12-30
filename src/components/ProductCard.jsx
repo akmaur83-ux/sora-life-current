@@ -6,6 +6,7 @@ import { useStore } from '../lib/store.jsx';
 import { categoryBySlug } from '../data/categories.js';
 import { isPurchasable, UNAVAILABLE_LABEL } from '../data/products.js';
 import { haptic } from '../lib/feel.js';
+import { mustChoose, optionWord } from '../lib/options.js';
 
 // ============================================================================
 // SORA LIFE V2 — PRODUCT CARD
@@ -113,6 +114,8 @@ export default function ProductCard({ product, mediaLoading = 'lazy', mediaFetch
             <button type="button" className="v2-pc__cta v2-pc__cta--out" disabled aria-disabled="true">
               {UNAVAILABLE_LABEL}
             </button>
+          ) : mustChoose(product) ? (
+            <Link className="v2-pc__cta" to={`/product/${product.slug}`} aria-label={`Choose ${optionWord(product)} for ${product.name}`}>Choose {optionWord(product)}</Link>
           ) : line ? (
             <div className="v2-pc__step" role="group" aria-label={`${product.name} in your bag`}>
               <button type="button" onClick={less} aria-label={line.qty <= 1 ? `Remove ${product.name} from bag` : `One less ${product.name}`}><Icon name={line.qty <= 1 ? 'trash' : 'minus'} size={14} stroke={1.8} /></button>

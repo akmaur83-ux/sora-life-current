@@ -96,6 +96,7 @@ test('M2.2 a variant is judged on ITS own price, never the base price', () => {
 test('M2.3 the product card offers no Add to cart for an unpriced product', () => {
   const ProductCard = component('../src/components/ProductCard.jsx', 'ProductCard', {
     Link, Icon, ProductImage, PriceTag,
+    mustChoose: () => false, optionWord: () => 'shade',
     useStore: () => ({ addToCart: () => {}, toggleWish: () => {}, isWished: () => false }),
     categoryBySlug: {}, isPurchasable, UNAVAILABLE_LABEL,
   });
@@ -113,6 +114,7 @@ test('M2.3 the product card offers no Add to cart for an unpriced product', () =
 test('M2.4 the compact card hides its quick-add for an unpriced product', () => {
   const CompactProductCard = component('../src/components/CompactProductCard.jsx', 'CompactProductCard', {
     Link, Icon, ProductImage, PriceTag,
+    mustChoose: () => false, optionWord: () => 'shade',
     useStore: () => ({ addToCart: () => {} }),
     branding: { siteName: 'SORA LIFE' }, isPurchasable,
   });

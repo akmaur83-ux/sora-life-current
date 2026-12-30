@@ -31,8 +31,8 @@ export function sizedPhoto(src, css = 180, dpr = undefined) {
   }
   if (/^https:\/\/d1311wbk6unapo\.cloudfront\.net\/.*\/tr:/.test(src)) return src.replace(/\bw-(\d+)\b/, (all, n) => (Number(n) <= w ? all : `w-${w}`));
   if (/^https:\/\/image\.atomy\.com\//.test(src)) { const now = src.match(/[?&]w=(\d+)/); return now && Number(now[1]) <= w ? src : `${src.replace(/\?.*$/, '')}?w=${w}&h=${w}`; }
-  // Modicare's server keeps a 470 px copy beside its 1300 px "_Big" pictures.
-  if (/^https:\/\/media\.modicare\.com\//.test(src) && w <= 560 && /_[Bb]ig(?=[_.%])/.test(src)) return src.replace(/_([Bb])ig(?=[_.%])/, (all, b) => (b === 'B' ? '_Small' : '_small'));
+  // Modicare's server keeps a 470 px copy beside its 1300 px "_Big" pictures; '#full' marks the few that have none.
+  if (/^https:\/\/media\.modicare\.com\//.test(src) && w <= 560 && !src.endsWith('#full') && /_[Bb]ig(?=[_.%])/.test(src)) return src.replace(/_([Bb])ig(?=[_.%])/, (all, b) => (b === 'B' ? '_Small' : '_small'));
   if (/^https:\/\/m\.media-amazon\.com\/.*_SL\d+_/.test(src)) return src.replace(/_SL(\d+)_/, (all, n) => (Number(n) <= w ? all : `_SL${w}_`));
   if (w > 700) return src;
   const key = photoKey(src); return SMALL_PHOTO_KEYS.has(key) ? `/img/s/${key}-${w <= 240 ? 240 : 560}.webp` : src;

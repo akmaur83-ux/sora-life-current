@@ -8,7 +8,7 @@ export const MODICARE_LISTING = '/shop?q=modicare';
 export const MODICARE_SECTION = Object.freeze({ hidden: false, title: 'The Modicare range' });
 
 /** The kinds people come for first; home care last. */
-const ORDER = ['skin-care', 'supplements', 'hair-care', 'bath-body', 'juices-drinks', 'wellness', 'mens-care', 'body-building', 'personal-care'];
+const ORDER = ['skin-care', 'makeup', 'supplements', 'pantry', 'hair-care', 'kitchen', 'bath-body', 'home-care', 'juices-drinks', 'wellness', 'mens-care', 'body-building', 'personal-care'];
 
 /** Up to `max` buyable Modicare products, their kinds taking turns, each in the catalogue's order. Pure. */
 export function modicarePicks(list, max = 16) {
