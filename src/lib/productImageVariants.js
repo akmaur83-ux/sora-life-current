@@ -43,7 +43,12 @@ export function productCardImageUrl(src) {
 }
 function findCopy(src) {
   const key = productCardKey(src);
-  return key && PRODUCT_CARD_KEYS.has(key.slice(0, 8)) ? `/img/pcard/${key}.webp` : null;
+  if (key && PRODUCT_CARD_KEYS.has(key.slice(0, 8))) return `/img/pcard/${key}.webp`;
+  // Every other photo: its 560 px copy, or the partner's own at that size (2026-12-30: a product card drew a 1000 or 1300 px photo in a
+  // 280 px box, and the graphics card stopped for a third of a second taking them in). /img/b*.png have their own srcset.
+  if (typeof window === 'undefined' || typeof src !== 'string' || /^\/img\/[^/]+\.(?:png|jpe?g)$/i.test(src)) return null;
+  const sized = sizedPhoto(src, 280, 2);
+  return sized !== src ? sized : null;
 }
 
 /** A photo for a tile or thumbnail `css` pixels wide: the light copy of it when there is one, otherwise the photo as given. */

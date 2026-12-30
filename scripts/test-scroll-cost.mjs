@@ -10,3 +10,12 @@ for (const f of readdirSync(new URL('../src/styles/', import.meta.url)).filter((
 assert.match(read('src/lib/systemBarColor.js'), /rest = window\.setTimeout\(schedule, 220\)/, 'the bar colour is read once the scroll rests');
 assert.match(read('src/components/ScrollManager.jsx'), /addEventListener\('scroll', rememberSoon/, 'the position is noted ten times a second');
 console.log('all passed');
+// A product card never draws a full-size photo where a copy exists.
+{
+  const { modicare } = JSON.parse(read('supabase/data/partners-modicare-2026-12-29.json')); globalThis.window = { devicePixelRatio: 1.25, innerWidth: 1456 };
+  const { smallPhoto, productCardImageUrl } = await import('../src/lib/productImageVariants.js');
+  const whole = modicare.filter((x) => /_ZoomImage__/.test(x.image) && !/HC2025|PC2002/.test(x.image)).filter((x) => smallPhoto(x.image, 300) === x.image || productCardImageUrl(x.image) === null);
+  assert.deepEqual(whole.map((x) => x.slug), []);
+  assert.match(productCardImageUrl('/img/opt/98ea6fde3a6b7cf4.webp'), /^\/img\/s\/[0-9a-z]{7}-560\.webp$/); assert.equal(productCardImageUrl('/img/b108.png'), null, 'these have their own srcset');
+  console.log('photos: ok');
+}
