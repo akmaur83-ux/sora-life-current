@@ -159,6 +159,9 @@ export function startSystemBarColor() {
   window.addEventListener('popstate', scheduleSettled);
   window.addEventListener('pageshow', scheduleSettled);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(); });
+  // A wide browser window has no strip to colour: there the page changing by itself is not followed (2026-12-30, speed).
+  const wide = window.matchMedia?.('(min-width: 900px) and (display-mode: browser)').matches;
+  if (wide) return;
   document.addEventListener('transitionend', scheduleCalm, true);
   document.addEventListener('animationend', scheduleCalm, true);
   if (typeof MutationObserver === 'function') {

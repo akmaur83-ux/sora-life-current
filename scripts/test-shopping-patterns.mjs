@@ -31,7 +31,9 @@ test('search hints are real words for each store, turning only after the first t
   assert.equal(f.hintText([], 0), '');
   assert.ok(f.SEARCH_HINTS.wellness.includes('face wash') && f.SEARCH_HINTS.fashion.includes('leather jacket') && f.SEARCH_HINTS.homeliving.includes('bedsheet'));
   assert.ok(!f.SEARCH_HINTS.homeliving.includes('rug'), 'no hint without products behind it');
-  assert.match(read('src/lib/feel.js'), /const \[i, setI\] = useState\(-1\);/);
+  const feel = read('src/lib/feel.js');
+  assert.match(feel, /const turn = useRef\(-1\);/); assert.match(feel, /return '';\n\}/, 'never state: a turn must not rebuild the header (2026-12-30)');
+  for (const [file, own] of [['src/components/Header.jsx', 'Search wellness essentials'], ['src/fashion/FashionLayout.jsx', 'Search for fashion, lifestyle and more…'], ['src/homeliving/HomeLivingLayout.jsx', 'Search bedsheets, curtains, cushions...']]) { assert.ok(read(file).includes(own)); assert.ok(f.OWN_PLACEHOLDERS.includes(own), own); }
   assert.match(read('src/components/Header.jsx'), /placeholder=\{hint \|\| "Search wellness essentials"\}/);
   assert.match(read('src/fashion/FashionLayout.jsx'), /config\.header\.searchPlaceholder !== SEARCH_PLACEHOLDER \? config\.header\.searchPlaceholder : ''\) \|\| hint \|\| SEARCH_PLACEHOLDER/);
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 // ============================================================
 // Feel (owner, 2026-11-21: "Blinkit/Zepto jaise" — the patterns, in SORA's own look).
@@ -78,16 +78,30 @@ export const HINT_EVERY_MS = 2600;
 export const hintText = (list, i) => (Array.isArray(list) && list.length ? `Search "${list[((i % list.length) + list.length) % list.length]}"` : '');
 
 /** The current hint, turning every HINT_EVERY_MS while `run` is true (paused while typing). */
+// The headers' own placeholders. A box the admin gave its own words keeps them.
+export const OWN_PLACEHOLDERS = Object.freeze(['Search wellness essentials', 'Search for products...', 'Search for fashion, lifestyle and more…', 'Search bedsheets, curtains, cushions...']);
+/**
+ * Turns the header search box's suggestion. It is written straight on the box (2026-12-30, speed): as state it rebuilt the whole
+ * header, with the menu and the drawer, every 2.6 s on every page. Returns '' always, so the page's own placeholder is
+ * what React draws; it shows until the first turn, and in the server-rendered page.
+ */
+const turned = typeof WeakSet === 'function' ? new WeakSet() : null;
 export function useRotatingHint(list, run = true) {
-  // -1 until the first turn: the page first shows its own placeholder (and so does the
-  // server-rendered page), then the hints begin.
-  const [i, setI] = useState(-1);
+  const turn = useRef(-1);
   useEffect(() => {
-    if (!run || !Array.isArray(list) || list.length < 2 || reducedMotion()) return undefined;
-    const t = window.setInterval(() => { if (!document.hidden) setI((v) => v + 1); }, HINT_EVERY_MS);
+    if (!run || !turned || !Array.isArray(list) || list.length < 2 || reducedMotion()) return undefined;
+    const t = window.setInterval(() => {
+      if (document.hidden) return;
+      turn.current += 1;
+      const text = hintText(list, turn.current);
+      document.querySelectorAll('[role="search"] input, .search-panel input[type="search"]').forEach((el) => {
+        if (!turned.has(el) && !OWN_PLACEHOLDERS.includes(el.placeholder)) return;
+        turned.add(el); el.placeholder = text;
+      });
+    }, HINT_EVERY_MS);
     return () => window.clearInterval(t);
   }, [run, list]);
-  return i < 0 ? '' : hintText(list, i);
+  return '';
 }
 
 // ---- The press that added something -----------------------------------------------

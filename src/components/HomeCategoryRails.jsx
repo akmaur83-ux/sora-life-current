@@ -42,6 +42,12 @@ export const BEDSHEETS_SECTION = Object.freeze({ hidden: false, title: 'Bedsheet
 /** Where "View All" goes: the link set in Storefronts, else the category's listing. */
 export const railLink = (link, store, slug) => link || categoryListing(store, slug);
 
+/** Off the screen a turn is skipped (2026-12-30, speed): each one rebuilt the whole row for nobody. Unknown counts as on screen. */
+const showing = (el) => {
+  const r = el?.getBoundingClientRect?.(); const h = typeof window === 'undefined' ? 0 : window.innerHeight;
+  return !r || !h || (r.bottom > -80 && r.top < h + 80);
+};
+
 /** The reduced-motion check, read when a tick fires rather than when it is scheduled. */
 function useReducedMotion() {
   const reduced = useRef(false);
@@ -100,7 +106,7 @@ export function SlidingRail({ id, label, section, defaults, link, items = [], au
   useEffect(() => { if (index > last) setIndex(last); }, [index, last]);
   useEffect(() => {
     if (last < 1 || paused) return undefined;
-    const t = setInterval(() => { if (!reduced.current) setIndex((i) => (i >= last ? 0 : i + 1)); }, autoplayMs);
+    const t = setInterval(() => { if (!reduced.current && showing(track.current)) setIndex((i) => (i >= last ? 0 : i + 1)); }, autoplayMs);
     return () => clearInterval(t);
   }, [last, paused, autoplayMs, reduced]);
   if (n === 0) return null;

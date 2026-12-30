@@ -1722,6 +1722,32 @@ index f931aea2..00e1af95 100644
  /**
   * @param sources  optional [{ media, srcSet }] — rendered as <source> elements
   *                 inside a <picture>, so the BROWSER picks the file by media
+diff --git a/src/components/FashionBanner.jsx b/src/components/FashionBanner.jsx
+index e19a9c19..9312ba85 100644
+--- a/src/components/FashionBanner.jsx
++++ b/src/components/FashionBanner.jsx
+@@ -26,6 +26,12 @@ import { useStorefrontSection, positionAttr } from '../lib/storefrontSections.js
+ //
+ // Every word is HTML; images stay deferred until they scroll near.
+ // ============================================================
++/** Off the screen a turn is skipped (2026-12-30, speed): each one rebuilt the whole row for nobody. Unknown counts as on screen. */
++const showing = (el) => {
++  const r = el?.getBoundingClientRect?.(); const h = typeof window === 'undefined' ? 0 : window.innerHeight;
++  return !r || !h || (r.bottom > -80 && r.top < h + 80);
++};
++
+ const TALL = '(max-width: 1023px)';
+ const PHONE = '(max-width: 700px)';
+ export const AUTOPLAY_MS = 6000;
+@@ -270,7 +276,7 @@ export function FashionCategoryStrip({ tiles = stripTiles(), autoplayMs = STRIP_
+   useEffect(() => { if (index > last) setIndex(last); }, [index, last]);
+   useEffect(() => {
+     if (last < 1 || paused) return undefined;
+-    const t = setInterval(() => { if (!reduced.current) setIndex((i) => (i >= last ? 0 : i + 1)); }, autoplayMs);
++    const t = setInterval(() => { if (!reduced.current && showing(track.current)) setIndex((i) => (i >= last ? 0 : i + 1)); }, autoplayMs);
+     return () => clearInterval(t);
+   }, [last, paused, autoplayMs, reduced]);
+   if (n === 0) return null;
 diff --git a/src/components/Footer.jsx b/src/components/Footer.jsx
 index 2760c1f8..2c6b545a 100644
 --- a/src/components/Footer.jsx
@@ -1820,7 +1846,7 @@ index 09a28541..466c7147 100644
            <b>{money(p.price)}</b>
          </Link>
 diff --git a/src/components/HomeCategoryRails.jsx b/src/components/HomeCategoryRails.jsx
-index 76f868de..8699d327 100644
+index 76f868de..051ef577 100644
 --- a/src/components/HomeCategoryRails.jsx
 +++ b/src/components/HomeCategoryRails.jsx
 @@ -1,10 +1,11 @@
@@ -1836,7 +1862,20 @@ index 76f868de..8699d327 100644
  
  // ============================================================
  // Two category rails on the wellness homepage (Home.jsx: where the offers
-@@ -79,7 +80,7 @@ export function SlidingRail({ id, label, section, defaults, link, items = [], au
+@@ -41,6 +42,12 @@ export const BEDSHEETS_SECTION = Object.freeze({ hidden: false, title: 'Bedsheet
+ /** Where "View All" goes: the link set in Storefronts, else the category's listing. */
+ export const railLink = (link, store, slug) => link || categoryListing(store, slug);
+ 
++/** Off the screen a turn is skipped (2026-12-30, speed): each one rebuilt the whole row for nobody. Unknown counts as on screen. */
++const showing = (el) => {
++  const r = el?.getBoundingClientRect?.(); const h = typeof window === 'undefined' ? 0 : window.innerHeight;
++  return !r || !h || (r.bottom > -80 && r.top < h + 80);
++};
++
+ /** The reduced-motion check, read when a tick fires rather than when it is scheduled. */
+ function useReducedMotion() {
+   const reduced = useRef(false);
+@@ -79,7 +86,7 @@ export function SlidingRail({ id, label, section, defaults, link, items = [], au
    const [index, setIndex] = useState(0);
    // 2026-12-19: once the rail is near the screen, the next page's pictures load ahead, so a slide never
    // shows an empty box while its picture is still on the way.
@@ -1845,7 +1884,16 @@ index 76f868de..8699d327 100644
    const [paused, setPaused] = useState(false);
    const [per, setPer] = useState(1);
    const track = useRef(null);
-@@ -139,7 +140,7 @@ export function SlidingRail({ id, label, section, defaults, link, items = [], au
+@@ -99,7 +106,7 @@ export function SlidingRail({ id, label, section, defaults, link, items = [], au
+   useEffect(() => { if (index > last) setIndex(last); }, [index, last]);
+   useEffect(() => {
+     if (last < 1 || paused) return undefined;
+-    const t = setInterval(() => { if (!reduced.current) setIndex((i) => (i >= last ? 0 : i + 1)); }, autoplayMs);
++    const t = setInterval(() => { if (!reduced.current && showing(track.current)) setIndex((i) => (i >= last ? 0 : i + 1)); }, autoplayMs);
+     return () => clearInterval(t);
+   }, [last, paused, autoplayMs, reduced]);
+   if (n === 0) return null;
+@@ -139,7 +146,7 @@ export function SlidingRail({ id, label, section, defaults, link, items = [], au
                  <li key={p.key} className="hx-new__item" aria-hidden={!inView}>
                    <Link to={p.href} className="hx-new__card" tabIndex={inView ? undefined : -1}>
                      <span className={`hx-new__art${p.whole ? ' hx-new__art--whole' : ''}`}>
@@ -2582,7 +2630,7 @@ index 3d5ff569..5325a0dd 100644
                </Link>
              </li>
 diff --git a/src/components/NewArrivals.jsx b/src/components/NewArrivals.jsx
-index 50c4ac67..57342039 100644
+index 50c4ac67..dd5a5f62 100644
 --- a/src/components/NewArrivals.jsx
 +++ b/src/components/NewArrivals.jsx
 @@ -1,10 +1,11 @@
@@ -2598,7 +2646,20 @@ index 50c4ac67..57342039 100644
  
  // ============================================================
  // New Arrivals — mid-page on the wellness homepage (Home.jsx: after the
-@@ -56,7 +57,7 @@ export function NewArrivals({ items: given, autoplayMs = NEW_ARRIVALS_AUTOPLAY_M
+@@ -35,6 +36,12 @@ export const NEW_ARRIVALS_SECTION = Object.freeze({ hidden: false, title: 'New A
+ /** Where "View All" goes: the link set in Storefronts, else every new arrival (/new, 2026-11-13). */
+ export const viewAllLink = (link) => link || '/new';
+ 
++/** Off the screen a turn is skipped (2026-12-30, speed): each one rebuilt the whole row for nobody. Unknown counts as on screen. */
++const showing = (el) => {
++  const r = el?.getBoundingClientRect?.(); const h = typeof window === 'undefined' ? 0 : window.innerHeight;
++  return !r || !h || (r.bottom > -80 && r.top < h + 80);
++};
++
+ /** The reduced-motion check, read when a tick fires rather than when it is scheduled. */
+ function useReducedMotion() {
+   const reduced = useRef(false);
+@@ -56,7 +63,7 @@ export function NewArrivals({ items: given, autoplayMs = NEW_ARRIVALS_AUTOPLAY_M
    const [index, setIndex] = useState(0);
    // 2026-12-19: once the rail is near the screen, the next page's pictures load ahead, so a slide never
    // shows an empty box while its picture is still on the way.
@@ -2607,7 +2668,16 @@ index 50c4ac67..57342039 100644
    const [paused, setPaused] = useState(false);
    const [per, setPer] = useState(1);
    const track = useRef(null);
-@@ -115,7 +116,7 @@ export function NewArrivals({ items: given, autoplayMs = NEW_ARRIVALS_AUTOPLAY_M
+@@ -76,7 +83,7 @@ export function NewArrivals({ items: given, autoplayMs = NEW_ARRIVALS_AUTOPLAY_M
+   useEffect(() => { if (index > last) setIndex(last); }, [index, last]);
+   useEffect(() => {
+     if (last < 1 || paused) return undefined;
+-    const t = setInterval(() => { if (!reduced.current) setIndex((i) => (i >= last ? 0 : i + 1)); }, autoplayMs);
++    const t = setInterval(() => { if (!reduced.current && showing(track.current)) setIndex((i) => (i >= last ? 0 : i + 1)); }, autoplayMs);
+     return () => clearInterval(t);
+   }, [last, paused, autoplayMs, reduced]);
+   if (n === 0) return null;
+@@ -115,7 +122,7 @@ export function NewArrivals({ items: given, autoplayMs = NEW_ARRIVALS_AUTOPLAY_M
                  <li key={p.key} className="hx-new__item" aria-hidden={!inView}>
                    <Link to={p.href} className="hx-new__card" tabIndex={inView ? undefined : -1}>
                      <span className={`hx-new__art${p.store === 'wellness' ? ' hx-new__art--whole' : ''}`}>
@@ -5044,6 +5114,53 @@ index d2fc1233..236d5862 100644
    return out;
  }
  
+diff --git a/src/lib/feel.js b/src/lib/feel.js
+index 53f039e1..7dd43d86 100644
+--- a/src/lib/feel.js
++++ b/src/lib/feel.js
+@@ -1,4 +1,4 @@
+-import { useEffect, useState } from 'react';
++import { useEffect, useRef } from 'react';
+ 
+ // ============================================================
+ // Feel (owner, 2026-11-21: "Blinkit/Zepto jaise" — the patterns, in SORA's own look).
+@@ -78,16 +78,30 @@ export const HINT_EVERY_MS = 2600;
+ export const hintText = (list, i) => (Array.isArray(list) && list.length ? `Search "${list[((i % list.length) + list.length) % list.length]}"` : '');
+ 
+ /** The current hint, turning every HINT_EVERY_MS while `run` is true (paused while typing). */
++// The headers' own placeholders. A box the admin gave its own words keeps them.
++export const OWN_PLACEHOLDERS = Object.freeze(['Search wellness essentials', 'Search for products...', 'Search for fashion, lifestyle and more…', 'Search bedsheets, curtains, cushions...']);
++/**
++ * Turns the header search box's suggestion. It is written straight on the box (2026-12-30, speed): as state it rebuilt the whole
++ * header, with the menu and the drawer, every 2.6 s on every page. Returns '' always, so the page's own placeholder is
++ * what React draws; it shows until the first turn, and in the server-rendered page.
++ */
++const turned = typeof WeakSet === 'function' ? new WeakSet() : null;
+ export function useRotatingHint(list, run = true) {
+-  // -1 until the first turn: the page first shows its own placeholder (and so does the
+-  // server-rendered page), then the hints begin.
+-  const [i, setI] = useState(-1);
++  const turn = useRef(-1);
+   useEffect(() => {
+-    if (!run || !Array.isArray(list) || list.length < 2 || reducedMotion()) return undefined;
+-    const t = window.setInterval(() => { if (!document.hidden) setI((v) => v + 1); }, HINT_EVERY_MS);
++    if (!run || !turned || !Array.isArray(list) || list.length < 2 || reducedMotion()) return undefined;
++    const t = window.setInterval(() => {
++      if (document.hidden) return;
++      turn.current += 1;
++      const text = hintText(list, turn.current);
++      document.querySelectorAll('[role="search"] input, .search-panel input[type="search"]').forEach((el) => {
++        if (!turned.has(el) && !OWN_PLACEHOLDERS.includes(el.placeholder)) return;
++        turned.add(el); el.placeholder = text;
++      });
++    }, HINT_EVERY_MS);
+     return () => window.clearInterval(t);
+   }, [run, list]);
+-  return i < 0 ? '' : hintText(list, i);
++  return '';
+ }
+ 
+ // ---- The press that added something -----------------------------------------------
 diff --git a/src/lib/format.js b/src/lib/format.js
 index a76695e9..2d324ca0 100644
 --- a/src/lib/format.js
@@ -6056,7 +6173,7 @@ index 0088df02..9c428352 100644
    tajPosters: group({
      hidden: hidden(), eyebrow: text(60, 'Eyebrow'), title: text(60, 'Headline'), text: text(200, 'Subline'),
 diff --git a/src/lib/systemBarColor.js b/src/lib/systemBarColor.js
-index cff01b2d..21dd7568 100644
+index cff01b2d..99e8e43e 100644
 --- a/src/lib/systemBarColor.js
 +++ b/src/lib/systemBarColor.js
 @@ -132,6 +132,14 @@ export function startSystemBarColor() {
@@ -6074,7 +6191,7 @@ index cff01b2d..21dd7568 100644
    // At most four reads a second; the last change always gets read.
    const schedule = () => {
      if (timer) return;
-@@ -141,17 +149,20 @@ export function startSystemBarColor() {
+@@ -141,17 +149,23 @@ export function startSystemBarColor() {
    // Colours that fade in (the hub's tier switch takes 0.45 s) settle after the change.
    const scheduleSettled = () => { schedule(); window.setTimeout(schedule, 520); };
  
@@ -6093,6 +6210,9 @@ index cff01b2d..21dd7568 100644
    document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(); });
 -  document.addEventListener('transitionend', schedule, true);
 -  document.addEventListener('animationend', schedule, true);
++  // A wide browser window has no strip to colour: there the page changing by itself is not followed (2026-12-30, speed).
++  const wide = window.matchMedia?.('(min-width: 900px) and (display-mode: browser)').matches;
++  if (wide) return;
 +  document.addEventListener('transitionend', scheduleCalm, true);
 +  document.addEventListener('animationend', scheduleCalm, true);
    if (typeof MutationObserver === 'function') {

@@ -26,6 +26,12 @@ import { useStorefrontSection, positionAttr } from '../lib/storefrontSections.js
 //
 // Every word is HTML; images stay deferred until they scroll near.
 // ============================================================
+/** Off the screen a turn is skipped (2026-12-30, speed): each one rebuilt the whole row for nobody. Unknown counts as on screen. */
+const showing = (el) => {
+  const r = el?.getBoundingClientRect?.(); const h = typeof window === 'undefined' ? 0 : window.innerHeight;
+  return !r || !h || (r.bottom > -80 && r.top < h + 80);
+};
+
 const TALL = '(max-width: 1023px)';
 const PHONE = '(max-width: 700px)';
 export const AUTOPLAY_MS = 6000;
@@ -270,7 +276,7 @@ export function FashionCategoryStrip({ tiles = stripTiles(), autoplayMs = STRIP_
   useEffect(() => { if (index > last) setIndex(last); }, [index, last]);
   useEffect(() => {
     if (last < 1 || paused) return undefined;
-    const t = setInterval(() => { if (!reduced.current) setIndex((i) => (i >= last ? 0 : i + 1)); }, autoplayMs);
+    const t = setInterval(() => { if (!reduced.current && showing(track.current)) setIndex((i) => (i >= last ? 0 : i + 1)); }, autoplayMs);
     return () => clearInterval(t);
   }, [last, paused, autoplayMs, reduced]);
   if (n === 0) return null;

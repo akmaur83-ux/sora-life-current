@@ -36,6 +36,12 @@ export const NEW_ARRIVALS_SECTION = Object.freeze({ hidden: false, title: 'New A
 /** Where "View All" goes: the link set in Storefronts, else every new arrival (/new, 2026-11-13). */
 export const viewAllLink = (link) => link || '/new';
 
+/** Off the screen a turn is skipped (2026-12-30, speed): each one rebuilt the whole row for nobody. Unknown counts as on screen. */
+const showing = (el) => {
+  const r = el?.getBoundingClientRect?.(); const h = typeof window === 'undefined' ? 0 : window.innerHeight;
+  return !r || !h || (r.bottom > -80 && r.top < h + 80);
+};
+
 /** The reduced-motion check, read when a tick fires rather than when it is scheduled. */
 function useReducedMotion() {
   const reduced = useRef(false);
@@ -77,7 +83,7 @@ export function NewArrivals({ items: given, autoplayMs = NEW_ARRIVALS_AUTOPLAY_M
   useEffect(() => { if (index > last) setIndex(last); }, [index, last]);
   useEffect(() => {
     if (last < 1 || paused) return undefined;
-    const t = setInterval(() => { if (!reduced.current) setIndex((i) => (i >= last ? 0 : i + 1)); }, autoplayMs);
+    const t = setInterval(() => { if (!reduced.current && showing(track.current)) setIndex((i) => (i >= last ? 0 : i + 1)); }, autoplayMs);
     return () => clearInterval(t);
   }, [last, paused, autoplayMs, reduced]);
   if (n === 0) return null;
