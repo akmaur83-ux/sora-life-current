@@ -1,7 +1,7 @@
 // /fashion/jewellery — the SORA LIFE Jewellery page. Presentation only: the photographs are
 // editorial (the owner's, resized only), every word is HTML, and products, prices and ratings
-// come only from the real catalogue. Every statement here is true: delivery is free on every
-// order (standard), returns are accepted within 7 days of delivery, checkout offers cash on
+// come only from the real catalogue. Every statement here is true: delivery is free on
+// orders of ₹999 or more, returns are accepted within 7 days of delivery, checkout offers cash on
 // delivery, support runs 9am–6pm IST. Nothing else is asserted about the pieces or the shop.
 import { shot } from '../lib/storefrontSections.js';
 
@@ -22,7 +22,7 @@ export const JEWELLERY = {
   },
   // Desktop: a title and a note; a phone: two short lines beside the icon.
   trust: [
-    { icon: 'truck', title: 'Free Standard Delivery', note: 'On every order', phone: ['Free Standard', 'Delivery'], to: '/shipping' },
+    { icon: 'truck', title: 'Free Delivery', note: 'On orders of ₹999 or more', phone: ['Free Delivery', 'on ₹999+'], to: '/shipping' },
     { icon: 'return', title: 'Easy Returns', note: '7 days from delivery', phone: ['Easy Returns', '7 days'], to: '/returns' },
     { icon: 'package', title: 'Cash on Delivery', note: 'Available', phone: ['Cash on', 'Delivery'], to: '/shipping' },
     { icon: 'chat', title: 'Support', note: '9am–6pm IST', phone: ['Support', '9am–6pm IST'], to: '/contact' },

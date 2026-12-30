@@ -8,6 +8,7 @@ import { fetchApprovedReviews, reviewSummary, submitReview } from '../../lib/pro
 import { money } from '../../lib/format.js';
 import { PdpQuestions } from './PdpEngage.jsx';
 import { smallPhoto } from '../../lib/productImageVariants.js';
+import { DELIVERY_TEXT } from '../../lib/deliveryRule.js';
 
 // ============================================================
 // The owner's product-page pieces (2026-11-08), shared by the wellness PDP:
@@ -15,7 +16,7 @@ import { smallPhoto } from '../../lib/productImageVariants.js';
 // the "Save ₹… on this item" line and the name with its middle words picked
 // out. The Home & Living PDP has its own copies of the same pieces.
 //
-// Every line is a store-wide fact (free standard delivery on every order,
+// Every line is a store-wide fact (free delivery on ₹999 and up,
 // Cash on Delivery at checkout, returns within 7 days of delivery, payments
 // through Razorpay). Nothing product-specific is claimed here.
 // ============================================================
@@ -23,12 +24,12 @@ import { smallPhoto } from '../../lib/productImageVariants.js';
 const STRIP = [
   { icon: 'leaf', label: 'Premium Wellness' },
   { icon: 'shield', label: 'Trusted Quality' },
-  { icon: 'truck', label: 'Free Delivery' },
+  { icon: 'truck', label: 'Free Delivery on ₹999+' },
   { icon: 'return', label: 'Easy Returns' },
 ];
 
 const ASSURANCES = [
-  { icon: 'truck', label: ['Free', 'Delivery'] },
+  { icon: 'truck', label: ['Free Delivery', 'on ₹999+'] },
   { icon: 'card', label: ['Cash on', 'Delivery'] },
   { icon: 'return', label: ['7-Day', 'Returns'] },
   { icon: 'lock', label: ['Secure', 'Payments'] },
@@ -179,7 +180,7 @@ export function PdpService() {
       </div>
       <div>
         <h2 className="pdpk-h"><Icon name="truck" size={18} /> Shipping &amp; returns</h2>
-        <ul><li>Free Standard Delivery on every order, 6-7 days</li><li>Returns within 7 days of delivery</li><li><Link to="/shipping">Shipping policy</Link> · <Link to="/returns">Returns policy</Link></li></ul>
+        <ul><li>Standard Delivery in 6-7 days: {DELIVERY_TEXT}</li><li>Returns within 7 days of delivery</li><li><Link to="/shipping">Shipping policy</Link> · <Link to="/returns">Returns policy</Link></li></ul>
       </div>
       <div>
         <h2 className="pdpk-h"><Icon name="shield" size={18} /> Sold &amp; supported by</h2>

@@ -128,7 +128,7 @@ await test('the sections in the reference\'s order: hero, trust strip, shop by c
   assert.match(page, /<p class="jw-eyebrow">SORA LIFE Jewellery<\/p>/);
   const trust = [...page.matchAll(/<li><a href="([^"]+)"><svg[\s\S]*?<\/svg><span class="jw-trust__full"><strong>([^<]+)<\/strong><small>([^<]+)<\/small><\/span><span class="jw-trust__phone"><strong>([^<]+)<\/strong><small>([^<]+)<\/small><\/span><\/a><\/li>/g)].map((m) => m.slice(1));
   assert.deepEqual(trust, [
-    ['/shipping', 'Free Standard Delivery', 'On every order', 'Free Standard', 'Delivery'],
+    ['/shipping', 'Free Delivery', 'On orders of ₹999 or more', 'Free Delivery', 'on ₹999+'],
     ['/returns', 'Easy Returns', '7 days from delivery', 'Easy Returns', '7 days'],
     ['/shipping', 'Cash on Delivery', 'Available', 'Cash on', 'Delivery'],
     ['/contact', 'Support', '9am–6pm IST', 'Support', '9am–6pm IST'],
@@ -196,7 +196,7 @@ await test('the copy is true: none of the reference\'s claims ship — no thresh
   for (const [name, s] of [...sources, ['header', header], ['render (no products)', text(empty)]]) {
     for (const re of banned) assert.doesNotMatch(s, re, `${name}: ${re}`);
   }
-  for (const s of ['Free Standard Delivery', 'On every order', '7 days from delivery', 'Cash on Delivery', '9am–6pm IST', 'Our most loved pieces', 'Made to be worn every day']) assert.ok(text(page).includes(s), s);
+  for (const s of ['Free Delivery', 'On orders of ₹999 or more', '7 days from delivery', 'Cash on Delivery', '9am–6pm IST', 'Our most loved pieces', 'Made to be worn every day']) assert.ok(text(page).includes(s), s);
 });
 
 // ---- the stylesheet -------------------------------------------------------------------

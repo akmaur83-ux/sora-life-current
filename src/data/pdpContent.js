@@ -27,6 +27,7 @@
 //   • The offer helper is only the Part 2 entry point — no codes, no math.
 // ============================================================
 import { categoryBySlug } from './categories.js';
+import { DELIVERY_FEE, FREE_DELIVERY_FROM, FREE_FROM_TEXT, MIN_ORDER } from '../lib/deliveryRule.js';
 
 // ------------------------------------------------------------
 // RATING / REVIEW SUMMARY  (Part 3 wires these to the real feed)
@@ -61,7 +62,7 @@ export function previewReviewsFor(product) {
 // ------------------------------------------------------------
 /**
  * Honest operational rows for the PDP entry point. They mirror the current
- * checkout: Standard delivery is free and cash on delivery is one of its
+ * checkout: deliveryRule.js's figures, and cash on delivery is one of its
  * real payment methods. Configured promotions
  * are supplied separately by the promotions system.
  */
@@ -69,8 +70,8 @@ export function offersFor() {
   return [
     {
       icon: 'truck',
-      title: 'Free standard shipping',
-      note: 'Select Standard delivery at checkout.',
+      title: FREE_FROM_TEXT,
+      note: `Below that, delivery is ₹${DELIVERY_FEE}. The smallest order is ₹${MIN_ORDER}.`,
       real: true,
     },
     {
@@ -99,16 +100,9 @@ export function deliveryEstimate() {
 /**
  * The delivery method a customer can actually choose, with the fee it costs.
  *
- * AUTHORITY: api/_lib/pricing.js — `DELIVERY_FEES = { std: 0 }` is the only
- * thing that decides what is charged. This list is display copy for the PDP and
- * must be kept in step with it; Checkout.jsx carries the same row for the
- * picker itself. Express and Scheduled were withdrawn — see the Shipping
- * Policy, which documents Standard only.
- *
- * The fee is FLAT AT EVERY BASKET SIZE. There is no free-shipping threshold,
- * and no surface may imply one — a `freeShippingThreshold` setting was removed
- * for exactly this reason. Standard is free because Standard is free, not
- * because the basket reached some amount.
+ * AUTHORITY: src/lib/deliveryRule.js, which the server charges by. Express and
+ * Scheduled were withdrawn — see the Shipping Policy, which documents Standard
+ * only.
  */
 /**
  * Per-unit price for a pack, e.g. "₹1.25/ml" for ₹312 of 250 ml.
@@ -142,7 +136,7 @@ export function perUnitPrice(price, label) {
 
 export function deliveryOptions() {
   return [
-    { id: 'std', label: 'Standard', eta: '6–7 business days', price: 0 },
+    { id: 'std', label: 'Standard', eta: '6–7 business days', price: DELIVERY_FEE, freeFrom: FREE_DELIVERY_FROM },
   ];
 }
 
@@ -320,7 +314,7 @@ export function faqFor(product) {
 // TRUST / ASSURANCE — operational storefront facts only
 // ------------------------------------------------------------
 export const TRUST_ITEMS = [
-  ['truck', 'Free standard shipping', 'Select Standard delivery at checkout'],
+  ['truck', FREE_FROM_TEXT, `Below that, ₹${DELIVERY_FEE}`],
   ['card', 'Payment options', 'Available methods are shown at checkout'],
   ['package', 'Order details', 'Available in your account after purchase'],
 ];

@@ -18,26 +18,26 @@ console.log('\n— Amount is computed from the DB, not the client —');
 {
   const { ok: v, items } = validateCartPayload([{ id: 'b183', qty: 2 }]);
   const t = computeOrderTotal(items, ROWS, 'std');
-  // 236 * 2 = 472; standard shipping is ₹0 at every basket size.
+  // 236 * 2 = 472; delivery is ₹49 below ₹999 (deliveryRule.js).
   ok('uses DB sale_price, not any client price', v && t.ok && t.subtotal === 472);
-  ok('standard shipping is free (472 + 0)', t.shipping === 0 && t.total === 472);
-  ok('paise conversion is correct (472 -> 47200, not 472)', t.amountPaise === 47200);
+  ok('delivery is ₹49 below ₹999 (472 + 49)', t.shipping === 49 && t.total === 521);
+  ok('paise conversion is correct (521 -> 52100, not 521)', t.amountPaise === 52100);
 }
 {
   // Client tries to smuggle a price/amount — those fields must be ignored entirely.
   const { items } = validateCartPayload([{ id: 'b183', qty: 1, price: 1, sale_price: 1, amount: 1 }]);
   const t = computeOrderTotal(items, ROWS, 'std');
-  ok('client-supplied price/amount fields are ignored', t.total === 236);
+  ok('client-supplied price/amount fields are ignored', t.total === 236 + 49);
 }
 {
   // Express was withdrawn: it is not in DELIVERY_FEES, so a payload naming it
   // is priced as Standard at ₹0 at every basket value.
   const { items } = validateCartPayload([{ id: 'b183', qty: 3 }]); // 708
   const t = computeOrderTotal(items, ROWS, 'exp');
-  ok('a withdrawn method costs nothing on a large basket (708 + 0)', t.subtotal === 708 && t.shipping === 0 && t.total === 708 && t.deliveryMethod === 'std');
+  ok('a withdrawn method is charged as standard (708 + 49)', t.subtotal === 708 && t.shipping === 49 && t.total === 757 && t.deliveryMethod === 'std');
   const { items: i2 } = validateCartPayload([{ id: 'b185', qty: 1 }]); // 191
   const t2 = computeOrderTotal(i2, ROWS, 'exp');
-  ok('a withdrawn method costs nothing on a small basket (191 + 0)', t2.shipping === 0 && t2.total === 191 && t2.deliveryMethod === 'std');
+  ok('and on a small basket (191 + 49)', t2.shipping === 49 && t2.total === 240 && t2.deliveryMethod === 'std');
 }
 
 console.log('\n— Tampering is rejected —');

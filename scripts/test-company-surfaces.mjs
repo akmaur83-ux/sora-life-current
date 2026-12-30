@@ -94,8 +94,8 @@ check('shipping policy exactly matches server delivery fees', () => {
   // document — and the only one the server can charge. Express and Scheduled
   // were withdrawn; a policy that still advertised them would be promising a
   // service this store cannot provide.
-  assert.deepEqual(DELIVERY_FEES, { std: 0 });
-  assert.match(legal, /Standard[\s\S]*₹0/);
+  assert.deepEqual(DELIVERY_FEES, { std: 49 });
+  assert.match(legal, /name: 'Standard',\s+fee: `₹\$\{DELIVERY_FEE\}`/, 'the policy reads the figure the server charges');
   assert.doesNotMatch(legal, /Express/);
   assert.doesNotMatch(legal, /Scheduled/);
   assert.doesNotMatch(publicSurfaces, /₹\s*699|above\s+₹?\s*699|orders?\s+over\s+₹?\s*699/i);

@@ -1,5 +1,6 @@
 // "Shop with Points" on the member wallet (owner, 2026-12-21): every tile's figure must be what checkout charges.
 //   node scripts/test-wallet-points-shop.mjs
+import * as deliveryRule from '../src/lib/deliveryRule.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadModule } from './catalogue-admin-harness.mjs';
@@ -12,7 +13,7 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const m = loadModule('src/lib/membership.js', { supabase: null, useEffect: () => {}, useState: (v) => [v, () => {}] });
 const isPurchasable = (p) => p && p.priceVerified !== false && Number(p.price) > 0;
 const shop = loadModule('src/components/WalletPointsShop.jsx', {
-  pointsSplit: m.pointsSplit, fmt: m.fmt, POINTS_CAP: m.POINTS_CAP, isPurchasable,
+  ...deliveryRule, pointsSplit: m.pointsSplit, fmt: m.fmt, POINTS_CAP: m.POINTS_CAP, isPurchasable,
   products: [], getCatalogVersion: () => 0, useMemo: (f) => f(), useRef: () => ({ current: null }), useEffect: () => {}, Link: () => null,
 });
 
@@ -36,6 +37,7 @@ test('a tile shows exactly the points and the amount checkout takes, for every p
       const [tile] = shop.walletShopItems([product({ price })], balance);
       const row = { id: 1, biosash_id: 'b1', name: 'x', original_price: price, discount_percent: 0, sale_price: null, stock: 5 };
       const c = checkoutCharge(row, balance);
+      if (price < deliveryRule.FREE_DELIVERY_FROM) { assert.equal(tile, undefined, `₹${price} would add delivery, so no tile`); continue; }
       if (c.used <= 0) { assert.equal(tile, undefined, `₹${price} with ${balance}`); continue; }
       assert.equal(tile.points, c.used, `points for ₹${price} with ${balance}`);
       assert.equal(tile.pay, c.due, `pay for ₹${price} with ${balance}`);

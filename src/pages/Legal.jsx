@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import { branding } from '../lib/settings.js';
 import { companyInfo, policyParagraphs, hasContactChannel, telHref } from '../lib/company.js';
+import { DELIVERY_FEE, DELIVERY_TEXT, FREE_DELIVERY_FROM, MIN_ORDER } from '../lib/deliveryRule.js';
 
 // Shipping remains on its existing, unchanged policy path.
 // Privacy, terms and returns are rendered by EditableLegal.
@@ -9,8 +10,8 @@ import { companyInfo, policyParagraphs, hasContactChannel, telHref } from '../li
 const SHIPPING_METHODS = [
   {
     name: 'Standard',
-    fee: '₹0',
-    note: 'Free on every eligible order. Delivery time depends on location and courier serviceability.',
+    fee: `₹${DELIVERY_FEE}`,
+    note: `Free on orders of ₹${FREE_DELIVERY_FROM} or more. Delivery time depends on location and courier serviceability.`,
   },
 ];
 
@@ -32,7 +33,7 @@ function documents(name) {
     },
     {
       heading: 'Standard delivery',
-      body: 'Standard delivery is free on eligible orders and generally takes approximately 6–7 business days. Actual delivery time depends on the customer’s location, courier serviceability and the movement of the shipment after dispatch.',
+      body: `Standard delivery costs ${DELIVERY_TEXT}, judged on the items’ total before any coupon or SORA Points. The smallest order we take is ₹${MIN_ORDER}. It generally takes approximately 6–7 business days. Actual delivery time depends on the customer’s location, courier serviceability and the movement of the shipment after dispatch.`,
     },
     {
       heading: 'Delivery estimates',

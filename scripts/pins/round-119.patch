@@ -166,10 +166,68 @@ index 4d7a3cde..c9d63589 100644
 +  };
 +}
 diff --git a/api/_lib/pricing.js b/api/_lib/pricing.js
-index 1df3130d..7264138c 100644
+index 1df3130d..e01a824f 100644
 --- a/api/_lib/pricing.js
 +++ b/api/_lib/pricing.js
-@@ -665,8 +665,8 @@ export function computeOrderTotal(items, productRows, deliveryMethod, opts = {})
+@@ -10,6 +10,7 @@
+ // directly (see scripts/test-payment-logic.mjs).
+ // ============================================================
+ import { computeTax, getTaxConfig, round2 } from './tax.js';
++import { DELIVERY_FEE, deliveryFeeFor } from '../../src/lib/deliveryRule.js';
+ 
+ // Mirrors the delivery options shown at checkout. Server-authoritative.
+ //
+@@ -18,15 +19,15 @@ import { computeTax, getTaxConfig, round2 } from './tax.js';
+ // documented Standard-only since a651320. Their absence from this map is what
+ // makes them unbuyable: the method resolution below falls back to 'std' for
+ // anything it does not recognise, so a payload naming 'exp' is priced AND
+-// stored as Standard at ₹0 rather than rejected — a tampered payload gets the
++// stored as Standard rather than rejected — a tampered payload gets the
+ // honest price, and the payment path gains no new failure mode. Orders placed
+ // before the withdrawal keep the method and the fee they were charged;
+ // nothing re-prices a placed order.
+ //
+-// The fee is ABSOLUTE: Standard is free at every basket size because its fee
+-// is ₹0, not because a threshold zeroed it. A threshold used to exist here and
+-// silently made a ₹700 basket ship Express for free.
+-export const DELIVERY_FEES = { std: 0 };
++// The fee (owner, 2026-12-30): ₹49, and free once the items come to ₹999. The
++// figures live in src/lib/deliveryRule.js, which the pages read too, so what a
++// customer is shown and what is charged cannot differ.
++export const DELIVERY_FEES = { std: DELIVERY_FEE };
+ export const MAX_QTY_PER_LINE = 20;
+ 
+ // ---- SORA Creator Store (0062, owner 2026-12-18) ----
+@@ -580,15 +581,10 @@ export function computeOrderTotal(items, productRows, deliveryMethod, opts = {})
+   const couponDiscount = computeCouponDiscount(coupon, subtotal);
+   const goodsAfterDiscount = round2(subtotal - couponDiscount);
+ 
+-  // Shipping does NOT depend on basket value: Standard is ₹0 at every
+-  // subtotal, and Standard is the only method offered. The ₹699 threshold this
+-  // replaced zeroed the withdrawn paid methods on larger baskets, so the
+-  // courier cost was absorbed on exactly the orders that cost most to ship.
+-  const shippingBase = DELIVERY_FEES[method];
+-  const shipping = shippingBase;
+-  // Nothing is ever waived now; Standard simply costs nothing. Retained so
+-  // the breakdown shape stays stable for stored orders and the admin views.
+-  const shippingWaived = false;
++  // Judged on the items' total before the coupon, so a coupon never adds a
++  // delivery charge to an order that had earned free delivery.
++  const shipping = deliveryFeeFor(subtotal);
++  const shippingWaived = shipping === 0;
+ 
+   const fees = opts.fees || {};
+   const platformFee = Number(fees.platform) > 0 ? round2(Number(fees.platform)) : 0;
+@@ -649,7 +645,7 @@ export function computeOrderTotal(items, productRows, deliveryMethod, opts = {})
+     feeTotal,
+     tax,
+     grandTotal: total,
+-    totalSavings: round2(productDiscount + couponDiscount + (shippingWaived ? shippingBase : 0)),
++    totalSavings: round2(productDiscount + couponDiscount),
+   };
+ 
+   return {
+@@ -665,8 +661,8 @@ export function computeOrderTotal(items, productRows, deliveryMethod, opts = {})
    };
  }
  
@@ -180,7 +238,7 @@ index 1df3130d..7264138c 100644
  
  /**
   * Pay part of a priced order with SORA Points (0064). 1 point = ₹1.
-@@ -675,11 +675,12 @@ export const POINTS_SHARE = 0.30;
+@@ -675,11 +671,12 @@ export const POINTS_SHARE = 0.30;
   * computed, and grandTotal is still the order's total. The points are a part-payment of it, like a gift
   * balance: breakdown.points = { used, value } and breakdown.amountDue is what is charged online. The
   * caller passes a figure the database has already allowed (points_quote); this only enforces the shape:
@@ -196,9 +254,18 @@ index 1df3130d..7264138c 100644
    const amountDue = round2(totals.total - used);
    const breakdown = {
 diff --git a/api/_lib/share.js b/api/_lib/share.js
-index 89cc353d..8dd77982 100644
+index 89cc353d..4445f7cb 100644
 --- a/api/_lib/share.js
 +++ b/api/_lib/share.js
+@@ -62,7 +62,7 @@ export function withProductHead(html, f) {
+   if (!html || !f || !f.name || !(f.price > 0)) return html;
+   const off = f.mrp > f.price ? ` (${Math.round((1 - f.price / f.mrp) * 100)}% off)` : '';
+   const title = `${f.name} — ${rupees(f.price)}${off} | ${f.store || SITE}`;
+-  const desc = clip(f.description || `${f.name}${f.brand ? ` by ${f.brand}` : ''}. Free delivery in 6–7 business days, cash on delivery available.`, 180);
++  const desc = clip(f.description || `${f.name}${f.brand ? ` by ${f.brand}` : ''}. Delivery in 6–7 business days, cash on delivery available.`, 180);
+   const url = `${ORIGIN}${f.path}`;
+   const image = abs(f.image);
+   const ld = {
 @@ -131,6 +131,16 @@ export function withStoreHead(html, d, base = '') {
    return html.replace(/\n?[ \t]*<meta (?:property="og:[^"]*"|name="twitter:[^"]*")[^>]*>/g, '').replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(title)}</title>`)
      .replace(/<meta name="description" content="[^"]*"\s*\/?>/, () => `<meta name="description" content="${esc(desc)}" />`).replace('</head>', () => `    ${head}\n  </head>`);
@@ -250,10 +317,28 @@ index b7fe27f2..3966427c 100644
      const campaign = str(body.campaign, 64);
      const visitorId = str(body.visitorId, 64);
 diff --git a/api/razorpay/create-order.js b/api/razorpay/create-order.js
-index f9f3e9d5..44bac3f9 100644
+index f9f3e9d5..c378a17f 100644
 --- a/api/razorpay/create-order.js
 +++ b/api/razorpay/create-order.js
-@@ -623,7 +623,7 @@ export default async function handler(req, res) {
+@@ -28,6 +28,7 @@ import { storeTermsForCart, splitStoreLines } from '../_lib/storeCheckout.js';
+ import { loadBuyerContext, judgeCoupon } from '../_lib/couponQuote.js';
+ import { COUPON_REASONS, reasonMessage } from '../_lib/coupons.js';
+ import { HOLD_MINUTES, stockLines, paymentWindowSeconds, stockRefusalMessage } from '../_lib/orderHolds.js';
++import { MIN_ORDER, MIN_ORDER_MESSAGE, shortOfMinimum } from '../../src/lib/deliveryRule.js';
+ 
+ /**
+  * Warn when the total the browser was last quoted differs from the total
+@@ -602,6 +603,9 @@ export default async function handler(req, res) {
+     });
+     if (!totals.ok) return fail(res, 400, totals.error);
+     let bd = totals.breakdown;
++    // The smallest order (owner, 2026-12-30), on the items' total before the coupon. Here because this is where orders are
++    // made: the cart's own message is a courtesy, this is the rule.
++    if (shortOfMinimum(bd.itemTotal) > 0) return res.status(400).json({ error: MIN_ORDER_MESSAGE, minOrder: MIN_ORDER });
+ 
+     // The browser may send back the figures it was last quoted. They are
+     // never used for anything — the order is priced above regardless — but a
+@@ -623,7 +627,7 @@ export default async function handler(req, res) {
  
      // ------------------------------------------------------------
      // SORA POINTS (0064). The browser only says it wants to use them; how many is decided here, from the
@@ -610,6 +695,19 @@ index 00000000..3da3c5c4
 +    </div>
 +  );
 +}
+diff --git a/src/admin/pages/Appearance.jsx b/src/admin/pages/Appearance.jsx
+index 171596f4..09e90772 100644
+--- a/src/admin/pages/Appearance.jsx
++++ b/src/admin/pages/Appearance.jsx
+@@ -179,7 +179,7 @@ function StorefrontPreview({ theme }) {
+   return (
+     <div className="ap-pv" style={style} data-heading-scale={theme.heading_scale} data-body-scale={theme.body_scale}>
+       <div className="ap-pv__annbar">
+-        <span className="ap-pv__annbar-acc">✦</span> FREE STANDARD SHIPPING
++        <span className="ap-pv__annbar-acc">✦</span> FREE DELIVERY ON ₹999+
+       </div>
+       <div className="ap-pv__hdr">
+         <strong>SORA LIFESTYLE</strong>
 diff --git a/src/admin/pages/Customers.jsx b/src/admin/pages/Customers.jsx
 index a08e6d90..4b922dbf 100644
 --- a/src/admin/pages/Customers.jsx
@@ -1690,18 +1788,19 @@ index ab374a30..04b9c035 100644
    );
  }
 diff --git a/src/components/Compare.jsx b/src/components/Compare.jsx
-index 967588f2..a06df1ab 100644
+index 967588f2..44cfd0ed 100644
 --- a/src/components/Compare.jsx
 +++ b/src/components/Compare.jsx
-@@ -4,6 +4,7 @@ import Icon from './Icon.jsx';
+@@ -4,6 +4,8 @@ import Icon from './Icon.jsx';
  import { money } from '../lib/format.js';
  import { compareApi, useCompareList, COMPARE_MAX } from '../lib/compareList.js';
  import { usePageMeta } from '../lib/pageMeta.js';
 +import { smallPhoto } from '../lib/productImageVariants.js';
++import { deliveryLine } from '../lib/deliveryRule.js';
  
  // ============================================================
  // Compare (owner, 2026-11-13): the "Compare" button on product pages, the tray at
-@@ -33,7 +34,7 @@ export function CompareTray() {
+@@ -33,7 +35,7 @@ export function CompareTray() {
        <ul>
          {list.map((p) => (
            <li key={p.key}>
@@ -1710,7 +1809,16 @@ index 967588f2..a06df1ab 100644
              <button type="button" aria-label={`Remove ${p.name}`} onClick={() => compareApi.remove(p.key)}><Icon name="x" size={12} /></button>
            </li>
          ))}
-@@ -73,7 +74,7 @@ export default function ComparePage() {
+@@ -54,7 +56,7 @@ const ROWS = [
+   ['Category', (p) => p.category || '—'],
+   ['Sizes', (p) => p.sizes || '—'],
+   ['Colours', (p) => p.colours || '—'],
+-  ['Delivery', () => 'Free standard delivery'],
++  ['Delivery', (p) => deliveryLine(p.price)],
+ ];
+ 
+ export default function ComparePage() {
+@@ -73,7 +75,7 @@ export default function ComparePage() {
                <thead>
                  <tr><td />{list.map((p) => (
                    <th key={p.key} scope="col">
@@ -1779,18 +1887,19 @@ index e19a9c19..9312ba85 100644
    }, [last, paused, autoplayMs, reduced]);
    if (n === 0) return null;
 diff --git a/src/components/Footer.jsx b/src/components/Footer.jsx
-index 2760c1f8..2c6b545a 100644
+index 2760c1f8..c7d26bfd 100644
 --- a/src/components/Footer.jsx
 +++ b/src/components/Footer.jsx
-@@ -10,6 +10,7 @@ import FunNote from './FunNote.jsx';
+@@ -10,6 +10,8 @@ import FunNote from './FunNote.jsx';
  import ChirpyBuddy from './ChirpyBuddy.jsx';
  import ConsentBanner from './ConsentBanner.jsx';
  import { openConsent } from '../lib/consent.js';
 +import { useIsAdmin } from '../lib/adminAuth.jsx';
++import { FREE_FROM_TEXT } from '../lib/deliveryRule.js';
  
  // ============================================================
  // Footer.
-@@ -27,6 +28,7 @@ import { openConsent } from '../lib/consent.js';
+@@ -27,6 +29,7 @@ import { openConsent } from '../lib/consent.js';
  // each shown only when the admin has set it.
  // ============================================================
  export default function Footer() {
@@ -1798,7 +1907,7 @@ index 2760c1f8..2c6b545a 100644
    const info = useConsumerCare();
    const socials = socialLinks(info);
    const name = branding?.siteName || 'SORA LIFESTYLE';
-@@ -99,6 +101,7 @@ export default function Footer() {
+@@ -99,6 +102,7 @@ export default function Footer() {
              <Link to="/passport">Track your order</Link>
              <Link to="/wishlist">Wishlist</Link>
              <Link to="/chirpy">Chirpy’s Nest</Link>
@@ -1806,7 +1915,16 @@ index 2760c1f8..2c6b545a 100644
              {/* Shown only when the browser offers to install the site (InstallApp.jsx). */}
              <InstallApp />
            </div>
-@@ -155,7 +158,7 @@ export default function Footer() {
+@@ -146,7 +150,7 @@ export default function Footer() {
+ 
+         <div className="ftr__trust">
+           <span><Icon name="lock" size={17} /> Secure checkout</span>
+-          <span><Icon name="truck" size={17} /> Free standard shipping</span>
++          <span><Icon name="truck" size={17} /> {FREE_FROM_TEXT}</span>
+           <span><Icon name="shield" size={17} /> Genuine products</span>
+           <span><Icon name="package" size={17} /> Order tracking in your account</span>
+         </div>
+@@ -155,7 +159,7 @@ export default function Footer() {
            <p>© {new Date().getFullYear()} {info.legalName || name}.</p>
            <div className="ftr__legal">
              <button type="button" className="ftr__admin-link ftr__choices" onClick={openConsent}>Cookie &amp; message choices</button>
@@ -1933,7 +2051,7 @@ index 76f868de..051ef577 100644
                      <span className="hx-new__name">{p.name}</span>
                      <span className="hx-new__price">{money(p.price)}</span>
 diff --git a/src/components/HomeChapter.jsx b/src/components/HomeChapter.jsx
-index 8c2736ae..3277f40e 100644
+index 8c2736ae..621b1a01 100644
 --- a/src/components/HomeChapter.jsx
 +++ b/src/components/HomeChapter.jsx
 @@ -40,7 +40,7 @@ const Diamond = ({ className = '', style }) => (
@@ -1945,6 +2063,24 @@ index 8c2736ae..3277f40e 100644
        <svg viewBox="0 0 120 120" aria-hidden="true">
          <defs><path id={`hc2-arc-${id}`} d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0" /></defs>
          <circle cx="60" cy="60" r="57" className="hc2-seal__edge" />
+@@ -58,7 +58,7 @@ export function HomeSeals() {
+   return (
+     <section className="hc2-seals" aria-label="Our promises">
+       <div className="hc2-seals__row">
+-        <Seal id="d" ring="FREE STANDARD DELIVERY · ON EVERY ORDER · " center="Free" sub="delivery" />
++        <Seal id="d" ring="FREE DELIVERY · ON ORDERS OF ₹999 OR MORE · " center="Free" sub="delivery" />
+         <Seal id="g" ring="GENUINE PRODUCTS · STRAIGHT FROM THE MAKERS · " center="100%" sub="genuine" />
+         <Seal id="r" ring="EASY RETURNS · WITHIN 7 DAYS · EASY RETURNS · " center="7-day" sub="returns" />
+         <Seal id="s" ring="SUPPORT · 9 AM TO 6 PM IST · SUPPORT · " center="Real" sub="support" />
+@@ -138,7 +138,7 @@ export function Deco({ left = [], right = [], tone = 'light', say = 0 }) {
+ 
+ /** A running gold ribbon of the promises (live text, the same facts as the seals). */
+ export function GoldRibbon() {
+-  const items = ['Free standard delivery', 'Genuine products', 'Easy 7-day returns', 'Secure checkout', 'Partner brands at their own prices', 'Support 9 am – 6 pm'];
++  const items = ['Free delivery on ₹999+', 'Genuine products', 'Easy 7-day returns', 'Secure checkout', 'Partner brands at their own prices', 'Support 9 am – 6 pm'];
+   const run = [...items, ...items];
+   return (
+     <div className="hc2-ribbon" role="note" aria-label={items.join(', ')}>
 diff --git a/src/components/HomeExtras.jsx b/src/components/HomeExtras.jsx
 index a818c330..5f666918 100644
 --- a/src/components/HomeExtras.jsx
@@ -2046,6 +2182,28 @@ index 49b70b53..794f76bf 100644
              <li><b>{EARN_WAYS.length} ways</b><span>to earn, from links to corporate orders</span></li>
            </ul>
            <span className="hp__cta">Become a creator <Arrow /></span>
+diff --git a/src/components/HomeStorefront.jsx b/src/components/HomeStorefront.jsx
+index 6d367068..cbc70251 100644
+--- a/src/components/HomeStorefront.jsx
++++ b/src/components/HomeStorefront.jsx
+@@ -14,7 +14,7 @@ import { useStorefrontSection, filledLines, positionAttr, toneAttrs, phoneSource
+ //                 (a collage), each with its own Shop button into a store; the
+ //                 headline above them. Autoplays, pauses on hover and focus,
+ //                 still under prefers-reduced-motion, dots and a swipe.
+-// HomeTrustStrip — four facts: free standard delivery on every order,
++// HomeTrustStrip — four facts: free delivery on ₹999 and up,
+ //                 genuine products, 7-day returns, support 9am–6pm IST. On a
+ //                 phone, one row of four, each two short lines beside its icon.
+ // HomeTiles     — Fashion, large, beside Health & Nutrition and Home & Living.
+@@ -81,7 +81,7 @@ export const HERO_SLIDES = [
+ 
+ // A title in two parts is two lines on a phone, where its note gives way so every item is two lines.
+ export const TRUST = [
+-  { icon: 'truck', title: ['Free Standard', 'Delivery'], note: 'On every order', to: '/shipping' },
++  { icon: 'truck', title: ['Free Delivery', 'on ₹999+'], note: 'Otherwise ₹49', to: '/shipping' },
+   { icon: 'shield', title: ['Genuine', 'Products'], note: null, to: null },
+   { icon: 'return', title: ['Easy Returns'], note: '7 days', to: '/returns' },
+   { icon: 'chat', title: ['Support'], note: '9am–6pm IST', to: '/contact' },
 diff --git a/src/components/Later.jsx b/src/components/Later.jsx
 new file mode 100644
 index 00000000..32290d9b
@@ -3080,6 +3238,31 @@ index ba0cb615..7dc66d31 100644
              <span className="os__copy" key={`c-${deal.key}`}>
                {deal.brand && <small className="os__brand">{deal.brand}</small>}
                <span className="os__name">{deal.name}</span>
+diff --git a/src/components/OrderRuleNote.jsx b/src/components/OrderRuleNote.jsx
+new file mode 100644
+index 00000000..a856614f
+--- /dev/null
++++ b/src/components/OrderRuleNote.jsx
+@@ -0,0 +1,19 @@
++import { Link } from 'react-router-dom';
++import Icon from './Icon.jsx';
++import { money } from '../lib/format.js';
++import { shortOfFree, shortOfMinimum, MIN_ORDER } from '../lib/deliveryRule.js';
++
++/** What the cart still needs: first the smallest order, then free delivery. Nothing once delivery is free. */
++export default function OrderRuleNote({ items, shopLink = false }) {
++  const min = shortOfMinimum(items); const free = shortOfFree(items);
++  if (!(items > 0) || !free) return null;
++  return (
++    <p className={`order-rule${min ? ' order-rule--min' : ''}`} role={min ? 'alert' : 'status'}>
++      <Icon name={min ? 'bag' : 'truck'} size={16} />
++      <span>
++        {min ? <>Add <b>{money(min)}</b> more to order. The minimum order is {money(MIN_ORDER)}.</> : <>Add <b>{money(free)}</b> more for free delivery.</>}
++        {shopLink && min > 0 && <> <Link to="/shop">Add items</Link></>}
++      </span>
++    </p>
++  );
++}
 diff --git a/src/components/OtherStoreResults.jsx b/src/components/OtherStoreResults.jsx
 index 2cd994e1..03f9b5c6 100644
 --- a/src/components/OtherStoreResults.jsx
@@ -3698,11 +3881,32 @@ index 4e0fb777..135e03e1 100644
      </span>
    );
  }
+diff --git a/src/components/TrustStrip.jsx b/src/components/TrustStrip.jsx
+index 446336e3..d39178c1 100644
+--- a/src/components/TrustStrip.jsx
++++ b/src/components/TrustStrip.jsx
+@@ -1,4 +1,5 @@
+ import Icon from './Icon.jsx';
++import { DELIVERY_FEE, FREE_FROM_TEXT } from '../lib/deliveryRule.js';
+ 
+ // V2 trust strip.
+ //
+@@ -12,7 +13,7 @@ function defaultItems() {
+     { icon: 'lock', title: 'Secure checkout', sub: 'Encrypted payments' },
+   ];
+ 
+-  out.push({ icon: 'truck', title: 'Free standard shipping', sub: 'Delivery options at checkout' });
++  out.push({ icon: 'truck', title: FREE_FROM_TEXT, sub: `₹${DELIVERY_FEE} below that` });
+ 
+   out.push(
+     { icon: 'package', title: 'Order tracking', sub: 'In your account' },
 diff --git a/src/components/WalletPointsShop.jsx b/src/components/WalletPointsShop.jsx
-index 48267783..1fcf9872 100644
+index 48267783..a96fa74e 100644
 --- a/src/components/WalletPointsShop.jsx
 +++ b/src/components/WalletPointsShop.jsx
-@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
+@@ -1,7 +1,9 @@
++import { deliveryFeeFor } from '../lib/deliveryRule.js';
+ import { useEffect, useMemo, useRef } from 'react';
  import { Link } from 'react-router-dom';
  import { products, getCatalogVersion, isPurchasable } from '../data/products.js';
  import { POINTS_CAP, fmt, pointsSplit } from '../lib/membership.js';
@@ -3710,7 +3914,7 @@ index 48267783..1fcf9872 100644
  
  // ============================================================
  // "Shop with your points" (owner, 2026-12-21: "reedem points ke niche products show ho ek horizontal line mein and
-@@ -10,7 +11,7 @@ import { POINTS_CAP, fmt, pointsSplit } from '../lib/membership.js';
+@@ -10,7 +12,7 @@ import { POINTS_CAP, fmt, pointsSplit } from '../lib/membership.js';
  // what is left to pay.
  //
  // The figure is the checkout's own, for an order of just that item: points_quote (0064) gives
@@ -3719,7 +3923,15 @@ index 48267783..1fcf9872 100644
  // (shipping ₹0, no platform or packaging fee, tax inside the price). pointsSplit is that same sum in whole-number
  // arithmetic, and `balance` is my_membership's points, which is sora_points_available, the figure points_quote reads.
  // Only for an active member, who is the only one the checkout lets use points. Products with sizes are left out,
-@@ -102,7 +103,7 @@ export default function WalletPointsShop({ balance, tier = 'gold' }) {
+@@ -49,6 +51,7 @@ export function walletShopItems(list, balance, limit = WALLET_SHOP_LIMIT) {
+     if (!p?.slug || !p.image || !(Number(p.stock) > 0) || p.priceVerified === false || !isPurchasable(p)) continue;
+     if (Array.isArray(p.variants) && p.variants.length) continue;
+     const price = Math.round(Number(p.price) || 0);
++    if (deliveryFeeFor(price) > 0) continue;   // "You pay" is exact only where delivery adds nothing
+     const sp = pointsSplit(price, balance);
+     if (sp.points <= 0) continue;
+     out.push({ key: String(p.id), name: String(p.name || '').trim(), href: `/product/${p.slug}`, image: p.image, price, points: sp.points, pay: sp.cash });
+@@ -102,7 +105,7 @@ export default function WalletPointsShop({ balance, tier = 'gold' }) {
              <Link className="wl-shop__card" to={it.href}
                aria-label={`${it.name}: ${fmt(it.points)} SORA Points take ₹${fmt(it.points)} off. You pay ₹${fmt(it.pay)} instead of ₹${fmt(it.price)}.`}>
                <span className="wl-shop__img" aria-hidden="true">
@@ -3770,11 +3982,87 @@ index 137646c0..cc7f381f 100644
                </span>
              </Link>
            ))}
+diff --git a/src/components/pdp/PdpDeliveryDate.jsx b/src/components/pdp/PdpDeliveryDate.jsx
+index e116df15..977f64d6 100644
+--- a/src/components/pdp/PdpDeliveryDate.jsx
++++ b/src/components/pdp/PdpDeliveryDate.jsx
+@@ -6,6 +6,7 @@ import { useStorefrontSection } from '../../lib/storefrontSections.js';
+ import { OFFER_COUNTDOWN, parseIndiaTime, timeLeft } from '../../lib/offerCountdown.js';
+ import { useConsumerCare } from '../../lib/consumerCare.js';
+ import { waLink, waNumber } from '../SiteAssist.jsx';
++import { deliveryFeeFor, DELIVERY_TEXT } from '../../lib/deliveryRule.js';
+ 
+ /** "Questions? Ask us on WhatsApp" with this product named (SiteAssist.waLink); nothing without a number. */
+ /** The WhatsApp message for a bulk enquiry: the product, its link, and room for the count. Pure. */
+@@ -13,7 +14,7 @@ export function bulkText(name, href) {
+   return `Hi SORA Lifestyle, I'd like to buy ${String(name || 'this product').trim()} in bulk (quantity: __). Could you share a bulk price and delivery time? ${href}`;
+ }
+ 
+-function AskWhatsApp({ productName, askChoice = '' }) {
++function AskWhatsApp({ productName, askChoice = '', price = 0 }) {
+   const care = useConsumerCare();
+   const [href, setHref] = useState('');
+   const [bulk, setBulk] = useState('');
+@@ -64,19 +65,20 @@ function OfferCountdown() {
+ // arrival dates while the item can be bought; "Notify me when it is back" while it
+ // is out of stock (PdpEngage.jsx). Rendered after mount, so a server render or a
+ // page left open past midnight never shows a stale date.
+-export default function PdpDeliveryDate({ className = '', out = false, productKey = '', productName = '', choice = '', askChoice = '' }) {
++export default function PdpDeliveryDate({ className = '', out = false, productKey = '', productName = '', choice = '', askChoice = '', price = 0 }) {
+   const [win, setWin] = useState(null);
+   useEffect(() => { setWin(deliveryWindow(new Date())); }, []);
+   // "Free Size · As shown" says nothing to a customer: only a real size or colour is named.
+   const named = String(choice || '').split('·').map((x) => x.trim()).filter((x) => x && !/^(free size|one size|as shown)$/i.test(x)).join(' · ');
+   if (out) return <><PdpNotifyMe productKey={productKey} productName={productName} choice={named} /><AskWhatsApp productName={productName} askChoice={askChoice} /></>;
+   if (!win) return null;
++  const free = deliveryFeeFor(price) === 0;
+   return (
+     <>
+     <OfferCountdown />
+     <p className={`pdpk-eta ${className}`.trim()}>
+       <Icon name="truck" size={16} />
+-      <span>FREE delivery <b>{win.label}</b><em>Estimated delivery date</em></span>
++      <span>{free ? 'FREE delivery' : 'Delivery'} <b>{win.label}</b><em>{free ? 'Estimated delivery date' : `Estimated date · ${DELIVERY_TEXT}`}</em></span>
+     </p>
+     <AskWhatsApp productName={productName} askChoice={askChoice} />
+     </>
 diff --git a/src/components/pdp/PdpOwnerKit.jsx b/src/components/pdp/PdpOwnerKit.jsx
-index 3680d1e1..b4db04bc 100644
+index 3680d1e1..7c8e3c45 100644
 --- a/src/components/pdp/PdpOwnerKit.jsx
 +++ b/src/components/pdp/PdpOwnerKit.jsx
-@@ -154,8 +154,8 @@ export function PdpCompare({ items }) {
+@@ -8,6 +8,7 @@ import { fetchApprovedReviews, reviewSummary, submitReview } from '../../lib/pro
+ import { money } from '../../lib/format.js';
+ import { PdpQuestions } from './PdpEngage.jsx';
+ import { smallPhoto } from '../../lib/productImageVariants.js';
++import { DELIVERY_TEXT } from '../../lib/deliveryRule.js';
+ 
+ // ============================================================
+ // The owner's product-page pieces (2026-11-08), shared by the wellness PDP:
+@@ -15,7 +16,7 @@ import { smallPhoto } from '../../lib/productImageVariants.js';
+ // the "Save ₹… on this item" line and the name with its middle words picked
+ // out. The Home & Living PDP has its own copies of the same pieces.
+ //
+-// Every line is a store-wide fact (free standard delivery on every order,
++// Every line is a store-wide fact (free delivery on ₹999 and up,
+ // Cash on Delivery at checkout, returns within 7 days of delivery, payments
+ // through Razorpay). Nothing product-specific is claimed here.
+ // ============================================================
+@@ -23,12 +24,12 @@ import { smallPhoto } from '../../lib/productImageVariants.js';
+ const STRIP = [
+   { icon: 'leaf', label: 'Premium Wellness' },
+   { icon: 'shield', label: 'Trusted Quality' },
+-  { icon: 'truck', label: 'Free Delivery' },
++  { icon: 'truck', label: 'Free Delivery on ₹999+' },
+   { icon: 'return', label: 'Easy Returns' },
+ ];
+ 
+ const ASSURANCES = [
+-  { icon: 'truck', label: ['Free', 'Delivery'] },
++  { icon: 'truck', label: ['Free Delivery', 'on ₹999+'] },
+   { icon: 'card', label: ['Cash on', 'Delivery'] },
+   { icon: 'return', label: ['7-Day', 'Returns'] },
+   { icon: 'lock', label: ['Secure', 'Payments'] },
+@@ -154,8 +155,8 @@ export function PdpCompare({ items }) {
            <thead>
              <tr><td />{list.map((p) => (
                <th key={p.key} scope="col" className={p.current ? 'is-current' : undefined}>
@@ -3785,7 +4073,16 @@ index 3680d1e1..b4db04bc 100644
                </th>
              ))}</tr>
            </thead>
-@@ -206,7 +206,7 @@ export function PdpBrandRail({ brand, items }) {
+@@ -179,7 +180,7 @@ export function PdpService() {
+       </div>
+       <div>
+         <h2 className="pdpk-h"><Icon name="truck" size={18} /> Shipping &amp; returns</h2>
+-        <ul><li>Free Standard Delivery on every order, 6-7 days</li><li>Returns within 7 days of delivery</li><li><Link to="/shipping">Shipping policy</Link> · <Link to="/returns">Returns policy</Link></li></ul>
++        <ul><li>Standard Delivery in 6-7 days: {DELIVERY_TEXT}</li><li>Returns within 7 days of delivery</li><li><Link to="/shipping">Shipping policy</Link> · <Link to="/returns">Returns policy</Link></li></ul>
+       </div>
+       <div>
+         <h2 className="pdpk-h"><Icon name="shield" size={18} /> Sold &amp; supported by</h2>
+@@ -206,7 +207,7 @@ export function PdpBrandRail({ brand, items }) {
          {list.map((p) => (
            <li key={p.key}>
              <Link to={p.href} className="pdpk-rail__card">
@@ -3794,7 +4091,7 @@ index 3680d1e1..b4db04bc 100644
                <span className="pdpk-rail__name">{p.name}</span>
                <span className="pdpk-rail__price">{p.pct > 0 && <i>-{p.pct}%</i>}<b>{money(p.price)}</b></span>
                {p.mrp > p.price && <span className="pdpk-rail__mrp">M.R.P.: <s>{money(p.mrp)}</s></span>}
-@@ -235,7 +235,7 @@ export function PdpBundle({ items, canAddAll = false, onAddAll = null }) {
+@@ -235,7 +236,7 @@ export function PdpBundle({ items, canAddAll = false, onAddAll = null }) {
              <li key={p.key}>
                {i > 0 && <span className="pdpk-fbt__plus" aria-hidden="true">+</span>}
                <Link to={p.href} className="pdpk-fbt__item">
@@ -3803,7 +4100,7 @@ index 3680d1e1..b4db04bc 100644
                  <span className="pdpk-rail__name">{i === 0 ? <b>This item: </b> : null}{p.name}</span>
                  <span className="pdpk-rail__price"><b>{money(p.price)}</b></span>
                </Link>
-@@ -287,7 +287,7 @@ export function PdpRecent({ items }) {
+@@ -287,7 +288,7 @@ export function PdpRecent({ items }) {
          {list.map((p) => (
            <li key={p.key}>
              <Link to={p.href} className="pdpk-rail__card">
@@ -3812,7 +4109,7 @@ index 3680d1e1..b4db04bc 100644
                <span className="pdpk-rail__name">{p.name}</span>
                {p.price > 0 && <span className="pdpk-rail__price"><b>{money(p.price)}</b></span>}
              </Link>
-@@ -325,7 +325,7 @@ export function PdpCheaper({ items, current }) {
+@@ -325,7 +326,7 @@ export function PdpCheaper({ items, current }) {
          {list.map((p) => (
            <li key={p.key}>
              <Link to={p.href} className="pdpk-rail__card">
@@ -3821,7 +4118,7 @@ index 3680d1e1..b4db04bc 100644
                <span className="pdpk-rail__name">{p.name}</span>
                <span className="pdpk-rail__price"><b>{money(p.price)}</b></span>
                <span className="pdpk-rail__save">{money(p.save)} less</span>
-@@ -349,7 +349,7 @@ export function PdpLook({ items }) {
+@@ -349,7 +350,7 @@ export function PdpLook({ items }) {
          {list.map((p) => (
            <li key={p.key}>
              <Link to={p.href} className="pdpk-rail__card">
@@ -3830,6 +4127,33 @@ index 3680d1e1..b4db04bc 100644
                <span className="pdpk-rail__name">{p.name}</span>
                <span className="pdpk-rail__price"><b>{money(p.price)}</b></span>
              </Link>
+diff --git a/src/components/pdp/ProductDeliveryInfo.jsx b/src/components/pdp/ProductDeliveryInfo.jsx
+index 6c40e44b..e859de9b 100644
+--- a/src/components/pdp/ProductDeliveryInfo.jsx
++++ b/src/components/pdp/ProductDeliveryInfo.jsx
+@@ -14,9 +14,8 @@ import { money } from '../../lib/format.js';
+ // against it. The moment a serviceability source exists, this is the one place
+ // that has to change.
+ //
+-// Standard is the only method, and it is free at every basket size. Nothing
+-// here may imply a free-shipping threshold, because there isn't one: Standard
+-// is free because Standard is free. api/_lib/pricing.js decides what is charged.
++// Standard is the only method. What it costs, and from what amount it is free, is
++// src/lib/deliveryRule.js, which the server charges by.
+ // ============================================================
+ const PIN = /^[1-9][0-9]{5}$/;
+ const PIN_KEY = 'sora.pincode.v1';
+@@ -79,9 +78,7 @@ export default function ProductDeliveryInfo() {
+           <li key={o.id} className="pdp-deliver__method">
+             <span className="pdp-deliver__label">{o.label}</span>
+             <span className="pdp-deliver__eta">{o.eta}</span>
+-            <span className={`pdp-deliver__fee ${o.price === 0 ? 'is-free' : ''}`}>
+-              {o.price === 0 ? 'Free' : money(o.price)}
+-            </span>
++            <span className="pdp-deliver__fee">{money(o.price)}, free on {money(o.freeFrom)}+</span>
+           </li>
+         ))}
+       </ul>
 diff --git a/src/components/shop/ShopDesigner.jsx b/src/components/shop/ShopDesigner.jsx
 index d3e24d75..18124969 100644
 --- a/src/components/shop/ShopDesigner.jsx
@@ -4036,7 +4360,7 @@ index 00000000..4d151f69
 +  );
 +}
 diff --git a/src/components/shop/ShopShare.jsx b/src/components/shop/ShopShare.jsx
-index beac46a2..f3172fdb 100644
+index beac46a2..29d7d792 100644
 --- a/src/components/shop/ShopShare.jsx
 +++ b/src/components/shop/ShopShare.jsx
 @@ -7,6 +7,9 @@ import { useStore } from '../../lib/store.jsx';
@@ -4059,7 +4383,7 @@ index beac46a2..f3172fdb 100644
 +  const send = async (title, u) => { try { if (navigator.share) { await navigator.share({ title, url: u }); noteShared('link'); return; } } catch (e) { if (e?.name === 'AbortError') return; } copy(u); noteShared('link'); };
    const make = async () => { setBusy(true); try { const b = await story(box.current.querySelector('svg'), design, s, d.owner, d.goods.map((g) => cardPhoto(g.image, 360)).filter(Boolean)); const file = new File([b], `${s.slug}-story.jpg`, { type: 'image/jpeg' }); if (navigator.canShare?.({ files: [file] }) && /Mobi|Android/i.test(navigator.userAgent)) { try { await navigator.share({ files: [file] }); } catch { /* closed */ } } else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click(); window.setTimeout(() => URL.revokeObjectURL(a.href), 5000); } } catch { toast('The picture couldn’t be made. Try again.'); } setBusy(false); };
 -  const words = [`My store is open: ${s.title}. Everything in it is something I’d pick myself. ${url}`, `${s.tagline || `My favourites, all in one place`}. Free delivery by SORA LIFESTYLE. ${url}`];
-+  const words = [`My store is open: ${s.title}. Everything in it is something I’d pick myself. ${taggedLink(url, 'link')}`, `${s.tagline || `My favourites, all in one place`}. Free delivery by SORA LIFESTYLE. ${taggedLink(url, 'link')}`];
++  const words = [`My store is open: ${s.title}. Everything in it is something I’d pick myself. ${taggedLink(url, 'link')}`, `${s.tagline || `My favourites, all in one place`}. Delivered by SORA LIFESTYLE. ${taggedLink(url, 'link')}`];
    const front = ['photo', 'name'].includes(design.front) ? 'arches' : design.front; const goods = d.goods.filter((g) => `${g.name} ${g.brand}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 12);
    return (
      <div className="dk"><header className="dkhead"><h1>Share your store</h1><p>Every link opens inside your store, and whatever they buy there is counted to you.</p></header>
@@ -4122,6 +4446,76 @@ index 00000000..9a457c52
 +  x.fillStyle = p.muted; x.font = `400 26px ${f.body}`; x.fillText('#ad I earn from my store', 540, at + 148);
 +  return new Promise((ok) => { c.toBlob(ok, 'image/jpeg', 0.93); });
 +}
+diff --git a/src/data/pdpContent.js b/src/data/pdpContent.js
+index 64182861..76e32f08 100644
+--- a/src/data/pdpContent.js
++++ b/src/data/pdpContent.js
+@@ -27,6 +27,7 @@
+ //   • The offer helper is only the Part 2 entry point — no codes, no math.
+ // ============================================================
+ import { categoryBySlug } from './categories.js';
++import { DELIVERY_FEE, FREE_DELIVERY_FROM, FREE_FROM_TEXT, MIN_ORDER } from '../lib/deliveryRule.js';
+ 
+ // ------------------------------------------------------------
+ // RATING / REVIEW SUMMARY  (Part 3 wires these to the real feed)
+@@ -61,7 +62,7 @@ export function previewReviewsFor(product) {
+ // ------------------------------------------------------------
+ /**
+  * Honest operational rows for the PDP entry point. They mirror the current
+- * checkout: Standard delivery is free and cash on delivery is one of its
++ * checkout: deliveryRule.js's figures, and cash on delivery is one of its
+  * real payment methods. Configured promotions
+  * are supplied separately by the promotions system.
+  */
+@@ -69,8 +70,8 @@ export function offersFor() {
+   return [
+     {
+       icon: 'truck',
+-      title: 'Free standard shipping',
+-      note: 'Select Standard delivery at checkout.',
++      title: FREE_FROM_TEXT,
++      note: `Below that, delivery is ₹${DELIVERY_FEE}. The smallest order is ₹${MIN_ORDER}.`,
+       real: true,
+     },
+     {
+@@ -99,16 +100,9 @@ export function deliveryEstimate() {
+ /**
+  * The delivery method a customer can actually choose, with the fee it costs.
+  *
+- * AUTHORITY: api/_lib/pricing.js — `DELIVERY_FEES = { std: 0 }` is the only
+- * thing that decides what is charged. This list is display copy for the PDP and
+- * must be kept in step with it; Checkout.jsx carries the same row for the
+- * picker itself. Express and Scheduled were withdrawn — see the Shipping
+- * Policy, which documents Standard only.
+- *
+- * The fee is FLAT AT EVERY BASKET SIZE. There is no free-shipping threshold,
+- * and no surface may imply one — a `freeShippingThreshold` setting was removed
+- * for exactly this reason. Standard is free because Standard is free, not
+- * because the basket reached some amount.
++ * AUTHORITY: src/lib/deliveryRule.js, which the server charges by. Express and
++ * Scheduled were withdrawn — see the Shipping Policy, which documents Standard
++ * only.
+  */
+ /**
+  * Per-unit price for a pack, e.g. "₹1.25/ml" for ₹312 of 250 ml.
+@@ -142,7 +136,7 @@ export function perUnitPrice(price, label) {
+ 
+ export function deliveryOptions() {
+   return [
+-    { id: 'std', label: 'Standard', eta: '6–7 business days', price: 0 },
++    { id: 'std', label: 'Standard', eta: '6–7 business days', price: DELIVERY_FEE, freeFrom: FREE_DELIVERY_FROM },
+   ];
+ }
+ 
+@@ -320,7 +314,7 @@ export function faqFor(product) {
+ // TRUST / ASSURANCE — operational storefront facts only
+ // ------------------------------------------------------------
+ export const TRUST_ITEMS = [
+-  ['truck', 'Free standard shipping', 'Select Standard delivery at checkout'],
++  ['truck', FREE_FROM_TEXT, `Below that, ₹${DELIVERY_FEE}`],
+   ['card', 'Payment options', 'Available methods are shown at checkout'],
+   ['package', 'Order details', 'Available in your account after purchase'],
+ ];
 diff --git a/src/data/smallPhotos.js b/src/data/smallPhotos.js
 new file mode 100644
 index 00000000..cf6278cb
@@ -4248,7 +4642,7 @@ index a7a5c74a..f3c0d27e 100644
                          <span className="hx-deals__price"><b>{money(c.price)}</b></span>
                        </Link>
 diff --git a/src/fashion/FashionHome.jsx b/src/fashion/FashionHome.jsx
-index 19b9310d..0e819c77 100644
+index 19b9310d..8bf1bb07 100644
 --- a/src/fashion/FashionHome.jsx
 +++ b/src/fashion/FashionHome.jsx
 @@ -24,6 +24,7 @@ import { useStorefrontSection } from '../lib/storefrontSections.js';
@@ -4268,6 +4662,15 @@ index 19b9310d..0e819c77 100644
            <span className="fs-tile__name">{c.name}</span>
          </Link>
        ))}
+@@ -57,7 +58,7 @@ function CategoryTiles({ tree }) {
+ }
+ 
+ const BENEFITS = [
+-  ['truck', 'Free standard', 'delivery*'],
++  ['truck', 'Free delivery', 'on ₹999+'],
+   ['card', 'UPI & cards', 'at checkout'],
+   ['package', 'Cash on', 'delivery'],
+   ['tag', 'Coupons', '& offers'],
 @@ -120,7 +121,7 @@ function ShopByCategory({ tree, copy }) {
        <div className="fs-catcards">
          {roots.map((c) => (
@@ -4311,7 +4714,7 @@ index 23e3406a..662f1829 100644
          {out ? <span className="fs-badge fs-badge--out">Sold out</span>
            : view.hasDiscount ? <span className="fs-badge">{view.discountPct}% OFF</span>
 diff --git a/src/fashion/FashionProductPage.jsx b/src/fashion/FashionProductPage.jsx
-index 4bf1aa1c..3bda58c3 100644
+index 4bf1aa1c..f6fe5b2e 100644
 --- a/src/fashion/FashionProductPage.jsx
 +++ b/src/fashion/FashionProductPage.jsx
 @@ -7,7 +7,8 @@ import Icon from '../components/Icon.jsx';
@@ -4324,7 +4727,24 @@ index 4bf1aa1c..3bda58c3 100644
  import { readSelection, writeSelection, selectionState, relatedFor } from '../lib/fashionPdp.js';
  import { useFashionWishlist } from '../lib/fashionWishlist.js';
  import { useFashionCatalogue } from './FashionCatalogue.jsx';
-@@ -134,6 +135,20 @@ export function defaultSelection(view, sel) {
+@@ -32,6 +33,7 @@ import SizeGuide from './SizeGuide.jsx';
+ import { usePageMeta, priceTitle } from '../lib/pageMeta.js';
+ import { SkeletonPdp } from '../components/Skeleton.jsx';
+ import { useShopScope, useShopView } from '../lib/shopScope.jsx';
++import { deliveryFeeFor, deliveryLine, DELIVERY_TEXT } from '../lib/deliveryRule.js';
+ 
+ // ============================================================
+ // /fashion/p/<slug> — the product page.
+@@ -108,7 +110,7 @@ function DeliveryBlock() {
+       <h2 className="fs-pdp__h2" id="fs-deliv-h"><Icon name="truck" size={18} /> Delivery</h2>
+       <ul className="fs-pdp__ship">
+         {options.map((o) => (
+-          <li key={o.id}><span>{o.label}<em>{o.eta}</em></span><b>{o.price === 0 ? 'Free' : money(o.price)}</b></li>
++          <li key={o.id}><span>{o.label}<em>{o.eta}</em></span><b>{money(o.price)}, free on {money(o.freeFrom)}+</b></li>
+         ))}
+       </ul>
+       <p className="fs-pdp__fine">{est.range} — {est.days.toLowerCase()}. Delivery is chosen at checkout.</p>
+@@ -134,6 +136,20 @@ export function defaultSelection(view, sel) {
    return { size, colour };
  }
  
@@ -4345,7 +4765,7 @@ index 4bf1aa1c..3bda58c3 100644
  export default function FashionProductPage() {
    const { slug } = useParams();
    const { status, tree, views, bySlug } = useFashionCatalogue();
-@@ -143,7 +158,8 @@ export default function FashionProductPage() {
+@@ -143,14 +159,15 @@ export default function FashionProductPage() {
    const wish = useFashionWishlist();
    // Open inside a SORA store (0074): the same piece at the store's price; null everywhere else.
    const shop = useShopScope();
@@ -4355,6 +4775,45 @@ index 4bf1aa1c..3bda58c3 100644
    const facts = useFashionDetails(view?.id);
    const recent = useRecentlyViewed(view && !shop ? { key: `fs-${view.id}`, href: `/fashion/p/${view.slug}`, name: view.name, image: view.image, price: view.price } : null);
    useHoverZoom('.fs-pdp .fs-gallery__slide', view?.id);
+   const liveStock = !!view?.variants?.some((v) => v.stock > 0);
+   usePageMeta(view ? {
+     title: priceTitle(`${view.name}${view.brand ? ` by ${view.brand}` : ''}`, view.price),
+-    description: view.description || `${view.name} from ${view.brand || 'SORA Lifestyle'}. Free delivery in 6–7 business days, cash on delivery available.`,
++    description: view.description || `${view.name} from ${view.brand || 'SORA Lifestyle'}. Delivery in 6–7 business days, cash on delivery available.`,
+     image: view.image, path: `/fashion/p/${view.slug}`,
+     product: { name: view.name, description: view.description, images: view.images, brand: view.brand, sku: facts?.sku, price: view.price, inStock: liveStock,
+       crumbs: [...breadcrumbFor(tree, view.category_id ? tree.byId.get(view.category_id) : null), { name: view.name }] },
+@@ -204,7 +221,7 @@ export default function FashionProductPage() {
+     ['Care', facts?.care],
+     ['SKU', st.variant?.sku || facts?.sku],
+     ['Country of origin', facts?.country_of_origin ? countryName(facts.country_of_origin) : null],
+-    ['Delivery', 'Standard, 6–7 business days, free'],
++    ['Delivery', `6–7 business days. ${deliveryLine(st.price ?? view.price)}`],
+     ['Returns', 'Within 7 days of delivery'],
+   ];
+ 
+@@ -255,9 +272,9 @@ export default function FashionProductPage() {
+ 
+         <aside className="fs-buybox" aria-label="Buy">
+           <p className="fs-buybox__price"><span className="fs-price__cur">₹</span>{money(st.price).replace(/^₹\s?/, '')}</p>
+-          <PdpDeliveryDate out={st.status === 'out' || !anyLive} productKey={`fashion:${view.id}`} productName={view.name} choice={st.status === 'out' ? (st.label || '') : ''} askChoice={st.label || ''} />
+-          <p className="fs-buybox__deliv"><b>FREE</b> Standard Delivery: 6–7 business days</p>
+-          <p className="fs-buybox__note">Free on every order · Cash on Delivery available</p>
++          <PdpDeliveryDate price={st.price} out={st.status === 'out' || !anyLive} productKey={`fashion:${view.id}`} productName={view.name} choice={st.status === 'out' ? (st.label || '') : ''} askChoice={st.label || ''} />
++          <p className="fs-buybox__deliv">{deliveryFeeFor(st.price) === 0 && <b>FREE </b>}Standard Delivery: 6–7 business days</p>
++          <p className="fs-buybox__note">{deliveryFeeFor(st.price) === 0 ? 'Free on this order' : `Delivery ${DELIVERY_TEXT}`} · Cash on Delivery available</p>
+           <p className={`fs-buybox__stock is-${stockClass}`}>{stockText}</p>
+           {st.label && <p className="fs-buybox__sel">{st.label}</p>}
+           <div className="fs-pdp__actions">
+@@ -274,7 +291,7 @@ export default function FashionProductPage() {
+           <CompareButton item={{ key: `fashion-${view.id}`, store: 'fashion', name: view.name, href: `/fashion/p/${view.slug}`, image: view.image, price: view.price, mrp: view.hasDiscount ? view.mrp : 0, brand: view.brand, category: node?.name || '', sizes: view.sizes.join(', '), colours: (view.swatches || []).map((s) => s.colour).filter((c) => c && c !== 'As shown').join(', ') }} />
+           <dl className="fs-buybox__facts">
+             {view.brand && <div><dt>Brand</dt><dd>{view.brand}</dd></div>}
+-            <div><dt>Delivery</dt><dd>Standard, free</dd></div>
++            <div><dt>Delivery</dt><dd>{deliveryLine(st.price)}</dd></div>
+             <div><dt>Payment</dt><dd>Secure transaction · COD</dd></div>
+             <div><dt>Returns</dt><dd>Within 7 days of delivery</dd></div>
+           </dl>
 diff --git a/src/fashion/FashionVariantPicker.jsx b/src/fashion/FashionVariantPicker.jsx
 index b4612dc0..14caa847 100644
 --- a/src/fashion/FashionVariantPicker.jsx
@@ -4398,7 +4857,7 @@ index 8c08fa35..a43d46c7 100644
                          <span className="hx-deals__price"><b>{money(c.price)}</b></span>
                        </Link>
 diff --git a/src/fashion/departmentContent.js b/src/fashion/departmentContent.js
-index c0010d97..9fb43821 100644
+index c0010d97..da42ed9c 100644
 --- a/src/fashion/departmentContent.js
 +++ b/src/fashion/departmentContent.js
 @@ -11,7 +11,7 @@ const artwork = (name, alt, extra = {}) => ({
@@ -4410,6 +4869,38 @@ index c0010d97..9fb43821 100644
      hero: artwork('men-hero-desktop', 'Black and cream hoodie styling in a minimal urban setting', {
        width: 1600, height: 900, mobile: '/img/fashion-editorial/men-hero-mobile.webp',
        srcSet: '/img/fashion-editorial/men-hero-desktop-1000.webp 1000w, /img/fashion-editorial/men-hero-desktop.webp 1600w',
+@@ -157,7 +157,7 @@ export const DEPARTMENT_SECTIONS = Object.freeze({
+     products: { hidden: false, eyebrow: 'The wardrobe edit', title: S.productsTitle, text: ['Explore the styles currently available', 'in our catalogue.'] },
+     promo: { hidden: false, eyebrow: 'A timeless expression', title: ['A little tradition.', 'A story of your own.'], cta: 'Explore the collection', link: '', ...edited(S.promo) },
+     services: facts([
+-      ['truck', 'Free standard shipping', 'Choose Standard at checkout', '/shipping'],
++      ['truck', 'Free delivery on ₹999+', 'Otherwise ₹49', '/shipping'],
+       ['lock', 'Secure checkout', 'View payment options at checkout', '/terms'],
+       ['return', 'Returns & refunds', 'Read our return policy', '/returns'],
+       ['chat', 'Dedicated support', 'We’re here to help you', '/contact'],
+diff --git a/src/fashion/jewelleryContent.js b/src/fashion/jewelleryContent.js
+index dfff0f8a..7db08ec4 100644
+--- a/src/fashion/jewelleryContent.js
++++ b/src/fashion/jewelleryContent.js
+@@ -1,7 +1,7 @@
+ // /fashion/jewellery — the SORA LIFE Jewellery page. Presentation only: the photographs are
+ // editorial (the owner's, resized only), every word is HTML, and products, prices and ratings
+-// come only from the real catalogue. Every statement here is true: delivery is free on every
+-// order (standard), returns are accepted within 7 days of delivery, checkout offers cash on
++// come only from the real catalogue. Every statement here is true: delivery is free on
++// orders of ₹999 or more, returns are accepted within 7 days of delivery, checkout offers cash on
+ // delivery, support runs 9am–6pm IST. Nothing else is asserted about the pieces or the shop.
+ import { shot } from '../lib/storefrontSections.js';
+ 
+@@ -22,7 +22,7 @@ export const JEWELLERY = {
+   },
+   // Desktop: a title and a note; a phone: two short lines beside the icon.
+   trust: [
+-    { icon: 'truck', title: 'Free Standard Delivery', note: 'On every order', phone: ['Free Standard', 'Delivery'], to: '/shipping' },
++    { icon: 'truck', title: 'Free Delivery', note: 'On orders of ₹999 or more', phone: ['Free Delivery', 'on ₹999+'], to: '/shipping' },
+     { icon: 'return', title: 'Easy Returns', note: '7 days from delivery', phone: ['Easy Returns', '7 days'], to: '/returns' },
+     { icon: 'package', title: 'Cash on Delivery', note: 'Available', phone: ['Cash on', 'Delivery'], to: '/shipping' },
+     { icon: 'chat', title: 'Support', note: '9am–6pm IST', phone: ['Support', '9am–6pm IST'], to: '/contact' },
 diff --git a/src/homeliving/HomeLivingHome.jsx b/src/homeliving/HomeLivingHome.jsx
 index 83850a8a..498df97f 100644
 --- a/src/homeliving/HomeLivingHome.jsx
@@ -4452,6 +4943,90 @@ index 570fa600..cdddc015 100644
              : <span className="hl-card__noimg" aria-hidden="true">{product.name.slice(0, 1)}</span>}
          </Link>
          <button type="button" className={`hl-card__heart${saved ? ' is-on' : ''}`} aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`} aria-pressed={saved} onClick={() => wish.toggle(product.id)}><Icon name="heart" size={16} fill={saved ? 'currentColor' : 'none'} /></button>
+diff --git a/src/homeliving/HomeLivingProductPage.jsx b/src/homeliving/HomeLivingProductPage.jsx
+index 72ee6dfc..598f88a0 100644
+--- a/src/homeliving/HomeLivingProductPage.jsx
++++ b/src/homeliving/HomeLivingProductPage.jsx
+@@ -26,6 +26,7 @@ import PdpDeliveryDate from '../components/pdp/PdpDeliveryDate.jsx';
+ import { usePageMeta, priceTitle } from '../lib/pageMeta.js';
+ import { useHomeLivingWishlist } from '../lib/homelivingWishlist.js';
+ import { SkeletonPdp } from '../components/Skeleton.jsx';
++import { deliveryLine, DELIVERY_TEXT } from '../lib/deliveryRule.js';
+ 
+ // ============================================================
+ // /homeliving/p/<slug> — the product page.
+@@ -386,7 +387,7 @@ function DeliveryBlock() {
+       <span className="hl-pdp__delivery-icon" aria-hidden="true"><Icon name="truck" size={26} /></span>
+       <div>
+         <h2 className="hl-pdp__delivery-h" id="hl-deliv-h">Standard Delivery: {HOMELIVING_DELIVERY_WINDOW}</h2>
+-        <p className="hl-pdp__ship">Free on every order · Cash on Delivery available</p>
++        <p className="hl-pdp__ship">Delivery {DELIVERY_TEXT} · Cash on Delivery available</p>
+       </div>
+     </section>
+   );
+@@ -394,7 +395,7 @@ function DeliveryBlock() {
+ 
+ // Store-wide facts, each true of every order (the trust strip, shipping and returns pages).
+ const ASSURANCES = [
+-  { icon: 'truck', label: ['Free', 'Delivery'] },
++  { icon: 'truck', label: ['Free Delivery', 'on ₹999+'] },
+   { icon: 'card', label: ['Cash on', 'Delivery'] },
+   { icon: 'return', label: ['7-Day', 'Returns'] },
+   { icon: 'lock', label: ['Secure', 'Payments'] },
+@@ -403,7 +404,7 @@ const ASSURANCES = [
+ const STRIP = [
+   { icon: 'leaf', label: 'Premium Home Decor' },
+   { icon: 'shield', label: 'Trusted Quality' },
+-  { icon: 'truck', label: 'Free Delivery' },
++  { icon: 'truck', label: 'Free Delivery on ₹999+' },
+   { icon: 'return', label: 'Easy Returns' },
+ ];
+ 
+@@ -468,7 +469,7 @@ function OfferStrip({ view }) {
+ }
+ 
+ const faqs = () => [
+-  ['When will my order arrive?', `Standard delivery takes ${HOMELIVING_DELIVERY_WINDOW}, and it is free on every order.`],
++  ['When will my order arrive?', `Standard delivery takes ${HOMELIVING_DELIVERY_WINDOW}. It costs ${DELIVERY_TEXT}.`],
+   ['Can I pay on delivery?', 'Yes. Cash on Delivery is available at checkout, as are cards, UPI and net banking.'],
+   ['What if I want to return it?', 'Returns are accepted within 7 days of delivery. See the returns page for the details.'],
+ ];
+@@ -582,7 +583,7 @@ export default function HomeLivingProductPage() {
+   const liveStock = !!view && (view.variants?.length ? view.variants.some((v) => v.stock > 0) : view.stock > 0);
+   usePageMeta(view ? {
+     title: priceTitle(view.name, view.price),
+-    description: view.description || `${view.name}${view.brand ? ` by ${view.brand}` : ''}. Free delivery in 6–7 business days, cash on delivery available.`,
++    description: view.description || `${view.name}${view.brand ? ` by ${view.brand}` : ''}. Delivery in 6–7 business days, cash on delivery available.`,
+     image: view.images?.[0], path: `/homeliving/p/${view.slug}`,
+     product: { name: view.name, description: view.description, images: view.images, brand: view.brand, sku: view.sku, price: view.price, inStock: liveStock,
+       crumbs: [{ name: 'Home & Living', href: '/homeliving' }, ...(categories.find((c) => String(c.id) === String(view.category_id)) ? [{ name: categories.find((c) => String(c.id) === String(view.category_id)).name, href: `/homeliving/category/${categories.find((c) => String(c.id) === String(view.category_id)).slug}` }] : []), { name: view.name }] },
+@@ -681,7 +682,7 @@ export default function HomeLivingProductPage() {
+               ['Brand', view.brand], ['Size', view.net_content], ['Material', view.material],
+               ['Colour', view.swatches.length ? view.swatches.map((x) => x.colour).join(', ') : null],
+               ['Category', node ? node.name : null], ['Available sizes', view.sizes.length > 1 ? view.sizes.join(', ') : null], ['SKU', view.sku], ['Care', view.care], ['Country of origin', view.country_of_origin === 'IN' ? 'India' : view.country_of_origin],
+-              ['Delivery', `Standard, ${HOMELIVING_DELIVERY_WINDOW}, free`], ['Returns', 'Within 7 days of delivery'],
++              ['Delivery', `Standard, ${HOMELIVING_DELIVERY_WINDOW}: ${DELIVERY_TEXT}`], ['Returns', 'Within 7 days of delivery'],
+             ].filter((r) => r[1] != null && String(r[1]).trim());
+             return (
+               <section className="pdpk-facts" aria-label="Product details">
+@@ -701,7 +702,7 @@ export default function HomeLivingProductPage() {
+ 
+         <aside className="hl-buybox" aria-label="Buy">
+           <p className="hl-buybox__price"><span className="hl-price__cur">₹</span>{priceDigits(st.price)}</p>
+-          <PdpDeliveryDate out={st.status === 'out' || (st.status === 'choose' && !st.sizes?.some((x) => x.available))} productKey={`homeliving:${view.id}`} productName={view.name} choice={st.status === 'out' ? (st.label || '') : ''} />
++          <PdpDeliveryDate price={st.price} out={st.status === 'out' || (st.status === 'choose' && !st.sizes?.some((x) => x.available))} productKey={`homeliving:${view.id}`} productName={view.name} choice={st.status === 'out' ? (st.label || '') : ''} />
+           <DeliveryBlock />
+           {stockLine}
+           <label className="hl-qty">Quantity:{' '}
+@@ -720,7 +721,7 @@ export default function HomeLivingProductPage() {
+           <ProductDeliveryInfo />
+           <dl className="hl-buybox__facts">
+             {view.brand && <div><dt>Brand</dt><dd>{view.brand}</dd></div>}
+-            <div><dt>Delivery</dt><dd>Standard, free</dd></div>
++            <div><dt>Delivery</dt><dd>{deliveryLine(st.price)}</dd></div>
+             <div><dt>Payment</dt><dd>Secure transaction · COD</dd></div>
+             <div><dt>Returns</dt><dd>Within 7 days of delivery</dd></div>
+           </dl>
 diff --git a/src/lib/accountName.js b/src/lib/accountName.js
 new file mode 100644
 index 00000000..f81f3f84
@@ -5144,6 +5719,48 @@ index 6e2e106c..d7fda4b2 100644
  
  export function loadDeferredStyles() {
    if (typeof document === 'undefined') return;
+diff --git a/src/lib/deliveryEstimate.js b/src/lib/deliveryEstimate.js
+index 43ed55ee..e113f9b1 100644
+--- a/src/lib/deliveryEstimate.js
++++ b/src/lib/deliveryEstimate.js
+@@ -1,7 +1,7 @@
+ // ============================================================
+ // "FREE delivery Sat, 14 Nov – Mon, 16 Nov" on every product page (owner,
+ // 2026-11-08: more marketplace features). The window is the store's own rule —
+-// Standard delivery in 6–7 business days, free on every order — counted from
++// Standard delivery in 6–7 business days — counted from
+ // today with Sundays not counted, so it is an estimate the shipping policy already
+ // promises, never a new promise. The page says "estimated" and the checkout's
+ // confirmation stays what decides.
+diff --git a/src/lib/deliveryRule.js b/src/lib/deliveryRule.js
+new file mode 100644
+index 00000000..ea08a772
+--- /dev/null
++++ b/src/lib/deliveryRule.js
+@@ -0,0 +1,23 @@
++// ============================================================
++// Delivery charge and smallest order (owner, 2026-12-30: "site se free delivery hatao and minimum order 500 karo", then
++// "₹49, par ₹999 se upar free"). The one place these figures live: the server prices orders with them (api/_lib/pricing.js,
++// api/razorpay/create-order.js) and every page that mentions delivery reads them from here.
++// Both are judged on the items' own total, before a coupon or SORA Points, so using a coupon never adds a charge.
++// ============================================================
++export const DELIVERY_FEE = 49;
++export const FREE_DELIVERY_FROM = 999;
++export const MIN_ORDER = 500;
++
++const amount = (n) => (Number.isFinite(Number(n)) ? Math.max(0, Number(n)) : 0);
++/** What delivery costs for items worth `items` rupees. */
++export const deliveryFeeFor = (items) => (amount(items) >= FREE_DELIVERY_FROM ? 0 : DELIVERY_FEE);
++/** Rupees still missing before the order can be placed; 0 once it can. */
++export const shortOfMinimum = (items) => Math.ceil(Math.max(0, MIN_ORDER - amount(items)));
++/** Rupees still missing before delivery is free; 0 once it is. */
++export const shortOfFree = (items) => Math.ceil(Math.max(0, FREE_DELIVERY_FROM - amount(items)));
++
++export const FREE_FROM_TEXT = `Free delivery on ₹${FREE_DELIVERY_FROM}+`;
++export const DELIVERY_TEXT = `₹${DELIVERY_FEE}, free on orders of ₹${FREE_DELIVERY_FROM} or more`;
++/** The delivery line for one item at `price`: free only when that item alone reaches the figure. */
++export const deliveryLine = (price) => (deliveryFeeFor(price) === 0 ? 'Standard, free' : `Standard, ${DELIVERY_TEXT}`);
++export const MIN_ORDER_MESSAGE = `The smallest order we can take is ₹${MIN_ORDER}. Please add a little more to your cart.`;
 diff --git a/src/lib/earnWays.js b/src/lib/earnWays.js
 index 6c0318ea..af47ab17 100644
 --- a/src/lib/earnWays.js
@@ -5286,11 +5903,36 @@ index a76695e9..2d324ca0 100644
  }
  
  // Canonical formatter for creator-program FINANCIAL amounts — earnings,
+diff --git a/src/lib/funQuotes.js b/src/lib/funQuotes.js
+index 87ef38eb..2cf81266 100644
+--- a/src/lib/funQuotes.js
++++ b/src/lib/funQuotes.js
+@@ -180,7 +180,7 @@ export const CHIRPY_LINES = [
+   "Main yahan baitha hoon, tum shopping karo. Main kuch nahi dekh raha. 👀",
+   "Tweet tweet! (Matlab: kuch achha lo.)",
+   "Good vibes, good skin, good deals. Ye teen cheezein main promise kar sakta hoon… pehli do pakka.",
+-  "Free delivery hai, mujhe udna padta hai. Not fair. 🙃",
++  "Delivery ka udna mujhe padta hai. Not fair. 🙃",
+   "Mera naam Chirpy hai, aur main bilkul bhi bore nahi karta.",
+   "Mujhe dabaa ke dekho, ek secret dance hai. 🎶",
+   "Aaj tumne smile kiya? Nahi? Mujhe dekh lo. 😊",
 diff --git a/src/lib/helpFaq.js b/src/lib/helpFaq.js
-index 53b9d542..e59da3c7 100644
+index 53b9d542..1336591c 100644
 --- a/src/lib/helpFaq.js
 +++ b/src/lib/helpFaq.js
-@@ -24,7 +24,7 @@ export const HELP_TOPICS = Object.freeze([
+@@ -5,9 +5,10 @@
+ // Anything the policies own (returns, refunds) is answered by a link to that
+ // policy, never restated, so an edit there can never leave this page wrong.
+ // ============================================================
++import { DELIVERY_TEXT, MIN_ORDER } from './deliveryRule.js';
+ export const HELP_TOPICS = Object.freeze([
+   Object.freeze({ id: 'orders', title: 'Orders & delivery', items: [
+-    { q: 'How much does delivery cost?', a: 'Standard delivery is free on eligible orders across India.', link: { to: '/shipping', label: 'Shipping Policy' } },
++    { q: 'How much does delivery cost?', a: `Standard delivery anywhere we ship in India is ${DELIVERY_TEXT}. The smallest order is ₹${MIN_ORDER}.`, link: { to: '/shipping', label: 'Shipping Policy' } },
+     { q: 'When will my order be dispatched?', a: 'Orders are ordinarily dispatched within 2–3 business days of confirmation. Public holidays and very busy periods can add time.' },
+     { q: 'How long does delivery take?', a: 'Standard delivery generally takes about 6–7 business days, depending on your location and the courier. Delivery dates shown are estimates, not guarantees.' },
+     { q: 'How do I track my order?', a: 'Once your order ships, its latest status and a tracking link (when the courier provides one) appear in your orders. You can also look it up with your order number.', link: { to: '/passport', label: 'Track your order' } },
+@@ -24,7 +25,7 @@ export const HELP_TOPICS = Object.freeze([
    Object.freeze({ id: 'shopping', title: 'Shopping', items: [
      { q: 'How do I choose the right size?', a: 'On fashion product pages with letter sizes, open “Size guide” and use “Find my size”: type your chest or bust in inches and it suggests a size. Between two sizes, choose the larger.' },
      { q: 'Do you take bulk orders?', a: 'Yes. On any product page, tap “Ask for a bulk price” to message us on WhatsApp for a bulk price and delivery time.' },
@@ -5299,6 +5941,19 @@ index 53b9d542..e59da3c7 100644
      { q: 'Can I reorder something I bought before?', a: 'Yes. In My Orders, “Buy it again” puts the items that are still in stock back in your bag.', link: { to: '/account/orders', label: 'My Orders' } },
      { q: 'How do I delete my account?', a: 'Ask us on WhatsApp or by email from the number or address on your account; we confirm it is you and delete it within 30 days.', link: { to: '/delete-account', label: 'Delete your account' } },
      { q: 'How do I save products for later?', a: 'Tap the heart on any product. Your wishlist also tells you when a saved product’s price has dropped.', link: { to: '/wishlist', label: 'Wishlist' } },
+diff --git a/src/lib/legalPageDefaults.js b/src/lib/legalPageDefaults.js
+index e2232902..385f4159 100644
+--- a/src/lib/legalPageDefaults.js
++++ b/src/lib/legalPageDefaults.js
+@@ -38,7 +38,7 @@ export const LEGAL_DEFAULTS = {
+       },
+       {
+         "q": "What are the delivery options and charges?",
+-        "a": "Standard delivery is the only method offered, and it is free on eligible orders. The current option and any delivery estimate are shown at checkout before you pay. See the Shipping page for the full breakdown."
++        "a": "Standard delivery is the only method offered, and it costs ₹49, or nothing on orders of ₹999 or more. The smallest order is ₹500. The current option and any delivery estimate are shown at checkout before you pay. See the Shipping page for the full breakdown."
+       },
+       {
+         "q": "How is my payment handled?",
 diff --git a/src/lib/memberTheme.js b/src/lib/memberTheme.js
 index f6db2442..88b83a30 100644
 --- a/src/lib/memberTheme.js
@@ -6039,6 +6694,28 @@ index 39e299ce..115512a6 100644
 +/** A photo for a tile or thumbnail `css` pixels wide: the light copy of it when there is one, otherwise the photo as given. */
 +export const smallPhoto = (src, css = 240, dpr = undefined) => { const sized = sizedPhoto(src, css, dpr); return sized !== src ? sized : productCardImageUrl(src) || src; };
 +export { cardWidth };
+diff --git a/src/lib/settings.js b/src/lib/settings.js
+index e7b49b41..29265140 100644
+--- a/src/lib/settings.js
++++ b/src/lib/settings.js
+@@ -14,14 +14,11 @@ export let branding = {
+   faviconUrl: null,
+ };
+ 
+-// `freeShippingThreshold` used to live here. There is no such threshold:
+-// Standard is the only delivery method and it is free at every basket size —
+-// see api/_lib/pricing.js, which is the only authority on what a customer is
+-// charged. The key was read by nothing, so it was a stale contradiction
+-// waiting to be re-used.
++// `freeShippingThreshold` used to live here, read by nothing. What delivery
++// costs, and from what amount it is free, is src/lib/deliveryRule.js alone.
+ export let announcement = {
+   notices: [
+-    'FREE STANDARD SHIPPING',
++    'FREE DELIVERY ON ₹999+',
+     'COD Available',
+     // Marketplace-neutral. The storefront carries many labels, so the built-in
+     // default no longer leads with a single brand. Admin-configured notices
 diff --git a/src/lib/shopApi.js b/src/lib/shopApi.js
 index 44250791..0a2750a5 100644
 --- a/src/lib/shopApi.js
@@ -7017,11 +7694,109 @@ index 00000000..1664edbe
 +    </div>
 +  );
 +}
+diff --git a/src/pages/Cart.jsx b/src/pages/Cart.jsx
+index 0e0a94ff..b705fcb9 100644
+--- a/src/pages/Cart.jsx
++++ b/src/pages/Cart.jsx
+@@ -21,6 +21,8 @@ import { promotionsSource } from '../lib/promotions.js';
+ import { CartSavings, BeforeCheckout } from '../components/CartExtras.jsx';
+ import { leave } from '../lib/motion.js';
+ import EmptyArt from '../components/EmptyArt.jsx';
++import OrderRuleNote from '../components/OrderRuleNote.jsx';
++import { deliveryFeeFor, shortOfMinimum, FREE_FROM_TEXT } from '../lib/deliveryRule.js';
+ 
+ // ============================================================
+ // THE COUPON FIELD, AND WHY IT IS BACK
+@@ -53,9 +55,10 @@ export default function Cart() {
+     blockedCartLines, couponCode, celebratePending, savings,
+   } = useStore();
+ 
+-  // Cart has no delivery-method selector; its estimate mirrors the default
+-  // Standard option used by Checkout and the server (free shipping).
+-  const shipping = 0;
++  // Cart has no delivery-method selector; its estimate is the server's own
++  // rule (deliveryRule.js) for the default Standard option.
++  const shipping = deliveryFeeFor(subtotal);
++  const tooSmall = shortOfMinimum(subtotal) > 0;
+ 
+   // Re-quoted on every cart mutation and every code change, with the previous
+   // request aborted — see the note in lib/cartQuote.js. A discount must never
+@@ -236,6 +239,7 @@ export default function Cart() {
+                   fallback={{ itemTotal: subtotal, mrpTotal, shipping }}
+                 />
+               </div>
++              <OrderRuleNote items={subtotal} />
+               {blockedCartLines.length > 0 ? (
+                   /* A retired pack size, a deactivated or sold-out product, or
+                      a line stored before purchase gating existed. Each row
+@@ -254,14 +258,16 @@ export default function Cart() {
+                   </>
+                 ) : (
+                   <>
+-                    <PointsPrice total={quote.breakdown && !quote.stale ? quote.breakdown.grandTotal : subtotal} variant="cart" />
+-                    <Link to="/checkout" className="btn btn-lg btn-block">Checkout <Icon name="arrowRight" size={18} /></Link>
++                    <PointsPrice total={quote.breakdown && !quote.stale ? quote.breakdown.grandTotal : subtotal + shipping} variant="cart" />
++                    {tooSmall
++                      ? <button type="button" className="btn btn-lg btn-block" disabled aria-disabled="true">Checkout</button>
++                      : <Link to="/checkout" className="btn btn-lg btn-block">Checkout <Icon name="arrowRight" size={18} /></Link>}
+                   </>
+                 )}
+               <Link to="/shop" className="summary__continue">or continue shopping</Link>
+               <div className="summary__badges">
+                 <span><Icon name="lock" size={14} /> Secure checkout</span>
+-                <span><Icon name="truck" size={14} /> Free standard shipping</span>
++                <span><Icon name="truck" size={14} /> {FREE_FROM_TEXT}</span>
+                 <span><Icon name="truck" size={14} /> Delivery options at checkout</span>
+               </div>
+             </div>
+@@ -276,9 +282,11 @@ export default function Cart() {
+         <div className="cart-go" role="region" aria-label="Checkout">
+           <span className="cart-go__sum">
+             <small>Total</small>
+-            <b>{money(quote.breakdown && !quote.stale ? quote.breakdown.grandTotal : subtotal)}</b>
++            <b>{money(quote.breakdown && !quote.stale ? quote.breakdown.grandTotal : subtotal + shipping)}</b>
+           </span>
+-          <Link to="/checkout" className="cart-go__btn">Checkout <Icon name="arrowRight" size={16} /></Link>
++          {tooSmall
++            ? <Link to="/shop" className="cart-go__btn">Add {money(shortOfMinimum(subtotal))} more</Link>
++            : <Link to="/checkout" className="cart-go__btn">Checkout <Icon name="arrowRight" size={16} /></Link>}
+         </div>
+       )}
+ 
 diff --git a/src/pages/Checkout.jsx b/src/pages/Checkout.jsx
-index d2728eaf..0298265b 100644
+index d2728eaf..90761296 100644
 --- a/src/pages/Checkout.jsx
 +++ b/src/pages/Checkout.jsx
-@@ -107,7 +107,7 @@ export default function Checkout() {
+@@ -15,6 +15,8 @@ import { money } from '../lib/format.js';
+ import { loadRazorpayScript, createPaymentOrder, verifyPayment, keyForSubmission, retireKey } from '../lib/payments.js';
+ import { useCartQuote } from '../lib/cartQuote.js';
+ import { fetchMyMembership, POINTS_CAP } from '../lib/membership.js';
++import OrderRuleNote from '../components/OrderRuleNote.jsx';
++import { deliveryFeeFor, shortOfMinimum, MIN_ORDER_MESSAGE } from '../lib/deliveryRule.js';
+ 
+ // Fields that come from a saved address. Editing any of these by hand clears
+ // the "selected saved address" highlight so the form reads as custom.
+@@ -24,16 +26,15 @@ const STEPS = ['Shipping', 'Delivery', 'Payment'];
+ // One light line per step (owner, 2026-12-19: "creative and funny").
+ const STEP_QUIPS = [
+   'Where should we send the happiness?',
+-  'How it travels to you. (Spoiler: free.)',
++  'How it travels to you.',
+   'Last step. The fun one.',
+ ];
+ const DELIVERY = [
+   // Standard only — brands ship standard, and the Shipping Policy documents no
+-  // other method. api/_lib/pricing.js lists no other fee, so nothing else can
+-  // be charged even if this list were bypassed. The window matches the policy's
++  // other method. What it costs is deliveryRule.js, which the server charges by. The window matches the policy's
+   // "approximately 6–7 business days": a shorter promise here would be a
+   // promise the policy does not make.
+-  { id: 'std', label: 'Standard', eta: '6–7 business days', price: 0, note: 'Free' },
++  { id: 'std', label: 'Standard', eta: '6–7 business days' },
+ ];
+ 
+ const EMPTY_FORM = {
+@@ -107,7 +108,7 @@ export default function Checkout() {
        setShowSaved(true);
        if (!prefilled.current) {
          const def = addrs.find((a) => a.is_default) || addrs[0] || null;
@@ -7030,7 +7805,7 @@ index d2728eaf..0298265b 100644
          setSelectedAddrId(def?.id ?? null);
          prefilled.current = true;
        }
-@@ -187,7 +187,7 @@ export default function Checkout() {
+@@ -187,7 +188,7 @@ export default function Checkout() {
      setPayNotice('');
    };
  
@@ -7039,6 +7814,80 @@ index d2728eaf..0298265b 100644
    // points. This only reads the wallet to offer the switch and show an estimate; the server decides the figure.
    const [wallet, setWallet] = useState(null);
    const [usePoints, setUsePoints] = useState(false);
+@@ -294,12 +295,9 @@ export default function Checkout() {
+     return () => { cancelAnimationFrame(raf); clearTimeout(done); };
+   }, [placed]);
+ 
+-  // Standard ₹0 at every basket size, matching api/_lib/pricing.js exactly —
+-  // it lists no other method, so nothing else can be charged. There is no
+-  // basket-value threshold: an earlier version waived a paid method's fee on
+-  // larger baskets and quoted a cheaper total than the server actually charged.
+-  const deliveryFee = DELIVERY.find((d) => d.id === delivery)?.price || 0;
+-  const shipBase = deliveryFee;
++  // The server's own rule for the items in this basket (deliveryRule.js).
++  const shipBase = deliveryFeeFor(subtotal);
++  const tooSmall = shortOfMinimum(subtotal) > 0;
+ 
+   // Live server pricing for the chosen delivery method, including the coupon
+   // carried over from the cart. Changing the selection re-quotes, so the
+@@ -417,6 +415,7 @@ export default function Checkout() {
+       );
+       return;
+     }
++    if (shortOfMinimum(subtotal) > 0) { setPayError(MIN_ORDER_MESSAGE); return; }
+     inFlight.current = true;
+     setProcessing(true);
+     setPayError('');
+@@ -699,7 +698,7 @@ export default function Checkout() {
+                 )}
+                 </>
+               )}
+-              <button className="btn btn-lg v2-btn" onClick={() => { if (validateShipping()) next(); else showFirstError(); }}>Continue to delivery <Icon name="arrowRight" size={18} /></button>
++              <button className="btn btn-lg v2-btn" disabled={tooSmall} onClick={() => { if (validateShipping()) next(); else showFirstError(); }}>Continue to delivery <Icon name="arrowRight" size={18} /></button>
+             </section>
+           )}
+ 
+@@ -712,7 +711,7 @@ export default function Checkout() {
+                     <input type="radio" name="delivery" checked={delivery === d.id} onChange={() => setDelivery(d.id)} />
+                     <span className="opt__radio" />
+                     <span className="opt__body"><strong>{d.label}</strong><em>{d.eta}</em></span>
+-                    <span className="opt__price">{d.price === 0 ? 'Free' : money(d.price)}</span>
++                    <span className="opt__price">{shipBase === 0 ? 'Free' : money(shipBase)}</span>
+                   </label>
+                 ))}
+               </div>
+@@ -782,7 +781,7 @@ export default function Checkout() {
+ 
+               <div className="cform__nav">
+                 <button className="btn btn-ghost v2-btn--ghost" onClick={() => setStep(1)} disabled={processing}><Icon name="chevronLeft" size={18} /> Back</button>
+-                <button className="btn btn-accent btn-lg v2-btn" onClick={placeOrder} disabled={processing}>
++                <button className="btn btn-accent btn-lg v2-btn" onClick={placeOrder} disabled={processing || tooSmall}>
+                   {processing
+                     ? <><span className="spinner" /> Processing…</>
+                     : pay === 'cod'
+@@ -799,7 +798,7 @@ export default function Checkout() {
+           <button type="button" className="co-sumbar" aria-expanded={sumOpen} onClick={() => setSumOpen((v) => !v)}>
+             <img src="/public/img/3d/st-bag.webp" alt="" aria-hidden="true" width="30" height="30" />
+             <span>{sumOpen ? 'Hide' : 'Show'} order summary <em>{cartDetailed.length} {cartDetailed.length === 1 ? 'item' : 'items'}</em></span>
+-            <b>{money(charged ?? subtotal)}</b>
++            <b>{money(charged ?? subtotal + shipBase)}</b>
+             <Icon name="chevronDown" size={16} />
+           </button>
+           <div className="summary v2-summary">
+@@ -821,11 +820,12 @@ export default function Checkout() {
+                 was actually priced with, then the live quote for the selected
+                 delivery method, then the local estimate. The client never
+                 invents tax, and never a discount. */}
+-            {!canUsePoints && <PointsPrice total={grand ?? subtotal} variant="cart" />}
++            {!canUsePoints && <PointsPrice total={grand ?? subtotal + shipBase} variant="cart" />}
+             <PriceSummary
+               breakdown={shownBreakdown}
+               fallback={{ itemTotal: subtotal, mrpTotal, shipping: shipBase }}
+             />
++            <OrderRuleNote items={subtotal} shopLink />
+             <Link to="/cart" className="summary__continue">Edit cart</Link>
+           </div>
+           <FunNote set="checkout" className="fun--inline" />
 diff --git a/src/pages/ChirpyNest.jsx b/src/pages/ChirpyNest.jsx
 index c0f90a0c..63f1d4fa 100644
 --- a/src/pages/ChirpyNest.jsx
@@ -7265,6 +8114,38 @@ index ab91f30f..4fa2fe3f 100644
      </div>
    );
  }
+diff --git a/src/pages/Legal.jsx b/src/pages/Legal.jsx
+index 4e74be82..23c7565c 100644
+--- a/src/pages/Legal.jsx
++++ b/src/pages/Legal.jsx
+@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
+ import Icon from '../components/Icon.jsx';
+ import { branding } from '../lib/settings.js';
+ import { companyInfo, policyParagraphs, hasContactChannel, telHref } from '../lib/company.js';
++import { DELIVERY_FEE, DELIVERY_TEXT, FREE_DELIVERY_FROM, MIN_ORDER } from '../lib/deliveryRule.js';
+ 
+ // Shipping remains on its existing, unchanged policy path.
+ // Privacy, terms and returns are rendered by EditableLegal.
+@@ -9,8 +10,8 @@ import { companyInfo, policyParagraphs, hasContactChannel, telHref } from '../li
+ const SHIPPING_METHODS = [
+   {
+     name: 'Standard',
+-    fee: '₹0',
+-    note: 'Free on every eligible order. Delivery time depends on location and courier serviceability.',
++    fee: `₹${DELIVERY_FEE}`,
++    note: `Free on orders of ₹${FREE_DELIVERY_FROM} or more. Delivery time depends on location and courier serviceability.`,
+   },
+ ];
+ 
+@@ -32,7 +33,7 @@ function documents(name) {
+     },
+     {
+       heading: 'Standard delivery',
+-      body: 'Standard delivery is free on eligible orders and generally takes approximately 6–7 business days. Actual delivery time depends on the customer’s location, courier serviceability and the movement of the shipment after dispatch.',
++      body: `Standard delivery costs ${DELIVERY_TEXT}, judged on the items’ total before any coupon or SORA Points. The smallest order we take is ₹${MIN_ORDER}. It generally takes approximately 6–7 business days. Actual delivery time depends on the customer’s location, courier serviceability and the movement of the shipment after dispatch.`,
+     },
+     {
+       heading: 'Delivery estimates',
 diff --git a/src/pages/Membership.jsx b/src/pages/Membership.jsx
 index e79b6f81..913b6494 100644
 --- a/src/pages/Membership.jsx
@@ -7619,7 +8500,7 @@ index 71495aea..62bec515 100644
          <div className="psp">
            <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} member={{ name: authedName, tier: phase === 'denied' ? 'No access' : 'Verifying…', tierIcon: phase === 'denied' ? 'lock' : 'checkCircle' }} />
 diff --git a/src/pages/Product.jsx b/src/pages/Product.jsx
-index 65921e6b..af09e4ab 100644
+index 65921e6b..61c2f6dc 100644
 --- a/src/pages/Product.jsx
 +++ b/src/pages/Product.jsx
 @@ -1,4 +1,5 @@
@@ -7628,7 +8509,15 @@ index 65921e6b..af09e4ab 100644
  import FunNote from '../components/FunNote.jsx';
  import PointsPrice from '../components/PointsPrice.jsx';
  import Discoverer from '../components/Discoverer.jsx';
-@@ -91,6 +92,7 @@ useEffect(() => {
+@@ -39,6 +40,7 @@ import { specificationsFor } from '../data/pdpContent.js';
+ import { overviewFor, suitableForList, faqFor, perUnitPrice } from '../data/pdpContent.js';
+ import { promotionsSource } from '../lib/promotions.js';
+ import { useShopScope, useShopView } from '../lib/shopScope.jsx';
++import { deliveryLine } from '../lib/deliveryRule.js';
+ 
+ // Shown while the Supabase catalogue is still hydrating, so a direct load of a
+ // live-only product never flashes the 404 page. Display-only; no data/logic.
+@@ -91,6 +93,7 @@ useEffect(() => {
    // Without it no chip reads as selected and the page falls back to the base
    // price — which silently looks correct only when the smallest pack happens
    // to cost the same as the base product.
@@ -7636,7 +8525,16 @@ index 65921e6b..af09e4ab 100644
    const variantKeys = pricedVariants.map((v) => v.id ?? v.label).join('|');
    useEffect(() => {
      setVariant((current) => {
-@@ -162,7 +164,7 @@ useEffect(() => {
+@@ -119,7 +122,7 @@ useEffect(() => {
+   useHoverZoom('.v2-pdp-root .pdp__main', product?.id);
+   usePageMeta(product ? {
+     title: priceTitle(product.name, product.price),
+-    description: product.description || `${product.name}${product.brand ? ` by ${product.brand}` : ''}. Free delivery in 6–7 business days, cash on delivery available.`,
++    description: product.description || `${product.name}${product.brand ? ` by ${product.brand}` : ''}. Delivery in 6–7 business days, cash on delivery available.`,
+     image: product.image, path: `/product/${product.slug}`,
+     product: { name: product.name, description: product.description, image: product.image, brand: product.brand, price: product.price, inStock: Number(product.stock) > 0 },
+   } : {}, [product?.price, product?.stock]);
+@@ -162,7 +165,7 @@ useEffect(() => {
    // "250 ml" after the customer switches to the 500 ml pack. The stored
    // net_content is the printed quantity for the base pack, so a chosen variant
    // outranks it.
@@ -7645,7 +8543,7 @@ index 65921e6b..af09e4ab 100644
  
    const [head, hl, tail] = titleParts(product.name);
    const fbt = [product, ...related.slice(0, 2)];
-@@ -259,7 +261,7 @@ useEffect(() => {
+@@ -259,7 +262,7 @@ useEffect(() => {
          {/* Gallery — real multi-image gallery from product_media (0016), with a
              single-primary fallback for products that have no media rows yet.
              Architecture unchanged; only the overlay controls are new. */}
@@ -7654,7 +8552,7 @@ index 65921e6b..af09e4ab 100644
            <div className="pdp__galactions">
              <button
                type="button"
-@@ -334,8 +336,8 @@ useEffect(() => {
+@@ -334,8 +337,8 @@ useEffect(() => {
                asks the customer to decide something that has no alternative. */}
            {pricedVariants.length > 1 && (
              <div className="pdp__block">
@@ -7665,7 +8563,7 @@ index 65921e6b..af09e4ab 100644
                  {pricedVariants.map((v) => {
                    const selected = (variant?.id ?? variant?.label) === (v.id ?? v.label);
                    const soldOut = v.stock === 0;
-@@ -355,7 +357,7 @@ useEffect(() => {
+@@ -355,7 +358,7 @@ useEffect(() => {
                          {selected && <Icon name="check" size={12} />}
                        </span>
                        <span className="variantchip__label">{v.label}</span>
@@ -7674,6 +8572,33 @@ index 65921e6b..af09e4ab 100644
                          <span className="variantchip__price">
                            {money(v.price, product.currency)}
                            {v.mrp > v.price && <s>{money(v.mrp, product.currency)}</s>}
+@@ -379,7 +382,7 @@ useEffect(() => {
+             ['Available sizes', pricedVariants.length > 1 ? pricedVariants.map((v) => v.label).join(', ') : null],
+             ['Price per unit', perUnitPrice(variant?.price ?? product.price, netContent)],
+             ...specificationsFor(product).rows.filter((r) => !/^pack size$/i.test(r.key)).slice(0, 5).map((r) => [r.key, r.value]),
+-            ['Delivery', 'Standard, free on every order'],
++            ['Delivery', deliveryLine(variant?.price ?? product.price)],
+             ['Returns', 'Within 7 days of delivery'],
+           ]} />
+           <PdpAbout bullets={aboutBullets(product.description)} />
+@@ -390,7 +393,7 @@ useEffect(() => {
+             on a desktop; under the details on a tablet and a phone. */}
+         <aside className="pdp__buybox" aria-label="Buy">
+           <div className="pdp__bbprice"><PdpPrice product={{ ...product, discountPct: 0 }} variant={variant ? { ...variant, discountPct: 0 } : null} /></div>
+-          <PdpDeliveryDate out={out} productKey={`wellness:${product.id}`} productName={product.name} choice={variant?.label || variant?.name || ''} />
++          <PdpDeliveryDate price={variant?.price ?? product.price} out={out} productKey={`wellness:${product.id}`} productName={product.name} choice={variant?.label || variant?.name || ''} />
+           <div className="pdp__stock">
+             {out ? <span className="v2-badge v2-badge--out">Out of stock</span>
+               : lowStock ? <span className="v2-badge"><Icon name="clock" size={13} /> Only {product.stock} left</span>
+@@ -420,7 +423,7 @@ useEffect(() => {
+           <CompareButton item={{ key: `wellness-${product.id}`, store: 'wellness', name: product.name, href: `/product/${product.slug}`, image: product.image || null, price: product.price, mrp: product.mrp > product.price ? product.mrp : 0, brand: product.brand || '', category: product.category || '', sizes: product.netContent || product.form || '' }} />
+           <dl className="pdp__bbfacts">
+             {product.brand && <div><dt>Brand</dt><dd>{product.brand}</dd></div>}
+-            <div><dt>Delivery</dt><dd>Standard, free</dd></div>
++            <div><dt>Delivery</dt><dd>{deliveryLine(variant?.price ?? product.price)}</dd></div>
+             <div><dt>Payment</dt><dd>Secure transaction · COD</dd></div>
+             <div><dt>Returns</dt><dd>Within 7 days of delivery</dd></div>
+           </dl>
 diff --git a/src/pages/StorePage.jsx b/src/pages/StorePage.jsx
 index b8d56a03..c90482e5 100644
 --- a/src/pages/StorePage.jsx
@@ -8641,7 +9566,7 @@ index ddf69868..ba8b2ead 100644
 +@media (min-width: 761px) { .grday { grid-template-columns: 236px 1fr; gap: 26px; align-items: start; } .grday__pic { width: 236px; margin: 0; } .grday__go { justify-content: start; grid-template-columns: repeat(2, minmax(150px, auto)); } .grsteps { grid-template-columns: repeat(4, 1fr); } .grscore__top svg { width: 96px; height: 96px; } .grscore { grid-template-columns: 1fr 1fr; align-items: center; } .grscore > .dksteps, .grscore__all { grid-column: 1 / -1; } }
 +@media (prefers-reduced-motion: reduce) { .grscore circle + circle { transition: none; } }
 diff --git a/src/styles/sora-ds.css b/src/styles/sora-ds.css
-index bbd21f3c..f8afeaba 100644
+index bbd21f3c..6c238cd2 100644
 --- a/src/styles/sora-ds.css
 +++ b/src/styles/sora-ds.css
 @@ -115,9 +115,9 @@ body .v2-hdr__stores, body .fs-hdr__stores, body .hl .hl-hdr__stores, body .gs-h
@@ -8704,7 +9629,7 @@ index bbd21f3c..f8afeaba 100644
  .mc-dl dd { margin: 0; font-weight: 600; font-size: 15px; }
  .mc-term { height: 6px; border-radius: 999px; background: #EFE9DF; overflow: hidden; margin-bottom: 8px; }
  .mc-term span { display: block; height: 100%; background: linear-gradient(90deg, var(--mc-acc), #E9C46A); transform-origin: left; }
-@@ -2135,3 +2141,8 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
+@@ -2135,3 +2141,14 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
  .mc-upsell__card b { font-size: 13.5px; } .mc-upsell__card small { font-size: 11px; color: #6b6b6b; }
  .mc-card--classic .mc-points { top: 50%; }
  .cartrow__store { display: inline-block; margin: 2px 0; padding: 2px 8px; border-radius: 999px; background: #F4EEDD; color: #7A5A1C; font-size: 11px; font-weight: 600; }
@@ -8713,6 +9638,12 @@ index bbd21f3c..f8afeaba 100644
 +.mc-upsell__cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 +@media (max-width: 560px) { .mc-upsell__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 +.mc-wrap--royal { --mc-acc: #0C4A36; --mc-acc2: #E9F2EC; }
++
++/* What the cart still needs: the smallest order, then free delivery (OrderRuleNote.jsx). */
++.order-rule { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0; padding: 10px 12px; border-radius: 8px; background: #EEF5EF; color: #1E3A2F; font-size: 13.5px; line-height: 1.45; }
++.order-rule > svg { flex: none; margin-top: 2px; }
++.order-rule--min { background: #FFF4DF; color: #6B4200; }
++.order-rule a { color: inherit; font-weight: 700; text-decoration: underline; }
 diff --git a/src/styles/v2-foundation.css b/src/styles/v2-foundation.css
 index 5ac82852..0d3a512c 100644
 --- a/src/styles/v2-foundation.css

@@ -6,6 +6,7 @@ import { useStorefrontSection } from '../../lib/storefrontSections.js';
 import { OFFER_COUNTDOWN, parseIndiaTime, timeLeft } from '../../lib/offerCountdown.js';
 import { useConsumerCare } from '../../lib/consumerCare.js';
 import { waLink, waNumber } from '../SiteAssist.jsx';
+import { deliveryFeeFor, DELIVERY_TEXT } from '../../lib/deliveryRule.js';
 
 /** "Questions? Ask us on WhatsApp" with this product named (SiteAssist.waLink); nothing without a number. */
 /** The WhatsApp message for a bulk enquiry: the product, its link, and room for the count. Pure. */
@@ -13,7 +14,7 @@ export function bulkText(name, href) {
   return `Hi SORA Lifestyle, I'd like to buy ${String(name || 'this product').trim()} in bulk (quantity: __). Could you share a bulk price and delivery time? ${href}`;
 }
 
-function AskWhatsApp({ productName, askChoice = '' }) {
+function AskWhatsApp({ productName, askChoice = '', price = 0 }) {
   const care = useConsumerCare();
   const [href, setHref] = useState('');
   const [bulk, setBulk] = useState('');
@@ -64,19 +65,20 @@ function OfferCountdown() {
 // arrival dates while the item can be bought; "Notify me when it is back" while it
 // is out of stock (PdpEngage.jsx). Rendered after mount, so a server render or a
 // page left open past midnight never shows a stale date.
-export default function PdpDeliveryDate({ className = '', out = false, productKey = '', productName = '', choice = '', askChoice = '' }) {
+export default function PdpDeliveryDate({ className = '', out = false, productKey = '', productName = '', choice = '', askChoice = '', price = 0 }) {
   const [win, setWin] = useState(null);
   useEffect(() => { setWin(deliveryWindow(new Date())); }, []);
   // "Free Size · As shown" says nothing to a customer: only a real size or colour is named.
   const named = String(choice || '').split('·').map((x) => x.trim()).filter((x) => x && !/^(free size|one size|as shown)$/i.test(x)).join(' · ');
   if (out) return <><PdpNotifyMe productKey={productKey} productName={productName} choice={named} /><AskWhatsApp productName={productName} askChoice={askChoice} /></>;
   if (!win) return null;
+  const free = deliveryFeeFor(price) === 0;
   return (
     <>
     <OfferCountdown />
     <p className={`pdpk-eta ${className}`.trim()}>
       <Icon name="truck" size={16} />
-      <span>FREE delivery <b>{win.label}</b><em>Estimated delivery date</em></span>
+      <span>{free ? 'FREE delivery' : 'Delivery'} <b>{win.label}</b><em>{free ? 'Estimated delivery date' : `Estimated date · ${DELIVERY_TEXT}`}</em></span>
     </p>
     <AskWhatsApp productName={productName} askChoice={askChoice} />
     </>

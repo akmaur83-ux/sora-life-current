@@ -427,26 +427,27 @@ await test('a client variant LABEL without a variant id is not persisted', () =>
 
 await test('client-supplied prices are ignored entirely', () => {
   const { items } = validateCartPayload([{ id: 'b115', qty: 1, price: 1, sale_price: 1, amount: 1 }]);
-  eq(price(items).total, 749);
+  eq(price(items).total, 798, '749 + ₹49 delivery');
 });
 
 // ============================================================
-console.log('\n— Shipping is a flat per-method fee —');
+console.log('\n— Delivery: ₹49, free from ₹999 —');
 // ============================================================
 
 for (const [subtotal, unit] of [[100, 100], [699, 699], [700, 700], [5000, 5000]]) {
-  await test(`₹${subtotal} basket -> std 0, and a withdrawn method cannot be charged`, () => {
+  await test(`₹${subtotal} basket -> the standard fee, and a withdrawn method cannot be charged`, () => {
+    const fee = subtotal >= 999 ? 0 : 49;
     const row = { ...P, sale_price: unit, original_price: unit, discount_percent: 0 };
     const at = (m) => computeOrderTotal([{ id: 'b115', qty: 1 }], [row], m, { taxConfig: NO_TAX });
-    eq(at('std').shipping, 0, 'standard');
+    eq(at('std').shipping, fee, 'standard');
     // Express and Scheduled were withdrawn. A payload still naming one is
     // priced AND stored as Standard — never charged the retired fee.
-    eq(at('exp').shipping, 0, 'express cannot be charged');
-    eq(at('sched').shipping, 0, 'scheduled cannot be charged');
+    eq(at('exp').shipping, fee, 'express cannot be charged');
+    eq(at('sched').shipping, fee, 'scheduled cannot be charged');
     eq(at('exp').deliveryMethod, 'std', 'express is recorded as standard');
     eq(at('sched').deliveryMethod, 'std', 'scheduled is recorded as standard');
-    eq(at('exp').total, subtotal, 'express total carries no shipping');
-    eq(at('sched').total, subtotal, 'scheduled total carries no shipping');
+    eq(at('exp').total, subtotal + fee);
+    eq(at('sched').total, subtotal + fee);
   });
 }
 
@@ -580,7 +581,7 @@ await test('COD pricing is recomputed server-side, not taken from the client', a
     method: 'POST', headers: {},
     body: codBody({ items: [{ id: 'b115', qty: 1, price: 1 }], amount: 1, total: 1 }),
   }, r);
-  eq(w.orders[0].amount_paise, 74900, 'server price, not the client’s ₹1');
+  eq(w.orders[0].amount_paise, 79800, 'server price, not the client’s ₹1');
 });
 
 await test('COD stock is revalidated server-side', async () => {
@@ -806,14 +807,14 @@ await test('E: stale recovery uses the reserved price even when the catalogue pr
   const req = () => ({ method: 'POST', headers: { 'idempotency-key': 'online-price-change' }, body: onlineBody() });
   const first = mockRes(); await createOrderHandler(req(), first);
   eq(first.statusCode, 500);
-  eq(w.orders[0].amount_paise, 74900, 'original authoritative amount is reserved');
+  eq(w.orders[0].amount_paise, 79800, 'original authoritative amount is reserved');
 
   w.products[0].sale_price = 1;
   ageReservation(w.orders[0]);
   const retry = mockRes(); await createOrderHandler(req(), retry);
   eq(retry.statusCode, 200);
-  eq(w.razorpayOrders.at(-1).amount, 74900, 'gateway receives persisted amount, not the new ₹1 price');
-  eq(retry.body.amountPaise, 74900, 'Checkout receives the same persisted amount');
+  eq(w.razorpayOrders.at(-1).amount, 79800, 'gateway receives persisted amount, not the new ₹1 price');
+  eq(retry.body.amountPaise, 79800, 'Checkout receives the same persisted amount');
   eq(w.orders.length, 1);
 });
 

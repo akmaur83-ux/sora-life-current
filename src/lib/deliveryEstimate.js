@@ -1,7 +1,7 @@
 // ============================================================
 // "FREE delivery Sat, 14 Nov – Mon, 16 Nov" on every product page (owner,
 // 2026-11-08: more marketplace features). The window is the store's own rule —
-// Standard delivery in 6–7 business days, free on every order — counted from
+// Standard delivery in 6–7 business days — counted from
 // today with Sundays not counted, so it is an estimate the shipping policy already
 // promises, never a new promise. The page says "estimated" and the checkout's
 // confirmation stays what decides.

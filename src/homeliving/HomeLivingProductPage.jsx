@@ -26,6 +26,7 @@ import PdpDeliveryDate from '../components/pdp/PdpDeliveryDate.jsx';
 import { usePageMeta, priceTitle } from '../lib/pageMeta.js';
 import { useHomeLivingWishlist } from '../lib/homelivingWishlist.js';
 import { SkeletonPdp } from '../components/Skeleton.jsx';
+import { deliveryLine, DELIVERY_TEXT } from '../lib/deliveryRule.js';
 
 // ============================================================
 // /homeliving/p/<slug> — the product page.
@@ -386,7 +387,7 @@ function DeliveryBlock() {
       <span className="hl-pdp__delivery-icon" aria-hidden="true"><Icon name="truck" size={26} /></span>
       <div>
         <h2 className="hl-pdp__delivery-h" id="hl-deliv-h">Standard Delivery: {HOMELIVING_DELIVERY_WINDOW}</h2>
-        <p className="hl-pdp__ship">Free on every order · Cash on Delivery available</p>
+        <p className="hl-pdp__ship">Delivery {DELIVERY_TEXT} · Cash on Delivery available</p>
       </div>
     </section>
   );
@@ -394,7 +395,7 @@ function DeliveryBlock() {
 
 // Store-wide facts, each true of every order (the trust strip, shipping and returns pages).
 const ASSURANCES = [
-  { icon: 'truck', label: ['Free', 'Delivery'] },
+  { icon: 'truck', label: ['Free Delivery', 'on ₹999+'] },
   { icon: 'card', label: ['Cash on', 'Delivery'] },
   { icon: 'return', label: ['7-Day', 'Returns'] },
   { icon: 'lock', label: ['Secure', 'Payments'] },
@@ -403,7 +404,7 @@ const ASSURANCES = [
 const STRIP = [
   { icon: 'leaf', label: 'Premium Home Decor' },
   { icon: 'shield', label: 'Trusted Quality' },
-  { icon: 'truck', label: 'Free Delivery' },
+  { icon: 'truck', label: 'Free Delivery on ₹999+' },
   { icon: 'return', label: 'Easy Returns' },
 ];
 
@@ -468,7 +469,7 @@ function OfferStrip({ view }) {
 }
 
 const faqs = () => [
-  ['When will my order arrive?', `Standard delivery takes ${HOMELIVING_DELIVERY_WINDOW}, and it is free on every order.`],
+  ['When will my order arrive?', `Standard delivery takes ${HOMELIVING_DELIVERY_WINDOW}. It costs ${DELIVERY_TEXT}.`],
   ['Can I pay on delivery?', 'Yes. Cash on Delivery is available at checkout, as are cards, UPI and net banking.'],
   ['What if I want to return it?', 'Returns are accepted within 7 days of delivery. See the returns page for the details.'],
 ];
@@ -582,7 +583,7 @@ export default function HomeLivingProductPage() {
   const liveStock = !!view && (view.variants?.length ? view.variants.some((v) => v.stock > 0) : view.stock > 0);
   usePageMeta(view ? {
     title: priceTitle(view.name, view.price),
-    description: view.description || `${view.name}${view.brand ? ` by ${view.brand}` : ''}. Free delivery in 6–7 business days, cash on delivery available.`,
+    description: view.description || `${view.name}${view.brand ? ` by ${view.brand}` : ''}. Delivery in 6–7 business days, cash on delivery available.`,
     image: view.images?.[0], path: `/homeliving/p/${view.slug}`,
     product: { name: view.name, description: view.description, images: view.images, brand: view.brand, sku: view.sku, price: view.price, inStock: liveStock,
       crumbs: [{ name: 'Home & Living', href: '/homeliving' }, ...(categories.find((c) => String(c.id) === String(view.category_id)) ? [{ name: categories.find((c) => String(c.id) === String(view.category_id)).name, href: `/homeliving/category/${categories.find((c) => String(c.id) === String(view.category_id)).slug}` }] : []), { name: view.name }] },
@@ -681,7 +682,7 @@ export default function HomeLivingProductPage() {
               ['Brand', view.brand], ['Size', view.net_content], ['Material', view.material],
               ['Colour', view.swatches.length ? view.swatches.map((x) => x.colour).join(', ') : null],
               ['Category', node ? node.name : null], ['Available sizes', view.sizes.length > 1 ? view.sizes.join(', ') : null], ['SKU', view.sku], ['Care', view.care], ['Country of origin', view.country_of_origin === 'IN' ? 'India' : view.country_of_origin],
-              ['Delivery', `Standard, ${HOMELIVING_DELIVERY_WINDOW}, free`], ['Returns', 'Within 7 days of delivery'],
+              ['Delivery', `Standard, ${HOMELIVING_DELIVERY_WINDOW}: ${DELIVERY_TEXT}`], ['Returns', 'Within 7 days of delivery'],
             ].filter((r) => r[1] != null && String(r[1]).trim());
             return (
               <section className="pdpk-facts" aria-label="Product details">
@@ -701,7 +702,7 @@ export default function HomeLivingProductPage() {
 
         <aside className="hl-buybox" aria-label="Buy">
           <p className="hl-buybox__price"><span className="hl-price__cur">₹</span>{priceDigits(st.price)}</p>
-          <PdpDeliveryDate out={st.status === 'out' || (st.status === 'choose' && !st.sizes?.some((x) => x.available))} productKey={`homeliving:${view.id}`} productName={view.name} choice={st.status === 'out' ? (st.label || '') : ''} />
+          <PdpDeliveryDate price={st.price} out={st.status === 'out' || (st.status === 'choose' && !st.sizes?.some((x) => x.available))} productKey={`homeliving:${view.id}`} productName={view.name} choice={st.status === 'out' ? (st.label || '') : ''} />
           <DeliveryBlock />
           {stockLine}
           <label className="hl-qty">Quantity:{' '}
@@ -720,7 +721,7 @@ export default function HomeLivingProductPage() {
           <ProductDeliveryInfo />
           <dl className="hl-buybox__facts">
             {view.brand && <div><dt>Brand</dt><dd>{view.brand}</dd></div>}
-            <div><dt>Delivery</dt><dd>Standard, free</dd></div>
+            <div><dt>Delivery</dt><dd>{deliveryLine(st.price)}</dd></div>
             <div><dt>Payment</dt><dd>Secure transaction · COD</dd></div>
             <div><dt>Returns</dt><dd>Within 7 days of delivery</dd></div>
           </dl>

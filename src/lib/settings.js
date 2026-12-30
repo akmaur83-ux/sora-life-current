@@ -14,14 +14,11 @@ export let branding = {
   faviconUrl: null,
 };
 
-// `freeShippingThreshold` used to live here. There is no such threshold:
-// Standard is the only delivery method and it is free at every basket size —
-// see api/_lib/pricing.js, which is the only authority on what a customer is
-// charged. The key was read by nothing, so it was a stale contradiction
-// waiting to be re-used.
+// `freeShippingThreshold` used to live here, read by nothing. What delivery
+// costs, and from what amount it is free, is src/lib/deliveryRule.js alone.
 export let announcement = {
   notices: [
-    'FREE STANDARD SHIPPING',
+    'FREE DELIVERY ON ₹999+',
     'COD Available',
     // Marketplace-neutral. The storefront carries many labels, so the built-in
     // default no longer leads with a single brand. Admin-configured notices

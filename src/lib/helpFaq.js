@@ -5,9 +5,10 @@
 // Anything the policies own (returns, refunds) is answered by a link to that
 // policy, never restated, so an edit there can never leave this page wrong.
 // ============================================================
+import { DELIVERY_TEXT, MIN_ORDER } from './deliveryRule.js';
 export const HELP_TOPICS = Object.freeze([
   Object.freeze({ id: 'orders', title: 'Orders & delivery', items: [
-    { q: 'How much does delivery cost?', a: 'Standard delivery is free on eligible orders across India.', link: { to: '/shipping', label: 'Shipping Policy' } },
+    { q: 'How much does delivery cost?', a: `Standard delivery anywhere we ship in India is ${DELIVERY_TEXT}. The smallest order is ₹${MIN_ORDER}.`, link: { to: '/shipping', label: 'Shipping Policy' } },
     { q: 'When will my order be dispatched?', a: 'Orders are ordinarily dispatched within 2–3 business days of confirmation. Public holidays and very busy periods can add time.' },
     { q: 'How long does delivery take?', a: 'Standard delivery generally takes about 6–7 business days, depending on your location and the courier. Delivery dates shown are estimates, not guarantees.' },
     { q: 'How do I track my order?', a: 'Once your order ships, its latest status and a tracking link (when the courier provides one) appear in your orders. You can also look it up with your order number.', link: { to: '/passport', label: 'Track your order' } },

@@ -21,6 +21,8 @@ import { promotionsSource } from '../lib/promotions.js';
 import { CartSavings, BeforeCheckout } from '../components/CartExtras.jsx';
 import { leave } from '../lib/motion.js';
 import EmptyArt from '../components/EmptyArt.jsx';
+import OrderRuleNote from '../components/OrderRuleNote.jsx';
+import { deliveryFeeFor, shortOfMinimum, FREE_FROM_TEXT } from '../lib/deliveryRule.js';
 
 // ============================================================
 // THE COUPON FIELD, AND WHY IT IS BACK
@@ -53,9 +55,10 @@ export default function Cart() {
     blockedCartLines, couponCode, celebratePending, savings,
   } = useStore();
 
-  // Cart has no delivery-method selector; its estimate mirrors the default
-  // Standard option used by Checkout and the server (free shipping).
-  const shipping = 0;
+  // Cart has no delivery-method selector; its estimate is the server's own
+  // rule (deliveryRule.js) for the default Standard option.
+  const shipping = deliveryFeeFor(subtotal);
+  const tooSmall = shortOfMinimum(subtotal) > 0;
 
   // Re-quoted on every cart mutation and every code change, with the previous
   // request aborted — see the note in lib/cartQuote.js. A discount must never
@@ -236,6 +239,7 @@ export default function Cart() {
                   fallback={{ itemTotal: subtotal, mrpTotal, shipping }}
                 />
               </div>
+              <OrderRuleNote items={subtotal} />
               {blockedCartLines.length > 0 ? (
                   /* A retired pack size, a deactivated or sold-out product, or
                      a line stored before purchase gating existed. Each row
@@ -254,14 +258,16 @@ export default function Cart() {
                   </>
                 ) : (
                   <>
-                    <PointsPrice total={quote.breakdown && !quote.stale ? quote.breakdown.grandTotal : subtotal} variant="cart" />
-                    <Link to="/checkout" className="btn btn-lg btn-block">Checkout <Icon name="arrowRight" size={18} /></Link>
+                    <PointsPrice total={quote.breakdown && !quote.stale ? quote.breakdown.grandTotal : subtotal + shipping} variant="cart" />
+                    {tooSmall
+                      ? <button type="button" className="btn btn-lg btn-block" disabled aria-disabled="true">Checkout</button>
+                      : <Link to="/checkout" className="btn btn-lg btn-block">Checkout <Icon name="arrowRight" size={18} /></Link>}
                   </>
                 )}
               <Link to="/shop" className="summary__continue">or continue shopping</Link>
               <div className="summary__badges">
                 <span><Icon name="lock" size={14} /> Secure checkout</span>
-                <span><Icon name="truck" size={14} /> Free standard shipping</span>
+                <span><Icon name="truck" size={14} /> {FREE_FROM_TEXT}</span>
                 <span><Icon name="truck" size={14} /> Delivery options at checkout</span>
               </div>
             </div>
@@ -276,9 +282,11 @@ export default function Cart() {
         <div className="cart-go" role="region" aria-label="Checkout">
           <span className="cart-go__sum">
             <small>Total</small>
-            <b>{money(quote.breakdown && !quote.stale ? quote.breakdown.grandTotal : subtotal)}</b>
+            <b>{money(quote.breakdown && !quote.stale ? quote.breakdown.grandTotal : subtotal + shipping)}</b>
           </span>
-          <Link to="/checkout" className="cart-go__btn">Checkout <Icon name="arrowRight" size={16} /></Link>
+          {tooSmall
+            ? <Link to="/shop" className="cart-go__btn">Add {money(shortOfMinimum(subtotal))} more</Link>
+            : <Link to="/checkout" className="cart-go__btn">Checkout <Icon name="arrowRight" size={16} /></Link>}
         </div>
       )}
 

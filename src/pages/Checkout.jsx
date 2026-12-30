@@ -15,6 +15,8 @@ import { money } from '../lib/format.js';
 import { loadRazorpayScript, createPaymentOrder, verifyPayment, keyForSubmission, retireKey } from '../lib/payments.js';
 import { useCartQuote } from '../lib/cartQuote.js';
 import { fetchMyMembership, POINTS_CAP } from '../lib/membership.js';
+import OrderRuleNote from '../components/OrderRuleNote.jsx';
+import { deliveryFeeFor, shortOfMinimum, MIN_ORDER_MESSAGE } from '../lib/deliveryRule.js';
 
 // Fields that come from a saved address. Editing any of these by hand clears
 // the "selected saved address" highlight so the form reads as custom.
@@ -24,16 +26,15 @@ const STEPS = ['Shipping', 'Delivery', 'Payment'];
 // One light line per step (owner, 2026-12-19: "creative and funny").
 const STEP_QUIPS = [
   'Where should we send the happiness?',
-  'How it travels to you. (Spoiler: free.)',
+  'How it travels to you.',
   'Last step. The fun one.',
 ];
 const DELIVERY = [
   // Standard only — brands ship standard, and the Shipping Policy documents no
-  // other method. api/_lib/pricing.js lists no other fee, so nothing else can
-  // be charged even if this list were bypassed. The window matches the policy's
+  // other method. What it costs is deliveryRule.js, which the server charges by. The window matches the policy's
   // "approximately 6–7 business days": a shorter promise here would be a
   // promise the policy does not make.
-  { id: 'std', label: 'Standard', eta: '6–7 business days', price: 0, note: 'Free' },
+  { id: 'std', label: 'Standard', eta: '6–7 business days' },
 ];
 
 const EMPTY_FORM = {
@@ -294,12 +295,9 @@ export default function Checkout() {
     return () => { cancelAnimationFrame(raf); clearTimeout(done); };
   }, [placed]);
 
-  // Standard ₹0 at every basket size, matching api/_lib/pricing.js exactly —
-  // it lists no other method, so nothing else can be charged. There is no
-  // basket-value threshold: an earlier version waived a paid method's fee on
-  // larger baskets and quoted a cheaper total than the server actually charged.
-  const deliveryFee = DELIVERY.find((d) => d.id === delivery)?.price || 0;
-  const shipBase = deliveryFee;
+  // The server's own rule for the items in this basket (deliveryRule.js).
+  const shipBase = deliveryFeeFor(subtotal);
+  const tooSmall = shortOfMinimum(subtotal) > 0;
 
   // Live server pricing for the chosen delivery method, including the coupon
   // carried over from the cart. Changing the selection re-quotes, so the
@@ -417,6 +415,7 @@ export default function Checkout() {
       );
       return;
     }
+    if (shortOfMinimum(subtotal) > 0) { setPayError(MIN_ORDER_MESSAGE); return; }
     inFlight.current = true;
     setProcessing(true);
     setPayError('');
@@ -699,7 +698,7 @@ export default function Checkout() {
                 )}
                 </>
               )}
-              <button className="btn btn-lg v2-btn" onClick={() => { if (validateShipping()) next(); else showFirstError(); }}>Continue to delivery <Icon name="arrowRight" size={18} /></button>
+              <button className="btn btn-lg v2-btn" disabled={tooSmall} onClick={() => { if (validateShipping()) next(); else showFirstError(); }}>Continue to delivery <Icon name="arrowRight" size={18} /></button>
             </section>
           )}
 
@@ -712,7 +711,7 @@ export default function Checkout() {
                     <input type="radio" name="delivery" checked={delivery === d.id} onChange={() => setDelivery(d.id)} />
                     <span className="opt__radio" />
                     <span className="opt__body"><strong>{d.label}</strong><em>{d.eta}</em></span>
-                    <span className="opt__price">{d.price === 0 ? 'Free' : money(d.price)}</span>
+                    <span className="opt__price">{shipBase === 0 ? 'Free' : money(shipBase)}</span>
                   </label>
                 ))}
               </div>
@@ -782,7 +781,7 @@ export default function Checkout() {
 
               <div className="cform__nav">
                 <button className="btn btn-ghost v2-btn--ghost" onClick={() => setStep(1)} disabled={processing}><Icon name="chevronLeft" size={18} /> Back</button>
-                <button className="btn btn-accent btn-lg v2-btn" onClick={placeOrder} disabled={processing}>
+                <button className="btn btn-accent btn-lg v2-btn" onClick={placeOrder} disabled={processing || tooSmall}>
                   {processing
                     ? <><span className="spinner" /> Processing…</>
                     : pay === 'cod'
@@ -799,7 +798,7 @@ export default function Checkout() {
           <button type="button" className="co-sumbar" aria-expanded={sumOpen} onClick={() => setSumOpen((v) => !v)}>
             <img src="/public/img/3d/st-bag.webp" alt="" aria-hidden="true" width="30" height="30" />
             <span>{sumOpen ? 'Hide' : 'Show'} order summary <em>{cartDetailed.length} {cartDetailed.length === 1 ? 'item' : 'items'}</em></span>
-            <b>{money(charged ?? subtotal)}</b>
+            <b>{money(charged ?? subtotal + shipBase)}</b>
             <Icon name="chevronDown" size={16} />
           </button>
           <div className="summary v2-summary">
@@ -821,11 +820,12 @@ export default function Checkout() {
                 was actually priced with, then the live quote for the selected
                 delivery method, then the local estimate. The client never
                 invents tax, and never a discount. */}
-            {!canUsePoints && <PointsPrice total={grand ?? subtotal} variant="cart" />}
+            {!canUsePoints && <PointsPrice total={grand ?? subtotal + shipBase} variant="cart" />}
             <PriceSummary
               breakdown={shownBreakdown}
               fallback={{ itemTotal: subtotal, mrpTotal, shipping: shipBase }}
             />
+            <OrderRuleNote items={subtotal} shopLink />
             <Link to="/cart" className="summary__continue">Edit cart</Link>
           </div>
           <FunNote set="checkout" className="fun--inline" />

@@ -1,3 +1,4 @@
+import { deliveryFeeFor } from '../lib/deliveryRule.js';
 import { useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { products, getCatalogVersion, isPurchasable } from '../data/products.js';
@@ -50,6 +51,7 @@ export function walletShopItems(list, balance, limit = WALLET_SHOP_LIMIT) {
     if (!p?.slug || !p.image || !(Number(p.stock) > 0) || p.priceVerified === false || !isPurchasable(p)) continue;
     if (Array.isArray(p.variants) && p.variants.length) continue;
     const price = Math.round(Number(p.price) || 0);
+    if (deliveryFeeFor(price) > 0) continue;   // "You pay" is exact only where delivery adds nothing
     const sp = pointsSplit(price, balance);
     if (sp.points <= 0) continue;
     out.push({ key: String(p.id), name: String(p.name || '').trim(), href: `/product/${p.slug}`, image: p.image, price, points: sp.points, pay: sp.cash });

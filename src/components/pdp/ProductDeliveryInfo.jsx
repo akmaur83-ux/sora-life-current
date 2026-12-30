@@ -14,9 +14,8 @@ import { money } from '../../lib/format.js';
 // against it. The moment a serviceability source exists, this is the one place
 // that has to change.
 //
-// Standard is the only method, and it is free at every basket size. Nothing
-// here may imply a free-shipping threshold, because there isn't one: Standard
-// is free because Standard is free. api/_lib/pricing.js decides what is charged.
+// Standard is the only method. What it costs, and from what amount it is free, is
+// src/lib/deliveryRule.js, which the server charges by.
 // ============================================================
 const PIN = /^[1-9][0-9]{5}$/;
 const PIN_KEY = 'sora.pincode.v1';
@@ -79,9 +78,7 @@ export default function ProductDeliveryInfo() {
           <li key={o.id} className="pdp-deliver__method">
             <span className="pdp-deliver__label">{o.label}</span>
             <span className="pdp-deliver__eta">{o.eta}</span>
-            <span className={`pdp-deliver__fee ${o.price === 0 ? 'is-free' : ''}`}>
-              {o.price === 0 ? 'Free' : money(o.price)}
-            </span>
+            <span className="pdp-deliver__fee">{money(o.price)}, free on {money(o.freeFrom)}+</span>
           </li>
         ))}
       </ul>

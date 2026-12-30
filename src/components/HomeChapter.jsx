@@ -58,7 +58,7 @@ export function HomeSeals() {
   return (
     <section className="hc2-seals" aria-label="Our promises">
       <div className="hc2-seals__row">
-        <Seal id="d" ring="FREE STANDARD DELIVERY · ON EVERY ORDER · " center="Free" sub="delivery" />
+        <Seal id="d" ring="FREE DELIVERY · ON ORDERS OF ₹999 OR MORE · " center="Free" sub="delivery" />
         <Seal id="g" ring="GENUINE PRODUCTS · STRAIGHT FROM THE MAKERS · " center="100%" sub="genuine" />
         <Seal id="r" ring="EASY RETURNS · WITHIN 7 DAYS · EASY RETURNS · " center="7-day" sub="returns" />
         <Seal id="s" ring="SUPPORT · 9 AM TO 6 PM IST · SUPPORT · " center="Real" sub="support" />
@@ -138,7 +138,7 @@ export function Deco({ left = [], right = [], tone = 'light', say = 0 }) {
 
 /** A running gold ribbon of the promises (live text, the same facts as the seals). */
 export function GoldRibbon() {
-  const items = ['Free standard delivery', 'Genuine products', 'Easy 7-day returns', 'Secure checkout', 'Partner brands at their own prices', 'Support 9 am – 6 pm'];
+  const items = ['Free delivery on ₹999+', 'Genuine products', 'Easy 7-day returns', 'Secure checkout', 'Partner brands at their own prices', 'Support 9 am – 6 pm'];
   const run = [...items, ...items];
   return (
     <div className="hc2-ribbon" role="note" aria-label={items.join(', ')}>

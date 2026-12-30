@@ -157,7 +157,7 @@ export const DEPARTMENT_SECTIONS = Object.freeze({
     products: { hidden: false, eyebrow: 'The wardrobe edit', title: S.productsTitle, text: ['Explore the styles currently available', 'in our catalogue.'] },
     promo: { hidden: false, eyebrow: 'A timeless expression', title: ['A little tradition.', 'A story of your own.'], cta: 'Explore the collection', link: '', ...edited(S.promo) },
     services: facts([
-      ['truck', 'Free standard shipping', 'Choose Standard at checkout', '/shipping'],
+      ['truck', 'Free delivery on ₹999+', 'Otherwise ₹49', '/shipping'],
       ['lock', 'Secure checkout', 'View payment options at checkout', '/terms'],
       ['return', 'Returns & refunds', 'Read our return policy', '/returns'],
       ['chat', 'Dedicated support', 'We’re here to help you', '/contact'],

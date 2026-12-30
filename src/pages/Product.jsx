@@ -40,6 +40,7 @@ import { specificationsFor } from '../data/pdpContent.js';
 import { overviewFor, suitableForList, faqFor, perUnitPrice } from '../data/pdpContent.js';
 import { promotionsSource } from '../lib/promotions.js';
 import { useShopScope, useShopView } from '../lib/shopScope.jsx';
+import { deliveryLine } from '../lib/deliveryRule.js';
 
 // Shown while the Supabase catalogue is still hydrating, so a direct load of a
 // live-only product never flashes the 404 page. Display-only; no data/logic.
@@ -121,7 +122,7 @@ useEffect(() => {
   useHoverZoom('.v2-pdp-root .pdp__main', product?.id);
   usePageMeta(product ? {
     title: priceTitle(product.name, product.price),
-    description: product.description || `${product.name}${product.brand ? ` by ${product.brand}` : ''}. Free delivery in 6–7 business days, cash on delivery available.`,
+    description: product.description || `${product.name}${product.brand ? ` by ${product.brand}` : ''}. Delivery in 6–7 business days, cash on delivery available.`,
     image: product.image, path: `/product/${product.slug}`,
     product: { name: product.name, description: product.description, image: product.image, brand: product.brand, price: product.price, inStock: Number(product.stock) > 0 },
   } : {}, [product?.price, product?.stock]);
@@ -381,7 +382,7 @@ useEffect(() => {
             ['Available sizes', pricedVariants.length > 1 ? pricedVariants.map((v) => v.label).join(', ') : null],
             ['Price per unit', perUnitPrice(variant?.price ?? product.price, netContent)],
             ...specificationsFor(product).rows.filter((r) => !/^pack size$/i.test(r.key)).slice(0, 5).map((r) => [r.key, r.value]),
-            ['Delivery', 'Standard, free on every order'],
+            ['Delivery', deliveryLine(variant?.price ?? product.price)],
             ['Returns', 'Within 7 days of delivery'],
           ]} />
           <PdpAbout bullets={aboutBullets(product.description)} />
@@ -392,7 +393,7 @@ useEffect(() => {
             on a desktop; under the details on a tablet and a phone. */}
         <aside className="pdp__buybox" aria-label="Buy">
           <div className="pdp__bbprice"><PdpPrice product={{ ...product, discountPct: 0 }} variant={variant ? { ...variant, discountPct: 0 } : null} /></div>
-          <PdpDeliveryDate out={out} productKey={`wellness:${product.id}`} productName={product.name} choice={variant?.label || variant?.name || ''} />
+          <PdpDeliveryDate price={variant?.price ?? product.price} out={out} productKey={`wellness:${product.id}`} productName={product.name} choice={variant?.label || variant?.name || ''} />
           <div className="pdp__stock">
             {out ? <span className="v2-badge v2-badge--out">Out of stock</span>
               : lowStock ? <span className="v2-badge"><Icon name="clock" size={13} /> Only {product.stock} left</span>
@@ -422,7 +423,7 @@ useEffect(() => {
           <CompareButton item={{ key: `wellness-${product.id}`, store: 'wellness', name: product.name, href: `/product/${product.slug}`, image: product.image || null, price: product.price, mrp: product.mrp > product.price ? product.mrp : 0, brand: product.brand || '', category: product.category || '', sizes: product.netContent || product.form || '' }} />
           <dl className="pdp__bbfacts">
             {product.brand && <div><dt>Brand</dt><dd>{product.brand}</dd></div>}
-            <div><dt>Delivery</dt><dd>Standard, free</dd></div>
+            <div><dt>Delivery</dt><dd>{deliveryLine(variant?.price ?? product.price)}</dd></div>
             <div><dt>Payment</dt><dd>Secure transaction · COD</dd></div>
             <div><dt>Returns</dt><dd>Within 7 days of delivery</dd></div>
           </dl>

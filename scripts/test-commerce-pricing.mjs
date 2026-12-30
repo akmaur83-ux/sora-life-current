@@ -182,18 +182,20 @@ test('product discount + coupon produce the correct final price', () => {
 
 console.log('\n— Shipping —');
 
-test('standard is free at any basket size (it costs ₹0, nothing is waived)', () => {
+test('standard is free once the items come to ₹999', () => {
   const r = base([{ id: 'b115', qty: 1, variantId: 'v750' }], {}); // 1599
   eq(r.shipping, 0);
   eq(r.breakdown.shippingLabel, 'FREE');
-  eq(r.breakdown.shippingWaived, false, 'std is priced at 0, not discounted to 0');
+  eq(r.breakdown.shippingWaived, true);
+  const at = (n) => computeOrderTotal([{ id: 'b115', qty: 1 }], [{ ...PRODUCT, sale_price: n, original_price: n, discount_percent: 0 }], 'std', { taxConfig: NO_TAX });
+  eq(at(998).shipping, 49); eq(at(998).total, 1047); eq(at(999).shipping, 0); eq(at(999).total, 999);
 });
 
-test('a withdrawn method adds nothing on a small basket', () => {
+test('a withdrawn method is charged as standard on a small basket', () => {
   const cheap = { ...PRODUCT, sale_price: 200, original_price: 200, discount_percent: 0 };
   const r = computeOrderTotal([{ id: 'b115', qty: 1 }], [cheap], 'exp', { taxConfig: NO_TAX });
-  eq(r.shipping, 0);
-  eq(r.total, 200);
+  eq(r.shipping, 49);
+  eq(r.total, 249);
   eq(r.deliveryMethod, 'std', 'and is recorded as standard');
 });
 
@@ -210,8 +212,9 @@ test('a coupon cannot change the shipping fee in either direction', () => {
   const r = computeOrderTotal([{ id: 'b115', qty: 1 }], [p], 'std', {
     taxConfig: NO_TAX, coupon: { type: 'flat', value: 100 },
   });
-  eq(r.shipping, 0, 'shipping is independent of basket value');
-  eq(r.total, 600, '700 - 100 + 0');
+  eq(r.shipping, 49); eq(r.total, 649, '700 - 100 + 49');
+  const big = { ...p, sale_price: 1050, original_price: 1050 };
+  eq(computeOrderTotal([{ id: 'b115', qty: 1 }], [big], 'std', { taxConfig: NO_TAX, coupon: { type: 'flat', value: 100 } }).total, 950, 'judged before the coupon: still free');
 });
 
 console.log('\n— GST / tax —');

@@ -11,6 +11,7 @@ import ChirpyBuddy from './ChirpyBuddy.jsx';
 import ConsentBanner from './ConsentBanner.jsx';
 import { openConsent } from '../lib/consent.js';
 import { useIsAdmin } from '../lib/adminAuth.jsx';
+import { FREE_FROM_TEXT } from '../lib/deliveryRule.js';
 
 // ============================================================
 // Footer.
@@ -149,7 +150,7 @@ export default function Footer() {
 
         <div className="ftr__trust">
           <span><Icon name="lock" size={17} /> Secure checkout</span>
-          <span><Icon name="truck" size={17} /> Free standard shipping</span>
+          <span><Icon name="truck" size={17} /> {FREE_FROM_TEXT}</span>
           <span><Icon name="shield" size={17} /> Genuine products</span>
           <span><Icon name="package" size={17} /> Order tracking in your account</span>
         </div>

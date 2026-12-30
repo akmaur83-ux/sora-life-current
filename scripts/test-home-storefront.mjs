@@ -174,11 +174,11 @@ await test('the hero carousel: autoplays only with more than one slide, pauses o
   assert.equal(findAll(single.tree, (n) => n.type === 'button').length, 0, 'and no dots');
 });
 
-await test('the trust strip: "Free Standard Delivery — On every order", "Genuine Products", "Easy Returns — 7 days", "Support — 9am–6pm IST"; the three with a policy link to it; on a phone each is two short lines — a two-part title is the two lines and its note gives way', () => {
+await test('the trust strip: "Free Delivery on ₹999+ — Otherwise ₹49", "Genuine Products", "Easy Returns — 7 days", "Support — 9am–6pm IST"; the three with a policy link to it; on a phone each is two short lines — a two-part title is the two lines and its note gives way', () => {
   const items = [...trust.matchAll(/<li( class="hx-trust--split")?>(?:<a href="([^"]+)">|<span class="hx-trust__item">)<svg[\s\S]*?<\/svg><span><strong>((?:<span>[^<]+<\/span>)+)<\/strong>(?:<small>([^<]+)<\/small>)?<\/span>/g)]
     .map((m) => [[...m[3].matchAll(/<span>([^<]+)<\/span>/g)].map((x) => x[1].trim()), m[4] || null, m[2] || null, Boolean(m[1])]);
   assert.deepEqual(items, [
-    [['Free Standard', 'Delivery'], 'On every order', '/shipping', true],
+    [['Free Delivery', 'on ₹999+'], 'Otherwise ₹49', '/shipping', true],
     [['Genuine', 'Products'], null, null, true],
     [['Easy Returns'], '7 days', '/returns', false],
     [['Support'], '9am–6pm IST', '/contact', false],
@@ -249,12 +249,12 @@ await test('the promo strip: "Festive gifting" / "Wellness, beauty and home pick
   assert.match(promo, /<a class="hx-promo__card" aria-labelledby="hx-promo-h hx-promo-cta" href="\/gifts"><picture><source media="\(max-width: 700px\)"\/><img alt="[^"]{30,}" width="1600" height="533" class="hx-promo__image" loading="lazy" decoding="async"\/><\/picture><div class="hx-promo__copy"><h2 class="hx-promo__h" id="hx-promo-h">Festive gifting<\/h2><p class="hx-promo__text">Wellness, beauty and home picks to give this season<\/p><span class="hx-btn" id="hx-promo-cta">Shop gifts <svg/);
 });
 
-await test('the copy is true: no free-shipping threshold, no round-the-clock support, no percentage or offer, no health outcome — in the component and in the render', () => {
+await test('the copy is true: no made-up offer, no round-the-clock support, no percentage or offer, no health outcome — in the component and in the render', () => {
   const banned = [/above\s*₹|₹\s*499|threshold/i, /24\s*[×x*]\s*7|24\/7|round[- ]the[- ]clock/i, /\d+\s*%|\bper\s*cent\b|\boff\b(?!er)/i, /festive offers|up to/i, /healthier|happier|\bcures?\b|\bheal(s|ing)?\b|immunit|detox/i, /free shipping/i];
   for (const [name, s] of [['component', stripComments(read('src/components/HomeStorefront.jsx'))], ['render', text(all)]]) {
     for (const re of banned) assert.doesNotMatch(s, re, `${name}: ${re}`);
   }
-  for (const s of ['Free Standard Delivery', 'On every order', 'Easy Returns', '7 days', '9am–6pm IST', 'Dress up. Shine.', 'Feel good.', 'Festive gifting', 'Shop gifts']) assert.ok(text(all).includes(s), s);
+  for (const s of ['Free Delivery on ₹999+', 'Otherwise ₹49', 'Easy Returns', '7 days', '9am–6pm IST', 'Dress up. Shine.', 'Feel good.', 'Festive gifting', 'Shop gifts']) assert.ok(text(all).includes(s), s);
 });
 
 // ---- the stylesheet --------------------------------------------------------

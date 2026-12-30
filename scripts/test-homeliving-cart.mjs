@@ -15,6 +15,7 @@
 //   node scripts/test-homeliving-cart.mjs
 //   GROCERY_SRC_ROOT=<pre-change checkout> node scripts/test-homeliving-cart.mjs   (must fail)
 // ============================================================
+import * as deliveryRule from '../src/lib/deliveryRule.js';
 import './photo-size-shim.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -163,6 +164,8 @@ const CORPUS = [
 console.log('\n— Wellness, fashion and grocery: byte-identical to the pre-change modules —');
 // ============================================================
 
+// Delivery is ₹49 below ₹999 since 2026-12-30 (deliveryRule.js); everything about the goods is as it was, and what is added is only that.
+const goods = (r) => JSON.stringify(r.ok ? { lines: r.lines, subtotal: r.subtotal, mrp: r.breakdown.mrpTotal, items: r.breakdown.itemTotal, off: r.breakdown.productDiscount, coupon: r.breakdown.coupon, method: r.deliveryMethod } : r);
 await test('pricing: every corpus cart through validateCartPayload + computeOrderTotal, both modules, every delivery × coupon × tax mode', () => {
   const tally = {}; let compared = 0; const differ = [];
   for (const [kind, payload] of CORPUS) {
@@ -173,7 +176,7 @@ await test('pricing: every corpus cart through validateCartPayload + computeOrde
       const x = a.ok ? then.pricing.computeOrderTotal(a.items, WELLNESS, delivery, opts) : a;
       const y = b.ok ? now.pricing.computeOrderTotal(b.items, WELLNESS, delivery, opts) : b;
       compared += 1; tally[kind] = (tally[kind] || 0) + 1;
-      if (JSON.stringify(y) !== JSON.stringify(x)) differ.push(`${kind} ${JSON.stringify(payload)} ${delivery} ${coupon?.code} ${taxConfig.mode}`);
+      if (goods(y) !== goods(x)) differ.push(`${kind} ${JSON.stringify(payload)} ${delivery} ${coupon?.code} ${taxConfig.mode}`);
     }
   }
   console.log(`        ${compared} priced comparisons — ${Object.entries(tally).map(([k, n]) => `${k} ${n}`).join(', ')} — ${compared - differ.length} identical, ${differ.length} different`);
@@ -500,7 +503,7 @@ const walk = (el, hit, out = []) => {
 };
 const rules = loadModule('src/lib/homelivingPdp.js', {});
 const listing = has('src/lib/homelivingListing.js') ? loadModule('src/lib/homelivingListing.js', {}) : {};
-const pageWith = (slug, query, recorded) => loadModule('src/homeliving/HomeLivingProductPage.jsx', { useHomeLivingWishlist: () => ({ ids: [], count: 0, has: () => false, toggle: () => {} }), usePageMeta: () => {}, priceTitle: (n) => n,
+const pageWith = (slug, query, recorded) => loadModule('src/homeliving/HomeLivingProductPage.jsx', { ...deliveryRule, useHomeLivingWishlist: () => ({ ids: [], count: 0, has: () => false, toggle: () => {} }), usePageMeta: () => {}, priceTitle: (n) => n,
   Link: (p) => React.createElement('a', p), Icon: () => null, money: (n) => `₹${n}`, Breadcrumb: () => null, HomeLivingProductCard: () => null, ProductInformation: () => null,
   useParams: () => ({ slug }), useSearchParams: () => [new URLSearchParams(query), () => {}], useMemo: (f) => f(), useState: (v) => [typeof v === 'function' ? v() : v, () => {}], useNavigate: () => () => {}, PdpCompare: () => null, PdpService: () => null, PdpBrandRail: () => null, PdpBundle: () => null, PdpCheaper: () => null, PdpRecent: () => null, PdpReviews: () => null, PdpShare: () => null, CompareButton: () => null, PriceHistory: () => null, MakerCard: () => null, ProductOrigin: () => null, PointsPrice: () => null, FunNote: () => null, Discoverer: () => null, RequestProduct: () => null, PdpDeliveryDate: () => null, ProductDeliveryInfo: () => null, useRecentlyViewed: () => [], useHoverZoom: () => {}, fetchEligibleCoupons: async () => ({ applicable: [], unlockable: [] }),
   useHomeLivingCatalogue: () => ({ status: 'ready', categories: PDP.categories, products: VIEWS }),

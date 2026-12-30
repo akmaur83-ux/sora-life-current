@@ -71,6 +71,8 @@ const price = (items, delivery = 'std', extra = {}) => {
 console.log('\n— Server pricing —');
 // ============================================================
 
+// Delivery is ₹49 below ₹999 since 2026-12-30 (deliveryRule.js); everything about the goods is as it was, and what is added is only that.
+const goods = (r) => JSON.stringify(r.ok ? { lines: r.lines, subtotal: r.subtotal, mrp: r.breakdown.mrpTotal, items: r.breakdown.itemTotal, off: r.breakdown.productDiscount, coupon: r.breakdown.coupon, method: r.deliveryMethod } : r);
 await test('wellness-only carts price byte-for-byte as they did before this phase', () => {
   assert.ok(pricing, 'api/_lib/pricing.js loads');
   const carts = [
@@ -91,10 +93,10 @@ await test('wellness-only carts price byte-for-byte as they did before this phas
   for (const [items, delivery, extra] of carts) {
     const before = baseline.computeOrderTotal(baseline.validateCartPayload(items).items, WELLNESS_ROWS, delivery, { variantRows: WELLNESS_VARIANTS, taxConfig: TAX, ...extra });
     const after = pricing.computeOrderTotal(pricing.validateCartPayload(items).items, WELLNESS_ROWS, delivery, { variantRows: WELLNESS_VARIANTS, taxConfig: TAX, ...extra });
-    assert.equal(JSON.stringify(after), JSON.stringify(before), `identical for ${JSON.stringify(items)} / ${delivery}`);
+    assert.equal(goods(after), goods(before), `identical for ${JSON.stringify(items)} / ${delivery}`);
     // and with the fashion row lists present but empty — the production shape for a wellness cart
     const afterEmpty = pricing.computeOrderTotal(pricing.validateCartPayload(items).items, WELLNESS_ROWS, delivery, { variantRows: WELLNESS_VARIANTS, fashionProductRows: [], fashionVariantRows: [], taxConfig: TAX, ...extra });
-    assert.equal(JSON.stringify(afterEmpty), JSON.stringify(before));
+    assert.equal(goods(afterEmpty), goods(before));
   }
   assert.equal(JSON.stringify(pricing.validateCartPayload([{ id: 'b183', qty: 2, variantId: 'v750', variant: 'x' }])), JSON.stringify(baseline.validateCartPayload([{ id: 'b183', qty: 2, variantId: 'v750', variant: 'x' }])), 'a wellness payload validates to the same items');
 });
@@ -160,7 +162,7 @@ await test('a price that changed between add and checkout is charged at the serv
   assert.equal(repriced.total, 1299, 'the row wins');
   assert.equal(repriced.lines[0].variant, 'M · Navy', 'the label is the row\'s, not the browser\'s');
   const overridden = pricing.computeOrderTotal(pricing.validateCartPayload(items).items, WELLNESS_ROWS, 'std', opts({ fashionVariantRows: F_VARIANTS.map((v) => (v.id === M_NAVY ? { ...v, price_override: 899 } : v)) }));
-  assert.equal(overridden.total, 899, 'a variant override wins over the sale price');
+  assert.equal(overridden.total, 899 + 49, 'a variant override wins over the sale price');
   assert.ok(!('price' in pricing.validateCartPayload(items).items[0]), 'validateCartPayload strips every price-shaped field');
 });
 
@@ -302,7 +304,7 @@ await test('gallery, brand, name, rating, price row, both selectors, delivery ru
   assert.deepEqual([...html.matchAll(/class="fs-pick__size[^"]*"[^>]*>([^<]+)</g)].map((m) => m[1]), ['S', 'M', 'L', 'XL'], 'every size is listed');
   // Standard is the only method offered, and this block is rendered from the
   // real src/data/pdpContent.js now rather than a copy of it in the harness.
-  assert.match(html, /Delivery[\s\S]*?Standard<em>6–7 business days<\/em><\/span><b>Free<\/b>/, 'the real shipping rule');
+  assert.match(html, /Delivery[\s\S]*?Standard<em>6–7 business days<\/em><\/span><b>₹49, free on ₹999\+<\/b>/, 'the real shipping rule');
   assert.doesNotMatch(html, /Express|Scheduled/, 'no withdrawn method is offered on the PDP');
   assert.match(html, /About this item[\s\S]*?A breathable linen-blend shirt/);
   assert.match(html, /<dt>Brand<\/dt><dd>Aurelia Wear<\/dd>/, 'the buy box facts');

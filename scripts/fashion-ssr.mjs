@@ -8,6 +8,7 @@
 // FASHION_SRC_ROOT points the loader at another checkout's source — the
 // suite runs itself against the pre-change tree to prove it is not vacuous.
 // ============================================================
+import * as deliveryRule from '../src/lib/deliveryRule.js';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -137,7 +138,7 @@ export async function buildFashionApp({ cartCount = 0, session = null, wishlist 
   const ProductInformation = () => null;
   const pdp = loadModule('src/fashion/FashionProductPage.jsx', { Link, useNavigate, useParams, useSearchParams, Icon, money: (n) => `₹${Number(n).toLocaleString('en-IN')}`, useStore, ...pdpContent, breadcrumbFor: rules.breadcrumbFor, ...pdpRules, useFashionWishlist: wishMod.useFashionWishlist, useFashionCatalogue: catalogue.useFashionCatalogue, CategoryChips: layout.CategoryChips, DeliveryStrip: layout.DeliveryStrip || (() => null), Breadcrumb: listing.Breadcrumb, FashionProductCard: card.default, Stars: card.Stars, VariantPicker: picker.VariantPicker, ProductInformation,
     // The marketplace kit (PdpOwnerKit.jsx) and the extra facts read, stubbed: they need the network or storage.
-    PdpPrice: () => null, PdpSaving: () => null, PdpAssurances: () => null, PdpFactTable: () => null, PdpAbout: () => null,
+    ...deliveryRule, PdpPrice: () => null, PdpSaving: () => null, PdpAssurances: () => null, PdpFactTable: () => null, PdpAbout: () => null,
     aboutBullets: () => [], PdpCompare: () => null, PdpService: () => null, PdpBrandRail: () => null, PdpRecent: () => null,
     PdpShare: () => null, PdpCheaper: () => null, PdpLook: () => null, StylingTips: () => null, CompareButton: () => null, PriceHistory: () => null, MakerCard: () => null, ProductOrigin: () => null, PointsPrice: () => null, FunNote: () => null, Discoverer: () => null, RequestProduct: () => null, lookPicks: () => [], PdpReviews: () => null, useRecentlyViewed: () => [], useHoverZoom: () => {}, PdpDeliveryDate: () => null, ProductDeliveryInfo: () => null, SizeGuide: () => null, usePageMeta: () => {}, priceTitle: (n) => n, GalleryZoom: () => null,
     useFashionDetails: () => null, countryName: (c) => c });

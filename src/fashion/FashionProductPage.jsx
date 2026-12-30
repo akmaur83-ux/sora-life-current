@@ -33,6 +33,7 @@ import SizeGuide from './SizeGuide.jsx';
 import { usePageMeta, priceTitle } from '../lib/pageMeta.js';
 import { SkeletonPdp } from '../components/Skeleton.jsx';
 import { useShopScope, useShopView } from '../lib/shopScope.jsx';
+import { deliveryFeeFor, deliveryLine, DELIVERY_TEXT } from '../lib/deliveryRule.js';
 
 // ============================================================
 // /fashion/p/<slug> — the product page.
@@ -109,7 +110,7 @@ function DeliveryBlock() {
       <h2 className="fs-pdp__h2" id="fs-deliv-h"><Icon name="truck" size={18} /> Delivery</h2>
       <ul className="fs-pdp__ship">
         {options.map((o) => (
-          <li key={o.id}><span>{o.label}<em>{o.eta}</em></span><b>{o.price === 0 ? 'Free' : money(o.price)}</b></li>
+          <li key={o.id}><span>{o.label}<em>{o.eta}</em></span><b>{money(o.price)}, free on {money(o.freeFrom)}+</b></li>
         ))}
       </ul>
       <p className="fs-pdp__fine">{est.range} — {est.days.toLowerCase()}. Delivery is chosen at checkout.</p>
@@ -166,7 +167,7 @@ export default function FashionProductPage() {
   const liveStock = !!view?.variants?.some((v) => v.stock > 0);
   usePageMeta(view ? {
     title: priceTitle(`${view.name}${view.brand ? ` by ${view.brand}` : ''}`, view.price),
-    description: view.description || `${view.name} from ${view.brand || 'SORA Lifestyle'}. Free delivery in 6–7 business days, cash on delivery available.`,
+    description: view.description || `${view.name} from ${view.brand || 'SORA Lifestyle'}. Delivery in 6–7 business days, cash on delivery available.`,
     image: view.image, path: `/fashion/p/${view.slug}`,
     product: { name: view.name, description: view.description, images: view.images, brand: view.brand, sku: facts?.sku, price: view.price, inStock: liveStock,
       crumbs: [...breadcrumbFor(tree, view.category_id ? tree.byId.get(view.category_id) : null), { name: view.name }] },
@@ -220,7 +221,7 @@ export default function FashionProductPage() {
     ['Care', facts?.care],
     ['SKU', st.variant?.sku || facts?.sku],
     ['Country of origin', facts?.country_of_origin ? countryName(facts.country_of_origin) : null],
-    ['Delivery', 'Standard, 6–7 business days, free'],
+    ['Delivery', `6–7 business days. ${deliveryLine(st.price ?? view.price)}`],
     ['Returns', 'Within 7 days of delivery'],
   ];
 
@@ -271,9 +272,9 @@ export default function FashionProductPage() {
 
         <aside className="fs-buybox" aria-label="Buy">
           <p className="fs-buybox__price"><span className="fs-price__cur">₹</span>{money(st.price).replace(/^₹\s?/, '')}</p>
-          <PdpDeliveryDate out={st.status === 'out' || !anyLive} productKey={`fashion:${view.id}`} productName={view.name} choice={st.status === 'out' ? (st.label || '') : ''} askChoice={st.label || ''} />
-          <p className="fs-buybox__deliv"><b>FREE</b> Standard Delivery: 6–7 business days</p>
-          <p className="fs-buybox__note">Free on every order · Cash on Delivery available</p>
+          <PdpDeliveryDate price={st.price} out={st.status === 'out' || !anyLive} productKey={`fashion:${view.id}`} productName={view.name} choice={st.status === 'out' ? (st.label || '') : ''} askChoice={st.label || ''} />
+          <p className="fs-buybox__deliv">{deliveryFeeFor(st.price) === 0 && <b>FREE </b>}Standard Delivery: 6–7 business days</p>
+          <p className="fs-buybox__note">{deliveryFeeFor(st.price) === 0 ? 'Free on this order' : `Delivery ${DELIVERY_TEXT}`} · Cash on Delivery available</p>
           <p className={`fs-buybox__stock is-${stockClass}`}>{stockText}</p>
           {st.label && <p className="fs-buybox__sel">{st.label}</p>}
           <div className="fs-pdp__actions">
@@ -290,7 +291,7 @@ export default function FashionProductPage() {
           <CompareButton item={{ key: `fashion-${view.id}`, store: 'fashion', name: view.name, href: `/fashion/p/${view.slug}`, image: view.image, price: view.price, mrp: view.hasDiscount ? view.mrp : 0, brand: view.brand, category: node?.name || '', sizes: view.sizes.join(', '), colours: (view.swatches || []).map((s) => s.colour).filter((c) => c && c !== 'As shown').join(', ') }} />
           <dl className="fs-buybox__facts">
             {view.brand && <div><dt>Brand</dt><dd>{view.brand}</dd></div>}
-            <div><dt>Delivery</dt><dd>Standard, free</dd></div>
+            <div><dt>Delivery</dt><dd>{deliveryLine(st.price)}</dd></div>
             <div><dt>Payment</dt><dd>Secure transaction · COD</dd></div>
             <div><dt>Returns</dt><dd>Within 7 days of delivery</dd></div>
           </dl>

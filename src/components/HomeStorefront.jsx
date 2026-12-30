@@ -14,7 +14,7 @@ import { useStorefrontSection, filledLines, positionAttr, toneAttrs, phoneSource
 //                 (a collage), each with its own Shop button into a store; the
 //                 headline above them. Autoplays, pauses on hover and focus,
 //                 still under prefers-reduced-motion, dots and a swipe.
-// HomeTrustStrip — four facts: free standard delivery on every order,
+// HomeTrustStrip — four facts: free delivery on ₹999 and up,
 //                 genuine products, 7-day returns, support 9am–6pm IST. On a
 //                 phone, one row of four, each two short lines beside its icon.
 // HomeTiles     — Fashion, large, beside Health & Nutrition and Home & Living.
@@ -81,7 +81,7 @@ export const HERO_SLIDES = [
 
 // A title in two parts is two lines on a phone, where its note gives way so every item is two lines.
 export const TRUST = [
-  { icon: 'truck', title: ['Free Standard', 'Delivery'], note: 'On every order', to: '/shipping' },
+  { icon: 'truck', title: ['Free Delivery', 'on ₹999+'], note: 'Otherwise ₹49', to: '/shipping' },
   { icon: 'shield', title: ['Genuine', 'Products'], note: null, to: null },
   { icon: 'return', title: ['Easy Returns'], note: '7 days', to: '/returns' },
   { icon: 'chat', title: ['Support'], note: '9am–6pm IST', to: '/contact' },

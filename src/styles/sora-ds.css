@@ -2146,3 +2146,9 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
 .mc-upsell__cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 560px) { .mc-upsell__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .mc-wrap--royal { --mc-acc: #0C4A36; --mc-acc2: #E9F2EC; }
+
+/* What the cart still needs: the smallest order, then free delivery (OrderRuleNote.jsx). */
+.order-rule { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0; padding: 10px 12px; border-radius: 8px; background: #EEF5EF; color: #1E3A2F; font-size: 13.5px; line-height: 1.45; }
+.order-rule > svg { flex: none; margin-top: 2px; }
+.order-rule--min { background: #FFF4DF; color: #6B4200; }
+.order-rule a { color: inherit; font-weight: 700; text-decoration: underline; }

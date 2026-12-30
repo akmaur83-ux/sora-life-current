@@ -10,6 +10,7 @@
 // directly (see scripts/test-payment-logic.mjs).
 // ============================================================
 import { computeTax, getTaxConfig, round2 } from './tax.js';
+import { DELIVERY_FEE, deliveryFeeFor } from '../../src/lib/deliveryRule.js';
 
 // Mirrors the delivery options shown at checkout. Server-authoritative.
 //
@@ -18,15 +19,15 @@ import { computeTax, getTaxConfig, round2 } from './tax.js';
 // documented Standard-only since a651320. Their absence from this map is what
 // makes them unbuyable: the method resolution below falls back to 'std' for
 // anything it does not recognise, so a payload naming 'exp' is priced AND
-// stored as Standard at ₹0 rather than rejected — a tampered payload gets the
+// stored as Standard rather than rejected — a tampered payload gets the
 // honest price, and the payment path gains no new failure mode. Orders placed
 // before the withdrawal keep the method and the fee they were charged;
 // nothing re-prices a placed order.
 //
-// The fee is ABSOLUTE: Standard is free at every basket size because its fee
-// is ₹0, not because a threshold zeroed it. A threshold used to exist here and
-// silently made a ₹700 basket ship Express for free.
-export const DELIVERY_FEES = { std: 0 };
+// The fee (owner, 2026-12-30): ₹49, and free once the items come to ₹999. The
+// figures live in src/lib/deliveryRule.js, which the pages read too, so what a
+// customer is shown and what is charged cannot differ.
+export const DELIVERY_FEES = { std: DELIVERY_FEE };
 export const MAX_QTY_PER_LINE = 20;
 
 // ---- SORA Creator Store (0062, owner 2026-12-18) ----
@@ -580,15 +581,10 @@ export function computeOrderTotal(items, productRows, deliveryMethod, opts = {})
   const couponDiscount = computeCouponDiscount(coupon, subtotal);
   const goodsAfterDiscount = round2(subtotal - couponDiscount);
 
-  // Shipping does NOT depend on basket value: Standard is ₹0 at every
-  // subtotal, and Standard is the only method offered. The ₹699 threshold this
-  // replaced zeroed the withdrawn paid methods on larger baskets, so the
-  // courier cost was absorbed on exactly the orders that cost most to ship.
-  const shippingBase = DELIVERY_FEES[method];
-  const shipping = shippingBase;
-  // Nothing is ever waived now; Standard simply costs nothing. Retained so
-  // the breakdown shape stays stable for stored orders and the admin views.
-  const shippingWaived = false;
+  // Judged on the items' total before the coupon, so a coupon never adds a
+  // delivery charge to an order that had earned free delivery.
+  const shipping = deliveryFeeFor(subtotal);
+  const shippingWaived = shipping === 0;
 
   const fees = opts.fees || {};
   const platformFee = Number(fees.platform) > 0 ? round2(Number(fees.platform)) : 0;
@@ -649,7 +645,7 @@ export function computeOrderTotal(items, productRows, deliveryMethod, opts = {})
     feeTotal,
     tax,
     grandTotal: total,
-    totalSavings: round2(productDiscount + couponDiscount + (shippingWaived ? shippingBase : 0)),
+    totalSavings: round2(productDiscount + couponDiscount),
   };
 
   return {

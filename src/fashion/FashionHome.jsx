@@ -58,7 +58,7 @@ function CategoryTiles({ tree }) {
 }
 
 const BENEFITS = [
-  ['truck', 'Free standard', 'delivery*'],
+  ['truck', 'Free delivery', 'on ₹999+'],
   ['card', 'UPI & cards', 'at checkout'],
   ['package', 'Cash on', 'delivery'],
   ['tag', 'Coupons', '& offers'],

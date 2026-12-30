@@ -180,7 +180,7 @@ export const CHIRPY_LINES = [
   "Main yahan baitha hoon, tum shopping karo. Main kuch nahi dekh raha. 👀",
   "Tweet tweet! (Matlab: kuch achha lo.)",
   "Good vibes, good skin, good deals. Ye teen cheezein main promise kar sakta hoon… pehli do pakka.",
-  "Free delivery hai, mujhe udna padta hai. Not fair. 🙃",
+  "Delivery ka udna mujhe padta hai. Not fair. 🙃",
   "Mera naam Chirpy hai, aur main bilkul bhi bore nahi karta.",
   "Mujhe dabaa ke dekho, ek secret dance hai. 🎶",
   "Aaj tumne smile kiya? Nahi? Mujhe dekh lo. 😊",

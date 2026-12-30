@@ -5,6 +5,7 @@ import { money } from '../lib/format.js';
 import { compareApi, useCompareList, COMPARE_MAX } from '../lib/compareList.js';
 import { usePageMeta } from '../lib/pageMeta.js';
 import { smallPhoto } from '../lib/productImageVariants.js';
+import { deliveryLine } from '../lib/deliveryRule.js';
 
 // ============================================================
 // Compare (owner, 2026-11-13): the "Compare" button on product pages, the tray at
@@ -55,7 +56,7 @@ const ROWS = [
   ['Category', (p) => p.category || '—'],
   ['Sizes', (p) => p.sizes || '—'],
   ['Colours', (p) => p.colours || '—'],
-  ['Delivery', () => 'Free standard delivery'],
+  ['Delivery', (p) => deliveryLine(p.price)],
 ];
 
 export default function ComparePage() {

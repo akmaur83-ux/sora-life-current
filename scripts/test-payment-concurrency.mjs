@@ -234,7 +234,7 @@ await race('concurrent prepaid submits with one key create one DB and one Razorp
   eq(r1.body?.razorpayOrderId, r2.body?.razorpayOrderId, 'both callers see the same Razorpay order');
   for (const response of [r1.body, r2.body]) {
     eq(response?.keyId, process.env.RAZORPAY_KEY_ID, 'Checkout key id is present');
-    eq(response?.amountPaise, 74900, 'Checkout paise amount is present');
+    eq(response?.amountPaise, 79800, 'Checkout paise amount is present');
     eq(response?.currency, 'INR', 'Checkout currency is present');
   }
 });

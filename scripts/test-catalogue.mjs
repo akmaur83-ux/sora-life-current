@@ -305,6 +305,7 @@ await test(`the eight fashion pages render byte-identically from the working tre
   // The 2026-11-13 redesign (scripts/pins/redesign.patch): one icon line weight, the cards' hover
   // picture and brand line, the category banner that now carries the page's h1. Layout, not data.
   const sansRedesign = (html) => html
+    .replace(/Free delivery/g, 'Free standard').replace(/on ₹999\+/g, 'delivery*') // what delivery costs (2026-12-30, test-delivery-rule.mjs)
     .replace(/(<a[^>]*class="fs-logo"[^>]*>)[\s\S]*?<\/a>/g, '$1</a>') // one logo, the sparrow (2026-11-16)
     .replace(/<p class="fs-sizes"[^>]*>[\s\S]*?<\/p>/g, '') // sizes in stock on the cards (round 9, 2026-11-16)
     .replace(/stroke-width="[\d.]+"/g, 'stroke-width="S"')

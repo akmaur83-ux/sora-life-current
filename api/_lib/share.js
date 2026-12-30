@@ -62,7 +62,7 @@ export function withProductHead(html, f) {
   if (!html || !f || !f.name || !(f.price > 0)) return html;
   const off = f.mrp > f.price ? ` (${Math.round((1 - f.price / f.mrp) * 100)}% off)` : '';
   const title = `${f.name} — ${rupees(f.price)}${off} | ${f.store || SITE}`;
-  const desc = clip(f.description || `${f.name}${f.brand ? ` by ${f.brand}` : ''}. Free delivery in 6–7 business days, cash on delivery available.`, 180);
+  const desc = clip(f.description || `${f.name}${f.brand ? ` by ${f.brand}` : ''}. Delivery in 6–7 business days, cash on delivery available.`, 180);
   const url = `${ORIGIN}${f.path}`;
   const image = abs(f.image);
   const ld = {

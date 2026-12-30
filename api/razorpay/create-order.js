@@ -28,6 +28,7 @@ import { storeTermsForCart, splitStoreLines } from '../_lib/storeCheckout.js';
 import { loadBuyerContext, judgeCoupon } from '../_lib/couponQuote.js';
 import { COUPON_REASONS, reasonMessage } from '../_lib/coupons.js';
 import { HOLD_MINUTES, stockLines, paymentWindowSeconds, stockRefusalMessage } from '../_lib/orderHolds.js';
+import { MIN_ORDER, MIN_ORDER_MESSAGE, shortOfMinimum } from '../../src/lib/deliveryRule.js';
 
 /**
  * Warn when the total the browser was last quoted differs from the total
@@ -602,6 +603,9 @@ export default async function handler(req, res) {
     });
     if (!totals.ok) return fail(res, 400, totals.error);
     let bd = totals.breakdown;
+    // The smallest order (owner, 2026-12-30), on the items' total before the coupon. Here because this is where orders are
+    // made: the cart's own message is a courtesy, this is the rule.
+    if (shortOfMinimum(bd.itemTotal) > 0) return res.status(400).json({ error: MIN_ORDER_MESSAGE, minOrder: MIN_ORDER });
 
     // The browser may send back the figures it was last quoted. They are
     // never used for anything — the order is priced above regardless — but a
