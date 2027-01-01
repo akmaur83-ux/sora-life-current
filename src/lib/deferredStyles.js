@@ -21,14 +21,28 @@
 // ============================================================
 export const DEFERRED_ROUTES = /^\/(admin|passport|creator|fashion|grocery|homeliving|lifestyle|creators|membership|wallet|card|s|stores|games)(\/|$)/;
 
+let arrived = null;
+/** Asks for the stylesheet once; the promise settles when it has loaded (or failed). */
 export function loadDeferredStyles() {
-  if (typeof document === 'undefined') return;
-  if (document.querySelector('link[data-deferred-styles]')) return;
+  if (typeof document === 'undefined') return Promise.resolve();
+  if (arrived) return arrived;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
   link.href = '/public/app-deferred.css';
   link.setAttribute('data-deferred-styles', '');
+  arrived = new Promise((resolve) => { link.onload = resolve; link.onerror = resolve; });
   document.head.appendChild(link);
+  return arrived;
+}
+
+/**
+ * What the first draw waits for: null on the main shop (draw at once); on a route styled by this sheet, a promise
+ * that settles when the sheet has loaded or failed, or after `ms`. A link added by script does not hold back
+ * painting, so /fashion and the other stores were drawn bare and then jumped (layout shift 0.30, 2027-01-01).
+ */
+export function beforeFirstPaint(pathname, ms = 4000) {
+  if (!DEFERRED_ROUTES.test(pathname)) return null;
+  return Promise.race([loadDeferredStyles(), new Promise((resolve) => { setTimeout(resolve, ms); })]);
 }
 
 /** Called once at startup, before the app renders. */

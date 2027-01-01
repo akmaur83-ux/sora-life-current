@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
+import ErrorBoundary, { Quiet } from './components/ErrorBoundary.jsx';
 import ScrollManager from './components/ScrollManager.jsx';
 import Motion from './components/Motion.jsx';
 import SiteAssist from './components/SiteAssist.jsx';
@@ -19,7 +20,7 @@ import { applyCategories } from './data/categories.js';
 import { applyBranding, applyAnnouncement, applyHomepage, applyContact, applyStorefrontTheme, applyStorefrontDrafts } from './lib/settings.js';
 import { applyPromotions } from './lib/promotions.js';
 import { BootstrapReadyContext } from './lib/bootstrapReady.js';
-import { scheduleDeferredStyles } from './lib/deferredStyles.js';
+import { scheduleDeferredStyles, beforeFirstPaint } from './lib/deferredStyles.js';
 import { startSystemBarColor } from './lib/systemBarColor.js';
 import { bootMemberTheme } from './lib/memberTheme.js';
 import {
@@ -35,16 +36,6 @@ scheduleDeferredStyles();
 startSystemBarColor();
 // A Platinum member's site in navy, wine and gold, put back before first paint (lib/memberTheme.js, 2026-12-21).
 bootMemberTheme();
-
-class ErrorBoundary extends React.Component {
-  constructor(p) { super(p); this.state = { err: null }; }
-  static getDerivedStateFromError(err) { return { err }; }
-  componentDidCatch(err, info) { console.error('BOUNDARY', err && err.message, info && info.componentStack); }
-  render() {
-    if (this.state.err) return <pre style={{ padding: 20, color: '#c00', whiteSpace: 'pre-wrap' }}>{String(this.state.err && this.state.err.stack)}</pre>;
-    return this.props.children;
-  }
-}
 
 // Asked for before React mounts (lib/storefrontSnapshot.js, 2026-12-22).
 const snapshotPromise = wantsSnapshot(window.location) ? fetchSnapshot() : Promise.resolve(null);
@@ -155,38 +146,41 @@ function Root() {
             back/forward restored, #hash to its anchor, query-only changes left alone. */}
         <ScrollManager />
         {/* Site-wide movement, only transform/opacity, nothing under reduced motion (2026-11-21). */}
-        <Motion />
+        <Quiet><Motion /></Quiet>
         <CustomerAuthProvider>
           <StoreProvider>
             {/* One bar across the top of every store (StoreBar.jsx, 2026-11-13 redesign). */}
-            <StoreBar />
+            <Quiet><StoreBar /></Quiet>
             <AdminAuthProvider>
               <ErrorBoundary>
                 <App />
               </ErrorBoundary>
             </AdminAuthProvider>
             {/* The installed app: offline worker, new-version notice, Back button, icon badge (AppShell.jsx). */}
-            <AppShell />
+            <Quiet><AppShell /></Quiet>
             {/* A newly approved member's welcome film, once, on their next visit (MemberWelcome.jsx, 2026-12-21). */}
-            <MemberWelcome />
+            <Quiet><MemberWelcome /></Quiet>
             {/* A message the shop wrote to this customer, as a pop-up (PopupNotice.jsx, 2026-12-26). */}
-            <PopupNotice />
+            <Quiet><PopupNotice /></Quiet>
             {/* A Platinum member sees every store in navy, wine and gold (MemberTheme.jsx, 2026-12-21). */}
-            <MemberTheme />
+            <Quiet><MemberTheme /></Quiet>
             {/* Notices Chirpy's daily missions being done (ChirpyMissions.jsx, 2026-12-22). */}
-            <ChirpyMissions />
+            <Quiet><ChirpyMissions /></Quiet>
           </StoreProvider>
         </CustomerAuthProvider>
         {/* Chat on WhatsApp and back to top on every storefront page (SiteAssist.jsx). */}
-        <SiteAssist />
+        <Quiet><SiteAssist /></Quiet>
       </BrowserRouter>
       {previewing && <div role="status" style={{ position: 'fixed', left: 12, bottom: 12, zIndex: 9999, padding: '8px 14px', borderRadius: 999, background: '#1D1D1B', color: '#fff', font: '600 13px/1.2 Inter, system-ui, sans-serif', boxShadow: '0 4px 14px rgb(0 0 0 / 20%)' }}>Draft preview — not live</div>}
     </BootstrapReadyContext.Provider>
   );
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(
+const draw = () => ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <Root />
   </React.StrictMode>
 );
+// The main shop is drawn at once; a store's own address when its stylesheet is there (lib/deferredStyles.js).
+const first = beforeFirstPaint(window.location.pathname);
+if (first) first.then(draw); else draw();

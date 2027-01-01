@@ -240,6 +240,9 @@ export default {
     // ES rather than IIFE because an IIFE cannot be split. index.html loads
     // the entry with type="module".
     format: 'es',
+    // Chunks keep stable file names, so a tab open across a deploy can meet a newer chunk. Real export names
+    // (not a, b, c, which are dealt out afresh every build) keep that pairing working far more often.
+    minifyInternalExports: false,
     // The entry keeps its name and its path. public/bundle.js is still THE
     // committed, deployed artifact — the release convention is unchanged
     // except that public/chunks/ is committed alongside it.

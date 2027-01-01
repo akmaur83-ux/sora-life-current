@@ -83,10 +83,10 @@ function DealRow({ id, title, items, more, autoMs = 0 }) {
   const rowRef = useRef(null);
   useAutoStep(rowRef, autoMs);
   return (
-    <section className="hx hx-deals" aria-labelledby={`hx-${id}-h`}>
+    <section className="hx hx-deals" aria-labelledby={`hx-deals-${id}-h`}>
       <div className="hx-wrap">
         <div className="hx-deals__head">
-          <h2 className="hx-deals__h" id={`hx-${id}-h`}>{title}</h2>
+          <h2 className="hx-deals__h" id={`hx-deals-${id}-h`}>{title}</h2>
           {more && <Link to={more.href} className="hx-more">{more.label} <Icon name="arrowRight" size={15} /></Link>}
         </div>
         <ul className="hx-deals__row" ref={rowRef}>
