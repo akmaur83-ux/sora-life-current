@@ -184,6 +184,7 @@ export default function Checkout() {
   // them on a method switch.
   const selectPay = (id) => {
     setPay(id);
+    setServerBreakdown(null); // the last attempt's total (its points, its delivery) is not this order's
     setPayError('');
     setPayNotice('');
   };
@@ -372,7 +373,7 @@ export default function Checkout() {
       <div className="v2-wrap section">
         <div className="state">
           <span className="state-ic"><Icon name="bag" size={32} /></span>
-          <h3>Your cart is empty</h3>
+          <h1 style={{ fontSize: 'var(--text-2xl)', marginBottom: 10 }}>Your cart is empty</h1>
           <p>Add a few essentials before checking out.</p>
           <Link to="/shop" className="btn">Browse products</Link>
         </div>
@@ -561,6 +562,7 @@ export default function Checkout() {
 
       if (err.data?.couponRejected) {
         dispatch({ type: 'CLEAR_COUPON' });
+        setServerBreakdown(null);
         // A fresh key: the next attempt is a genuinely different order, priced
         // without the coupon, and must not collapse into this one.
         submitKey.current = retireKey(submitKey.current);
@@ -708,7 +710,7 @@ export default function Checkout() {
               <div className="optlist">
                 {DELIVERY.map((d) => (
                   <label key={d.id} className={`opt ${delivery === d.id ? 'active' : ''}`}>
-                    <input type="radio" name="delivery" checked={delivery === d.id} onChange={() => setDelivery(d.id)} />
+                    <input type="radio" name="delivery" checked={delivery === d.id} onChange={() => { setDelivery(d.id); setServerBreakdown(null); }} />
                     <span className="opt__radio" />
                     <span className="opt__body"><strong>{d.label}</strong><em>{d.eta}</em></span>
                     <span className="opt__price">{shipBase === 0 ? 'Free' : money(shipBase)}</span>
