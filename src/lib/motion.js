@@ -224,18 +224,23 @@ function installRest() {
   // sections are plain product rows, so marking each one as it came and went cost the scroll more than it saved.
   const moves = (el) => el.matches('.os, .hp') || !!el.querySelector('.os, .hp') || typeof el.getAnimations !== 'function'
     || el.getAnimations({ subtree: true }).some((a) => a.effect?.getTiming?.().iterations === Infinity);
+  let held = [];
   const io = new IntersectionObserver((es) => {
     const away = es.filter((e) => !e.isIntersecting && !e.target.classList.contains('mo-rest') && moves(e.target));   // read first, then mark
-    for (const e of es) if (e.isIntersecting) e.target.classList.remove('mo-rest');
+    for (const e of es) {
+      if (!e.isIntersecting || !e.target.classList.contains('mo-rest')) continue;
+      if (moving) { e.target.classList.add('mo-hold'); held.push(e.target); }   // it came into view mid-scroll: it starts once the scroll ends (2027-01-01)
+      e.target.classList.remove('mo-rest');
+    }
     for (const e of away) e.target.classList.add('mo-rest');
   }, { rootMargin: '120px 0px' });
   const scan = () => { for (const el of document.querySelectorAll(RESTS)) if (!seen.has(el)) { seen.add(el); io.observe(el); } };
   let queued = 0; const mo = new MutationObserver(() => { if (!queued) queued = window.setTimeout(() => { queued = 0; scan(); }, 400); }); mo.observe(document.body, { childList: true, subtree: true }); scan();
-  let still = 0; let held = [];
+  let still = 0;
   const onScroll = (e) => {
     if (e && e.target !== document) return;
     moving = true;
-    if (!still) { held = [...document.querySelectorAll(DECOR)].filter((el) => !el.closest('.mo-rest')); held.forEach((el) => el.classList.add('mo-hold')); }
+    if (!still) { held.forEach((el) => el.classList.remove('mo-hold')); held = [...document.querySelectorAll(DECOR)].filter((el) => !el.closest('.mo-rest')); held.forEach((el) => el.classList.add('mo-hold')); }
     window.clearTimeout(still); still = window.setTimeout(() => { still = 0; moving = false; held.forEach((el) => el.classList.remove('mo-hold')); held = []; }, 180);
   };
   window.addEventListener('scroll', onScroll, { passive: true });
