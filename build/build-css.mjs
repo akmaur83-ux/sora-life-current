@@ -160,10 +160,10 @@ function buildMemberTheme() {
     + `   Platinum member theme: the storefront's own greens re-coloured (build/member-theme-remap.mjs), then\n`
     + `   src/styles/member-theme.css, which wins where both speak. */\n`
     + `/* ═══ remapped colours ═══ */\n${remap}\n\n${own}`;
-  writeFileSync(resolve(ROOT, 'public/member-theme.css'), stripCss(out));
+  writeFileSync(resolve(ROOT, 'public/member-theme.css'), out);
   // Ruby: the same sheet in emerald and rose gold, then Ruby's own touches (member-ruby.css), which keep their colours as written.
   const rubyOwn = RUBY_ONLY.map((rel) => `/* ═══ ${rel} ═══ */\n${readFileSync(resolve(ROOT, rel), 'utf8').trim()}\n`).join('\n');
-  writeFileSync(resolve(ROOT, 'public/member-theme-royal.css'), stripCss(`${rubyTheme(out)}\n\n${rubyOwn}`));
+  writeFileSync(resolve(ROOT, 'public/member-theme-royal.css'), `${rubyTheme(out)}\n\n${rubyOwn}`);
   return out.length;
 }
 

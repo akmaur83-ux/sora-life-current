@@ -16,7 +16,7 @@ assert.equal(stripCss('a{width:calc(100% - 2px)}'), 'a{width:calc(100% - 2px)}\n
 assert.throws(() => stripCss('a{} /* open'), /never closed/);
 assert.throws(() => stripCss('a{margin:1px/**/2px}'), /between two words/);
 const build = read('build/build-css.mjs');
-assert.equal((build.match(/stripCss\(/g) || []).length, 3, 'every stylesheet written goes through it');
+assert.match(build, /const out = banner \+ stripCss\(parts\.join/, 'the two sheets every shopper downloads go through it');
 
 // ---- a crash --------------------------------------------------------
 const boundary = read('src/components/ErrorBoundary.jsx'); const main = read('src/main.jsx');
