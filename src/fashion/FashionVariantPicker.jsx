@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { money } from '../lib/format.js';
-import { selectionState } from '../lib/fashionPdp.js';
+import { realColour, selectionState } from '../lib/fashionPdp.js';
 import { smallPhoto } from '../lib/productImageVariants.js';
 
 // ============================================================
@@ -14,7 +14,7 @@ export function VariantPicker({ view, size, colour, onChange, compact = false })
   const st = selectionState(view, { size, colour });
   return (
     <div className={`fs-pick${compact ? ' fs-pick--compact' : ''}`}>
-      <fieldset className="fs-pick__group">
+      {st.colours.some((c) => realColour(c.colour)) && <fieldset className="fs-pick__group">
         <legend>Colour{st.colour ? <b>: {st.colour}</b> : null}</legend>
         <div className="fs-pick__swatches">
           {st.colours.map((c) => (
@@ -29,7 +29,7 @@ export function VariantPicker({ view, size, colour, onChange, compact = false })
             ><span /></button>
           ))}
         </div>
-      </fieldset>
+      </fieldset>}
       <fieldset className="fs-pick__group">
         <legend>Size{st.size ? <b>: {st.size}</b> : null}</legend>
         <div className="fs-pick__sizes">

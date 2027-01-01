@@ -372,17 +372,17 @@ await test('per-combination stock on the page: M/Sage out, M/Navy in, M/Rust low
   assert.deepEqual(app.pdpRules.readSelection('size=M&colour=Bogus', app.rules.productView(SHIRT)), { size: 'M', colour: null }, 'an unknown colour in the URL is ignored');
 });
 
-await test('Add to Cart and Buy Now are disabled until both size and colour are chosen', () => {
+await test('Add to Cart and Buy Now cannot add until both size and colour are chosen; until then they lead to the choice (2027-01-01)', () => {
   const none = app.render(SLUG);
-  assert.match(none, /class="fs-btn fs-btn--add" disabled="" data-can-add="no">[\s\S]*?Choose a size and colour</);
-  assert.match(none, /class="fs-btn fs-btn--buy" disabled="">Buy now<\/button>/);
+  assert.match(none, /class="fs-btn fs-btn--add" data-can-add="no">[\s\S]*?Choose a size and colour</);
+  assert.match(none, /class="fs-btn fs-btn--buy">Buy now<\/button>/);
   assert.match(none, /<p class="fs-pick__note is-choose" role="status">Choose a size and colour<\/p>/);
   assert.match(app.render(`${SLUG}?colour=Navy`), /data-can-add="no">[\s\S]*?Choose a size</);
   assert.match(app.render(`${SLUG}?size=M`), /data-can-add="no">[\s\S]*?Choose a colour</);
   assert.match(app.render(`${SLUG}?size=M&colour=Navy`), /data-can-add="yes"/);
   // The sticky bar mirrors the same gate.
   const bar = none.slice(none.indexOf('class="fs-pdp__bar"'));
-  assert.match(bar, /disabled=""/);
+  assert.match(bar, /Choose a size and colour/); assert.doesNotMatch(bar.slice(0, 900), /disabled=""/);
   assert.doesNotMatch(app.render(`${SLUG}?size=M&colour=Navy`).slice(none.indexOf('class="fs-pdp__bar"')), /fs-btn--add" disabled/);
 });
 

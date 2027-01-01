@@ -61,9 +61,12 @@ export function selectionState(view, { size = null, colour = null } = {}) {
     // The variant's own figure when it carries one, else the product's — a
     // lookup, not arithmetic; the server prices the order regardless.
     price: variant && variant.price_override != null ? variant.price_override : view.price,
-    label: size && colour ? `${size} · ${colour}` : null,
+    label: size && colour ? (realColour(colour) ? `${size} · ${colour}` : size) : null,
   };
 }
+
+/** A colour worth naming: suppliers who give none are stored as "As shown", which tells a shopper nothing. */
+export const realColour = (c) => (c && !/^as shown$/i.test(String(c).trim()) ? c : null);
 
 /** What the listing card's "+" should do. */
 export function quickAddPlan(view) {

@@ -466,6 +466,40 @@ index 00000000..26a9855c
 +    .replace(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/gi, (m, r, g, b) => `${m.slice(0, m.indexOf('('))}(${rubyColour(+r, +g, +b).join(', ')}`)
 +    .replace(/silk-platinum\.webp/g, 'silk-royal.webp').replace(/wave-platinum\.webp/g, 'wave-royal.webp');
 +}
+diff --git a/build/strip-css.mjs b/build/strip-css.mjs
+new file mode 100644
+index 00000000..0bf94e88
+--- /dev/null
++++ b/build/strip-css.mjs
+@@ -0,0 +1,28 @@
++// ============================================================
++// Comments and indentation out of the shipped stylesheets (2027-01-01).
++//
++// The sources carry their reasons beside the rules, and all of it was being sent to every phone: 190 KB of
++// app.css, which is render-blocking. Only comments, line breaks and indentation go. No selector, value, order
++// or rule is touched, and strings and url(...) are copied exactly as written (a data: URI may contain anything).
++// ============================================================
++// In order: a comment, a string, an unquoted url(), a run of white space, a run of anything else, one character.
++const TOKEN = /\/\*[\s\S]*?\*\/|"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|url\(\s*(?!["'\s])[^)]*\)|\s+|[\w-]+|[\s\S]/gi;
++
++/** Pure: the same stylesheet without comments, line breaks or indentation. */
++export function stripCss(css) {
++  const out = [];
++  let last = '{'; // the last character written: after one of { } ; , (or at the start) white space says nothing
++  let space = false; let comment = false;
++  for (const [t] of css.matchAll(TOKEN)) {
++    if (/^\s/.test(t)) { space = true; continue; }
++    if (t.startsWith('/*')) { comment = true; continue; }
++    // A lone quote, or "/" then "*" as two pieces, is a string or a comment nothing closes.
++    if (t === '"' || t === "'" || (t === '*' && last === '/' && !space)) throw new Error('stripCss: a string or a comment is never closed');
++    // a/**/b is two words to a browser; joining them would make one.
++    if (comment && !space && /[\w-]/.test(last) && /^[\w-]/.test(t)) throw new Error('stripCss: a comment is the only thing between two words');
++    if (space && !/[{};,]/.test(last) && t !== '{' && t !== '}') out.push(' ');
++    out.push(t);
++    last = t[t.length - 1]; space = false; comment = false;
++  }
++  return `${out.join('')}\n`;
++}
 diff --git a/src/App.jsx b/src/App.jsx
 index dafe7244..d89f45d9 100644
 --- a/src/App.jsx
@@ -1870,6 +1904,105 @@ index f931aea2..00e1af95 100644
  /**
   * @param sources  optional [{ media, srcSet }] — rendered as <source> elements
   *                 inside a <picture>, so the BROWSER picks the file by media
+diff --git a/src/components/EarnWays.jsx b/src/components/EarnWays.jsx
+index 9d4bee33..a6fb7ac6 100644
+--- a/src/components/EarnWays.jsx
++++ b/src/components/EarnWays.jsx
+@@ -20,13 +20,13 @@ const GLYPH = {
+ 
+ export function Sticker({ icon, tone = 0 }) {
+   return (
+-    <svg className={`ew-sticker ew-sticker--t${tone % 4}`} viewBox="0 0 64 64" aria-hidden="true">
++    <span className={`ew-sticker ew-sticker--t${tone % 4}`} aria-hidden="true"><svg viewBox="0 0 64 64">
+       <circle className="ew-sticker__halo" cx="32" cy="32" r="31" />
+       <circle className="ew-sticker__disc" cx="32" cy="32" r="27" />
+       <circle className="ew-sticker__rim" cx="32" cy="32" r="24" />
+       <g className="ew-sticker__ink" transform="translate(9.6 9.6) scale(0.7)">{GLYPH[icon]}</g>
+       <path className="ew-sticker__shine" d="M14 22a20 20 0 0 1 14-12" />
+-    </svg>
++    </svg></span>
+   );
+ }
+ 
+diff --git a/src/components/ErrorBoundary.jsx b/src/components/ErrorBoundary.jsx
+new file mode 100644
+index 00000000..735f6ff9
+--- /dev/null
++++ b/src/components/ErrorBoundary.jsx
+@@ -0,0 +1,73 @@
++import React from 'react';
++
++// ============================================================
++// What a customer sees when something breaks (2027-01-01). It used to be the raw error and its stack, in red.
++//
++//   * A page's code file that would not load: almost always a tab left open across a deploy, or a dropped
++//     connection. The page reloads itself, once a minute at most, and comes back on the new version.
++//   * Anything else: a short apology with a way on. The details go to the console.
++//   * <Quiet>: for the extras mounted beside the app (pop-ups, the welcome film, Chirpy). One of them failing
++//     removes only itself; outside any boundary it took the whole site down with it.
++// ============================================================
++const RELOADED_AT = 'sora.reloadedAt';
++const CHUNK = /dynamically imported module|importing a module script failed|does not provide an export|ChunkLoadError/i;
++
++/** Did a page's code file fail to load (rather than the page itself failing)? Pure. */
++export const isChunkError = (err) => CHUNK.test(String((err && err.message) || err || ''));
++
++/** Reload for a failed code file, unless that was already tried in the last minute. True when it reloads. */
++export function reloadOnce(win = window, now = Date.now()) {
++  try {
++    if (now - Number(win.sessionStorage.getItem(RELOADED_AT) || 0) < 60000) return false;
++    win.sessionStorage.setItem(RELOADED_AT, String(now));
++  } catch { return false; } // no storage: no way to know it was tried, so never risk a loop
++  win.location.reload();
++  return true;
++}
++
++const S = {
++  wrap: { minHeight: '70vh', display: 'grid', placeItems: 'center', padding: 24, background: '#FBF8F1', color: '#1E3A2F', textAlign: 'center' },
++  h: { font: "600 26px/1.25 'Playfair Display', Georgia, serif", margin: '0 0 10px' },
++  p: { font: '400 15px/1.55 Inter, system-ui, sans-serif', color: '#55655B', margin: '0 auto 20px', maxWidth: 380 },
++  btn: { font: '600 15px/1 Inter, system-ui, sans-serif', padding: '14px 22px', borderRadius: 999, border: '1px solid #1E3A2F', background: '#1E3A2F', color: '#fff', cursor: 'pointer', textDecoration: 'none', display: 'inline-block', margin: 5 },
++};
++
++export default class ErrorBoundary extends React.Component {
++  constructor(p) { super(p); this.state = { err: null }; this.clear = () => { if (this.state.err) this.setState({ err: null }); }; }
++
++  static getDerivedStateFromError(err) { return { err }; }
++
++  componentDidMount() { window.addEventListener('popstate', this.clear); }
++
++  componentWillUnmount() { window.removeEventListener('popstate', this.clear); }
++
++  componentDidCatch(err, info) {
++    console.error('BOUNDARY', err && err.message, info && info.componentStack);
++    if (isChunkError(err)) reloadOnce();
++  }
++
++  render() {
++    if (!this.state.err) return this.props.children;
++    return (
++      <div style={S.wrap} role="alert">
++        <div>
++          <h1 style={S.h}>Something went wrong</h1>
++          <p style={S.p}>Sorry, this page did not open properly. Your cart is safe. Please reload, or go back to the homepage.</p>
++          <button type="button" style={S.btn} onClick={() => window.location.reload()}>Reload page</button>
++          <a href="/" style={{ ...S.btn, background: 'transparent', color: '#1E3A2F' }}>Go to homepage</a>
++        </div>
++      </div>
++    );
++  }
++}
++
++/** An extra beside the app: if it fails it disappears, and the shop carries on. */
++export class Quiet extends React.Component {
++  constructor(p) { super(p); this.state = { failed: false }; }
++
++  static getDerivedStateFromError() { return { failed: true }; }
++
++  componentDidCatch(err) { console.error('EXTRA', err && err.message); }
++
++  render() { return this.state.failed ? null : this.props.children; }
++}
 diff --git a/src/components/FashionBanner.jsx b/src/components/FashionBanner.jsx
 index e19a9c19..9312ba85 100644
 --- a/src/components/FashionBanner.jsx
@@ -4812,20 +4945,26 @@ index 23e3406a..662f1829 100644
          {out ? <span className="fs-badge fs-badge--out">Sold out</span>
            : view.hasDiscount ? <span className="fs-badge">{view.discountPct}% OFF</span>
 diff --git a/src/fashion/FashionProductPage.jsx b/src/fashion/FashionProductPage.jsx
-index 4bf1aa1c..f6fe5b2e 100644
+index 4bf1aa1c..7b5e1b04 100644
 --- a/src/fashion/FashionProductPage.jsx
 +++ b/src/fashion/FashionProductPage.jsx
-@@ -7,7 +7,8 @@ import Icon from '../components/Icon.jsx';
+@@ -7,8 +7,9 @@ import Icon from '../components/Icon.jsx';
  import { money } from '../lib/format.js';
  import { useStore } from '../lib/store.jsx';
  import { deliveryEstimate, deliveryOptions } from '../data/pdpContent.js';
 -import { breadcrumbFor } from '../lib/fashion.js';
+-import { readSelection, writeSelection, selectionState, relatedFor } from '../lib/fashionPdp.js';
 +import { breadcrumbFor, productView } from '../lib/fashion.js';
 +import { getFashionProduct } from '../lib/fashionApi.js';
- import { readSelection, writeSelection, selectionState, relatedFor } from '../lib/fashionPdp.js';
++import { readSelection, writeSelection, selectionState, relatedFor, realColour } from '../lib/fashionPdp.js';
  import { useFashionWishlist } from '../lib/fashionWishlist.js';
  import { useFashionCatalogue } from './FashionCatalogue.jsx';
-@@ -32,6 +33,7 @@ import SizeGuide from './SizeGuide.jsx';
+ import { CategoryChips, DeliveryStrip } from './FashionLayout.jsx';
+@@ -29,9 +30,11 @@ import { useFashionDetails, countryName } from '../lib/fashionPdpDetails.js';
+ import PdpDeliveryDate from '../components/pdp/PdpDeliveryDate.jsx';
+ import ProductDeliveryInfo from '../components/pdp/ProductDeliveryInfo.jsx';
+ import SizeGuide from './SizeGuide.jsx';
++import LeatherAssure from './LeatherAssure.jsx';
  import { usePageMeta, priceTitle } from '../lib/pageMeta.js';
  import { SkeletonPdp } from '../components/Skeleton.jsx';
  import { useShopScope, useShopView } from '../lib/shopScope.jsx';
@@ -4833,7 +4972,7 @@ index 4bf1aa1c..f6fe5b2e 100644
  
  // ============================================================
  // /fashion/p/<slug> — the product page.
-@@ -108,7 +110,7 @@ function DeliveryBlock() {
+@@ -108,7 +111,7 @@ function DeliveryBlock() {
        <h2 className="fs-pdp__h2" id="fs-deliv-h"><Icon name="truck" size={18} /> Delivery</h2>
        <ul className="fs-pdp__ship">
          {options.map((o) => (
@@ -4842,7 +4981,7 @@ index 4bf1aa1c..f6fe5b2e 100644
          ))}
        </ul>
        <p className="fs-pdp__fine">{est.range} — {est.days.toLowerCase()}. Delivery is chosen at checkout.</p>
-@@ -134,6 +136,20 @@ export function defaultSelection(view, sel) {
+@@ -134,6 +137,20 @@ export function defaultSelection(view, sel) {
    return { size, colour };
  }
  
@@ -4863,7 +5002,7 @@ index 4bf1aa1c..f6fe5b2e 100644
  export default function FashionProductPage() {
    const { slug } = useParams();
    const { status, tree, views, bySlug } = useFashionCatalogue();
-@@ -143,14 +159,15 @@ export default function FashionProductPage() {
+@@ -143,14 +160,15 @@ export default function FashionProductPage() {
    const wish = useFashionWishlist();
    // Open inside a SORA store (0074): the same piece at the store's price; null everywhere else.
    const shop = useShopScope();
@@ -4881,7 +5020,16 @@ index 4bf1aa1c..f6fe5b2e 100644
      image: view.image, path: `/fashion/p/${view.slug}`,
      product: { name: view.name, description: view.description, images: view.images, brand: view.brand, sku: facts?.sku, price: view.price, inStock: liveStock,
        crumbs: [...breadcrumbFor(tree, view.category_id ? tree.byId.get(view.category_id) : null), { name: view.name }] },
-@@ -204,7 +221,7 @@ export default function FashionProductPage() {
+@@ -196,7 +214,7 @@ export default function FashionProductPage() {
+   const factRows = [
+     ['Brand', view.brand],
+     ['Material', facts?.material],
+-    ['Colour', st.colour || (view.swatches.length ? view.swatches.map((x) => x.colour).join(', ') : null)],
++    ['Colour', realColour(st.colour) || view.swatches.map((x) => realColour(x.colour)).filter(Boolean).join(', ') || null],
+     ['Size', st.size || (view.sizes.length ? view.sizes.join(', ') : null)],
+     ['Net quantity', facts?.net_content],
+     ['Product type', facts?.generic_name],
+@@ -204,12 +222,20 @@ export default function FashionProductPage() {
      ['Care', facts?.care],
      ['SKU', st.variant?.sku || facts?.sku],
      ['Country of origin', facts?.country_of_origin ? countryName(facts.country_of_origin) : null],
@@ -4890,7 +5038,30 @@ index 4bf1aa1c..f6fe5b2e 100644
      ['Returns', 'Within 7 days of delivery'],
    ];
  
-@@ -255,9 +272,9 @@ export default function FashionProductPage() {
+-  const add = () => addFashionToCart(view, st.variant, 1, shop);
+-  const buyNow = () => { if (addFashionToCart(view, st.variant, 1, shop)) navigate('/checkout'); };
++  // No size chosen yet: the buttons take the shopper to the sizes instead of sitting there dead (owner, 2027-01-01).
++  const toChoose = st.status === 'choose' && anyLive;
++  const choose = () => {
++    const box = document.querySelector('.fs-pdp__body .fs-pick'); if (!box) return;
++    box.scrollIntoView({ block: 'center', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
++    box.classList.remove('is-asked'); void box.offsetWidth; box.classList.add('is-asked');
++    (box.querySelector('.fs-pick__size:not(.is-on):not(:disabled)') || box.querySelector('button'))?.focus({ preventScroll: true });
++  };
++  const add = () => (toChoose ? choose() : addFashionToCart(view, st.variant, 1, shop));
++  const buyNow = () => { if (toChoose) choose(); else if (addFashionToCart(view, st.variant, 1, shop)) navigate('/checkout'); };
+   const addLabel = st.canAdd ? 'Add to cart' : st.status === 'out' ? 'Out of stock' : st.status === 'missing' ? 'Not available' : st.missing;
+ 
+   return (
+@@ -241,6 +267,7 @@ export default function FashionProductPage() {
+ 
+           <VariantPicker view={view} size={st.size} colour={st.colour} onChange={setSel} />
+           <SizeGuide sizes={view.sizes} department={node && tree.ancestors(node.id).some((a) => /^men/i.test(a.slug)) ? 'men' : 'women'} brand={view.brand} />
++          <LeatherAssure view={view} material={facts?.material} />
+ 
+           <PdpFactTable rows={factRows} />
+           <PdpAbout bullets={bullets} />
+@@ -255,16 +282,16 @@ export default function FashionProductPage() {
  
          <aside className="fs-buybox" aria-label="Buy">
            <p className="fs-buybox__price"><span className="fs-price__cur">₹</span>{money(st.price).replace(/^₹\s?/, '')}</p>
@@ -4903,7 +5074,16 @@ index 4bf1aa1c..f6fe5b2e 100644
            <p className={`fs-buybox__stock is-${stockClass}`}>{stockText}</p>
            {st.label && <p className="fs-buybox__sel">{st.label}</p>}
            <div className="fs-pdp__actions">
-@@ -274,7 +291,7 @@ export default function FashionProductPage() {
+-            <button type="button" className="fs-btn fs-btn--add" disabled={!st.canAdd} onClick={add} data-can-add={st.canAdd ? 'yes' : 'no'}>
++            <button type="button" className="fs-btn fs-btn--add" disabled={!st.canAdd && !toChoose} onClick={add} data-can-add={st.canAdd ? 'yes' : 'no'}>
+               <Icon name="bag" size={18} /> {addLabel}
+             </button>
+-            <button type="button" className="fs-btn fs-btn--buy" disabled={!st.canAdd} onClick={buyNow}>Buy now</button>
++            <button type="button" className="fs-btn fs-btn--buy" disabled={!st.canAdd && !toChoose} onClick={buyNow}>Buy now</button>
+             <button type="button" className={`fs-heart fs-heart--inline${wished ? ' is-on' : ''}`} aria-pressed={wished} aria-label={wished ? 'Remove from wishlist' : 'Save to wishlist'} onClick={() => wish.toggle(view.id)}>
+               <Icon name="heart" size={20} fill={wished ? 'currentColor' : 'none'} /> <span>{wished ? 'Saved to wishlist' : 'Add to wishlist'}</span>
+             </button>
+@@ -274,7 +301,7 @@ export default function FashionProductPage() {
            <CompareButton item={{ key: `fashion-${view.id}`, store: 'fashion', name: view.name, href: `/fashion/p/${view.slug}`, image: view.image, price: view.price, mrp: view.hasDiscount ? view.mrp : 0, brand: view.brand, category: node?.name || '', sizes: view.sizes.join(', '), colours: (view.swatches || []).map((s) => s.colour).filter((c) => c && c !== 'As shown').join(', ') }} />
            <dl className="fs-buybox__facts">
              {view.brand && <div><dt>Brand</dt><dd>{view.brand}</dd></div>}
@@ -4912,18 +5092,49 @@ index 4bf1aa1c..f6fe5b2e 100644
              <div><dt>Payment</dt><dd>Secure transaction · COD</dd></div>
              <div><dt>Returns</dt><dd>Within 7 days of delivery</dd></div>
            </dl>
+@@ -320,8 +347,8 @@ export default function FashionProductPage() {
+       {/* Phone: the price and the buy button stay in reach. */}
+       <div className="fs-pdp__bar" role="region" aria-label="Buy">
+         <span className="fs-pdp__bar-price"><b><span className="fs-price__cur">₹</span>{money(st.price).replace(/^₹\s?/, '')}</b>{st.label && <em>{st.label}</em>}</span>
+-        <button type="button" className="fs-btn fs-btn--add" disabled={!st.canAdd} onClick={add}><Icon name="bag" size={18} /> {st.canAdd ? 'Add to cart' : st.missing || addLabel}</button>
+-        <button type="button" className="fs-btn fs-btn--buy" disabled={!st.canAdd} onClick={buyNow}>Buy now</button>
++        <button type="button" className="fs-btn fs-btn--add" disabled={!st.canAdd && !toChoose} onClick={add}><Icon name="bag" size={18} /> {st.canAdd ? 'Add to cart' : st.missing || addLabel}</button>
++        <button type="button" className="fs-btn fs-btn--buy" disabled={!st.canAdd && !toChoose} onClick={buyNow}>Buy now</button>
+       </div>
+     </div>
+   );
 diff --git a/src/fashion/FashionVariantPicker.jsx b/src/fashion/FashionVariantPicker.jsx
-index b4612dc0..14caa847 100644
+index b4612dc0..14b55448 100644
 --- a/src/fashion/FashionVariantPicker.jsx
 +++ b/src/fashion/FashionVariantPicker.jsx
-@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
+@@ -1,7 +1,8 @@
+ import { useEffect, useState } from 'react';
  import Icon from '../components/Icon.jsx';
  import { money } from '../lib/format.js';
- import { selectionState } from '../lib/fashionPdp.js';
+-import { selectionState } from '../lib/fashionPdp.js';
++import { realColour, selectionState } from '../lib/fashionPdp.js';
 +import { smallPhoto } from '../lib/productImageVariants.js';
  
  // ============================================================
  // The size × colour choice, shared by the PDP and the quick-add sheet.
+@@ -13,7 +14,7 @@ export function VariantPicker({ view, size, colour, onChange, compact = false })
+   const st = selectionState(view, { size, colour });
+   return (
+     <div className={`fs-pick${compact ? ' fs-pick--compact' : ''}`}>
+-      <fieldset className="fs-pick__group">
++      {st.colours.some((c) => realColour(c.colour)) && <fieldset className="fs-pick__group">
+         <legend>Colour{st.colour ? <b>: {st.colour}</b> : null}</legend>
+         <div className="fs-pick__swatches">
+           {st.colours.map((c) => (
+@@ -28,7 +29,7 @@ export function VariantPicker({ view, size, colour, onChange, compact = false })
+             ><span /></button>
+           ))}
+         </div>
+-      </fieldset>
++      </fieldset>}
+       <fieldset className="fs-pick__group">
+         <legend>Size{st.size ? <b>: {st.size}</b> : null}</legend>
+         <div className="fs-pick__sizes">
 @@ -69,7 +70,7 @@ export function VariantSheet({ view, onAdd, onClose }) {
        <button type="button" className="fs-sheet__scrim" aria-label="Close" onClick={onClose} />
        <div className="fs-sheet__panel">
@@ -4933,6 +5144,47 @@ index b4612dc0..14caa847 100644
            <div className="fs-sheet__title">
              <strong>{view.name}</strong>
              <span className="fs-price"><b><span className="fs-price__cur">₹</span>{money(st.price).replace(/^₹\s?/, '')}</b>{view.hasDiscount && <s>{money(view.mrp)}</s>}</span>
+diff --git a/src/fashion/LeatherAssure.jsx b/src/fashion/LeatherAssure.jsx
+new file mode 100644
+index 00000000..638544e7
+--- /dev/null
++++ b/src/fashion/LeatherAssure.jsx
+@@ -0,0 +1,35 @@
++import { useEffect, useState } from 'react';
++import { Link } from 'react-router-dom';
++import Icon from '../components/Icon.jsx';
++import { isLeather } from '../components/ProductOrigin.jsx';
++import { useConsumerCare } from '../lib/consumerCare.js';
++import { waNumber } from '../components/SiteAssist.jsx';
++import { hasLetterSizes, brandChart } from './SizeGuide.jsx';
++
++// ============================================================
++// "Before you buy" on a leather jacket or coat (owner, 2027-01-01): shoppers sent by ChatGPT read one page and left. The four
++// things they would ask in a shop, answered beside the size: the leather, the fit, paying, and sending it back. Every line is
++// from the product's own record or from the store's published policy; nothing is promised that the policy does not say.
++// ============================================================
++/** The WhatsApp question about size, with room for the two measurements that settle it. Pure. */
++export const sizeQuestion = (name, href) => `Hi SORA Lifestyle, please help me with the size of ${String(name || 'this jacket').trim()}. My chest is __ inches and my height is __. ${href}`;
++
++export default function LeatherAssure({ view, material }) {
++  const care = useConsumerCare();
++  const [ask, setAsk] = useState('');
++  const n = waNumber(care?.phone);
++  useEffect(() => { setAsk(n ? `https://wa.me/${n}?text=${encodeURIComponent(sizeQuestion(view.name, window.location.href.split(/[?#]/)[0]))}` : ''); }, [n, view.name]);
++  if (!isLeather(material, view.name) || !hasLetterSizes(view.sizes)) return null;
++  const rows = [
++    ['shield', material || 'Leather', <>That is how {view.brand || 'the maker'} lists it. <Link to="/guides/leather-care">How to look after it</Link></>],
++    ['sliders', 'Getting the size right', <>Leather fits closer than knitwear. Between two sizes, take the larger.{brandChart(view.brand) ? '' : ' Our size guide is a general one,'} {ask ? <>{brandChart(view.brand) ? 'Not sure? ' : 'so if you are not sure, '}<a href={ask} target="_blank" rel="noopener noreferrer">send us your chest and height on WhatsApp</a>.</> : (brandChart(view.brand) ? '' : 'so ask us if you are not sure.')}</>],
++    ['card', 'Pay when it arrives', 'Cash on delivery is available. You can cancel any time before it is handed to the courier.'],
++    ['return', 'If something is wrong', <>Wrong, damaged or defective? Tell us within 7 days of delivery and we arrange the pickup. An unopened piece can come back too. <Link to="/returns">Full policy</Link></>],
++  ];
++  return (
++    <section className="fs-assure" aria-labelledby="fs-assure-h">
++      <h2 id="fs-assure-h">Before you buy</h2>
++      <ul>{rows.map(([icon, title, body]) => <li key={title}><Icon name={icon} size={18} /><p><b>{title}</b>{body}</p></li>)}</ul>
++    </section>
++  );
++}
 diff --git a/src/fashion/WeddingEdit.jsx b/src/fashion/WeddingEdit.jsx
 index 8c08fa35..a43d46c7 100644
 --- a/src/fashion/WeddingEdit.jsx
@@ -5957,6 +6209,25 @@ index d2fc1233..236d5862 100644
    return out;
  }
  
+diff --git a/src/lib/fashionPdp.js b/src/lib/fashionPdp.js
+index e76a82a5..f6b9723d 100644
+--- a/src/lib/fashionPdp.js
++++ b/src/lib/fashionPdp.js
+@@ -61,10 +61,13 @@ export function selectionState(view, { size = null, colour = null } = {}) {
+     // The variant's own figure when it carries one, else the product's — a
+     // lookup, not arithmetic; the server prices the order regardless.
+     price: variant && variant.price_override != null ? variant.price_override : view.price,
+-    label: size && colour ? `${size} · ${colour}` : null,
++    label: size && colour ? (realColour(colour) ? `${size} · ${colour}` : size) : null,
+   };
+ }
+ 
++/** A colour worth naming: suppliers who give none are stored as "As shown", which tells a shopper nothing. */
++export const realColour = (c) => (c && !/^as shown$/i.test(String(c).trim()) ? c : null);
++
+ /** What the listing card's "+" should do. */
+ export function quickAddPlan(view) {
+   const live = view.variants.filter((v) => v.stock > 0);
 diff --git a/src/lib/feel.js b/src/lib/feel.js
 index 53f039e1..7dd43d86 100644
 --- a/src/lib/feel.js
@@ -9129,6 +9400,33 @@ index 502199d1..c7b29f27 100644
 +.sc-tabs { max-width: 520px; }
 +.sc-compare__t { min-width: 640px; }
 +@media (max-width: 480px) { .sc-tab { letter-spacing: 0; padding: 0 2px; } .sc-join__tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sc-compare__t { min-width: 580px; } }
+diff --git a/src/styles/fashion.css b/src/styles/fashion.css
+index 712093c4..5e2d5d05 100644
+--- a/src/styles/fashion.css
++++ b/src/styles/fashion.css
+@@ -598,3 +598,22 @@
+ .fs-catbanner--plain { min-height: 150px; }
+ @media (max-width: 767px) { .fs-catbanner { min-height: 170px; margin: 8px 0 10px; } .fs-catbanner__copy { padding: 18px; } }
+ @media (max-width: 767px) { .fs-catbanner::after { background: linear-gradient(0deg, rgba(15, 25, 20, .88) 0%, rgba(15, 25, 20, .55) 55%, rgba(15, 25, 20, .25) 100%); } }
++
++/* Leather pages and the size step (owner, 2027-01-01). */
++.fs-pick.is-asked .fs-pick__sizes { animation: fs-asked .9s ease 2; }
++@keyframes fs-asked { 50% { box-shadow: 0 0 0 4px #F3C98B; } }
++@media (prefers-reduced-motion: reduce) { .fs-pick.is-asked .fs-pick__sizes { animation: none; box-shadow: 0 0 0 3px #F3C98B; } }
++.fs-assure { margin: 6px 0 16px; padding: 14px 16px; border: 1px solid #DDD3C2; background: #FCF9F3; }
++.fs-pdp--mk .fs-assure h2 { margin: 0 0 10px; font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1.3; color: var(--mk-ink); }
++.fs-assure ul { display: grid; gap: 11px; margin: 0; padding: 0; list-style: none; }
++.fs-assure li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; }
++.fs-assure li > svg { margin-top: 2px; color: #8A5A12; }
++.fs-assure p { margin: 0; font-size: 13.5px; line-height: 1.5; color: #3F4543; }
++.fs-assure b { display: block; color: var(--mk-ink); }
++.fs-assure a { color: #2C5341; text-decoration: underline; }
++@media (max-width: 767px) {
++  .fs-pdp--mk .fs-pdp__body > :is(.sora-origin, .fs-sizeguide__open) { order: 1; justify-self: start; }
++  .fs-pdp--mk .fs-pdp__body > .fs-assure { order: 2; }
++  .fs-pdp--mk .fs-pdp__body > .spp, .fs-pdp--mk .fs-pdp__body > .fun--pdp { order: 3; }
++  .fs-pdp--mk .fs-sizeguide__open { min-height: 40px; font-size: 14px; text-decoration: underline; }
++}
 diff --git a/src/styles/home-elite.css b/src/styles/home-elite.css
 index 3cf815b7..e190ccbc 100644
 --- a/src/styles/home-elite.css

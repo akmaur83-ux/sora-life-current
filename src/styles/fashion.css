@@ -598,3 +598,22 @@
 .fs-catbanner--plain { min-height: 150px; }
 @media (max-width: 767px) { .fs-catbanner { min-height: 170px; margin: 8px 0 10px; } .fs-catbanner__copy { padding: 18px; } }
 @media (max-width: 767px) { .fs-catbanner::after { background: linear-gradient(0deg, rgba(15, 25, 20, .88) 0%, rgba(15, 25, 20, .55) 55%, rgba(15, 25, 20, .25) 100%); } }
+
+/* Leather pages and the size step (owner, 2027-01-01). */
+.fs-pick.is-asked .fs-pick__sizes { animation: fs-asked .9s ease 2; }
+@keyframes fs-asked { 50% { box-shadow: 0 0 0 4px #F3C98B; } }
+@media (prefers-reduced-motion: reduce) { .fs-pick.is-asked .fs-pick__sizes { animation: none; box-shadow: 0 0 0 3px #F3C98B; } }
+.fs-assure { margin: 6px 0 16px; padding: 14px 16px; border: 1px solid #DDD3C2; background: #FCF9F3; }
+.fs-pdp--mk .fs-assure h2 { margin: 0 0 10px; font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1.3; color: var(--mk-ink); }
+.fs-assure ul { display: grid; gap: 11px; margin: 0; padding: 0; list-style: none; }
+.fs-assure li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; }
+.fs-assure li > svg { margin-top: 2px; color: #8A5A12; }
+.fs-assure p { margin: 0; font-size: 13.5px; line-height: 1.5; color: #3F4543; }
+.fs-assure b { display: block; color: var(--mk-ink); }
+.fs-assure a { color: #2C5341; text-decoration: underline; }
+@media (max-width: 767px) {
+  .fs-pdp--mk .fs-pdp__body > :is(.sora-origin, .fs-sizeguide__open) { order: 1; justify-self: start; }
+  .fs-pdp--mk .fs-pdp__body > .fs-assure { order: 2; }
+  .fs-pdp--mk .fs-pdp__body > .spp, .fs-pdp--mk .fs-pdp__body > .fun--pdp { order: 3; }
+  .fs-pdp--mk .fs-sizeguide__open { min-height: 40px; font-size: 14px; text-decoration: underline; }
+}

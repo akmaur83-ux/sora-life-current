@@ -9,7 +9,7 @@ import { useStore } from '../lib/store.jsx';
 import { deliveryEstimate, deliveryOptions } from '../data/pdpContent.js';
 import { breadcrumbFor, productView } from '../lib/fashion.js';
 import { getFashionProduct } from '../lib/fashionApi.js';
-import { readSelection, writeSelection, selectionState, relatedFor } from '../lib/fashionPdp.js';
+import { readSelection, writeSelection, selectionState, relatedFor, realColour } from '../lib/fashionPdp.js';
 import { useFashionWishlist } from '../lib/fashionWishlist.js';
 import { useFashionCatalogue } from './FashionCatalogue.jsx';
 import { CategoryChips, DeliveryStrip } from './FashionLayout.jsx';
@@ -30,6 +30,7 @@ import { useFashionDetails, countryName } from '../lib/fashionPdpDetails.js';
 import PdpDeliveryDate from '../components/pdp/PdpDeliveryDate.jsx';
 import ProductDeliveryInfo from '../components/pdp/ProductDeliveryInfo.jsx';
 import SizeGuide from './SizeGuide.jsx';
+import LeatherAssure from './LeatherAssure.jsx';
 import { usePageMeta, priceTitle } from '../lib/pageMeta.js';
 import { SkeletonPdp } from '../components/Skeleton.jsx';
 import { useShopScope, useShopView } from '../lib/shopScope.jsx';
@@ -213,7 +214,7 @@ export default function FashionProductPage() {
   const factRows = [
     ['Brand', view.brand],
     ['Material', facts?.material],
-    ['Colour', st.colour || (view.swatches.length ? view.swatches.map((x) => x.colour).join(', ') : null)],
+    ['Colour', realColour(st.colour) || view.swatches.map((x) => realColour(x.colour)).filter(Boolean).join(', ') || null],
     ['Size', st.size || (view.sizes.length ? view.sizes.join(', ') : null)],
     ['Net quantity', facts?.net_content],
     ['Product type', facts?.generic_name],
@@ -225,8 +226,16 @@ export default function FashionProductPage() {
     ['Returns', 'Within 7 days of delivery'],
   ];
 
-  const add = () => addFashionToCart(view, st.variant, 1, shop);
-  const buyNow = () => { if (addFashionToCart(view, st.variant, 1, shop)) navigate('/checkout'); };
+  // No size chosen yet: the buttons take the shopper to the sizes instead of sitting there dead (owner, 2027-01-01).
+  const toChoose = st.status === 'choose' && anyLive;
+  const choose = () => {
+    const box = document.querySelector('.fs-pdp__body .fs-pick'); if (!box) return;
+    box.scrollIntoView({ block: 'center', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    box.classList.remove('is-asked'); void box.offsetWidth; box.classList.add('is-asked');
+    (box.querySelector('.fs-pick__size:not(.is-on):not(:disabled)') || box.querySelector('button'))?.focus({ preventScroll: true });
+  };
+  const add = () => (toChoose ? choose() : addFashionToCart(view, st.variant, 1, shop));
+  const buyNow = () => { if (toChoose) choose(); else if (addFashionToCart(view, st.variant, 1, shop)) navigate('/checkout'); };
   const addLabel = st.canAdd ? 'Add to cart' : st.status === 'out' ? 'Out of stock' : st.status === 'missing' ? 'Not available' : st.missing;
 
   return (
@@ -258,6 +267,7 @@ export default function FashionProductPage() {
 
           <VariantPicker view={view} size={st.size} colour={st.colour} onChange={setSel} />
           <SizeGuide sizes={view.sizes} department={node && tree.ancestors(node.id).some((a) => /^men/i.test(a.slug)) ? 'men' : 'women'} brand={view.brand} />
+          <LeatherAssure view={view} material={facts?.material} />
 
           <PdpFactTable rows={factRows} />
           <PdpAbout bullets={bullets} />
@@ -278,10 +288,10 @@ export default function FashionProductPage() {
           <p className={`fs-buybox__stock is-${stockClass}`}>{stockText}</p>
           {st.label && <p className="fs-buybox__sel">{st.label}</p>}
           <div className="fs-pdp__actions">
-            <button type="button" className="fs-btn fs-btn--add" disabled={!st.canAdd} onClick={add} data-can-add={st.canAdd ? 'yes' : 'no'}>
+            <button type="button" className="fs-btn fs-btn--add" disabled={!st.canAdd && !toChoose} onClick={add} data-can-add={st.canAdd ? 'yes' : 'no'}>
               <Icon name="bag" size={18} /> {addLabel}
             </button>
-            <button type="button" className="fs-btn fs-btn--buy" disabled={!st.canAdd} onClick={buyNow}>Buy now</button>
+            <button type="button" className="fs-btn fs-btn--buy" disabled={!st.canAdd && !toChoose} onClick={buyNow}>Buy now</button>
             <button type="button" className={`fs-heart fs-heart--inline${wished ? ' is-on' : ''}`} aria-pressed={wished} aria-label={wished ? 'Remove from wishlist' : 'Save to wishlist'} onClick={() => wish.toggle(view.id)}>
               <Icon name="heart" size={20} fill={wished ? 'currentColor' : 'none'} /> <span>{wished ? 'Saved to wishlist' : 'Add to wishlist'}</span>
             </button>
@@ -337,8 +347,8 @@ export default function FashionProductPage() {
       {/* Phone: the price and the buy button stay in reach. */}
       <div className="fs-pdp__bar" role="region" aria-label="Buy">
         <span className="fs-pdp__bar-price"><b><span className="fs-price__cur">₹</span>{money(st.price).replace(/^₹\s?/, '')}</b>{st.label && <em>{st.label}</em>}</span>
-        <button type="button" className="fs-btn fs-btn--add" disabled={!st.canAdd} onClick={add}><Icon name="bag" size={18} /> {st.canAdd ? 'Add to cart' : st.missing || addLabel}</button>
-        <button type="button" className="fs-btn fs-btn--buy" disabled={!st.canAdd} onClick={buyNow}>Buy now</button>
+        <button type="button" className="fs-btn fs-btn--add" disabled={!st.canAdd && !toChoose} onClick={add}><Icon name="bag" size={18} /> {st.canAdd ? 'Add to cart' : st.missing || addLabel}</button>
+        <button type="button" className="fs-btn fs-btn--buy" disabled={!st.canAdd && !toChoose} onClick={buyNow}>Buy now</button>
       </div>
     </div>
   );
