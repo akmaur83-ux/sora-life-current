@@ -211,6 +211,7 @@ html.mt-plat .fs-pdp__bar .fs-btn--buy { background: #8C1D3F; border-color: #8C1
 html.mt-plat .fs-sizeguide__open { color: #1E3A7A; }
 html.mt-plat .fs-sizeguide__tabs button.is-on { border-bottom-color: #8C1D3F; }
 html.mt-plat .fs-catbanner { background: #14275C; }
+html.mt-plat .fs-assure a { color: #1E3A7A; }
 @media (max-width: 599px) {
 html.mt-plat .hl-pdp__bar { box-shadow: var(--slv2-sh-up, 0 -1px 0 rgba(10, 20, 48, .06)); }
 }
