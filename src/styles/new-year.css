@@ -87,25 +87,27 @@
 .sora-ny__actor--kid { right: 3%; width: 60px; bottom: 13px; }
 
 /* The snowman: a slow sway, a wave, a blink, a sparkler that fizzes. */
-.sora-ny__sm-body { transform-origin: 60px 150px; animation: ny-sway 4s ease-in-out infinite; }
-.sora-ny__sm-wave { transform-origin: 82px 72px; animation: ny-wave 1.6s ease-in-out infinite; }
-.sora-ny__blink { transform-origin: 60px 37px; animation: ny-blink 4.5s ease-in-out infinite; }
-.sora-ny__spark { transform-origin: 8px 35px; animation: ny-spark .5s ease-in-out infinite alternate; }
+.sora-ny__snowman, .sora-ny__kid { position: relative; display: block; }
+.sora-ny__part { position: absolute; inset: 0; display: block; }
+.sora-ny__sm-body { transform-origin: 50% 93.75%; animation: ny-sway 4s ease-in-out infinite; }
+.sora-ny__sm-wave { transform-origin: 68.33% 45%; animation: ny-wave 1.6s ease-in-out infinite; }
+.sora-ny__blink { transform-origin: 50% 23.125%; animation: ny-blink 4.5s ease-in-out infinite; }
+.sora-ny__spark { transform-origin: 6.667% 21.875%; animation: ny-spark .5s ease-in-out infinite alternate; }
 @keyframes ny-sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
 @keyframes ny-wave { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(22deg); } }
 @keyframes ny-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
 @keyframes ny-spark { from { transform: scale(.8) rotate(0deg); opacity: .85; } to { transform: scale(1.15) rotate(25deg); opacity: 1; } }
 
 /* The child: a little bounce, the throwing arm, the snowball's arc and its puff of snow. 3.2 s a throw. */
-.sora-ny__kid-body { transform-origin: 50px 140px; animation: ny-hop 3.2s ease-in-out infinite; }
-.sora-ny__kid-arm { transform-origin: 33px 79px; animation: ny-throw 3.2s cubic-bezier(.4, 0, .2, 1) infinite; }
+.sora-ny__kid-body { transform-origin: 50% 93.33%; animation: ny-hop 3.2s ease-in-out infinite; }
+.sora-ny__kid-arm { transform-origin: 33% 52.67%; animation: ny-throw 3.2s cubic-bezier(.4, 0, .2, 1) infinite; }
 .sora-ny__inhand { animation: ny-inhand 3.2s steps(1) infinite; }
-.sora-ny__pom { transform-origin: 50px 30px; animation: ny-pom 3.2s ease-in-out infinite; }
+.sora-ny__pom { transform-origin: 50% 20%; animation: ny-pom 3.2s ease-in-out infinite; }
 .sora-ny__flyball { position: absolute; left: 6%; top: 28%; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: inset -2px -2px 0 #CFE0EE, 0 2px 4px rgba(40, 90, 140, .2);
   opacity: 0; animation: ny-fly 3.2s linear infinite; }
 .sora-ny__poof { position: absolute; left: -170%; top: 70%; width: 26px; height: 14px; border-radius: 50%;
   background: radial-gradient(closest-side, #fff 60%, rgba(255, 255, 255, 0)); opacity: 0; animation: ny-poof 3.2s ease-out infinite; }
-@keyframes ny-hop { 0%, 50%, 100% { transform: translateY(0); } 58% { transform: translateY(-3px); } 66% { transform: translateY(0) scaleY(.98); } }
+@keyframes ny-hop { 0%, 50%, 100% { transform: translateY(0); } 58% { transform: translateY(-2%); } 66% { transform: translateY(0) scaleY(.98); } }
 @keyframes ny-throw { 0%, 45% { transform: rotate(14deg); } 58% { transform: rotate(30deg); } 64% { transform: rotate(-70deg); } 76% { transform: rotate(-40deg); } 100% { transform: rotate(14deg); } }
 @keyframes ny-inhand { 0% { opacity: 1; } 63% { opacity: 0; } 92% { opacity: 1; } }
 @keyframes ny-pom { 0%, 55%, 100% { transform: rotate(0); } 66% { transform: rotate(-14deg); } 78% { transform: rotate(8deg); } }

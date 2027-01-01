@@ -58,13 +58,18 @@ body .pagehead .crumbs { font-size: 13px; letter-spacing: 0; }
 .sora-skel-card .sora-skel--short { height: 12px; width: 55%; }
 .sora-skel-card .sora-skel--price { height: 16px; width: 35%; }
 .sora-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* in a grid the light is one strip crossing the whole grid, not one repainted in every box (2027-01-01, fps) */
+.sora-skel-grid, .sora-skel-pdp { position: relative; overflow: hidden; }
+.sora-skel-grid .sora-skel, .sora-skel-pdp .sora-skel { background: #EEF0F0; animation: none; }
+.sora-skel-grid::after, .sora-skel-pdp::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(255, 255, 255, 0) 25%, rgba(255, 255, 255, .55) 50%, rgba(255, 255, 255, 0) 75%); transform: translateX(-100%); animation: sora-sheen 1.4s ease-in-out infinite; }
+@keyframes sora-sheen { to { transform: translateX(100%); } }
 @media (max-width: 600px) { .sora-skel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
 
 /* The reveal: once, softly; nothing moves for reduced motion. */
 .sora-reveal { opacity: 0; transform: translateY(14px); transition: opacity .55s ease, transform .55s ease; }
 .sora-reveal.is-in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
-  .sora-skel { animation: none; }
+  .sora-skel, .sora-skel-grid::after, .sora-skel-pdp::after { animation: none; }
   .sora-reveal { opacity: 1; transform: none; transition: none; }
 }
 @media print { .sora-reveal { opacity: 1; transform: none; } }

@@ -5,6 +5,7 @@ import ProductPops from './ProductPops.jsx';
 import { DEFAULT_LADDER } from '../lib/creatorTiers.js';
 import { EARN_WAYS } from '../lib/earnWays.js';
 import { MARGIN_MIN } from '../lib/creatorStore.js';
+import { pageMoving } from '../lib/motion.js';
 
 /*
  * The two homepage promotions (owner, 2026-12-19: "membership wale ki ache se promotion kro and sora creator ki bhi").
@@ -14,7 +15,7 @@ import { MARGIN_MIN } from '../lib/creatorStore.js';
  */
 const IMG = '/public/img/3d';
 const Spark = ({ className = '' }) => (
-  <svg className={`hp-spark ${className}`} viewBox="0 0 40 40" aria-hidden="true"><path d="M20 1c1.6 10.6 7.4 16.4 18 18-10.6 1.6-16.4 7.4-18 18-1.6-10.6-7.4-16.4-18-18C12.6 17.4 18.4 11.6 20 1z" /></svg>
+  <span className={`hp-spark ${className}`} aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 1c1.6 10.6 7.4 16.4 18 18-10.6 1.6-16.4 7.4-18 18-1.6-10.6-7.4-16.4-18-18C12.6 17.4 18.4 11.6 20 1z" /></svg></span>
 );
 const Arrow = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>;
 
@@ -53,7 +54,7 @@ export function MemberPromo() {
   }, []);
   useEffect(() => {
     if (!onScreen || held || chosen || reduced || open) return undefined;
-    const t = window.setInterval(() => setActive((i) => (i + 1) % TIER_ORDER.length), ROTATE_MS);
+    const t = window.setInterval(() => { if (!pageMoving()) setActive((i) => (i + 1) % TIER_ORDER.length); }, ROTATE_MS);
     return () => window.clearInterval(t);
   }, [onScreen, held, chosen, reduced, open]);
   useEffect(() => {

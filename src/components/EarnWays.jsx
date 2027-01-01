@@ -20,13 +20,13 @@ const GLYPH = {
 
 export function Sticker({ icon, tone = 0 }) {
   return (
-    <svg className={`ew-sticker ew-sticker--t${tone % 4}`} viewBox="0 0 64 64" aria-hidden="true">
+    <span className={`ew-sticker ew-sticker--t${tone % 4}`} aria-hidden="true"><svg viewBox="0 0 64 64">
       <circle className="ew-sticker__halo" cx="32" cy="32" r="31" />
       <circle className="ew-sticker__disc" cx="32" cy="32" r="27" />
       <circle className="ew-sticker__rim" cx="32" cy="32" r="24" />
       <g className="ew-sticker__ink" transform="translate(9.6 9.6) scale(0.7)">{GLYPH[icon]}</g>
       <path className="ew-sticker__shine" d="M14 22a20 20 0 0 1 14-12" />
-    </svg>
+    </svg></span>
   );
 }
 

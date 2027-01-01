@@ -7,6 +7,7 @@ import { products, productById } from '../data/products.js';
 import { useStorefrontSection } from '../lib/storefrontSections.js';
 import { MODICARE_SECTION, modicarePicks } from '../lib/modicare.js';
 import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
+import { pageMoving } from '../lib/motion.js';
 
 // ============================================================
 // Three small homepage sections (owner, 2026-11-10: more features):
@@ -68,7 +69,7 @@ function useAutoStep(ref, ms) {
     const evs = [['mouseenter', hold], ['mouseleave', free], ['focusin', hold], ['focusout', free], ['touchstart', hold], ['touchend', free]];
     for (const [e, f] of evs) el.addEventListener(e, f, { passive: true });
     const t = window.setInterval(() => {
-      if (!onScreen || held) return;
+      if (!onScreen || held || pageMoving()) return;
       const card = el.querySelector('li');
       if (!card) return;
       const gap = parseFloat(getComputedStyle(el).columnGap) || 0;

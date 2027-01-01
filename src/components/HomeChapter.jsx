@@ -20,7 +20,7 @@ const ART = {
 };
 
 export const Sparkle = ({ className = '', style }) => (
-  <svg className={`hc2-st hc2-st--spark ${className}`} style={style} viewBox="0 0 40 40" aria-hidden="true"><path d="M20 1c1.6 10.6 7.4 16.4 18 18-10.6 1.6-16.4 7.4-18 18-1.6-10.6-7.4-16.4-18-18C12.6 17.4 18.4 11.6 20 1z" /></svg>
+  <span className={`hc2-st hc2-st--spark ${className}`} style={style} aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 1c1.6 10.6 7.4 16.4 18 18-10.6 1.6-16.4 7.4-18 18-1.6-10.6-7.4-16.4-18-18C12.6 17.4 18.4 11.6 20 1z" /></svg></span>
 );
 const Laurel = ({ className = '', style }) => (
   <svg className={`hc2-st hc2-st--laurel ${className}`} style={style} viewBox="0 0 80 60" aria-hidden="true">
@@ -31,10 +31,10 @@ const Laurel = ({ className = '', style }) => (
   </svg>
 );
 const Crescent = ({ className = '', style }) => (
-  <svg className={`hc2-st hc2-st--moon ${className}`} style={style} viewBox="0 0 40 40" aria-hidden="true"><path d="M27 4a17 17 0 1 0 9 26A14 14 0 1 1 27 4z" /></svg>
+  <span className={`hc2-st hc2-st--moon ${className}`} style={style} aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M27 4a17 17 0 1 0 9 26A14 14 0 1 1 27 4z" /></svg></span>
 );
 const Diamond = ({ className = '', style }) => (
-  <svg className={`hc2-st hc2-st--gem ${className}`} style={style} viewBox="0 0 40 40" aria-hidden="true"><path d="M8 14l6-8h12l6 8-12 20zM8 14h24M14 6l6 8 6-8M20 14v20" /></svg>
+  <span className={`hc2-st hc2-st--gem ${className}`} style={style} aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M8 14l6-8h12l6 8-12 20zM8 14h24M14 6l6 8 6-8M20 14v20" /></svg></span>
 );
 
 /** A round seal with its words running round the rim (live SVG text). */
@@ -42,13 +42,16 @@ export function Seal({ id, ring, center, sub }) {
   return (
     <span className="hc2-seal" role="img" aria-label={`${center}${sub ? ` ${sub}` : ''}`}>
       <svg viewBox="0 0 120 120" aria-hidden="true">
-        <defs><path id={`hc2-arc-${id}`} d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0" /></defs>
         <circle cx="60" cy="60" r="57" className="hc2-seal__edge" />
         <circle cx="60" cy="60" r="34" className="hc2-seal__core" />
-        <g className="hc2-seal__spin"><text className="hc2-seal__ring"><textPath href={`#hc2-arc-${id}`} startOffset="0">{ring}</textPath></text></g>
         <text x="60" y={sub ? 58 : 65} textAnchor="middle" className="hc2-seal__c">{center}</text>
         {sub && <text x="60" y="74" textAnchor="middle" className="hc2-seal__s">{sub}</text>}
       </svg>
+      {/* The ring is its own picture, in a span: the browser can turn a span by itself, but a turning drawing (or words inside one) is laid out and painted again every frame on a phone. */}
+      <span className="hc2-seal__spin" aria-hidden="true"><svg viewBox="0 0 120 120">
+        <defs><path id={`hc2-arc-${id}`} d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0" /></defs>
+        <text className="hc2-seal__ring"><textPath href={`#hc2-arc-${id}`} startOffset="0">{ring}</textPath></text>
+      </svg></span>
     </span>
   );
 }

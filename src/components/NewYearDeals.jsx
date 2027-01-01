@@ -55,26 +55,22 @@ function Pine({ size, x }) {
   );
 }
 
+// Each part that moves is its own sheet in a span, laid on the same drawing board: a phone cannot move part of an svg
+// without laying out and painting the drawing again every frame (2027-01-01, fps).
 /** Our snowman: a top hat with a gold band, a coral scarf, a sparkler in one twig hand, the other waving. */
 function Snowman() {
   return (
-    <svg className="sora-ny__snowman" viewBox="0 0 120 160" aria-hidden="true">
+    <span className="sora-ny__snowman" aria-hidden="true">
+    <svg viewBox="0 0 120 160"><ellipse cx="60" cy="152" rx="40" ry="6" fill="rgba(70,120,170,.18)" /></svg>
+    <span className="sora-ny__part sora-ny__sm-body"><svg viewBox="0 0 120 160">
       <defs>
         <radialGradient id="ny-snowball" cx=".38" cy=".32" r=".75"><stop offset=".55" stopColor="#FFFFFF" /><stop offset="1" stopColor="#D3E6F5" /></radialGradient>
       </defs>
-      <ellipse cx="60" cy="152" rx="40" ry="6" fill="rgba(70,120,170,.18)" />
-      <g className="sora-ny__sm-body">
         <circle cx="60" cy="118" r="32" fill="url(#ny-snowball)" />
         <circle cx="60" cy="76" r="24" fill="url(#ny-snowball)" />
         <path d="M38 72 L15 58 M22 62.5 L17 52" stroke="#7A4B2A" strokeWidth="3" strokeLinecap="round" fill="none" />
         {/* The sparkler in the left hand. */}
         <path d="M16 57 L8 37" stroke="#8E8E9A" strokeWidth="1.6" strokeLinecap="round" />
-        <g className="sora-ny__spark">
-          <path d="M8 26 L9.6 33 L16 35 L9.6 37 L8 44 L6.4 37 L0 35 L6.4 33 Z" fill="#FFD66B" />
-          <circle cx="8" cy="35" r="2.6" fill="#FFF6D8" />
-          <circle cx="15" cy="27" r="1.1" fill="#FFC94D" /><circle cx="1" cy="28" r="1" fill="#FFE29A" /><circle cx="14" cy="43" r="1" fill="#FFE29A" />
-        </g>
-        <g className="sora-ny__sm-wave"><path d="M82 72 L104 54 M97 59.5 L104 48" stroke="#7A4B2A" strokeWidth="3" strokeLinecap="round" fill="none" /></g>
         <circle cx="60" cy="68" r="2.4" fill="#2A3550" /><circle cx="60" cy="79" r="2.4" fill="#2A3550" />
         <circle cx="60" cy="106" r="3" fill="#2A3550" /><circle cx="60" cy="119" r="3" fill="#2A3550" />
         <circle cx="60" cy="40" r="19" fill="url(#ny-snowball)" />
@@ -82,7 +78,6 @@ function Snowman() {
         <path d="M47 57 L47 64 M55 59.5 L55 66.5 M65 59.5 L65 66.5 M73 57 L73 64" stroke="#F3C350" strokeWidth="2" />
         <path d="M65 61 L71 84 L63 86 L58 63 Z" fill="#E8505B" />
         <path d="M64 85 L63 89 M67 84.5 L66.5 88.5 M70 84 L70.5 88" stroke="#E8505B" strokeWidth="1.4" strokeLinecap="round" />
-        <g className="sora-ny__blink"><circle cx="53" cy="37" r="2.3" fill="#2A3550" /><circle cx="67" cy="37" r="2.3" fill="#2A3550" /></g>
         <ellipse cx="48.5" cy="44" rx="3.6" ry="2.3" fill="#F7A1B1" opacity=".8" /><ellipse cx="71.5" cy="44" rx="3.6" ry="2.3" fill="#F7A1B1" opacity=".8" />
         <path d="M60 40.5 L77 44 L60 46.5 Z" fill="#F28A2E" />
         <circle cx="53.5" cy="48.5" r="1.1" fill="#2A3550" /><circle cx="56.5" cy="50.6" r="1.1" fill="#2A3550" /><circle cx="60" cy="51.3" r="1.1" fill="#2A3550" /><circle cx="63.5" cy="50.6" r="1.1" fill="#2A3550" /><circle cx="66.5" cy="48.5" r="1.1" fill="#2A3550" />
@@ -92,17 +87,23 @@ function Snowman() {
           <rect x="46" y="15" width="28" height="4.5" fill="#E3B55C" />
           <path d="M70 15 l3 -5 l2 5 z" fill="#4BA36B" /><circle cx="71" cy="14.5" r="1.6" fill="#E8505B" />
         </g>
-      </g>
     </svg>
+      <span className="sora-ny__part sora-ny__spark"><svg viewBox="0 0 120 160"><path d="M8 26 L9.6 33 L16 35 L9.6 37 L8 44 L6.4 37 L0 35 L6.4 33 Z" fill="#FFD66B" />
+        <circle cx="8" cy="35" r="2.6" fill="#FFF6D8" />
+        <circle cx="15" cy="27" r="1.1" fill="#FFC94D" /><circle cx="1" cy="28" r="1" fill="#FFE29A" /><circle cx="14" cy="43" r="1" fill="#FFE29A" /></svg></span>
+      <span className="sora-ny__part sora-ny__sm-wave"><svg viewBox="0 0 120 160"><path d="M82 72 L104 54 M97 59.5 L104 48" stroke="#7A4B2A" strokeWidth="3" strokeLinecap="round" fill="none" /></svg></span>
+      <span className="sora-ny__part sora-ny__blink"><svg viewBox="0 0 120 160"><circle cx="53" cy="37" r="2.3" fill="#2A3550" /><circle cx="67" cy="37" r="2.3" fill="#2A3550" /></svg></span>
+    </span>
+    </span>
   );
 }
 
 /** A child in a puffer coat and bobble hat, throwing snowballs. */
 function Kid() {
   return (
-    <svg className="sora-ny__kid" viewBox="0 0 100 150" aria-hidden="true">
-      <ellipse cx="50" cy="145" rx="26" ry="5" fill="rgba(70,120,170,.18)" />
-      <g className="sora-ny__kid-body">
+    <span className="sora-ny__kid" aria-hidden="true">
+    <svg viewBox="0 0 100 150"><ellipse cx="50" cy="145" rx="26" ry="5" fill="rgba(70,120,170,.18)" /></svg>
+    <span className="sora-ny__part sora-ny__kid-body"><svg viewBox="0 0 100 150">
         <rect x="38" y="110" width="9" height="24" rx="4.5" fill="#56658A" /><rect x="53" y="110" width="9" height="24" rx="4.5" fill="#56658A" />
         <ellipse cx="41" cy="136" rx="8.5" ry="5" fill="#5A3B33" /><ellipse cx="59" cy="136" rx="8.5" ry="5" fill="#5A3B33" />
         <path d="M68 80 Q80 92 75 105" stroke="#F27DA0" strokeWidth="10" strokeLinecap="round" fill="none" />
@@ -120,15 +121,14 @@ function Kid() {
           <path d="M32 49 Q33 28 50 27 Q67 28 68 49 Z" fill="#2EA3A6" />
           <rect x="31" y="44" width="38" height="8" rx="4" fill="#238C8F" />
           <path d="M37 44 V52 M44 44 V52 M51 44 V52 M58 44 V52 M65 44 V52" stroke="#2EA3A6" strokeWidth="1.2" />
-          <circle className="sora-ny__pom" cx="50" cy="25" r="6.5" fill="#fff" />
         </g>
-        <g className="sora-ny__kid-arm">
-          <path d="M33 79 Q22 70 19 58" stroke="#F27DA0" strokeWidth="10" strokeLinecap="round" fill="none" />
-          <circle cx="18.5" cy="56" r="5.5" fill="#2EA3A6" />
-          <circle className="sora-ny__inhand" cx="16" cy="51" r="5.5" fill="#fff" stroke="#C7DCEE" strokeWidth="1.2" />
-        </g>
-      </g>
     </svg>
+      <span className="sora-ny__part sora-ny__pom"><svg viewBox="0 0 100 150"><circle cx="50" cy="25" r="6.5" fill="#fff" /></svg></span>
+      <span className="sora-ny__part sora-ny__kid-arm"><svg viewBox="0 0 100 150"><path d="M33 79 Q22 70 19 58" stroke="#F27DA0" strokeWidth="10" strokeLinecap="round" fill="none" />
+        <circle cx="18.5" cy="56" r="5.5" fill="#2EA3A6" /></svg>
+        <span className="sora-ny__part sora-ny__inhand"><svg viewBox="0 0 100 150"><circle cx="16" cy="51" r="5.5" fill="#fff" stroke="#C7DCEE" strokeWidth="1.2" /></svg></span></span>
+    </span>
+    </span>
   );
 }
 

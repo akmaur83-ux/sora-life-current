@@ -14,7 +14,7 @@ import { afterSignIn } from '../lib/afterSignIn.js';
 // waitlist"). The planned tiers and benefits, our photoreal 3D cards, and a waitlist. No payment is taken.
 // ============================================================
 const Check = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>;
-const Spark = ({ style }) => <svg className="sc-spark" style={style} viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0c.7 5.6 3.4 8.6 10 10-6.6 1.4-9.3 4.4-10 10-.7-5.6-3.4-8.6-10-10 6.6-1.4 9.3-4.4 10-10z" /></svg>;
+const Spark = ({ style }) => <span className="sc-spark" style={style} aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 0c.7 5.6 3.4 8.6 10 10-6.6 1.4-9.3 4.4-10 10-.7-5.6-3.4-8.6-10-10 6.6-1.4 9.3-4.4 10-10z" /></svg></span>;
 
 export function Backdrop() {
   return (
@@ -62,14 +62,19 @@ export function HubSwitch() {
 function SeatStamp({ seats }) {
   const id = `ss-${seats}`;
   return (
+    <>
     <svg className="sc-stamp" viewBox="0 0 120 120" aria-hidden="true">
-      <defs><path id={id} d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0" /></defs>
       <circle cx="60" cy="60" r="56" className="sc-stamp__disc" />
       <circle cx="60" cy="60" r="34" className="sc-stamp__core" />
-      <g className="sc-stamp__rim"><text><textPath href={`#${id}`} startOffset="0">LIMITED SEATS · {fmt(seats)} ONLY · LIMITED SEATS · {fmt(seats)} ONLY ·</textPath></text></g>
       <text x="60" y="58" textAnchor="middle" className="sc-stamp__n">{fmt(seats)}</text>
       <text x="60" y="74" textAnchor="middle" className="sc-stamp__s">SEATS</text>
     </svg>
+    {/* the rim turns by itself, in a span (HomeChapter.jsx, Seal) */}
+    <span className="sc-stamp__rim" aria-hidden="true"><svg viewBox="0 0 120 120">
+      <defs><path id={id} d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0" /></defs>
+      <text><textPath href={`#${id}`} startOffset="0">LIMITED SEATS · {fmt(seats)} ONLY · LIMITED SEATS · {fmt(seats)} ONLY ·</textPath></text>
+    </svg></span>
+    </>
   );
 }
 /** A torn-edge ticket: "One of 300" (no seat numbers in public, owner 2026-12-21). */

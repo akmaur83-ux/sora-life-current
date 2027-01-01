@@ -2061,19 +2061,52 @@ index 76f868de..051ef577 100644
                      <span className="hx-new__name">{p.name}</span>
                      <span className="hx-new__price">{money(p.price)}</span>
 diff --git a/src/components/HomeChapter.jsx b/src/components/HomeChapter.jsx
-index 8c2736ae..621b1a01 100644
+index 8c2736ae..b2c4b234 100644
 --- a/src/components/HomeChapter.jsx
 +++ b/src/components/HomeChapter.jsx
-@@ -40,7 +40,7 @@ const Diamond = ({ className = '', style }) => (
+@@ -20,7 +20,7 @@ const ART = {
+ };
+ 
+ export const Sparkle = ({ className = '', style }) => (
+-  <svg className={`hc2-st hc2-st--spark ${className}`} style={style} viewBox="0 0 40 40" aria-hidden="true"><path d="M20 1c1.6 10.6 7.4 16.4 18 18-10.6 1.6-16.4 7.4-18 18-1.6-10.6-7.4-16.4-18-18C12.6 17.4 18.4 11.6 20 1z" /></svg>
++  <span className={`hc2-st hc2-st--spark ${className}`} style={style} aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 1c1.6 10.6 7.4 16.4 18 18-10.6 1.6-16.4 7.4-18 18-1.6-10.6-7.4-16.4-18-18C12.6 17.4 18.4 11.6 20 1z" /></svg></span>
+ );
+ const Laurel = ({ className = '', style }) => (
+   <svg className={`hc2-st hc2-st--laurel ${className}`} style={style} viewBox="0 0 80 60" aria-hidden="true">
+@@ -31,24 +31,27 @@ const Laurel = ({ className = '', style }) => (
+   </svg>
+ );
+ const Crescent = ({ className = '', style }) => (
+-  <svg className={`hc2-st hc2-st--moon ${className}`} style={style} viewBox="0 0 40 40" aria-hidden="true"><path d="M27 4a17 17 0 1 0 9 26A14 14 0 1 1 27 4z" /></svg>
++  <span className={`hc2-st hc2-st--moon ${className}`} style={style} aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M27 4a17 17 0 1 0 9 26A14 14 0 1 1 27 4z" /></svg></span>
+ );
+ const Diamond = ({ className = '', style }) => (
+-  <svg className={`hc2-st hc2-st--gem ${className}`} style={style} viewBox="0 0 40 40" aria-hidden="true"><path d="M8 14l6-8h12l6 8-12 20zM8 14h24M14 6l6 8 6-8M20 14v20" /></svg>
++  <span className={`hc2-st hc2-st--gem ${className}`} style={style} aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M8 14l6-8h12l6 8-12 20zM8 14h24M14 6l6 8 6-8M20 14v20" /></svg></span>
+ );
+ 
  /** A round seal with its words running round the rim (live SVG text). */
  export function Seal({ id, ring, center, sub }) {
    return (
 -    <span className="hc2-seal" aria-label={`${center}${sub ? ` ${sub}` : ''}`}>
 +    <span className="hc2-seal" role="img" aria-label={`${center}${sub ? ` ${sub}` : ''}`}>
        <svg viewBox="0 0 120 120" aria-hidden="true">
-         <defs><path id={`hc2-arc-${id}`} d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0" /></defs>
+-        <defs><path id={`hc2-arc-${id}`} d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0" /></defs>
          <circle cx="60" cy="60" r="57" className="hc2-seal__edge" />
-@@ -58,7 +58,7 @@ export function HomeSeals() {
+         <circle cx="60" cy="60" r="34" className="hc2-seal__core" />
+-        <g className="hc2-seal__spin"><text className="hc2-seal__ring"><textPath href={`#hc2-arc-${id}`} startOffset="0">{ring}</textPath></text></g>
+         <text x="60" y={sub ? 58 : 65} textAnchor="middle" className="hc2-seal__c">{center}</text>
+         {sub && <text x="60" y="74" textAnchor="middle" className="hc2-seal__s">{sub}</text>}
+       </svg>
++      {/* The ring is its own picture, in a span: the browser can turn a span by itself, but a turning drawing (or words inside one) is laid out and painted again every frame on a phone. */}
++      <span className="hc2-seal__spin" aria-hidden="true"><svg viewBox="0 0 120 120">
++        <defs><path id={`hc2-arc-${id}`} d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0" /></defs>
++        <text className="hc2-seal__ring"><textPath href={`#hc2-arc-${id}`} startOffset="0">{ring}</textPath></text>
++      </svg></span>
+     </span>
+   );
+ }
+@@ -58,7 +61,7 @@ export function HomeSeals() {
    return (
      <section className="hc2-seals" aria-label="Our promises">
        <div className="hc2-seals__row">
@@ -2082,7 +2115,7 @@ index 8c2736ae..621b1a01 100644
          <Seal id="g" ring="GENUINE PRODUCTS · STRAIGHT FROM THE MAKERS · " center="100%" sub="genuine" />
          <Seal id="r" ring="EASY RETURNS · WITHIN 7 DAYS · EASY RETURNS · " center="7-day" sub="returns" />
          <Seal id="s" ring="SUPPORT · 9 AM TO 6 PM IST · SUPPORT · " center="Real" sub="support" />
-@@ -138,7 +138,7 @@ export function Deco({ left = [], right = [], tone = 'light', say = 0 }) {
+@@ -138,7 +141,7 @@ export function Deco({ left = [], right = [], tone = 'light', say = 0 }) {
  
  /** A running gold ribbon of the promises (live text, the same facts as the seals). */
  export function GoldRibbon() {
@@ -2092,20 +2125,30 @@ index 8c2736ae..621b1a01 100644
    return (
      <div className="hc2-ribbon" role="note" aria-label={items.join(', ')}>
 diff --git a/src/components/HomeExtras.jsx b/src/components/HomeExtras.jsx
-index a818c330..188aef3f 100644
+index a818c330..412fe610 100644
 --- a/src/components/HomeExtras.jsx
 +++ b/src/components/HomeExtras.jsx
-@@ -5,7 +5,8 @@ import { money } from '../lib/format.js';
+@@ -5,7 +5,9 @@ import { money } from '../lib/format.js';
  import { useStore } from '../lib/store.jsx';
  import { products, productById } from '../data/products.js';
  import { useStorefrontSection } from '../lib/storefrontSections.js';
 -import { smallPhoto } from '../lib/productImageVariants.js';
 +import { MODICARE_SECTION, modicarePicks } from '../lib/modicare.js';
 +import { smallPhoto, cardWidth } from '../lib/productImageVariants.js';
++import { pageMoving } from '../lib/motion.js';
  
  // ============================================================
  // Three small homepage sections (owner, 2026-11-10: more features):
-@@ -82,10 +83,10 @@ function DealRow({ id, title, items, more, autoMs = 0 }) {
+@@ -67,7 +69,7 @@ function useAutoStep(ref, ms) {
+     const evs = [['mouseenter', hold], ['mouseleave', free], ['focusin', hold], ['focusout', free], ['touchstart', hold], ['touchend', free]];
+     for (const [e, f] of evs) el.addEventListener(e, f, { passive: true });
+     const t = window.setInterval(() => {
+-      if (!onScreen || held) return;
++      if (!onScreen || held || pageMoving()) return;
+       const card = el.querySelector('li');
+       if (!card) return;
+       const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+@@ -82,10 +84,10 @@ function DealRow({ id, title, items, more, autoMs = 0 }) {
    const rowRef = useRef(null);
    useAutoStep(rowRef, autoMs);
    return (
@@ -2118,7 +2161,7 @@ index a818c330..188aef3f 100644
            {more && <Link to={more.href} className="hx-more">{more.label} <Icon name="arrowRight" size={15} /></Link>}
          </div>
          <ul className="hx-deals__row" ref={rowRef}>
-@@ -93,7 +94,7 @@ function DealRow({ id, title, items, more, autoMs = 0 }) {
+@@ -93,7 +95,7 @@ function DealRow({ id, title, items, more, autoMs = 0 }) {
              <li key={p.id}>
                <Link to={`/product/${p.slug}`} className="hx-deals__card">
                  <span className="hx-deals__img">
@@ -2127,7 +2170,7 @@ index a818c330..188aef3f 100644
                    {p.discountPct > 0 && p.mrp > p.price
                      ? <b className="hx-deals__pct">−{Math.round(p.discountPct)}%</b>
                      : /atomy/i.test(p.brand || '') && <b className="hx-deals__pct hx-deals__pct--brand">Atomy</b>}
-@@ -125,6 +126,14 @@ export function BiosashRail() {
+@@ -125,6 +127,14 @@ export function BiosashRail() {
    return <DealRow id="biosash" title={BIOSASH_SECTION.title} items={items} more={{ href: '/brands/biosash', label: 'All of Biosash' }} autoMs={1000} />;
  }
  
@@ -2143,17 +2186,41 @@ index a818c330..188aef3f 100644
    const s = useStorefrontSection('wellness', 'savedRail', SAVED_SECTION);
    const { wishlist } = useStore();
 diff --git a/src/components/HomePromos.jsx b/src/components/HomePromos.jsx
-index 49b70b53..794f76bf 100644
+index 49b70b53..35833f1a 100644
 --- a/src/components/HomePromos.jsx
 +++ b/src/components/HomePromos.jsx
-@@ -1,5 +1,5 @@
+@@ -1,10 +1,11 @@
  import { useEffect, useRef, useState } from 'react';
 -import { Link } from 'react-router-dom';
 +import { Link, useNavigate } from 'react-router-dom';
  import { TIERS, TIER_ORDER, PERKS, TERM_MONTHS, fmt, fetchSeats } from '../lib/membership.js';
  import ProductPops from './ProductPops.jsx';
  import { DEFAULT_LADDER } from '../lib/creatorTiers.js';
-@@ -63,7 +63,10 @@ export function MemberPromo() {
+ import { EARN_WAYS } from '../lib/earnWays.js';
+ import { MARGIN_MIN } from '../lib/creatorStore.js';
++import { pageMoving } from '../lib/motion.js';
+ 
+ /*
+  * The two homepage promotions (owner, 2026-12-19: "membership wale ki ache se promotion kro and sora creator ki bhi").
+@@ -14,7 +15,7 @@ import { MARGIN_MIN } from '../lib/creatorStore.js';
+  */
+ const IMG = '/public/img/3d';
+ const Spark = ({ className = '' }) => (
+-  <svg className={`hp-spark ${className}`} viewBox="0 0 40 40" aria-hidden="true"><path d="M20 1c1.6 10.6 7.4 16.4 18 18-10.6 1.6-16.4 7.4-18 18-1.6-10.6-7.4-16.4-18-18C12.6 17.4 18.4 11.6 20 1z" /></svg>
++  <span className={`hp-spark ${className}`} aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 1c1.6 10.6 7.4 16.4 18 18-10.6 1.6-16.4 7.4-18 18-1.6-10.6-7.4-16.4-18-18C12.6 17.4 18.4 11.6 20 1z" /></svg></span>
+ );
+ const Arrow = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>;
+ 
+@@ -53,7 +54,7 @@ export function MemberPromo() {
+   }, []);
+   useEffect(() => {
+     if (!onScreen || held || chosen || reduced || open) return undefined;
+-    const t = window.setInterval(() => setActive((i) => (i + 1) % TIER_ORDER.length), ROTATE_MS);
++    const t = window.setInterval(() => { if (!pageMoving()) setActive((i) => (i + 1) % TIER_ORDER.length); }, ROTATE_MS);
+     return () => window.clearInterval(t);
+   }, [onScreen, held, chosen, reduced, open]);
+   useEffect(() => {
+@@ -63,7 +64,10 @@ export function MemberPromo() {
      return () => { live = false; };
    }, [onScreen, seats]);
  
@@ -2164,7 +2231,7 @@ index 49b70b53..794f76bf 100644
    const t = TIERS[id];
    const left = seats?.[id]?.left;
    return (
-@@ -79,7 +82,7 @@ export function MemberPromo() {
+@@ -79,7 +83,7 @@ export function MemberPromo() {
              {TIER_ORDER.map((k, i) => (
                <button key={k} type="button" role="tab" aria-selected={k === id} aria-controls="hp-member-panel"
                  className={`hp__tab hp__tab--${k}${k === id ? ' is-on' : ''}`} onClick={() => { setActive(i); setChosen(true); }}>
@@ -2173,7 +2240,7 @@ index 49b70b53..794f76bf 100644
                  {k === id && !chosen && !reduced && <i className="hp__timer" style={{ animationDuration: `${ROTATE_MS}ms` }} />}
                </button>
              ))}
-@@ -102,17 +105,17 @@ export function MemberPromo() {
+@@ -102,17 +106,17 @@ export function MemberPromo() {
                </ul>
              )}
            </div>
@@ -2196,7 +2263,7 @@ index 49b70b53..794f76bf 100644
                  <span className="hp__mcard-name">{TIERS[k].name}</span>
                  <span className="hp__mcard-foot"><span>SORA LIFESTYLE · Member</span><span>One of {fmt(TIERS[k].seats)}</span></span>
                </span>
-@@ -144,7 +147,7 @@ export function CreatorPromo() {
+@@ -144,7 +148,7 @@ export function CreatorPromo() {
            <p className="hp__lede">Recommend products you genuinely use, or open your own SORA store. SORA and its partner brands ship every order.</p>
            <ul className="hp__facts">
              <li><b>{LOW}% → {HIGH}%</b><span>commission across {DEFAULT_LADDER.length} levels</span></li>
@@ -2966,7 +3033,7 @@ index 26f05cf1..b4dd1bed 100644
                      </Link>
 diff --git a/src/components/NewYearDeals.jsx b/src/components/NewYearDeals.jsx
 new file mode 100644
-index 00000000..7150565d
+index 00000000..71d123cc
 --- /dev/null
 +++ b/src/components/NewYearDeals.jsx
 @@ -0,0 +1,278 @@
@@ -3027,26 +3094,22 @@ index 00000000..7150565d
 +  );
 +}
 +
++// Each part that moves is its own sheet in a span, laid on the same drawing board: a phone cannot move part of an svg
++// without laying out and painting the drawing again every frame (2027-01-01, fps).
 +/** Our snowman: a top hat with a gold band, a coral scarf, a sparkler in one twig hand, the other waving. */
 +function Snowman() {
 +  return (
-+    <svg className="sora-ny__snowman" viewBox="0 0 120 160" aria-hidden="true">
++    <span className="sora-ny__snowman" aria-hidden="true">
++    <svg viewBox="0 0 120 160"><ellipse cx="60" cy="152" rx="40" ry="6" fill="rgba(70,120,170,.18)" /></svg>
++    <span className="sora-ny__part sora-ny__sm-body"><svg viewBox="0 0 120 160">
 +      <defs>
 +        <radialGradient id="ny-snowball" cx=".38" cy=".32" r=".75"><stop offset=".55" stopColor="#FFFFFF" /><stop offset="1" stopColor="#D3E6F5" /></radialGradient>
 +      </defs>
-+      <ellipse cx="60" cy="152" rx="40" ry="6" fill="rgba(70,120,170,.18)" />
-+      <g className="sora-ny__sm-body">
 +        <circle cx="60" cy="118" r="32" fill="url(#ny-snowball)" />
 +        <circle cx="60" cy="76" r="24" fill="url(#ny-snowball)" />
 +        <path d="M38 72 L15 58 M22 62.5 L17 52" stroke="#7A4B2A" strokeWidth="3" strokeLinecap="round" fill="none" />
 +        {/* The sparkler in the left hand. */}
 +        <path d="M16 57 L8 37" stroke="#8E8E9A" strokeWidth="1.6" strokeLinecap="round" />
-+        <g className="sora-ny__spark">
-+          <path d="M8 26 L9.6 33 L16 35 L9.6 37 L8 44 L6.4 37 L0 35 L6.4 33 Z" fill="#FFD66B" />
-+          <circle cx="8" cy="35" r="2.6" fill="#FFF6D8" />
-+          <circle cx="15" cy="27" r="1.1" fill="#FFC94D" /><circle cx="1" cy="28" r="1" fill="#FFE29A" /><circle cx="14" cy="43" r="1" fill="#FFE29A" />
-+        </g>
-+        <g className="sora-ny__sm-wave"><path d="M82 72 L104 54 M97 59.5 L104 48" stroke="#7A4B2A" strokeWidth="3" strokeLinecap="round" fill="none" /></g>
 +        <circle cx="60" cy="68" r="2.4" fill="#2A3550" /><circle cx="60" cy="79" r="2.4" fill="#2A3550" />
 +        <circle cx="60" cy="106" r="3" fill="#2A3550" /><circle cx="60" cy="119" r="3" fill="#2A3550" />
 +        <circle cx="60" cy="40" r="19" fill="url(#ny-snowball)" />
@@ -3054,7 +3117,6 @@ index 00000000..7150565d
 +        <path d="M47 57 L47 64 M55 59.5 L55 66.5 M65 59.5 L65 66.5 M73 57 L73 64" stroke="#F3C350" strokeWidth="2" />
 +        <path d="M65 61 L71 84 L63 86 L58 63 Z" fill="#E8505B" />
 +        <path d="M64 85 L63 89 M67 84.5 L66.5 88.5 M70 84 L70.5 88" stroke="#E8505B" strokeWidth="1.4" strokeLinecap="round" />
-+        <g className="sora-ny__blink"><circle cx="53" cy="37" r="2.3" fill="#2A3550" /><circle cx="67" cy="37" r="2.3" fill="#2A3550" /></g>
 +        <ellipse cx="48.5" cy="44" rx="3.6" ry="2.3" fill="#F7A1B1" opacity=".8" /><ellipse cx="71.5" cy="44" rx="3.6" ry="2.3" fill="#F7A1B1" opacity=".8" />
 +        <path d="M60 40.5 L77 44 L60 46.5 Z" fill="#F28A2E" />
 +        <circle cx="53.5" cy="48.5" r="1.1" fill="#2A3550" /><circle cx="56.5" cy="50.6" r="1.1" fill="#2A3550" /><circle cx="60" cy="51.3" r="1.1" fill="#2A3550" /><circle cx="63.5" cy="50.6" r="1.1" fill="#2A3550" /><circle cx="66.5" cy="48.5" r="1.1" fill="#2A3550" />
@@ -3064,17 +3126,23 @@ index 00000000..7150565d
 +          <rect x="46" y="15" width="28" height="4.5" fill="#E3B55C" />
 +          <path d="M70 15 l3 -5 l2 5 z" fill="#4BA36B" /><circle cx="71" cy="14.5" r="1.6" fill="#E8505B" />
 +        </g>
-+      </g>
 +    </svg>
++      <span className="sora-ny__part sora-ny__spark"><svg viewBox="0 0 120 160"><path d="M8 26 L9.6 33 L16 35 L9.6 37 L8 44 L6.4 37 L0 35 L6.4 33 Z" fill="#FFD66B" />
++        <circle cx="8" cy="35" r="2.6" fill="#FFF6D8" />
++        <circle cx="15" cy="27" r="1.1" fill="#FFC94D" /><circle cx="1" cy="28" r="1" fill="#FFE29A" /><circle cx="14" cy="43" r="1" fill="#FFE29A" /></svg></span>
++      <span className="sora-ny__part sora-ny__sm-wave"><svg viewBox="0 0 120 160"><path d="M82 72 L104 54 M97 59.5 L104 48" stroke="#7A4B2A" strokeWidth="3" strokeLinecap="round" fill="none" /></svg></span>
++      <span className="sora-ny__part sora-ny__blink"><svg viewBox="0 0 120 160"><circle cx="53" cy="37" r="2.3" fill="#2A3550" /><circle cx="67" cy="37" r="2.3" fill="#2A3550" /></svg></span>
++    </span>
++    </span>
 +  );
 +}
 +
 +/** A child in a puffer coat and bobble hat, throwing snowballs. */
 +function Kid() {
 +  return (
-+    <svg className="sora-ny__kid" viewBox="0 0 100 150" aria-hidden="true">
-+      <ellipse cx="50" cy="145" rx="26" ry="5" fill="rgba(70,120,170,.18)" />
-+      <g className="sora-ny__kid-body">
++    <span className="sora-ny__kid" aria-hidden="true">
++    <svg viewBox="0 0 100 150"><ellipse cx="50" cy="145" rx="26" ry="5" fill="rgba(70,120,170,.18)" /></svg>
++    <span className="sora-ny__part sora-ny__kid-body"><svg viewBox="0 0 100 150">
 +        <rect x="38" y="110" width="9" height="24" rx="4.5" fill="#56658A" /><rect x="53" y="110" width="9" height="24" rx="4.5" fill="#56658A" />
 +        <ellipse cx="41" cy="136" rx="8.5" ry="5" fill="#5A3B33" /><ellipse cx="59" cy="136" rx="8.5" ry="5" fill="#5A3B33" />
 +        <path d="M68 80 Q80 92 75 105" stroke="#F27DA0" strokeWidth="10" strokeLinecap="round" fill="none" />
@@ -3092,15 +3160,14 @@ index 00000000..7150565d
 +          <path d="M32 49 Q33 28 50 27 Q67 28 68 49 Z" fill="#2EA3A6" />
 +          <rect x="31" y="44" width="38" height="8" rx="4" fill="#238C8F" />
 +          <path d="M37 44 V52 M44 44 V52 M51 44 V52 M58 44 V52 M65 44 V52" stroke="#2EA3A6" strokeWidth="1.2" />
-+          <circle className="sora-ny__pom" cx="50" cy="25" r="6.5" fill="#fff" />
 +        </g>
-+        <g className="sora-ny__kid-arm">
-+          <path d="M33 79 Q22 70 19 58" stroke="#F27DA0" strokeWidth="10" strokeLinecap="round" fill="none" />
-+          <circle cx="18.5" cy="56" r="5.5" fill="#2EA3A6" />
-+          <circle className="sora-ny__inhand" cx="16" cy="51" r="5.5" fill="#fff" stroke="#C7DCEE" strokeWidth="1.2" />
-+        </g>
-+      </g>
 +    </svg>
++      <span className="sora-ny__part sora-ny__pom"><svg viewBox="0 0 100 150"><circle cx="50" cy="25" r="6.5" fill="#fff" /></svg></span>
++      <span className="sora-ny__part sora-ny__kid-arm"><svg viewBox="0 0 100 150"><path d="M33 79 Q22 70 19 58" stroke="#F27DA0" strokeWidth="10" strokeLinecap="round" fill="none" />
++        <circle cx="18.5" cy="56" r="5.5" fill="#2EA3A6" /></svg>
++        <span className="sora-ny__part sora-ny__inhand"><svg viewBox="0 0 100 150"><circle cx="16" cy="51" r="5.5" fill="#fff" stroke="#C7DCEE" strokeWidth="1.2" /></svg></span></span>
++    </span>
++    </span>
 +  );
 +}
 +
@@ -3249,9 +3316,18 @@ index 00000000..7150565d
 +  );
 +}
 diff --git a/src/components/OffersShowcase.jsx b/src/components/OffersShowcase.jsx
-index ba0cb615..7dc66d31 100644
+index ba0cb615..79ed4426 100644
 --- a/src/components/OffersShowcase.jsx
 +++ b/src/components/OffersShowcase.jsx
+@@ -22,7 +22,7 @@ const SPOT_MS = 2000; // a new deal in the spotlight every 2 s (owner, 2026-12-1
+ const POSTER_POPS = { m: [[4, 3, 44], [80, 2, 46], [6, 46, 40], [82, 44, 42]], d: [[4, 8, 76], [5, 64, 70], [88, 8, 72], [87, 62, 76]] };
+ const off = (it) => Math.round((1 - it.price / it.mrp) * 100);
+ const Spark = ({ className = '' }) => (
+-  <svg className={`os-spark ${className}`} viewBox="0 0 40 40" aria-hidden="true"><path d="M20 1c1.6 10.6 7.4 16.4 18 18-10.6 1.6-16.4 7.4-18 18-1.6-10.6-7.4-16.4-18-18C12.6 17.4 18.4 11.6 20 1z" /></svg>
++  <span className={`os-spark ${className}`} aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 1c1.6 10.6 7.4 16.4 18 18-10.6 1.6-16.4 7.4-18 18-1.6-10.6-7.4-16.4-18-18C12.6 17.4 18.4 11.6 20 1z" /></svg></span>
+ );
+ 
+ export default function OffersShowcase() {
 @@ -82,7 +82,7 @@ export default function OffersShowcase() {
              <Spark className="os-s1" /><Spark className="os-s2" /><Spark className="os-s3" /><Spark className="os-s4" />
              <ProductPops pool="offers" tone="light" slots={POSTER_POPS} />
@@ -6265,7 +6341,7 @@ index 00000000..44fd6dc2
 +  return out;
 +}
 diff --git a/src/lib/motion.js b/src/lib/motion.js
-index 7196cfa4..a1885e9e 100644
+index 7196cfa4..923f035c 100644
 --- a/src/lib/motion.js
 +++ b/src/lib/motion.js
 @@ -7,6 +7,7 @@
@@ -6314,14 +6390,17 @@ index 7196cfa4..a1885e9e 100644
    for (let i = 0; i < count; i += 1) {
      const f = document.createElement('i');
      f.style.left = `${(i * 37 + 11) % 100}%`; f.style.setProperty('--s', `${4 + (i % 4) * 2}px`);
-@@ -209,12 +212,20 @@ export function snowFlurry(count = 14) {
+@@ -209,21 +212,34 @@ export function snowFlurry(count = 14) {
  // ---- 16 · decoration rests when nobody can see it (2026-12-22, speed) -------------
  // Every ornament off the screen stops moving, and while a finger scrolls the page the ornaments on it hold still too,
  // so the phone's whole effort goes into the scroll. Buttons, menus and anything being used are never touched.
 -export const RESTS = 'main section, main .hc2, main .hc2-deco, main .hc2-ribbon, main .fun, .sora-muffler, footer';
 -const DECOR = '.sora-winter, .sora-muffler, .hc2, .hc2-deco, .hc2-ribbon, .hc2-seals, .fun, .fxs, .hp, .os';
-+export const RESTS = 'main section:not(.sora-ny), main .hc2, main .hc2-deco, main .hc2-ribbon, main .fun, .sora-muffler, footer';
++export const RESTS = 'main section:not(.sora-ny), main .hc2, main .hc2-deco, main .hc2-ribbon, .fun, .sora-muffler, footer';
 +const DECOR = '.sora-winter, .sora-ny__scene, .sora-ny__fall, .sora-muffler, .hc2, .hc2-deco, .hc2-ribbon, .hc2-seals, .fun, .fxs, .hp, .os';
++let moving = false;
++/** True while the page is being scrolled: the rows and cards that turn by themselves wait for it (2027-01-01, fps). */
++export const pageMoving = () => moving;
  function installRest() {
    if (typeof IntersectionObserver !== 'function') return () => {};
    const root = document.documentElement; const seen = new WeakSet();
@@ -6338,6 +6417,20 @@ index 7196cfa4..a1885e9e 100644
    const scan = () => { for (const el of document.querySelectorAll(RESTS)) if (!seen.has(el)) { seen.add(el); io.observe(el); } };
    let queued = 0; const mo = new MutationObserver(() => { if (!queued) queued = window.setTimeout(() => { queued = 0; scan(); }, 400); }); mo.observe(document.body, { childList: true, subtree: true }); scan();
    let still = 0; let held = [];
+-  const onScroll = () => {
++  const onScroll = (e) => {
++    if (e && e.target !== document) return;
++    moving = true;
+     if (!still) { held = [...document.querySelectorAll(DECOR)].filter((el) => !el.closest('.mo-rest')); held.forEach((el) => el.classList.add('mo-hold')); }
+-    window.clearTimeout(still); still = window.setTimeout(() => { still = 0; held.forEach((el) => el.classList.remove('mo-hold')); held = []; }, 180);
++    window.clearTimeout(still); still = window.setTimeout(() => { still = 0; moving = false; held.forEach((el) => el.classList.remove('mo-hold')); held = []; }, 180);
+   };
+   window.addEventListener('scroll', onScroll, { passive: true });
+-  return () => { io.disconnect(); mo.disconnect(); window.clearTimeout(queued); window.clearTimeout(still); window.removeEventListener('scroll', onScroll); root.querySelectorAll('.mo-rest, .mo-hold').forEach((el) => el.classList.remove('mo-rest', 'mo-hold')); };
++  return () => { io.disconnect(); mo.disconnect(); window.clearTimeout(queued); window.clearTimeout(still); window.removeEventListener('scroll', onScroll); moving = false; root.querySelectorAll('.mo-rest, .mo-hold').forEach((el) => el.classList.remove('mo-rest', 'mo-hold')); };
+ }
+ 
+ /** Install everything once; returns the undo. Nothing at all under reduced motion. */
 diff --git a/src/lib/newYear.js b/src/lib/newYear.js
 new file mode 100644
 index 00000000..9b67683d
@@ -8290,10 +8383,10 @@ index 4e74be82..23c7565c 100644
      {
        heading: 'Delivery estimates',
 diff --git a/src/pages/Membership.jsx b/src/pages/Membership.jsx
-index e79b6f81..913b6494 100644
+index e79b6f81..de2ff8f4 100644
 --- a/src/pages/Membership.jsx
 +++ b/src/pages/Membership.jsx
-@@ -1,9 +1,13 @@
+@@ -1,16 +1,20 @@
  import { useEffect, useState } from 'react';
  import FunNote from '../components/FunNote.jsx';
  import { Link, NavLink } from 'react-router-dom';
@@ -8308,7 +8401,37 @@ index e79b6f81..913b6494 100644
  
  // ============================================================
  // /membership — SORA LIFESTYLE membership, opening soon (owner, 2026-12-18: "Creator + 40% rates + membership
-@@ -75,12 +79,12 @@ function Ticket({ tier }) {
+ // waitlist"). The planned tiers and benefits, our photoreal 3D cards, and a waitlist. No payment is taken.
+ // ============================================================
+ const Check = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>;
+-const Spark = ({ style }) => <svg className="sc-spark" style={style} viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0c.7 5.6 3.4 8.6 10 10-6.6 1.4-9.3 4.4-10 10-.7-5.6-3.4-8.6-10-10 6.6-1.4 9.3-4.4 10-10z" /></svg>;
++const Spark = ({ style }) => <span className="sc-spark" style={style} aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 0c.7 5.6 3.4 8.6 10 10-6.6 1.4-9.3 4.4-10 10-.7-5.6-3.4-8.6-10-10 6.6-1.4 9.3-4.4 10-10z" /></svg></span>;
+ 
+ export function Backdrop() {
+   return (
+@@ -58,14 +62,19 @@ export function HubSwitch() {
+ function SeatStamp({ seats }) {
+   const id = `ss-${seats}`;
+   return (
++    <>
+     <svg className="sc-stamp" viewBox="0 0 120 120" aria-hidden="true">
+-      <defs><path id={id} d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0" /></defs>
+       <circle cx="60" cy="60" r="56" className="sc-stamp__disc" />
+       <circle cx="60" cy="60" r="34" className="sc-stamp__core" />
+-      <g className="sc-stamp__rim"><text><textPath href={`#${id}`} startOffset="0">LIMITED SEATS · {fmt(seats)} ONLY · LIMITED SEATS · {fmt(seats)} ONLY ·</textPath></text></g>
+       <text x="60" y="58" textAnchor="middle" className="sc-stamp__n">{fmt(seats)}</text>
+       <text x="60" y="74" textAnchor="middle" className="sc-stamp__s">SEATS</text>
+     </svg>
++    {/* the rim turns by itself, in a span (HomeChapter.jsx, Seal) */}
++    <span className="sc-stamp__rim" aria-hidden="true"><svg viewBox="0 0 120 120">
++      <defs><path id={id} d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0" /></defs>
++      <text><textPath href={`#${id}`} startOffset="0">LIMITED SEATS · {fmt(seats)} ONLY · LIMITED SEATS · {fmt(seats)} ONLY ·</textPath></text>
++    </svg></span>
++    </>
+   );
+ }
+ /** A torn-edge ticket: "One of 300" (no seat numbers in public, owner 2026-12-21). */
+@@ -75,12 +84,12 @@ function Ticket({ tier }) {
        <path className="sc-ticket__body" d="M8 2h134a6 6 0 0 1 6 6v14a10 10 0 0 0 0 20v14a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6V42a10 10 0 0 0 0-20V8a6 6 0 0 1 6-6z" />
        <path className="sc-ticket__cut" d="M44 8v48" />
        <text x="23" y="38" textAnchor="middle" className="sc-ticket__no">★</text>
@@ -8323,7 +8446,7 @@ index e79b6f81..913b6494 100644
  function PointsMeter() {
    const r = 46; const c = 2 * Math.PI * r;
    return (
-@@ -97,21 +101,29 @@ const REASONS = {
+@@ -97,21 +106,29 @@ const REASONS = {
    pending: (t) => `You already have an application for ${TIERS[t]?.name || 'a tier'} waiting. One at a time: you can choose another tier once that one is decided.`,
    rejected: (t) => `Your application for ${TIERS[t]?.name || 'this tier'} wasn’t selected this time. You can apply for another tier.`,
    member: (t) => `You’re already a ${TIERS[t]?.name || ''} member.`,
@@ -8358,7 +8481,7 @@ index e79b6f81..913b6494 100644
      if (res?.ok) { setState('done'); return; }
      setState('error');
      setMsg((REASONS[res?.reason] || (() => 'Couldn’t save that just now. Please try again.'))(res?.tier));
-@@ -131,36 +143,49 @@ function Apply({ tier, setTier, seats }) {
+@@ -131,36 +148,49 @@ function Apply({ tier, setTier, seats }) {
            const left = seats?.[id]?.left;
            return (
              <button key={id} type="button" role="radio" aria-checked={tier === id} className={`sc-join__tier${tier === id ? ' is-on' : ''}`} onClick={() => setTier(id)}>
@@ -8414,7 +8537,7 @@ index e79b6f81..913b6494 100644
    const goJoin = () => {
      const el = document.getElementById('join');
      if (!el) return;
-@@ -181,13 +206,13 @@ export default function Membership() {
+@@ -181,13 +211,13 @@ export default function Membership() {
              <p className="sc-lede">{t.intro}</p>
              <div className="sc-tabs" role="tablist" aria-label="Membership tier">
                {TIER_ORDER.map((id) => (
@@ -8430,7 +8553,7 @@ index e79b6f81..913b6494 100644
              <Coin3D size={92} className="sc-stage__coin" />
              <Coin3D size={52} delay={1.2} className="sc-stage__coin2" />
              <span className="sc-stage__stamp" key={`st-${tier}`}><SeatStamp seats={t.seats} /></span>
-@@ -244,12 +269,12 @@ export default function Membership() {
+@@ -244,12 +274,12 @@ export default function Membership() {
  
          <section className="sc-compare" aria-label="Compare the tiers">
            <h2 className="sc-h2">Side by <em>side</em></h2>
@@ -8942,10 +9065,27 @@ index 00000000..831c0dd4
 +@media (max-height: 640px) { .cs__foot { min-height: 0; } .cs { gap: 10px; } }
 +@media (prefers-reduced-motion: reduce) { .cs, .csi, .cp__big, .cp__card, .cp__card i { animation: none; } }
 diff --git a/src/styles/circle.css b/src/styles/circle.css
-index 502199d1..ed9b4462 100644
+index 502199d1..c7b29f27 100644
 --- a/src/styles/circle.css
 +++ b/src/styles/circle.css
-@@ -141,6 +141,9 @@
+@@ -49,7 +49,7 @@
+ .sc-h2 { margin: 0; font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif; font-weight: 600; font-size: clamp(30px, 4.2vw, 44px); line-height: 1.08; }
+ .sc-h3 { margin: 0; font-size: 16px; font-weight: 600; }
+ .sc-h1 em, .sc-h2 em { font-style: italic; color: var(--accent-t); }
+-.sc-shimmer { background: var(--shim); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent !important; animation: sc-shimmer 6s linear infinite; }
++.sc-shimmer { background: var(--shim); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent !important; animation: sc-shimmer 6s linear 1; } /* once, then it rests: gold running through letters for ever painted them again every frame (2027-01-01, fps) */
+ .sc-lede { margin: 0; font-size: 15.5px; line-height: 1.65; color: var(--muted); max-width: 560px; }
+ .sc-muted { color: var(--muted); font-size: 13px; }
+ .sc-fine { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+@@ -75,6 +75,7 @@
+ .sc-stage--creator .sc-stage__crest { animation: sc-float-c 6s ease-in-out infinite; }
+ .sc-stage__medal { position: absolute; right: 4%; bottom: 0; height: auto; }
+ .sc-spark { position: absolute; fill: var(--accent-t); animation: sc-twinkle 2.8s ease-in-out infinite; }
++.sc-spark > svg, .ew-sticker > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+ 
+ /* Tabs and buttons */
+ .sc-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 5px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); max-width: 420px; }
+@@ -141,6 +142,9 @@
  .sc-join__tier { min-height: 58px; border-radius: 14px; border: 1px solid var(--line); background: transparent; color: var(--text); font: 600 14px Inter, sans-serif; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
  .sc-join__tier span { font-size: 12px; font-weight: 500; color: var(--muted); }
  .sc-join__tier.is-on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -8955,7 +9095,17 @@ index 502199d1..ed9b4462 100644
  .sc-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
  .sc-field input { height: 52px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: 500 16px Inter, sans-serif; }
  .sc-field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-@@ -695,3 +698,17 @@ html.sora-hub .v2-hdr__link:hover, html.sora-hub .v2-hdr__nav a:hover { opacity:
+@@ -335,7 +339,8 @@ html.sora-hub[data-hub="platinum"] .tabbar .tabbar__badge { color: #3A0D1C; }
+ .sc-stamp { display: block; width: 100%; height: auto; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .35)); }
+ .sc-stamp__disc { fill: var(--accent); }
+ .sc-stamp__core { fill: none; stroke: var(--on-grad); stroke-opacity: .35; stroke-width: 1.2; stroke-dasharray: 2 3; }
+-.sc-stamp__rim { transform-origin: 60px 60px; animation: sc-spin 22s linear infinite; }
++.sc-stamp__rim { position: absolute; inset: 0; animation: sc-spin 22s linear infinite; }
++.sc-stamp__rim svg { display: block; width: 100%; height: 100%; overflow: visible; }
+ .sc-stamp__rim text { font: 700 9.2px Inter, sans-serif; letter-spacing: .14em; fill: var(--on-grad); }
+ .sc-stamp__n { font: 600 22px 'Cormorant Garamond', Georgia, serif; fill: var(--on-grad); }
+ .sc-stamp__s { font: 700 8.5px Inter, sans-serif; letter-spacing: .24em; fill: var(--on-grad); }
+@@ -695,3 +700,17 @@ html.sora-hub .v2-hdr__link:hover, html.sora-hub .v2-hdr__nav a:hover { opacity:
    .sat-stage { padding: 12px 6px 4px; }
  }
  @media (prefers-reduced-motion: reduce) { .sf-glow { animation: none; } .sat-btn { transition: none; } }
@@ -8974,10 +9124,117 @@ index 502199d1..ed9b4462 100644
 +.sc-compare__t { min-width: 640px; }
 +@media (max-width: 480px) { .sc-tab { letter-spacing: 0; padding: 0 2px; } .sc-join__tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sc-compare__t { min-width: 580px; } }
 diff --git a/src/styles/home-elite.css b/src/styles/home-elite.css
-index 3cf815b7..3492f522 100644
+index 3cf815b7..e190ccbc 100644
 --- a/src/styles/home-elite.css
 +++ b/src/styles/home-elite.css
-@@ -1373,6 +1373,7 @@ body:has(.auth__chirpy) .chb { display: none; }
+@@ -56,6 +56,8 @@
+ .hc2--dark .hc2__halo { background: radial-gradient(circle, rgba(233, 210, 154, .35) 0%, rgba(201, 162, 75, .12) 45%, transparent 70%); }
+ .hc2-laurel { position: absolute; left: 50%; bottom: -8px; width: 120px; transform: translateX(-50%); }
+ .hc2-st { position: absolute; pointer-events: none; }
++/* what moves is a span and the drawing sits still inside it: phones cannot move an svg without painting it again every frame (2027-01-01, fps) */
++.hc2-st > svg, .hp-spark > svg, .os-spark > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+ .hc2-st--spark { fill: var(--e-gold); width: 18px; height: 18px; animation: hc2-twinkle 3.6s ease-in-out infinite; }
+ .hc2-st--moon { fill: none; stroke: var(--e-gold); stroke-width: 1.6; width: 22px; height: 22px; opacity: .7; animation: hc2-float 7s ease-in-out infinite; }
+ .hc2-st--gem { fill: none; stroke: var(--e-gold); stroke-width: 1.6; stroke-linejoin: round; width: 22px; height: 22px; opacity: .75; animation: hc2-float 8s ease-in-out infinite; }
+@@ -81,12 +83,13 @@
+ /* The promises as seals. */
+ .hc2-seals { background: var(--e-ivory); padding: 14px 12px 8px; }
+ .hc2-seals__row { max-width: 980px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; justify-items: center; }
+-.hc2-seal { display: block; width: min(86px, 100%); aspect-ratio: 1; }
++.hc2-seal { position: relative; display: block; width: min(86px, 100%); aspect-ratio: 1; }
+ .hc2-seal svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 10px rgba(60, 42, 12, .18)); }
+ .hc2-seal__edge { fill: var(--e-forest); stroke: var(--e-gold); stroke-width: 2; }
+ .hc2-seal__core { fill: none; stroke: rgba(233, 210, 154, .7); stroke-width: 1; stroke-dasharray: 2 3; }
+ .hc2-seal__ring { fill: var(--e-gold2); font: 600 9.6px Inter, sans-serif; letter-spacing: .18em; }
+-.hc2-seal__spin { transform-origin: 60px 60px; animation: hc2-spin 26s linear infinite; }
++.hc2-seal .hc2-seal__spin { position: absolute; inset: 0; animation: hc2-spin 26s linear infinite; }
++.hc2-seal .hc2-seal__spin svg { display: block; filter: none; }
+ .hc2-seal__c { fill: #FFF3D0; font: 600 21px 'Playfair Display', Georgia, serif; }
+ .hc2-seal__s { fill: var(--e-gold2); font: italic 500 12px 'Cormorant Garamond', Georgia, serif; letter-spacing: .04em; }
+ @keyframes hc2-spin { to { transform: rotate(360deg); } }
+@@ -304,13 +307,13 @@ a.hc2__link:focus-visible { outline: 2px solid #C9A24B; outline-offset: -6px; }
+ .hp__bg--silver { background: radial-gradient(60% 55% at 70% 18%, rgba(235, 240, 248, .38), transparent 65%), radial-gradient(40% 50% at 0% 100%, rgba(160, 180, 210, .2), transparent 70%), linear-gradient(150deg, #39404A, #171A20 60%, #2A2F37); }
+ .hp__bg--gold { background: radial-gradient(60% 55% at 70% 18%, rgba(233, 199, 110, .42), transparent 65%), radial-gradient(40% 50% at 0% 100%, rgba(200, 120, 40, .2), transparent 70%), linear-gradient(150deg, #2E2412, #0F0B06 60%, #241A0B); }
+ .hp__bg--platinum { background: radial-gradient(60% 55% at 70% 18%, rgba(150, 160, 255, .32), transparent 65%), radial-gradient(45% 55% at 0% 100%, rgba(220, 120, 200, .2), transparent 70%), linear-gradient(150deg, #1A1D3D, #07081A 60%, #17132E); }
+-.hp--member .hp__in::before { border-color: color-mix(in srgb, var(--acc) 45%, transparent); transition: border-color .8s ease; }
+-.hp--member .hp__eyebrow { color: var(--acc); transition: color .8s ease; }
++.hp--member .hp__in::before { border-color: color-mix(in srgb, var(--acc) 45%, transparent); }
++.hp--member .hp__eyebrow { color: var(--acc); }
+ .hp--m-silver .hp__h em { background-image: linear-gradient(100deg, #FFFFFF 0%, #C9CFD8 35%, #FFFFFF 50%, #AEB5C0 65%, #8C94A0 100%); }
+ .hp--m-platinum .hp__h em { background-image: linear-gradient(100deg, #FFFFFF 0%, #C9CEFF 35%, #FFFFFF 50%, #E3B8F0 65%, #9AA2E8 100%); }
+ .hp--member .hp-spark { fill: var(--acc); }
+ .hp__tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+-.hp__tab { position: relative; overflow: hidden; display: grid; gap: 1px; padding: 9px 6px 10px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .05); color: rgba(255, 248, 234, .75); cursor: pointer; text-align: center; transition: background .5s ease, color .5s ease, transform .3s ease; }
++.hp__tab { position: relative; overflow: hidden; display: grid; gap: 1px; padding: 9px 6px 10px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .05); color: rgba(255, 248, 234, .75); cursor: pointer; text-align: center; transition: transform .3s ease; }
+ .hp__tab b { font: 600 15px var(--slv2-serif, Georgia, serif); } .hp__tab span { font: 700 12px Inter, sans-serif; }
+ .hp__tab.is-on { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .5); }
+ .hp__tab--silver.is-on { background: linear-gradient(160deg, #F4F5F7, #BFC4CC); color: #23262C; }
+@@ -332,16 +335,19 @@ a.hc2__link:focus-visible { outline: 2px solid #C9A24B; outline-offset: -6px; }
+ .hp__perks b { font: 700 13px/1.35 Inter, sans-serif; color: #FFF8EA; }
+ .hp__perks span { font: 450 12px/1.4 Inter, sans-serif; color: rgba(255, 248, 234, .66); }
+ .hp__art--cards { display: block; perspective: 1000px; text-decoration: none; }
+-.hp__aura { position: absolute; left: 50%; top: 50%; width: 80%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--acc) 40%, transparent), transparent 65%); transition: background .8s ease; animation: hp-aura 4s ease-in-out infinite; }
++.hp__aura { position: absolute; left: 50%; top: 50%; width: 80%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--acc) 40%, transparent), transparent 65%); animation: hp-aura 4s ease-in-out infinite; }
+ @keyframes hp-aura { 0%, 100% { transform: translate(-50%, -50%) scale(.92); opacity: .8; } 50% { transform: translate(-50%, -50%) scale(1.05); opacity: 1; } }
+ .hp__mcard { position: absolute; left: 50%; top: 50%; width: 64%; aspect-ratio: 1200 / 789; container-type: inline-size; transition: transform .75s cubic-bezier(.2, .8, .2, 1), filter .75s ease; transform-style: preserve-3d; }
+ .hp__mcard img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 18px 22px rgba(0, 0, 0, .5)); }
+ .hp__mcard--r0 { z-index: 3; transform: translate(-50%, -50%) rotateY(-10deg) rotateX(6deg); filter: none; }
+ .hp__mcard--r1 { z-index: 2; transform: translate(-6%, -62%) rotate(12deg) scale(.74); filter: brightness(.62) saturate(.8); }
+ .hp__mcard--r2 { z-index: 1; transform: translate(-94%, -62%) rotate(-12deg) scale(.74); filter: brightness(.62) saturate(.8); }
+-.hp__glint { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .85) 45%, rgba(255, 255, 255, 0) 60%); background-size: 260% 100%; background-repeat: no-repeat; opacity: 0; transition: opacity .5s ease; mix-blend-mode: soft-light; }
+-.hp__mcard--r0 .hp__glint { opacity: 1; animation: hp-glint 1.5s ease-in-out infinite; }
+-@keyframes hp-glint { from { background-position: 130% 0; } to { background-position: -40% 0; } }
++.hp__glint { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; overflow: hidden; opacity: 0; transition: opacity .5s ease; mix-blend-mode: soft-light; }
++/* the light is a strip that slides: a moving background is painted again every frame (2027-01-01, fps) */
++.hp__glint::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 260%; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .85) 45%, rgba(255, 255, 255, 0) 60%); transform: translateX(-80%); }
++.hp__mcard--r0 .hp__glint { opacity: 1; }
++.hp__mcard--r0 .hp__glint::before { animation: hp-glint 1.5s ease-in-out infinite; }
++@keyframes hp-glint { from { transform: translateX(-80%); } to { transform: translateX(24.6%); } }
+ .hp__mcard-name { position: absolute; left: 8.5%; top: 9%; font: italic 600 9.5cqw/1 var(--slv2-serif, Georgia, serif); letter-spacing: .01em; }
+ .hp__mcard-foot { position: absolute; left: 8.5%; right: 8.5%; bottom: 9%; display: flex; justify-content: space-between; gap: 6px; font: 700 3.3cqw/1.2 Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+ .hp__mcard--silver .hp__mcard-name, .hp__mcard--silver .hp__mcard-foot { color: #4C525C; text-shadow: 0 1px 0 rgba(255, 255, 255, .8); }
+@@ -400,7 +406,7 @@ a.hc2__link:focus-visible { outline: 2px solid #C9A24B; outline-offset: -6px; }
+   .hp__mcard--r2 { transform: translate(-82%, -58%) rotate(-10deg) scale(.8); }
+ }
+ @media (prefers-reduced-motion: reduce) {
+-  .hp__bg, .hp__mcard, .hp__panel, .hp__aura, .hp__glint, .hp__timer, .dp__track, .dp__dot, .v2-home .hp-offers .promo-poster::after, .v2-home .hp-offers .promo-poster__callout-val { animation: none !important; transition: none !important; }
++  .hp__bg, .hp__mcard, .hp__panel, .hp__aura, .hp__glint, .hp__glint::before, .hp__timer, .dp__track, .dp__dot, .v2-home .hp-offers .promo-poster::after, .v2-home .hp-offers .promo-poster__callout-val { animation: none !important; transition: none !important; }
+   .dp__view { overflow-x: auto; }
+ }
+ /* Round 4 fixes. */
+@@ -1188,17 +1194,18 @@ body:has(.buybar.only-mobile) .chb, body:has(.fs-pdp__bar) .chb, body:has(.hl-pd
+ 
+ /* ---------- first-visit placeholder (2026-12-22): the page's shape instead of a blank screen ---------- */
+ .page-main--settling { position: absolute; left: 0; right: 0; height: 0; min-height: 0; overflow: hidden; }
+-.pg-skel { max-width: 1280px; margin: 0 auto; padding: 16px 14px 40px; min-height: calc(100svh - 88px); }
++.pg-skel { position: relative; overflow: hidden; max-width: 1280px; margin: 0 auto; padding: 16px 14px 40px; min-height: calc(100svh - 88px); }
+ .pg-skel i { display: block; }
+-.pg-skel__hero, .pg-skel b { background: linear-gradient(100deg, #EFE9DC 30%, #F8F4EA 50%, #EFE9DC 70%) 0 0 / 220% 100%; animation: pg-skel 1.3s linear infinite; }
++.pg-skel__hero, .pg-skel b { background: #EFE9DC; }
++.pg-skel::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, rgba(252, 249, 242, 0) 30%, rgba(252, 249, 242, .7) 50%, rgba(252, 249, 242, 0) 70%); transform: translateX(-100%); animation: pg-skel 1.3s linear infinite; }
+ .pg-skel__hero { height: clamp(210px, 46vw, 420px); border-radius: 18px; }
+ .pg-skel__grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 18px; }
+ .pg-skel b { display: block; height: 11px; margin-top: 10px; border-radius: 6px; }
+ .pg-skel b:first-child { height: auto; aspect-ratio: 1; margin-top: 0; border-radius: 14px; }
+ .pg-skel b:last-child { width: 45%; }
+ @media (min-width: 800px) { .pg-skel__grid { grid-template-columns: repeat(4, 1fr); } }
+-@keyframes pg-skel { to { background-position: -220% 0; } }
+-@media (prefers-reduced-motion: reduce) { .pg-skel__hero, .pg-skel b { animation: none; } }
++@keyframes pg-skel { to { transform: translateX(100%); } }
++@media (prefers-reduced-motion: reduce) { .pg-skel::after { animation: none; } }
+ 
+ /* ---------- Chirpy's Nest (2026-12-22) ---------- */
+ .chb__nest { display: block; margin-top: 4px; font: 700 11.5px Inter, sans-serif; font-style: normal; color: #7A5310; text-decoration: underline; text-underline-offset: 2px; }
+@@ -1358,7 +1365,7 @@ body:has(.auth__chirpy) .chb { display: none; }
+ @keyframes hc2-cta-sheen { 0%, 55% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(480%, 0, 0); } }
+ @media (max-width: 859px) {
+   /* gradients that crawl through big headings repaint the whole heading each frame: on a phone they hold their colour */
+-  .hc2 .hc2__t, .hp__h em, .v2-home .hp-offers .promo-poster__callout-val, .os__pct b, .hp-glint { animation: none; }
++  .hc2 .hc2__t, .hp__h em, .v2-home .hp-offers .promo-poster__callout-val, .os__pct b { animation: none; }
+   .sora-winter__glint, .sora-winter__twinkle:nth-of-type(n+7) { display: none; }
+ }
+ 
+@@ -1373,6 +1380,7 @@ body:has(.auth__chirpy) .chb { display: none; }
  @media (min-width: 900px) { .chb { left: 34px; width: 84px; } .chb__bird { width: 84px; height: 112px; } .chf { width: 160px; margin-left: -80px; } }
  @media (prefers-reduced-motion: no-preference) { .chb .chb__bird, .chb.is-dancing .chb__bird { animation: none; } }
  .chb__say { left: 58px; bottom: 80px; width: max-content; max-width: min(66vw, 250px); }
@@ -8985,8 +9242,12 @@ index 3cf815b7..3492f522 100644
  .chb__pick { display: flex; align-items: center; gap: 8px; margin-top: 7px; padding: 6px; border-radius: 12px; background: #FBF3DF; color: #14281F; text-decoration: none; }
  .chb__pick img { flex: none; width: 44px; height: 44px; border-radius: 8px; object-fit: contain; background: #fff; }
  .chb__pick span { min-width: 0; display: grid; gap: 1px; }
-@@ -1407,7 +1408,7 @@ body:has(.auth__chirpy) .chb { display: none; }
+@@ -1405,9 +1413,11 @@ body:has(.auth__chirpy) .chb { display: none; }
+   .sora-winter__wind, .sora-winter__sky--2, .sora-winter__badge > span:empty { display: none; }
+   .fun .fun__chirpy, .fun .fun__st, .fun .fun__more img, .fxs__s { animation: none; }
  }
++/* on a wide screen the light crosses a heading there and back, then rests: painting big gold letters again every frame for ever cost half the frames (2027-01-01, fps) */
++.hc2 .hc2__t, .hp__h em, .v2-home .hp-offers .promo-poster__callout-val, .os__pct b { animation-iteration-count: 1; }
  /* the long home pages: a part of the page that is far off the screen isn't drawn until it is near (the browser remembers its height) */
  @supports (content-visibility: auto) {
 -  @media (max-width: 859px) { .v2-home > :nth-child(n+4):not(.rv-in) { content-visibility: auto; contain-intrinsic-size: auto 340px; } }
@@ -8994,7 +9255,7 @@ index 3cf815b7..3492f522 100644
  }
  @media (max-width: 859px) {
    .nest-stage { height: min(100vw, 430px); }
-@@ -1454,3 +1455,64 @@ body:has(.auth__chirpy) .chb { display: none; }
+@@ -1454,3 +1464,64 @@ body:has(.auth__chirpy) .chb { display: none; }
  /* Checkout: sharing phone and email with the SORA store it was bought in (2026-12-22). */
  .co-share { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0; padding: 14px 16px; border: 1px solid #DCD3BF; border-radius: 12px; font-size: 14.5px; line-height: 1.5; cursor: pointer; }
  .co-share input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: #14281F; }
@@ -9377,10 +9638,10 @@ index 08cfdad1..d1bb32a6 100644
 +.mw--royal.mw--fine .mwv__gems { z-index: 1; }
 diff --git a/src/styles/new-year.css b/src/styles/new-year.css
 new file mode 100644
-index 00000000..db04f2f1
+index 00000000..7ef02104
 --- /dev/null
 +++ b/src/styles/new-year.css
-@@ -0,0 +1,254 @@
+@@ -0,0 +1,256 @@
 +/* ============================================================
 +   The New Year band (NewYearDeals.jsx, 2026-12-27, v3) and the homepage header that meets it
 +   (html.sora-nytop, set by Header.jsx). An icy winter day: pale sky, bunting, snowy hills, our
@@ -9470,25 +9731,27 @@ index 00000000..db04f2f1
 +.sora-ny__actor--kid { right: 3%; width: 60px; bottom: 13px; }
 +
 +/* The snowman: a slow sway, a wave, a blink, a sparkler that fizzes. */
-+.sora-ny__sm-body { transform-origin: 60px 150px; animation: ny-sway 4s ease-in-out infinite; }
-+.sora-ny__sm-wave { transform-origin: 82px 72px; animation: ny-wave 1.6s ease-in-out infinite; }
-+.sora-ny__blink { transform-origin: 60px 37px; animation: ny-blink 4.5s ease-in-out infinite; }
-+.sora-ny__spark { transform-origin: 8px 35px; animation: ny-spark .5s ease-in-out infinite alternate; }
++.sora-ny__snowman, .sora-ny__kid { position: relative; display: block; }
++.sora-ny__part { position: absolute; inset: 0; display: block; }
++.sora-ny__sm-body { transform-origin: 50% 93.75%; animation: ny-sway 4s ease-in-out infinite; }
++.sora-ny__sm-wave { transform-origin: 68.33% 45%; animation: ny-wave 1.6s ease-in-out infinite; }
++.sora-ny__blink { transform-origin: 50% 23.125%; animation: ny-blink 4.5s ease-in-out infinite; }
++.sora-ny__spark { transform-origin: 6.667% 21.875%; animation: ny-spark .5s ease-in-out infinite alternate; }
 +@keyframes ny-sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
 +@keyframes ny-wave { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(22deg); } }
 +@keyframes ny-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
 +@keyframes ny-spark { from { transform: scale(.8) rotate(0deg); opacity: .85; } to { transform: scale(1.15) rotate(25deg); opacity: 1; } }
 +
 +/* The child: a little bounce, the throwing arm, the snowball's arc and its puff of snow. 3.2 s a throw. */
-+.sora-ny__kid-body { transform-origin: 50px 140px; animation: ny-hop 3.2s ease-in-out infinite; }
-+.sora-ny__kid-arm { transform-origin: 33px 79px; animation: ny-throw 3.2s cubic-bezier(.4, 0, .2, 1) infinite; }
++.sora-ny__kid-body { transform-origin: 50% 93.33%; animation: ny-hop 3.2s ease-in-out infinite; }
++.sora-ny__kid-arm { transform-origin: 33% 52.67%; animation: ny-throw 3.2s cubic-bezier(.4, 0, .2, 1) infinite; }
 +.sora-ny__inhand { animation: ny-inhand 3.2s steps(1) infinite; }
-+.sora-ny__pom { transform-origin: 50px 30px; animation: ny-pom 3.2s ease-in-out infinite; }
++.sora-ny__pom { transform-origin: 50% 20%; animation: ny-pom 3.2s ease-in-out infinite; }
 +.sora-ny__flyball { position: absolute; left: 6%; top: 28%; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: inset -2px -2px 0 #CFE0EE, 0 2px 4px rgba(40, 90, 140, .2);
 +  opacity: 0; animation: ny-fly 3.2s linear infinite; }
 +.sora-ny__poof { position: absolute; left: -170%; top: 70%; width: 26px; height: 14px; border-radius: 50%;
 +  background: radial-gradient(closest-side, #fff 60%, rgba(255, 255, 255, 0)); opacity: 0; animation: ny-poof 3.2s ease-out infinite; }
-+@keyframes ny-hop { 0%, 50%, 100% { transform: translateY(0); } 58% { transform: translateY(-3px); } 66% { transform: translateY(0) scaleY(.98); } }
++@keyframes ny-hop { 0%, 50%, 100% { transform: translateY(0); } 58% { transform: translateY(-2%); } 66% { transform: translateY(0) scaleY(.98); } }
 +@keyframes ny-throw { 0%, 45% { transform: rotate(14deg); } 58% { transform: rotate(30deg); } 64% { transform: rotate(-70deg); } 76% { transform: rotate(-40deg); } 100% { transform: rotate(14deg); } }
 +@keyframes ny-inhand { 0% { opacity: 1; } 63% { opacity: 0; } 92% { opacity: 1; } }
 +@keyframes ny-pom { 0%, 55%, 100% { transform: rotate(0); } 66% { transform: rotate(-14deg); } 78% { transform: rotate(8deg); } }
@@ -9709,10 +9972,30 @@ index ddf69868..ba8b2ead 100644
 +@media (min-width: 761px) { .grday { grid-template-columns: 236px 1fr; gap: 26px; align-items: start; } .grday__pic { width: 236px; margin: 0; } .grday__go { justify-content: start; grid-template-columns: repeat(2, minmax(150px, auto)); } .grsteps { grid-template-columns: repeat(4, 1fr); } .grscore__top svg { width: 96px; height: 96px; } .grscore { grid-template-columns: 1fr 1fr; align-items: center; } .grscore > .dksteps, .grscore__all { grid-column: 1 / -1; } }
 +@media (prefers-reduced-motion: reduce) { .grscore circle + circle { transition: none; } }
 diff --git a/src/styles/sora-ds.css b/src/styles/sora-ds.css
-index bbd21f3c..6c238cd2 100644
+index bbd21f3c..065d75d4 100644
 --- a/src/styles/sora-ds.css
 +++ b/src/styles/sora-ds.css
-@@ -115,9 +115,9 @@ body .v2-hdr__stores, body .fs-hdr__stores, body .hl .hl-hdr__stores, body .gs-h
+@@ -58,13 +58,18 @@ body .pagehead .crumbs { font-size: 13px; letter-spacing: 0; }
+ .sora-skel-card .sora-skel--short { height: 12px; width: 55%; }
+ .sora-skel-card .sora-skel--price { height: 16px; width: 35%; }
+ .sora-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
++/* in a grid the light is one strip crossing the whole grid, not one repainted in every box (2027-01-01, fps) */
++.sora-skel-grid, .sora-skel-pdp { position: relative; overflow: hidden; }
++.sora-skel-grid .sora-skel, .sora-skel-pdp .sora-skel { background: #EEF0F0; animation: none; }
++.sora-skel-grid::after, .sora-skel-pdp::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(255, 255, 255, 0) 25%, rgba(255, 255, 255, .55) 50%, rgba(255, 255, 255, 0) 75%); transform: translateX(-100%); animation: sora-sheen 1.4s ease-in-out infinite; }
++@keyframes sora-sheen { to { transform: translateX(100%); } }
+ @media (max-width: 600px) { .sora-skel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+ 
+ /* The reveal: once, softly; nothing moves for reduced motion. */
+ .sora-reveal { opacity: 0; transform: translateY(14px); transition: opacity .55s ease, transform .55s ease; }
+ .sora-reveal.is-in { opacity: 1; transform: none; }
+ @media (prefers-reduced-motion: reduce) {
+-  .sora-skel { animation: none; }
++  .sora-skel, .sora-skel-grid::after, .sora-skel-pdp::after { animation: none; }
+   .sora-reveal { opacity: 1; transform: none; transition: none; }
+ }
+ @media print { .sora-reveal { opacity: 1; transform: none; } }
+@@ -115,9 +120,9 @@ body .v2-hdr__stores, body .fs-hdr__stores, body .hl .hl-hdr__stores, body .gs-h
  
  /* Our brands row on the homepage (BrandCarousel.jsx). */
  .sora-bc { padding: 36px 0 12px; }
@@ -9725,7 +10008,7 @@ index bbd21f3c..6c238cd2 100644
  .sora-bc__card { display: flex; flex-direction: column; height: 100%; background: #fff; border: 1px solid var(--sora-line); color: var(--sora-ink); text-decoration: none; transition: box-shadow .25s ease, transform .25s ease; }
  .sora-bc__card:hover { box-shadow: 0 14px 30px -18px rgba(15, 17, 17, .45); transform: translateY(-2px); }
  .sora-bc__img { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: #F3F1EA; }
-@@ -127,12 +127,14 @@ body .v2-hdr__stores, body .fs-hdr__stores, body .hl .hl-hdr__stores, body .gs-h
+@@ -127,12 +132,14 @@ body .v2-hdr__stores, body .fs-hdr__stores, body .hl .hl-hdr__stores, body .gs-h
  .sora-bc__body em { font-style: normal; font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--sora-muted); }
  .sora-bc__body b { font: 500 17px/1.2 var(--slv2-disp, Georgia, serif); flex: 1; }
  .sora-bc__body > span { display: none; }
@@ -9744,7 +10027,7 @@ index bbd21f3c..6c238cd2 100644
    .sora-bc__card { border: 0; background: none; text-align: center; }
    .sora-bc__card:hover { box-shadow: none; transform: none; }
    .sora-bc__img { aspect-ratio: 1; border: 1px solid var(--sora-line); background: #F3F1EA; }
-@@ -1707,8 +1709,12 @@ html.fs-imm .sora-storebar__store.is-on { background: rgba(255, 255, 255, .16);
+@@ -1707,8 +1714,12 @@ html.fs-imm .sora-storebar__store.is-on { background: rgba(255, 255, 255, .16);
  html.fs-imm .sora-storebar__store:hover { background: rgba(255, 255, 255, .1); color: #fff; }
  html.fs-imm .sora-storebar__link svg { color: #F2D27E; }
  html.fs-imm:not(.is-scrolled) .fs-hdr .fs-search input { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .55); color: #fff; }
@@ -9759,7 +10042,7 @@ index bbd21f3c..6c238cd2 100644
  html.fs-imm:not(.is-scrolled) .fs-hdr .fs-search__go { background: rgba(255, 255, 255, .18); border: 1px solid rgba(255, 255, 255, .55); border-left: 0; }
  html.fs-imm .fs-sort, html.fs-imm .fs-view { background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .5); color: #fff; }
  html.fs-imm .fs-sort select, html.fs-imm .fs-sort > svg, html.fs-imm .fs-sort span { color: #fff; }
-@@ -2057,10 +2063,10 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
+@@ -2057,10 +2068,10 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
  .mc-balance__use li { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 12px; background: #fff; border: 1px solid #EEE7DC; }
  .mc-balance__use li span { font-size: 12px; color: #6B6B6B; }
  .mc-balance__use li b { font-size: 14px; color: var(--mc-acc); }
@@ -9772,7 +10055,7 @@ index bbd21f3c..6c238cd2 100644
  .mc-dl dd { margin: 0; font-weight: 600; font-size: 15px; }
  .mc-term { height: 6px; border-radius: 999px; background: #EFE9DF; overflow: hidden; margin-bottom: 8px; }
  .mc-term span { display: block; height: 100%; background: linear-gradient(90deg, var(--mc-acc), #E9C46A); transform-origin: left; }
-@@ -2135,3 +2141,14 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
+@@ -2135,3 +2146,14 @@ html.fs-wintertop .fs-home > .sora-winter:first-child { margin-top: 0; backgroun
  .mc-upsell__card b { font-size: 13.5px; } .mc-upsell__card small { font-size: 11px; color: #6b6b6b; }
  .mc-card--classic .mc-points { top: 50%; }
  .cartrow__store { display: inline-block; margin: 2px 0; padding: 2px 8px; border-radius: 999px; background: #F4EEDD; color: #7A5A1C; font-size: 11px; font-weight: 600; }

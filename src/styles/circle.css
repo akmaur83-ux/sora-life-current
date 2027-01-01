@@ -49,7 +49,7 @@
 .sc-h2 { margin: 0; font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif; font-weight: 600; font-size: clamp(30px, 4.2vw, 44px); line-height: 1.08; }
 .sc-h3 { margin: 0; font-size: 16px; font-weight: 600; }
 .sc-h1 em, .sc-h2 em { font-style: italic; color: var(--accent-t); }
-.sc-shimmer { background: var(--shim); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent !important; animation: sc-shimmer 6s linear infinite; }
+.sc-shimmer { background: var(--shim); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent !important; animation: sc-shimmer 6s linear 1; } /* once, then it rests: gold running through letters for ever painted them again every frame (2027-01-01, fps) */
 .sc-lede { margin: 0; font-size: 15.5px; line-height: 1.65; color: var(--muted); max-width: 560px; }
 .sc-muted { color: var(--muted); font-size: 13px; }
 .sc-fine { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
@@ -75,6 +75,7 @@
 .sc-stage--creator .sc-stage__crest { animation: sc-float-c 6s ease-in-out infinite; }
 .sc-stage__medal { position: absolute; right: 4%; bottom: 0; height: auto; }
 .sc-spark { position: absolute; fill: var(--accent-t); animation: sc-twinkle 2.8s ease-in-out infinite; }
+.sc-spark > svg, .ew-sticker > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 
 /* Tabs and buttons */
 .sc-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 5px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); max-width: 420px; }
@@ -338,7 +339,8 @@ html.sora-hub[data-hub="platinum"] .tabbar .tabbar__badge { color: #3A0D1C; }
 .sc-stamp { display: block; width: 100%; height: auto; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .35)); }
 .sc-stamp__disc { fill: var(--accent); }
 .sc-stamp__core { fill: none; stroke: var(--on-grad); stroke-opacity: .35; stroke-width: 1.2; stroke-dasharray: 2 3; }
-.sc-stamp__rim { transform-origin: 60px 60px; animation: sc-spin 22s linear infinite; }
+.sc-stamp__rim { position: absolute; inset: 0; animation: sc-spin 22s linear infinite; }
+.sc-stamp__rim svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .sc-stamp__rim text { font: 700 9.2px Inter, sans-serif; letter-spacing: .14em; fill: var(--on-grad); }
 .sc-stamp__n { font: 600 22px 'Cormorant Garamond', Georgia, serif; fill: var(--on-grad); }
 .sc-stamp__s { font: 700 8.5px Inter, sans-serif; letter-spacing: .24em; fill: var(--on-grad); }

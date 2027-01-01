@@ -22,7 +22,7 @@ const SPOT_MS = 2000; // a new deal in the spotlight every 2 s (owner, 2026-12-1
 const POSTER_POPS = { m: [[4, 3, 44], [80, 2, 46], [6, 46, 40], [82, 44, 42]], d: [[4, 8, 76], [5, 64, 70], [88, 8, 72], [87, 62, 76]] };
 const off = (it) => Math.round((1 - it.price / it.mrp) * 100);
 const Spark = ({ className = '' }) => (
-  <svg className={`os-spark ${className}`} viewBox="0 0 40 40" aria-hidden="true"><path d="M20 1c1.6 10.6 7.4 16.4 18 18-10.6 1.6-16.4 7.4-18 18-1.6-10.6-7.4-16.4-18-18C12.6 17.4 18.4 11.6 20 1z" /></svg>
+  <span className={`os-spark ${className}`} aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 1c1.6 10.6 7.4 16.4 18 18-10.6 1.6-16.4 7.4-18 18-1.6-10.6-7.4-16.4-18-18C12.6 17.4 18.4 11.6 20 1z" /></svg></span>
 );
 
 export default function OffersShowcase() {
