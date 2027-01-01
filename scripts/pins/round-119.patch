@@ -7195,7 +7195,7 @@ index 2eda6d19..68260e09 100644
        {n > 1 && (
          <div className="ls-hero__ctl">
 diff --git a/src/main.jsx b/src/main.jsx
-index 67f0a861..bc7531bf 100644
+index 67f0a861..dbec1915 100644
 --- a/src/main.jsx
 +++ b/src/main.jsx
 @@ -2,12 +2,14 @@ import React, { useEffect, useState } from 'react';
@@ -7239,12 +7239,7 @@ index 67f0a861..bc7531bf 100644
  // Asked for before React mounts (lib/storefrontSnapshot.js, 2026-12-22).
  const snapshotPromise = wantsSnapshot(window.location) ? fetchSnapshot() : Promise.resolve(null);
  
-@@ -154,36 +146,41 @@ function Root() {
-             back/forward restored, #hash to its anchor, query-only changes left alone. */}
-         <ScrollManager />
-         {/* Site-wide movement, only transform/opacity, nothing under reduced motion (2026-11-21). */}
--        <Motion />
-+        <Quiet><Motion /></Quiet>
+@@ -158,32 +150,37 @@ function Root() {
          <CustomerAuthProvider>
            <StoreProvider>
              {/* One bar across the top of every store (StoreBar.jsx, 2026-11-13 redesign). */}

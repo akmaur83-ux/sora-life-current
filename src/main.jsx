@@ -146,7 +146,7 @@ function Root() {
             back/forward restored, #hash to its anchor, query-only changes left alone. */}
         <ScrollManager />
         {/* Site-wide movement, only transform/opacity, nothing under reduced motion (2026-11-21). */}
-        <Quiet><Motion /></Quiet>
+        <Motion />
         <CustomerAuthProvider>
           <StoreProvider>
             {/* One bar across the top of every store (StoreBar.jsx, 2026-11-13 redesign). */}

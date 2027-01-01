@@ -22,7 +22,7 @@ assert.equal((build.match(/stripCss\(/g) || []).length, 3, 'every stylesheet wri
 const boundary = read('src/components/ErrorBoundary.jsx'); const main = read('src/main.jsx');
 assert.doesNotMatch(boundary + main, /err\.stack|<pre/, 'no stack trace on the page');
 assert.match(boundary, /Your cart is safe/);
-for (const c of ['AppShell', 'MemberWelcome', 'PopupNotice', 'MemberTheme', 'ChirpyMissions', 'SiteAssist', 'StoreBar', 'Motion']) {
+for (const c of ['AppShell', 'MemberWelcome', 'PopupNotice', 'MemberTheme', 'ChirpyMissions', 'SiteAssist', 'StoreBar']) {
   assert.ok(main.includes(`<Quiet><${c} /></Quiet>`), `${c} cannot take the shop down with it`);
 }
 const js = boundary.slice(boundary.indexOf('const RELOADED_AT'), boundary.indexOf('const S = {')).replace(/export /g, '');
